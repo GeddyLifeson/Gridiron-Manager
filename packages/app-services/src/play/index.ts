@@ -31,8 +31,8 @@ export {
 export { LiveSeat, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, type SeatDay, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
 // The pro staff's draft circuit (gap audit 2026-11-29 item 4): pro days, private workouts, facility visits, staff grades.
 export {
-  openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed, staffDraftOrder, staffDraftVoice, circuitGradeCell, userCircuit, visitReport,
+  openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed, staffDraftOrder, staffDraftVoice, circuitGradeCell, userCircuit, visitReport, circuitScreenView,
   DRAFT_CIRCUIT_KEY, FACILITY_VISITS, VISIT_DEADLINE_DAYS, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS,
-  type CircuitState, type CircuitContext, type CircuitResult, type ProDay, type Trip, type TripKind, type Look, type ProDayLine, type UserCircuitView, type VisitReport,
+  type CircuitState, type CircuitContext, type CircuitResult, type ProDay, type Trip, type TripKind, type Look, type ProDayLine, type UserCircuitView, type VisitReport, type CircuitScreenView, type CircuitProspectLine,
 } from './draft-circuit.ts';
 export { INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, type InterviewLine, type InterviewRecord } from './visit-interviews.ts';

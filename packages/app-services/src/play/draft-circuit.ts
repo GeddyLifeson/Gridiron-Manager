@@ -32,7 +32,7 @@ import { turnover, type loop } from '@gm/world';
 import { positions } from '@gm/career';
 import { staffOf } from './team-delegation.ts';
 import { clubPower } from './team-roster-moves.ts';
-import { interview, mentalBands, pickLines, type InterviewRecord } from './visit-interviews.ts';
+import { interview, mentalBands, pickLines, INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, type InterviewRecord } from './visit-interviews.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -304,7 +304,7 @@ export function facilityVisit(ctx: CircuitContext, personId: number, daysOut: nu
 export interface VisitReport {
   readonly personId: number;
   readonly interviews: readonly { readonly daysOut: number; readonly by: number; readonly lines: readonly string[]; readonly notes: readonly string[] }[];
-  readonly mental: Readonly<Record<string, { readonly mean: number; readonly low: number; readonly high: number; readonly looks: number }>>;
+  readonly mental: Readonly<Record<string, { readonly mean: number; readonly variance: number; readonly low: number; readonly high: number; readonly looks: number }>>;
 }
 
 export function visitReport(ctx: CircuitContext, personId: number): VisitReport | null {
@@ -446,5 +446,75 @@ export function userCircuit(ctx: CircuitContext): UserCircuitView | null {
       personId: Number(t.target), daysOut: t.daysOut,
       notes: (u.st.interviews?.[String(t.target)] ?? []).filter((r) => r.daysOut === t.daysOut && r.by === t.by).flatMap((r) => r.notes),
     })),
+  };
+}
+
+/** One prospect on the circuit screen: what the user's club has seen of him, never a true value (MA-48). */
+export interface CircuitProspectLine {
+  readonly personId: number;
+  readonly name: string;
+  readonly position: string;
+  readonly school: string | null;
+  /** In the user's position groups. */
+  readonly mine: boolean;
+  readonly proDayDaysOut: number | null;
+  readonly fortyS: number | null;
+  readonly watchedByMe: boolean;
+  readonly staffGrade: string | null;
+  readonly myGrade: number | null;
+  readonly visited: boolean;
+  readonly notes: readonly string[];
+  /** Mental attributes from interviews, as grade text on the decimal scale. */
+  readonly mental: readonly { readonly attribute: string; readonly text: string }[];
+}
+
+export interface CircuitScreenView extends Omit<UserCircuitView, 'seen' | 'visited'> {
+  readonly prospects: readonly CircuitProspectLine[];
+  /** The earliest free day for a private workout and for a facility visit (days before the draft), or null. */
+  readonly nextWorkoutDay: number | null;
+  readonly nextVisitDay: number | null;
+  readonly lines: readonly string[];
+  readonly linesPerInterview: number;
+  readonly defaultLines: readonly string[];
+  readonly scale: { readonly min: number; readonly max: number; readonly step: number };
+}
+
+function personName(w: LiveWorld, id: number): string {
+  const p = w.people.get(id) as { name?: { first?: string; last?: string; suffix?: string | null } } | undefined;
+  return [p?.name?.first, p?.name?.last, p?.name?.suffix].filter((x) => !!x).join(' ') || `#${id}`;
+}
+
+/** The circuit screen's read model: the pro days, the pool with what the club saw of each, the free days. */
+export function circuitScreenView(ctx: CircuitContext): CircuitScreenView | null {
+  const base = userCircuit(ctx);
+  const u = userStart(ctx);
+  if (!base || typeof u === 'string') return null;
+  const w = ctx.world, groups = groupsOf(u.seat), pool = poolOf(ctx)?.pool ?? [];
+  const grades = turnover.gradeContext(w, turnover.rosteredSet(w));
+  const proDayOf = new Map<number, ProDay>();
+  for (const d of u.st.proDays) for (const id of d.prospectIds) proDayOf.set(id, d);
+  const busyMe = busy(u.st, u.me);
+  const freeFrom = (hi: number, lo: number): number | null => { for (let d = hi; d >= lo; d--) if (!busyMe.has(d)) return d; return null; };
+  const visitedIds = new Set(u.st.trips.filter((t) => t.kind === 'visit').map((t) => Number(t.target)));
+  const prospects = pool.map((id): CircuitProspectLine => {
+    const pd = proDayOf.get(id) ?? null;
+    const looks = u.st.looks[String(id)] ?? [];
+    const cell = looks.length > 0 ? circuitGradeCell(w, ctx.teamId, id, (x) => grades.publicGrade(x)) : null;
+    const rep = visitReport(ctx, id);
+    return {
+      personId: id, name: personName(w, id), position: w.people.get(id)?.playing?.position ?? '', school: pd?.schoolName ?? null,
+      mine: inScope(w, groups, id), proDayDaysOut: pd?.daysOut ?? null, fortyS: u.st.forty[String(id)] ?? null,
+      watchedByMe: looks.some((l) => l.by === u.me), staffGrade: cell?.text ?? null, myGrade: u.st.userGrades[String(id)] ?? null,
+      visited: visitedIds.has(id), notes: rep ? rep.interviews.flatMap((r) => r.notes) : [],
+      mental: rep ? Object.entries(rep.mental).sort((a, b) => a[0].localeCompare(b[0])).map(([attribute, m]) => ({ attribute, text: sc.formatGrade(SCALE, m.mean, m.variance, { grader: 'your interviews', on: w.date, watched: [{ count: m.looks, what: m.looks === 1 ? 'interview' : 'interviews' }] }).text })) : [],
+    };
+  }).sort((a, b) => Number(b.mine) - Number(a.mine) || grades.publicGrade(b.personId) - grades.publicGrade(a.personId) || a.personId - b.personId);
+  const { seen: _seen, visited: _visited, ...rest } = base;
+  return {
+    ...rest, prospects,
+    nextWorkoutDay: freeFrom(PRO_DAY_LAST_DAYS - 1, 1),
+    nextVisitDay: freeFrom(PRO_DAY_FIRST_DAYS, VISIT_DEADLINE_DAYS),
+    lines: INTERVIEW_LINES, linesPerInterview: LINES_PER_INTERVIEW, defaultLines: DEFAULT_LINES,
+    scale: { min: SCALE.min, max: SCALE.max, step: SCALE.step },
   };
 }

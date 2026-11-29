@@ -129,7 +129,7 @@ export function interview(w: LiveWorld, pool: readonly number[], personId: numbe
 }
 
 /** The club's mental-attribute bands for a prospect from its interviews (D6 estimate; facets stay words). */
-export function mentalBands(w: LiveWorld, pool: readonly number[], personId: number, recs: readonly InterviewRecord[]): Readonly<Record<string, { mean: number; low: number; high: number; looks: number }>> {
+export function mentalBands(w: LiveWorld, pool: readonly number[], personId: number, recs: readonly InterviewRecord[]): Readonly<Record<string, { mean: number; variance: number; low: number; high: number; looks: number }>> {
   const born = w.people.get(personId)?.birthDate.seasonYear;
   const age = born === undefined ? 0 : w.date.seasonYear - born;
   const est: Record<string, sc.Estimate> = {};
@@ -138,7 +138,7 @@ export function mentalBands(w: LiveWorld, pool: readonly number[], personId: num
     const cur = est[it.id] ?? sc.priorFor({ positionLevelMean: usualOf(w, pool, A(it.id)).mean, publicImplied: null, information: 'none', date: w.date });
     est[it.id] = sc.update(cur, { attribute: it.id, value: it.value, variance: it.variance, units: 1, date: w.date, evaluator: { id: r.by, line: `staff:${r.by}` } }, age, () => sc.p('skill.userTerm'));
   }
-  const out: Record<string, { mean: number; low: number; high: number; looks: number }> = {};
-  for (const [a, e] of Object.entries(est)) { const b = sc.band(e); out[a] = { mean: b.mean, low: b.low, high: b.high, looks: e.evidenceCount }; }
+  const out: Record<string, { mean: number; variance: number; low: number; high: number; looks: number }> = {};
+  for (const [a, e] of Object.entries(est)) { const b = sc.band(e); out[a] = { mean: b.mean, variance: e.variance, low: b.low, high: b.high, looks: e.evidenceCount }; }
   return out;
 }

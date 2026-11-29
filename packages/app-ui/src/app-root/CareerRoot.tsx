@@ -18,6 +18,8 @@ import { InGameDesk } from '../screens/game-calling/InGameDesk.tsx';
 import { ct } from '../screens/game-calling/GameConsole.tsx';
 import { deskAdd, deskSearch, searchAsked } from './desk.ts';
 import { teamSources } from './sources/team.ts';
+import { draftCircuitHostFor } from './sources/offseason.ts';
+import { DraftCircuitScreen } from '../screens/draft-circuit/index.ts';
 import { settingsSources, shellDisplayOf } from './sources/settings.ts';
 import type { CareerPort, GameSession, SeasonToday, WeekProgress } from './port.ts';
 import type { SoundStage } from '../audio/stage/index.ts';
@@ -194,6 +196,9 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     // The offseason window (audit item 7): before the first step of the new league year, the draft room and free
     // agency take the user's lists; the step runs the world's moves with them.
     const window = port.seatWorld?.()?.year?.offseasonOpen === true;
+    // The draft circuit (gap audit item 4) shows in the window until its route is registered (team.draft_circuit).
+    const seatNow = window ? port.seatWorld?.() ?? null : null;
+    const circuitHost = seatNow ? draftCircuitHostFor(seatNow) : null;
     if (todayRoute) {
       t['office.today'] = {
         render: (p) => (
@@ -204,6 +209,12 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
                 <p>{rt('root.window')}</p>
                 <button type="button" data-go-draft onClick={() => p.navigate('/team/draft')}>{rt('root.window.draft')}</button>{' '}
                 <button type="button" data-go-free-agency onClick={() => p.navigate('/team/free-agency')}>{rt('root.window.fa')}</button>
+                {circuitHost ? (
+                  <details data-draft-circuit="true">
+                    <summary>{rt('root.window.circuit')}</summary>
+                    <DraftCircuitScreen host={circuitHost} />
+                  </details>
+                ) : null}
               </section>
             ) : null}
             {todayRoute.render(p)}
