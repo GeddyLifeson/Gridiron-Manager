@@ -23,7 +23,7 @@ import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
-import { noteExit, noteReview, noteSigns } from './user-security.ts';
+import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
 import { bossJobOf, reviewAssistant, reviewingBoss, seasonAreas, type WorkTotals } from './staff-review.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
@@ -537,6 +537,7 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     }).state;
     h.lowStreak = h.conf.value < 50 ? h.lowStreak + 1 : 0;
     const rising = h.lastExpectedWins === null || h.expected >= h.lastExpectedWins;
+    userSeason(c, teamId, h, l);
     h.lastWinShare = ws;
     h.lastExpectedWins = h.expected;
     h.games = 0; h.wins = 0; h.expected = 0; h.recent = []; h.keptThisSeason = false;
@@ -546,6 +547,20 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     userSigns(c, teamId, h, dm, true, out.outcome === 'keep_with_conditions');
     h.yearOnJob++;
   }
+}
+
+/** E5.1.2 rule 6: the season just played, against the public's expected wins, on the user's record when he held a chair on the team. */
+function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | undefined): void {
+  const u = c.world.userPersonId;
+  if (u === null || !l || l.games === 0) return;
+  const mine = c.ix.heldBy(u).filter((j) => j.teamId === teamId).sort((a, b) => b.rung - a.rung)[0];
+  if (!mine) return;
+  const team = c.world.teams.find((t) => t.id === teamId);
+  if (!team) return;
+  noteSeason(c.world, {
+    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD,
+    games: l.games, wins: l.wins, expectedWins: h.expected, postseasonWins: l.postWins, title: l.title,
+  });
 }
 
 /** K7.6.1 rule 5: a coordinator whose unit was below the head coach's standard for the starting seasons is let go. */
