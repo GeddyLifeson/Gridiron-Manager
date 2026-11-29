@@ -6,7 +6,7 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { contracts as wc, generation, loop, season as seasons, turnover } from '@gm/world';
 import { draft } from '@gm/league';
-import { CareerYear, OffseasonDesk, seatGmPower } from '../../src/play/index.ts';
+import { CareerYear, OffseasonDesk, seatGmPower, seatLiveDraftAct, seatLiveDraftView, seatMarketAct, seatMarketView } from '../../src/play/index.ts';
 import { authorityFor } from '../../src/read-models/draft-room/authority.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
@@ -180,6 +180,41 @@ describe('live draft and free agent market in the offseason window', () => {
       expect(k.terms.years.length).toBe(a.years);
     }
     for (const k of fa?.keep ?? []) expect(world.rosters.get(seat)).toContain(k.personId);
+  }, 600_000);
+
+  it('drives the market and the live room through the screens\' functions in league-year order (LV-01)', () => {
+    const { world, seat, y } = windowYear();
+    const a = { world, binding: y.turnoverBinding, teamId: seat, userPersonId: null, desk: y.offseason, contracts: y.contractsBinding };
+    const fa = seatMarketView(a)!;
+    expect(fa.phase).toBe('before_window');
+    expect(fa.rosterLimit).toBeGreaterThan(0);
+    expect(fa.market.length).toBeGreaterThan(0);
+    // Before the league year opens no other club's pending player can be signed; the draft may not start.
+    expect(fa.market.filter((r) => r.priorClubName !== '').every((r) => !r.canSign)).toBe(true);
+    expect(seatLiveDraftView(a)).toBeNull();
+    expect(seatLiveDraftAct(a, { kind: 'start' })).toMatchObject({ ok: false, rule: 'C4.2' });
+    expect(seatMarketAct(a, { kind: 'advance' })).toMatchObject({ ok: true, phase: 'negotiating' });
+    expect(seatMarketView(a)!.phase).toBe('negotiating_window');
+    expect(seatMarketAct(a, { kind: 'advance' })).toMatchObject({ ok: true, phase: 'open' });
+    expect(seatMarketView(a)!.mayExecute).toBe(true);
+    // The league year is open: the draft starts in the room and runs to the user's first moment.
+    expect(seatLiveDraftAct(a, { kind: 'start' })).toMatchObject({ ok: true });
+    expect(seatLiveDraftAct(a, { kind: 'start' })).toMatchObject({ ok: false });
+    let v = seatLiveDraftView(a)!;
+    expect(v).not.toBeNull();
+    expect(v.board.length).toBeGreaterThan(0);
+    let guard = 0;
+    while (!v.complete && guard++ < 2000) {
+      const top = v.board.find((b) => b.taken === null)!.personId;
+      // With final say he picks; without it his voice goes to the holder (M4.5.1), and the clock moves on.
+      const r = !v.clock?.userOnClock ? seatLiveDraftAct(a, { kind: 'tick', seconds: v.clock?.limitSec ?? 600 })
+        : v.authority.authority === 'decide' ? seatLiveDraftAct(a, { kind: 'pick', personId: top })
+          : v.stance ? seatLiveDraftAct(a, { kind: 'tick', seconds: v.clock.limitSec }) : seatLiveDraftAct(a, { kind: 'voice', strength: 'recommend', personId: top, trade: false });
+      expect(r.ok).toBe(true);
+      v = seatLiveDraftView(a)!;
+    }
+    expect(v.complete).toBe(true);
+    expect(y.offseason.boards(world, seat, null)!.draftResult!.length).toBe(v.picks.length);
   }, 600_000);
 
   it('world moves step honours a live draft result, traded picks, kept players and window agreements at their terms', () => {

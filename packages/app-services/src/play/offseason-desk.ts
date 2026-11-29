@@ -83,6 +83,13 @@ export class OffseasonDesk {
    * C7.3.1: the live draft room of this league year, opened on first use (the draft starts with pick 1 on the
    * clock). Null when no draft is coming at the seat's level.
    */
+  /** The live draft room only once the draft has started this league year (opened in the room or restored from a save). */
+  liveDraftIfStarted(w: loop.LiveWorld, binding: turnover.TurnoverBinding, teamId: number): LiveDraftRoom | null {
+    if (this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId) return this.live;
+    if (this.liveSave && this.liveSave.season === w.date.seasonYear && this.liveSave.teamId === teamId) return this.liveDraft(w, binding, teamId);
+    return null;
+  }
+
   liveDraft(w: loop.LiveWorld, binding: turnover.TurnoverBinding, teamId: number): LiveDraftRoom | null {
     if (this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId) return this.live;
     if (this.liveSave && this.liveSave.season === w.date.seasonYear && this.liveSave.teamId === teamId) {
@@ -159,12 +166,12 @@ export class OffseasonDesk {
   }
 }
 
-function nameOf(w: loop.LiveWorld, id: number): string {
+export function nameOfPerson(w: loop.LiveWorld, id: number): string {
   const p = w.people.get(id) as { name?: { first?: string; last?: string; suffix?: string | null } } | undefined;
   return [p?.name?.first, p?.name?.last, p?.name?.suffix].filter((x) => !!x).join(' ') || `#${id}`;
 }
 
-function clubNames(w: loop.LiveWorld): Record<string, string> {
+export function clubNamesOf(w: loop.LiveWorld): Record<string, string> {
   const out: Record<string, string> = {};
   for (const t of w.teams as readonly { id: number; name?: string; city?: string }[]) out[String(t.id)] = [t.city, t.name].filter((x) => !!x).join(' ') || `Team ${t.id}`;
   return out;
@@ -200,12 +207,12 @@ export function seatDraftRoomView(a: SeatDraftArgs): DraftRoomView | null {
   const mine = a.desk.list('draft', pre.season).filter((id) => pre.pool.includes(id));
   const onBoard = new Set(mine);
   const prospects: DraftProspect[] = pre.pool.map((id) => ({
-    personId: id, name: nameOf(w, id), position: w.people.get(id)?.playing?.position ?? '', school: null,
+    personId: id, name: nameOfPerson(w, id), position: w.people.get(id)?.playing?.position ?? '', school: null,
     // MA-48: no grade cell is built for entry prospects yet (OD-04); the screen shows "not watched".
     grade: null, potential: null, consensusRank: consensusRank.get(id) ?? pre.pool.length,
   }));
   return buildDraftRoomView({
-    clubId: a.teamId, state, rules: pre.rules, power: seatGmPower(w, a.teamId, a.userPersonId, a.desk.delegated), clubNames: clubNames(w),
+    clubId: a.teamId, state, rules: pre.rules, power: seatGmPower(w, a.teamId, a.userPersonId, a.desk.delegated), clubNames: clubNamesOf(w),
     prospects, board: [...mine, ...staff.filter((id) => !onBoard.has(id))], needs: [], offers: [], chart: { values: [] }, insistsMade: 0, stance: null,
   });
 }
@@ -237,14 +244,14 @@ export function seatSigningsView(a: SeatDraftArgs): SeatSigningsView | null {
   const fa = turnover.freeAgentPreview(w);
   // Pending free agents of other clubs: listed now, signed only if their club lets them walk when the pass runs.
   const pending = new Map(turnover.pendingFreeAgents(w, a.binding).filter((p) => p.teamId !== a.teamId).map((p) => [p.personId, p.teamId]));
-  const names = clubNames(w);
+  const names = clubNamesOf(w);
   const mine = a.desk.list('signings', season);
   const at = new Map(mine.map((id, i) => [id, i + 1]));
   const line = (id: number): SigningLine => {
     const p = w.people.get(id);
     const from = pending.get(id);
     return {
-      personId: id, name: nameOf(w, id), position: p?.playing?.position ?? '', age: p ? turnover.ageIn(p, season) : 0, listed: at.get(id) ?? null,
+      personId: id, name: nameOfPerson(w, id), position: p?.playing?.position ?? '', age: p ? turnover.ageIn(p, season) : 0, listed: at.get(id) ?? null,
       pendingFrom: from === undefined ? null : names[String(from)] ?? `Team ${from}`,
     };
   };
