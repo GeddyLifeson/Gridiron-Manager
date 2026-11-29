@@ -26,6 +26,7 @@ import type { JobMarketInput } from './market.ts';
 import { param } from './params.ts';
 import { t } from './text.ts';
 import { jobHistoryOf } from './live-tables.ts';
+import { currentSeatPay, monthOfDate, paymentsThrough, settleExit, type ExitMoney } from './exit-money.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -81,6 +82,19 @@ export interface CoachState {
   /** Null for a person imported from a real-people pack (E8 caution 3). */
   readonly life: CoachLife | null;
   readonly market: { readonly applications: readonly market.Application[] };
+  /** Jobs he left and the money they still move (E3.3; exit-money.ts). Absent in files made before it. */
+  readonly exits?: readonly ExitMoney[];
+  /** The chairs he has held since the file opened, with the contract month each began and its yearly pay (offset reads it). */
+  readonly seats?: readonly SeatSpell[];
+}
+
+export interface SeatSpell { readonly jobId: number | null; readonly fromMonth: number; readonly annualCents: number }
+
+/** Yearly pay of the chair he held in a contract month, from his seat history (0 with none or before it). */
+export function seatPayOn(state: CoachState, month: number): number {
+  let pay = 0;
+  for (const s of state.seats ?? []) if (s.fromMonth <= month) pay = s.annualCents;
+  return pay;
 }
 
 const CONTRACT_TIERS: ReadonlySet<string> = new Set<contract.ContractTier>(['pro', 'power_four', 'group_of_six']);
@@ -154,6 +168,10 @@ export function ensureCoachState(world: LiveWorld, personId: number): CoachState
   if (prior && prior.jobId === (job?.id ?? null)) return prior;
   const subject: life.LifeSubject = { personId, imported: person.origin === 'imported' };
   const bossJobId = job?.reportsToJobId ?? null;
+  // E3.3: the contract of the chair he just left is settled before the new one is drafted.
+  const exits = [...(prior?.exits ?? [])];
+  if (prior && prior.jobId !== null && prior.contract) exits.push(settleExit(world, { jobId: prior.jobId, teamId: prior.contract.employerId, ended: prior.contract }, job));
+  const seats = [...(prior?.seats ?? []), { jobId: job?.id ?? null, fromMonth: monthOfDate(world.date), annualCents: currentSeatPay(world, job) }];
   const next: CoachState = {
     personId,
     jobId: job?.id ?? null,
@@ -168,6 +186,8 @@ export function ensureCoachState(world: LiveWorld, personId: number): CoachState
     })(),
     life: prior?.life ?? (subject.imported ? null : { health: life.newHealthRecord(subject), household: life.newHousehold(subject, []), history: [] }),
     market: prior?.market ?? { applications: [] },
+    exits,
+    seats,
   };
   world.systemState.set(COACH_KEY, next);
   return next;
@@ -180,6 +200,8 @@ const teamName = (world: LiveWorld, teamId: number): string => (world.teams.find
 /** Inputs of the four screens the file feeds, in the shapes the builders take (rights come from the caller). */
 export interface CoachScreenInputs {
   contract(): contract.CoachContract | null;
+  /** Jobs he left and the money each still moves (E3.3). */
+  exits(): readonly ExitMoney[];
   jobMarket(rights: readonly string[]): JobMarketInput;
   finance(rights: readonly string[]): FinanceInput;
   life(rights: readonly string[], inSeason: boolean): LifeInput | null;
@@ -194,6 +216,7 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
 
   return {
     contract: () => state.contract,
+    exits: () => state.exits ?? [],
     jobMarket: (rights) => {
       const openings: market.Opening[] = [];
       for (const j of world.jobs.values()) {
@@ -221,7 +244,7 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
       const shown = tracked ? openings.filter((o) => held.has(o.seatId)) : openings;
       const applications: readonly market.Application[] = tracked ? jobs.applications.map((a) => ({
         openingId: a.seatId, personId: state.personId, route: 'letter' as const, date: { seasonYear: a.season, dayIndex: 0 }, bossLearned: false,
-        response: a.stage === 'applied' ? 'pending' as const : a.stage === 'not_shortlisted' ? 'declined' as const : 'interview_request' as const,
+        response: a.stage === 'applied' ? 'pending' as const : a.stage === 'not_shortlisted' || a.stage === 'denied' ? 'declined' as const : 'interview_request' as const,
       })) : state.market.applications;
       return {
         rights, current: job ? spot(job.rung) : null,
@@ -240,6 +263,18 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
       const entries: wealth.LedgerEntry[] = wmoney.personIncomeOf(world).income
         .filter((r) => r.personId === state.personId && r.seasonYear === world.date.seasonYear)
         .map((r) => ({ month: 1, account: 'cash', category: 'pay', amountCents: r.cents, source: teamName(world, r.teamId) }));
+      // E3.3: what old employers paid him this year after offset, and a buyout he paid himself.
+      const now = monthOfDate(world.date);
+      const yearStart = now - (now % 12);
+      for (const e of state.exits ?? []) {
+        for (const p of paymentsThrough(e, now, (m) => seatPayOn(state, m))) {
+          if (p.month >= yearStart && p.paidCents > 0) entries.push({ month: (p.month % 12) + 1, account: 'cash', category: 'other_income', amountCents: p.paidCents, source: t('finance.owedPay', { team: teamName(world, e.teamId) }) });
+        }
+        const b = e.buyout;
+        if (b && b.payer === 'coach' && b.dueMonth >= yearStart && b.dueMonth <= now) {
+          entries.push({ month: (b.dueMonth % 12) + 1, account: 'cash', category: 'other_income', amountCents: -b.totalCents, source: t('finance.buyout', { team: teamName(world, e.teamId) }) });
+        }
+      }
       return {
         rights, currency: 'USD', sheets: [{ date: dateText(state.money.opened), sheet: state.money.opening }], entries, lastYear: null,
         advisers: [], offers: [], settings: { riskLevel: state.money.riskLevel, savingsRate: state.money.savingsRate },
