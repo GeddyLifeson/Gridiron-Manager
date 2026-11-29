@@ -24,6 +24,12 @@
 //        by the boss (plan slice, coordinator public, staff management) sit at his neutral mark 60 (SR-1)
 //        while truth-graded families sit at 80 to 90, so one floor cut the plan-slice-only seats every year
 //        and almost never a coordinator or a film tagger.
+//   SR-7 the boss's read of the season: the overall he acts on is the mark plus a normal read error (coach-ai
+//        boss `season_read_sd`, 20 points), drawn on the review's stream. Without it grades follow a fixed
+//        accuracy trait, so the first two-strike review let go every low grader at once (9.6%) and then almost
+//        nobody (about 1% a year). Real firings are far less predictable: 24 of 34 in the tally came after a
+//        winning year. The read error and the floor are fitted together to the tally's 4.3% and to its let-go
+//        rate after a losing year being about twice that after a winning one (research/assistant-departures).
 import { stream } from '@gm/engine-core';
 import { boss as bossAi, profile } from '@gm/coach-ai';
 import type { JobRecord } from '@gm/schema';
@@ -145,7 +151,7 @@ export interface StaffReview {
 /**
  * One assistant's season under his boss: S4.3.2 area ratings with the blame drift of a losing season, equal
  * family weights (SR-3), each area and the overall marked against the job's standard when one is given (SR-6),
- * then the S4.5.1 decision with last season's overall when it was the same boss.
+ * the boss's read error on the overall (SR-7), then the S4.5.1 decision with last season's overall when it was the same boss.
  */
 export function reviewAssistant(b: bossAi.Boss, workerId: number, areasRaw: Readonly<Record<string, number>>, losingSeason: boolean, lastOverall: number | null, draws: bossAi.Draws, standard?: { readonly job: string; readonly of: JobStandard }): StaffReview {
   const trust = bossAi.B('trust_start_stranger');
@@ -153,7 +159,7 @@ export function reviewAssistant(b: bossAi.Boss, workerId: number, areasRaw: Read
   const raw = meanOf(drifted);
   const areas: Record<string, number> = {};
   for (const f of Object.keys(drifted)) areas[f] = standard ? standard.of.area(f, drifted[f]!) : drifted[f]!;
-  const overall = standard ? standard.of.overall(standard.job, raw) : raw;
+  const overall = (standard ? standard.of.overall(standard.job, raw) : raw) + draws.normal() * bossAi.B('season_read_sd');
   const decision = bossAi.offseasonDecision(b, {
     workerId, overall, lastOverall, trust, openSeatUp: null, bestOutsideScore: null, outsideOffer: false,
     seriousBreach: false, atTermLimit: false, raiseBudget: false, bossLeavingSeat: undefined,

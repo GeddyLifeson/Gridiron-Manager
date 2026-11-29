@@ -12,6 +12,7 @@
 //
 //   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts [--seasons=4] [--seed=HEX] [--out=FILE]
 //   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts --sweep=FILE [--standard=0 for the raw overall]
+//   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts --steady=FILE [--sds=0,4,8] [--reps=5]
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { boss as bossAi } from '@gm/coach-ai';
@@ -56,6 +57,64 @@ function sweep(rows: readonly Row[], floor: number, standard: boolean): { review
     if (overall < floor && lastOverall !== null && lastOverall < floor) { notRenewed++; k[0]++; gone.add(r.personId); } else if (overall < floor) reduced++;
   }
   return { reviews, reduced, notRenewed, byRung };
+}
+
+/** Deterministic standard normal draws for the offline replay (mulberry32 + Box-Muller); not the game's streams. */
+function normals(seed: number): () => number {
+  let a = seed >>> 0;
+  const u = (): number => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (((t ^ (t >>> 14)) >>> 0) + 0.5) / 4294967296; };
+  return () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+}
+
+/**
+ * Steady-state replay with the boss's season read (coach-ai boss `season_read_sd`, SR-7): each review's overall is
+ * the mark against the job's standard plus a normal read error. Every review from the third season on whose
+ * previous review was under the same boss counts, whether or not an earlier replayed decision let him go, so a
+ * one-time purge of the first seasons does not hide the long-run rate. Also the let-go rate after losing and
+ * after winning seasons (the tally: 10 of 34 firings after the 6 losing team-years of 36).
+ */
+function steady(rows: readonly Row[], floor: number, sd: number, reps: number): { share: number; afterLosing: number; afterWinning: number; byRung: Record<number, number> } {
+  const marks = new Map<Row, number>();
+  for (const season of new Set(rows.map((r) => r.season))) {
+    const these = rows.filter((r) => r.season === season);
+    const std = turnover.jobStandard(these.map((r) => ({ teamId: r.teamId, job: r.positionId ?? '', areas: turnover.driftedAreas(r.areas, r.losing) })));
+    for (const r of these) {
+      const d = turnover.driftedAreas(r.areas, r.losing);
+      marks.set(r, std.overall(r.positionId ?? '', Object.values(d).reduce((s, x) => s + x, 0) / Object.keys(d).length));
+    }
+  }
+  const first = Math.min(...rows.map((r) => r.season));
+  const prevOf = new Map(rows.map((r) => [`${r.personId}:${r.season}`, r] as const));
+  let n = 0, k = 0, nL = 0, kL = 0, nW = 0, kW = 0;
+  const rung: Record<number, [number, number]> = {};
+  for (let rep = 0; rep < reps; rep++) {
+    const z = normals(1 + rep);
+    const read = new Map<Row, number>();
+    for (const r of rows) read.set(r, marks.get(r)! + sd * z());
+    for (const r of rows) {
+      if (r.season < first + Number(arg('from', '2'))) continue;
+      const p = prevOf.get(`${r.personId}:${r.season - 1}`);
+      if (!p || p.bossId !== r.bossId) continue;
+      const out = read.get(r)! < floor && read.get(p)! < floor ? 1 : 0;
+      n++; k += out;
+      if (r.losing) { nL++; kL += out; } else { nW++; kW += out; }
+      const g = rung[r.rung ?? -1] ??= [0, 0]; g[0] += out; g[1]++;
+    }
+  }
+  return { share: k / n, afterLosing: kL / Math.max(1, nL), afterWinning: kW / Math.max(1, nW), byRung: Object.fromEntries(Object.entries(rung).map(([a, [b, c]]) => [a, +(b / c).toFixed(3)])) };
+}
+
+const steadyFile = arg('steady', '');
+if (steadyFile) {
+  const rows: Row[] = readFileSync(steadyFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Row);
+  for (const sd of arg('sds', '0,2,4,6,8,10').split(',').map(Number)) {
+    for (let floor = 40; floor <= 80; floor += 1) {
+      const s = steady(rows, floor, sd, Number(arg('reps', '5')));
+      if (s.share < 0.02 || s.share > 0.07) continue;
+      console.log(JSON.stringify({ sd, floor, share: +s.share.toFixed(4), afterLosing: +s.afterLosing.toFixed(4), afterWinning: +s.afterWinning.toFixed(4), riskRatio: +(s.afterLosing / s.afterWinning).toFixed(2), byRung: s.byRung }));
+    }
+  }
+  process.exit(0);
 }
 
 const sweepFile = arg('sweep', '');

@@ -354,13 +354,23 @@
    "boss test 'evaluation'"
   ],
   [
+   "season_read_sd",
+   20,
+   0,
+   40,
+   "points",
+   "assumption",
+   "S4.3.2 the boss's read of one assistant's season at the offseason review (SR-7 in world/turnover/staff-review.ts); calibrated with floor_base so that 4.3% of reviews end not renewed (F-assistant-review-0012) and the let-go rate after a losing season is about twice that after a winning one (tally: 10 of 34 after 6 losing team-years of 36)",
+   "boss-floor-measure --steady"
+  ],
+  [
    "floor_base",
-   49,
+   40.5,
    0,
    80,
    "points",
    "assumption",
-   "S4.5.1 (the boss's standards floor): INTERIM, not calibrated: the offline sweep gave 4.3 percent (seasons 2+) but the real run settles near 1 percent after a one-time 9.6 percent purge, F-assistant-review-0012 (1 of 3); floor 64 at standards 50. Measured with app-services/test/play/tools/boss-floor-measure.ts, research/assistant-departures/calibration.md",
+   "S4.5.1 (the boss's standards floor): floor 55.5 at standards 50 against the job's standard (SR-6) with the season read season_read_sd 20 (SR-7): 4.3 percent of reviews not renewed (F-assistant-review-0012, 1 of 3; tracker floor F-assistant-review-0014). Measured with app-services/test/play/tools/boss-floor-measure.ts, research/assistant-departures/calibration.md",
    "boss test 'decision'"
   ],
   [
