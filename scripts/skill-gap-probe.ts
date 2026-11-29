@@ -1,6 +1,6 @@
 // Skill gap probe: real tick-engine games between placeholder rosters of unequal skill. Prints the mean margin
 // (team A minus team B, sides alternated so the home edge cancels) and, with detail=1, each offense's rates.
-// Usage: npx tsx scripts/skill-gap-probe.ts <ruleSetId> <issA> <issB> <games> [detail=1] [label=text] [bodies=profile]
+// Usage: npx tsx scripts/skill-gap-probe.ts <ruleSetId> <issA> <issB> <games> [detail=1] [label=text] [bodies=profile [bodySlots=<regex>] [bodyPart=size|tests]]
 //   attr=<regex>   only the matching attributes take issA and issB; the rest sit at base (default 50)
 //   not=<regex>    every attribute takes issA and issB except the matching ones, which sit at base
 //   base=<iss>     the level of the attributes held equal
@@ -34,6 +34,25 @@ const not = opt.not ? new RegExp(opt.not) : null;
 const base = Number(opt.base ?? '50');
 function team(side: 0 | 1, iss: number) {
   const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, opt.bodies === 'profile' ? 'profile' : 'flat') as any;
+  // bodySlots=<regex> (with bodies=profile): only slots whose profile position matches (OT, IOL, EDGE, DT, RB, ...) keep their
+  // profile body; bodyPart=size|tests keeps only that half of it. The rest go back to the flat body.
+  if (opt.bodies === 'profile' && (opt.bodySlots || opt.bodyPart)) {
+    const flat = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, 'flat') as any;
+    const re = opt.bodySlots ? new RegExp(opt.bodySlots) : null;
+    // Same as PLACEHOLDER_SLOT_PROFILE in packages/world/src/season/real-game.ts (not exported from the barrel).
+    const prof: Record<string, string[]> = {
+      offense: ['OT', 'IOL', 'IOL', 'IOL', 'OT', 'QB', 'RB', 'WR', 'WR', 'TE', 'WR'],
+      defense: ['EDGE', 'DT', 'DT', 'EDGE', 'LB', 'LB', 'LB', 'CB', 'CB', 'S', 'S'],
+      kick: ['LS', 'IOL', 'IOL', 'OT', 'OT', 'TE', 'TE', 'LB', 'LB', 'P', 'K'],
+      return: ['LB', 'LB', 'LB', 'TE', 'TE', 'RB', 'CB', 'CB', 'WR', 'RB', 'RB'],
+    };
+    for (const unit of Object.keys(t.depth)) t.depth[unit].forEach((id: number, i: number) => {
+      const p = t.players.find((x: any) => x.playerId === id), f = flat.players.find((x: any) => x.playerId === id);
+      const keep = !re || re.test(prof[unit]![i]!);
+      if (!keep || opt.bodyPart === 'tests') { p.heightIn = f.heightIn; p.weightLb = f.weightLb; }
+      if (!keep || opt.bodyPart === 'size') p.tests = f.tests;
+    });
+  }
   // slot=<unit>:<index>[,...] limits attr= to those team slots (offense:5 is the quarterback, kick:10 the kicker).
   const slots = opt.slot ? new Set(opt.slot.split(',').map((x) => { const [u, k] = x.split(':'); return t.depth[u!]![Number(k)]; })) : null;
   if (only) for (const p of t.players) for (const k of Object.keys(p.attributes)) if (only.test(k) && (!opt.pos || new RegExp(opt.pos).test(p.position)) && (!slots || slots.has(p.playerId))) p.attributes[k] = iss;
