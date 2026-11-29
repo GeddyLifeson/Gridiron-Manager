@@ -240,6 +240,8 @@ position as the league's best. Nothing here is tuned to hit the targets.
   share 1.0 2.9 tags a year (up from 1.8 before failed talks counted), 0.8 6.5, 0.77 7.6 (range 0 to 12) against 7.7
   (range 2 to 15). The share below 1 is a calibration value (no source for the premium a club pays over its own read
   rather than lose a player for nothing). letWalk and keepTerms read one plan per club and cycle (`keepPlan`).
+  Fresh run at 0.77 (seed c0ffee02, 2030-34): tags 8, 10, 11, 1, 11 (mean 8.2); RFA tenders 13 to 26; offer sheets 1 to
+  2 a year, all matched (real 1.6, F-dmkt-0016).
 - AK-06. `gmPolicy({ probe })` reports each AI club's best tag ratio and each tendered player's best offer-sheet ratio,
   so one measure counts tags and sheets for any threshold. Calibration only; play never reads it.
 - TM-01 (C11.6.2, L8.2.5, FM-05). Other clubs' players the user's club reached before the window ride in `UserBoards.earlyContacts`; when the market opens the moves step commits each as the user's own act (`early_contact_player`, source user) into the compliance pipeline, so detection, cases and penalties are the league ladder's, as for AI general managers. The act is committed, never decided, and its gain is 0 wins.
