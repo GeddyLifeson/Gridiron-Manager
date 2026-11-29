@@ -253,8 +253,9 @@ describe('a play from a kicking look: resolved on its merits', () => {
   it('the same fake pass is caught more often against a kick rush than against the regular defense left on the field (F12.7.1 acceptance, as a direction on fixtures)', () => {
     const caught = (f: Fake, safe: boolean): number => {
       let n = 0;
-      // 120 plays a side: over 40 the punt fake's two counts are close enough to tie (71 and 66 of 120 as of the ball-pursuit change).
-      for (let seed = 1; seed <= 120; seed++) {
+      // 240 plays a side: over 40 the punt fake's two counts are close enough to tie (71 and 66 of 120 as of the ball-pursuit
+      // change; 66 and 67 of 120 once the catch held the throw's miss against the receiver's reach).
+      for (let seed = 1; seed <= 240; seed++) {
         const r = resolver.simulatePlay(fakeInput(f, { seed, safe }));
         if (eventsOf(r.truth, 'possession').some((p) => p.how === 'catch' && p.side === 0)) n++;
       }
