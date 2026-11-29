@@ -236,7 +236,12 @@ function openClub(r: Run, teamId: number, rules: RuleSet, capCents: number, keep
     const guaranteed = Math.round(n * x.guaranteeShare);
     const moved = later.map((v) => Math.floor(v * share));
     const front = moved.reduce((a, v) => a + v, 0);
-    const years = Array.from({ length: n }, (_, k) => contractYear(year + k, k === 0 ? apy + front : Math.max(apy - moved[k - 1]!, minimum(x.id, k)), k < guaranteed ? FULL : NONE));
+    const rest = Array.from({ length: n - 1 }, (_, k) => Math.max(apy - moved[k]!, minimum(x.id, k + 1)));
+    // PC-15: a deal near the minimum ends before a later year's rising minimum (C6.4.1) would top its first year,
+    // so it stays front-loaded without costing more this year.
+    const keep = rest.findIndex((cents) => cents > apy + front);
+    const salaries = [apy + front, ...(keep < 0 ? rest : rest.slice(0, keep))];
+    const years = salaries.map((cents, k) => contractYear(year + k, cents, k < guaranteed ? FULL : NONE));
     out.push(newContract(r, x.id, teamId, apy === minimum(x.id) ? 'minimum' : 'veteran', years));
     if (x.free) r.freeAgentApy.push({ personId: x.id, teamId, apyCents: apy });
   }

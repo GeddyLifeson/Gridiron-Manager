@@ -21,6 +21,7 @@
   "root.window": "The new league year: free agency and the draft run when you step past this week. Set your lists first.",
   "root.window.draft": "Go to the draft",
   "root.window.fa": "Free agency",
+  "root.window.circuit": "The draft circuit: pro days, workouts and visits",
   "root.offseason": "Start the offseason",
   "root.offseasonRunning": "The offseason is running: development, retirements, the draft, free agency and recruiting.",
   "root.week": "Week {week}",
