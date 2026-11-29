@@ -34,6 +34,8 @@ export interface JobMarketInput {
   readonly signs: readonly SignInput[];
   readonly today: WorldDate;
   readonly dateText: (d: WorldDate) => string;
+  /** He holds no job and panels are still answering or chairs are held for him: he can wait a week for answers (S2, S6). */
+  readonly hunting?: boolean;
 }
 
 const SEEN_STAGES: ReadonlySet<market.SearchStage> = new Set(['open', 'interviewing', 'offer_out']);
@@ -76,7 +78,7 @@ export function buildJobMarketView(x: JobMarketInput): JobMarketView {
     openings,
     applications: x.applications.map((a) => ({ openingId: a.openingId, route: a.route, date: x.dateText(a.date), response: a.response === 'pending' ? null : t(`app.${a.response}`) })),
     interviews: x.interviews.map((i) => ({ openingId: i.openingId, date: x.dateText(i.date), with: i.with, stage: i.stage })),
-    offers, signs, yearOut,
+    offers, signs, yearOut, hunting: x.hunting === true && x.current === null,
   };
 }
 

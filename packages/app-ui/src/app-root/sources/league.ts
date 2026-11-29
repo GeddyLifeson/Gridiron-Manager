@@ -17,6 +17,8 @@ export interface HubSourceInput {
   readonly content: Parameters<typeof play.SeasonPlay.start>[0];
   /** The generated world the career began from (new-game picker), or null for a quick start. */
   readonly world?: newgame.StartedWorld | null;
+  /** His first-job hunt: one turn of the hiring winter (career year only). */
+  readonly jobHunt?: { readonly wait: () => void };
 }
 
 const TEXT: leaguePages.LiveLeagueText = {

@@ -96,9 +96,13 @@ export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHo
   return out.hire || out.sit ? { interviews: out } : {};
 }
 
-/** The job market's apply button (`market.apply`, target the opening's chair) over the world's held chairs. */
-export function applyIntent(sit: interviewRoom.SitHost, redraw?: () => void): NonNullable<NonNullable<RouteSources['career']>['onIntent']> {
+/**
+ * The job market's buttons over the world's held chairs: apply (`market.apply`, target the opening's chair) and,
+ * while his first-job hunt runs, wait a week for the panels' answers (`market.wait`).
+ */
+export function applyIntent(sit: interviewRoom.SitHost, redraw?: () => void, hunt?: { readonly wait: () => void }): NonNullable<NonNullable<RouteSources['career']>['onIntent']> {
   return (_p, i) => {
+    if (i.command === 'market.wait') { hunt?.wait(); return; }
     if (i.command !== 'market.apply' || typeof i.target !== 'number') return;
     if (sit.apply(i.target).ok) redraw?.();
   };

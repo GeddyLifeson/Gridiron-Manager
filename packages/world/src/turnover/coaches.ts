@@ -18,6 +18,7 @@ import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import { reactivate } from '../loop/leaving.ts';
 import { param as loopParam } from '../loop/params.ts';
+import { runSidePass } from '../loop/order.ts';
 import type { GameResult, LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './binding.ts';
 import { LEFT_UNSIGNED } from './events.ts';
@@ -1809,6 +1810,25 @@ export function coachMovesStep(b: TurnoverBinding): StepHandler {
     for (const h of st.heads.values()) conf += h.conf.value;
     return { coachOffseason: offseasonRan, heads: st.heads.size, confidenceSum: Math.round(conf * 1000) / 1000, ...c.counts };
   };
+}
+
+/**
+ * His job hunt before his first season (S2, S6): the user-jobs part of the coach cycle run on its own, with the
+ * calendar standing still. Each call is one turn of the hiring winter: the panels shortlist his applications, the
+ * searches he sat run with him in the room, an accepted offer seats him, and holds that ran out end (the chair
+ * then fills from the pool like any other). The rest of the coach cycle and the roster cycle wait for the first
+ * weekly pass, as they always do. Returns the pass's counts.
+ */
+export function runJobHuntPass(world: LiveWorld, b: TurnoverBinding): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  runSidePass(world, 'moves', 'job_hunt', (ctx) => {
+    const st = coachState(world);
+    const c: Cycle = { ix: new JobIndex(world), ctx, world, b, st, season: world.date.seasonYear, counts, deciders: new Map() };
+    if (st.heads.size === 0) seed(c);
+    userJobsPass(c);
+    return { ...counts };
+  });
+  return counts;
 }
 
 /** The whole K7 `moves` step: coaching changes first, then the roster cycle (C4 order). */

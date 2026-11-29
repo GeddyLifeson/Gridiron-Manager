@@ -56,6 +56,24 @@ export interface CareerYearOptions {
   readonly restoreSeason?: SeasonPlaySave;
 }
 
+/** Where the user's job hunt stands (`CareerYear.huntState`). */
+export interface JobHuntState {
+  readonly hired: boolean;
+  /** The team the season is built for: his provisional seat until hired, then his team. */
+  readonly seatTeamId: number;
+  /** Chairs held for him to apply for. */
+  readonly held: number;
+  /** Applications the panels have not finished with. */
+  readonly live: number;
+  readonly offered: boolean;
+  /** Every application he has made, finished ones too. */
+  readonly tried: number;
+  /** No game played yet: a job taken now moves the season to that team. */
+  readonly canMoveSeat: boolean;
+}
+
+const HUNT_LIVE: ReadonlySet<turnover.ApplicationStage> = new Set(['applied', 'interview', 'submitted', 'offered', 'accepted']);
+
 export interface CareerYearSave {
   readonly version: 1;
   readonly seatTeamId: number;
@@ -250,6 +268,52 @@ export class CareerYear {
     this.seatTeamId = to;
     this.seatCompetitionId = competitionOf(this.world, to);
     this.scouting = new ScoutingDesk(); // the staff's eye on a new roster starts empty (D6)
+  }
+
+  /** No weekly pass has run this season: a first job can still move the seat before a game is played (S2). */
+  private notStarted(): boolean { return this.world.week === 0 && this.injected.size === 0; }
+
+  /** Where his job hunt stands (S2, S6): the chairs held for him, his live applications, and whether he is hired. */
+  huntState(): JobHuntState {
+    const jobs = turnover.userJobsOf(this.world);
+    const live = jobs.applications.filter((a) => HUNT_LIVE.has(a.stage));
+    return {
+      hired: this.jobTeam() !== null, seatTeamId: this.seatTeamId, held: jobs.held.length, live: live.length,
+      offered: live.some((a) => a.stage === 'offered'), tried: jobs.applications.length, canMoveSeat: this.notStarted(),
+    };
+  }
+
+  /**
+   * One turn of the hiring winter while he holds no job (S2, S6; Marlon 2026-11-29: hired on real fit). The panels
+   * answer his applications (world turnover `runJobHuntPass`). When every chair held for him has been tried and none
+   * is left, the next chairs up the first-job list open (`openFirstJobs` with the ones he tried left out). Once he
+   * holds a job and the season has not started, the seat moves to that team and the season is rebuilt there.
+   */
+  jobHuntPass(): JobHuntState & { readonly seatMoved: boolean; readonly reopened: number } {
+    let reopened = 0;
+    if (this.jobTeam() === null && this.world.userPersonId !== null) {
+      turnover.runJobHuntPass(this.world, this.bound.binding);
+      const st = this.huntState();
+      if (st.held === 0 && st.live === 0 && !st.hired) {
+        const tried = new Set(turnover.userJobsOf(this.world).applications.map((a) => a.seatId));
+        reopened = turnover.openFirstJobs(this.world, turnover.FIRST_JOB_MIN_CHAIRS, tried).length;
+      }
+    }
+    const seatMoved = this.takeFirstSeat();
+    return { ...this.huntState(), seatMoved, reopened };
+  }
+
+  /** Before the first pass of a season: the seat follows the job he now holds, and the season is built at that team. */
+  private takeFirstSeat(): boolean {
+    if (!this.notStarted()) return false;
+    const before = this.seatTeamId;
+    this.followJob();
+    if (this.seatTeamId === before) return false;
+    this.season = this.newSeason();
+    this.hook();
+    this.mapTeams();
+    this.bindBooks();
+    return true;
   }
 
   /** The career's first year, on the world the new game built. */
