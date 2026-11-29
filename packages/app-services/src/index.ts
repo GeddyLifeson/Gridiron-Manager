@@ -33,6 +33,7 @@ export * as meeting from './read-models/meeting/index.ts';
 export * as decisionLog from './read-models/decision-log/index.ts';
 export * as glossaryView from './read-models/glossary/index.ts';
 export * as notebook from './read-models/notebook/index.ts';
+export * as interviewRoom from './read-models/interviews/index.ts';
 export * as practiceDesk from './read-models/practice/index.ts';
 export * as careerScreens from './read-models/career/index.ts';
 export * as scoutingReports from './read-models/scouting/index.ts';
