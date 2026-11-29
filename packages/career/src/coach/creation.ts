@@ -270,7 +270,10 @@ export function validateCreation(input: CreationChoices, world: CreationWorld, r
         kept.push(p);
         notices.push({ check: 5, key: 'coach.create.mentor_added', params: { mentor: p } });
       }
-      if (kept.length < bounds.min) fail(5, 'coach.create.no_eligible_mentor', { needed: bounds.min, found: kept.length });
+      // A short or empty history may hold no head coach with two seasons in his span (founding staffs have no
+      // past, X10.2.2): the start is not refused; the table's mentors are noted as missing (E1.7.1 rule 5) and his
+      // seasons before the world are written outside it, as any season before the first one is.
+      if (kept.length < bounds.min) notices.push({ check: 5, key: 'coach.create.no_eligible_mentor', params: { needed: bounds.min, found: kept.length } });
     }
     c = { ...c, mentors: kept };
   }
@@ -529,6 +532,9 @@ export function createCoach(input: CreationChoices, world: CreationWorld, rules:
   // Mentor blocks: each mentor 2 to 6 seasons on his staff, inside his stints, earliest mentor first.
   const levelOf = new Map(world.teams.map((t) => [t.id, t.level] as const));
   const taken = new Map<number, { teamId: number; mentorId: number }>();
+  // A mentor whose head seasons all fall in the coach's own head years (or are taken) gets no block: he is removed
+  // with a note (E1.7.1 rule 5), as a mentor who fails the span check is.
+  const unplaced: number[] = [];
   for (const m of c.mentors) {
     const seasons: { year: number; teamId: number }[] = [];
     for (let y = firstYear; y < world.year; y++) {
@@ -548,10 +554,14 @@ export function createCoach(input: CreationChoices, world: CreationWorld, rules:
     }
     const want = drawInt(rng, param('seatSeasonsPerMentorMin'), param('seatSeasonsPerMentorMax'));
     const n = Math.min(want, best.length);
-    if (n < param('seatSeasonsPerMentorMin')) continue;
+    if (n < param('seatSeasonsPerMentorMin')) { unplaced.push(m); continue; }
     const startAt = drawInt(rng, 0, best.length - n);
     for (const s of best.slice(startAt, startAt + n)) taken.set(s.year, { teamId: s.teamId, mentorId: m });
   }
+
+  const notices: CreationNotice[] = [...v.notices];
+  for (const m of unplaced) notices.push({ check: 5, key: 'coach.create.mentor_removed_room', params: { mentor: m, seasons: 0 } });
+  const mentors = c.mentors.filter((m) => !unplaced.includes(m));
 
   // GA eligibility: a bachelor's degree, and the first GA season inside the degree window, which starts
   // at the later of the degree and the end of college eligibility (S3.3.4 rule 1). College ends at ageBase.
@@ -639,7 +649,7 @@ export function createCoach(input: CreationChoices, world: CreationWorld, rules:
   if (c.education.degree === 'master' || gaYears.length > 0) fact(gaYears.length > 0 ? gaYears[gaYears.length - 1]! : collegeEnd, `degree_master_${c.education.field ?? 'other'}`);
   if (c.education.military) fact(collegeEnd, 'military_service');
   if (c.education.otherWorkYears > 0) fact(collegeEnd, 'other_full_time_work');
-  for (const m of c.mentors) {
+  for (const m of mentors) {
     const ys = seats.filter((s) => s.mentorId === m).map((s) => s.seasonYear);
     if (ys.length > 0) fact(ys[0]!, 'worked_under', [m]);
   }
@@ -669,17 +679,18 @@ export function createCoach(input: CreationChoices, world: CreationWorld, rules:
     level: c.level, start: c.start, experienced: c.experienced, origin: c.origin,
     playing: c.playing, education: c.education, coaching,
     callsOwnSide: c.identity.intendsToCall,
-    seats, mentors: c.mentors, edges, household: c.household,
+    seats, mentors, edges, household: c.household,
     playerOpinionEdge: playerOpinionEdge(c.playing.level),
     playerOpinionDecaySeasons: param('playerRepEdgeDecaySeasons'),
-    firstReads: firstReads(c, seats),
+    firstReads: firstReads({ ...c, mentors }, seats),
     firstJob,
     traitBlock: { facets: {}, values: {}, goals: [], schemaVersion: 1, source: 'user' },
     seed: c.seed,
-    notices: v.notices,
+    notices,
   };
+  // `coach` was built with the placed mentors only (see `mentors` below).
   const audit = auditCoach(coach, world, rules);
-  if (audit.length > 0) return { ok: false, problems: audit, notices: v.notices };
+  if (audit.length > 0) return { ok: false, problems: audit, notices };
   return { ok: true, coach };
 }
 

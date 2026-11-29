@@ -49,7 +49,7 @@ const EXPECTED: Readonly<Record<string, { status: Status; owner?: string }>> = {
   'app.user-in-world': { status: 'pass' },
   'app.screen.coach': { status: 'pass' },
   'app.first-job.chairs': { status: 'pass' },
-  'app.first-job.named-head': { status: 'break', owner: 'coach creation: in a short (8-season) history a mentor the start auto-adds gets 0 seats (mentor_seasons_out_of_range), so the 18-season head coach preset is refused; measure on a long history' },
+  'app.first-job.named-head': { status: 'pass' },
   'app.first-job.named-coordinator': { status: 'pass' },
 };
 

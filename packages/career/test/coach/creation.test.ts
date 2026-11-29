@@ -268,3 +268,28 @@ describe('Sources and constants', () => {
     expect(RULE_KEYS.map((k) => k.key)).toEqual(['staff.ga_max_seasons', 'staff.ga_degree_window_years']);
   });
 });
+
+describe('E1.7.1 rule 5 on a short history: a missing mentor is a note, not a refusal', () => {
+  // Founding staffs have no past (X10.2.2), so a world with little or no history may hold no head coach with two
+  // seasons inside a ladder start's span, and a head start's own head years can cover every mentor's seasons.
+  const short = (seasons: number) => {
+    const w = makeWorld();
+    const from = YEAR - seasons;
+    return { ...w, headStints: w.headStints.filter((s) => (s.lastSeason ?? YEAR) >= from).map((s) => ({ ...s, firstSeason: Math.max(s.firstSeason, from) })),
+      staffSeasons: w.staffSeasons.filter((s) => s.seasonYear >= from) };
+  };
+  for (const seasons of [0, 1, 3]) {
+    it(`every preset confirms on a ${seasons}-season history; mentors kept have 2 to 6 seats`, () => {
+      const w = short(seasons);
+      for (const p of PRESETS) {
+        const c = choicesFromPreset(p, 11, p.level === 'pro' ? 13 : 3, false);
+        const r = createCoach(c, w, RULES, rng(11), 900);
+        expect(r.ok, `${p.id}: ${r.ok ? '' : JSON.stringify(r.problems)}`).toBe(true);
+        if (!r.ok) continue;
+        expect(auditCoach(r.coach, w, RULES)).toEqual([]);
+        for (const m of r.coach.mentors) expect(r.coach.seats.filter((s) => s.mentorId === m).length).toBeGreaterThanOrEqual(2);
+        if (seasons < 2) expect(r.coach.notices.some((n) => n.key === 'coach.create.no_eligible_mentor')).toBe(true);
+      }
+    });
+  }
+});
