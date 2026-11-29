@@ -26,7 +26,8 @@ function chord2(aLat: number, aLon: number, bLat: number, bLon: number): number 
   const cos = dCos, sin = dSin;
   const ax = cos(aLat * RAD) * cos(aLon * RAD), ay = cos(aLat * RAD) * sin(aLon * RAD), az = sin(aLat * RAD);
   const bx = cos(bLat * RAD) * cos(bLon * RAD), by = cos(bLat * RAD) * sin(bLon * RAD), bz = sin(bLat * RAD);
-  return (ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2;
+  const dx = ax - bx, dy = ay - by, dz = az - bz;
+  return dx * dx + dy * dy + dz * dz;
 }
 
 function centroid(ts: readonly AlignTeam[]): { lat: number; lon: number } {

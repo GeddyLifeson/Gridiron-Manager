@@ -17,7 +17,8 @@ export const EARTH_RADIUS_MI = 3958.7613;
 export function milesBetween(a: GeoPoint, b: GeoPoint): number {
   const r = PI / 180;
   const dLat = (b.latitude - a.latitude) * r, dLon = (b.longitude - a.longitude) * r;
-  const h = dSin(dLat / 2) ** 2 + dCos(a.latitude * r) * dCos(b.latitude * r) * dSin(dLon / 2) ** 2;
+  const sLat = dSin(dLat / 2), sLon = dSin(dLon / 2);
+  const h = sLat * sLat + dCos(a.latitude * r) * dCos(b.latitude * r) * sLon * sLon;
   return 2 * EARTH_RADIUS_MI * dAtan2(dSqrt(h), dSqrt(Math.max(0, 1 - h)));
 }
 

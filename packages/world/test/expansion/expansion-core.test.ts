@@ -83,7 +83,7 @@ describe('owners vote', () => {
 });
 
 describe('expansion draft', () => {
-  const rules: DraftRules = { unprotectedPerClub: 5, maxTakenPerClub: 1, minPicks: 3, maxPicks: 10 };
+  const rules: DraftRules = { unprotectedPerClub: 5, maxTakenPerClub: 1, minPicks: 3, maxPicks: 10, minCapCents: null };
   const rosters = new Map(Array.from({ length: 6 }, (_, t) => [t + 1, Array.from({ length: 10 }, (_, i) => (t + 1) * 100 + i)] as const));
   const value = (_team: number, id: number) => id % 100;
   it('exposes each club\'s lowest-valued players', () => {
@@ -98,5 +98,12 @@ describe('expansion draft', () => {
     expect(draftProblems([901, 902], picks, rules, false)).toEqual([]);
     expect(picks.filter((p) => p.toTeamId === 901)).toHaveLength(3);
     expect(new Set(picks.map((p) => p.fromTeamId)).size).toBe(picks.length);
+  });
+  it('meets the floor on cap money alone (2002: 30 players or 38 percent of the cap)', () => {
+    const ex = exposedLists(rosters, value, rules);
+    const r2 = { ...rules, minPicks: 30, maxPicks: 42, minCapCents: 200 };
+    const picks = runExpansionDraft([901, 902], ex, r2, value, () => 1e9, () => 100);
+    expect(picks.filter((p) => p.toTeamId === 901)).toHaveLength(2);
+    expect(draftProblems([901, 902], picks, r2, false, () => 100)).toEqual([]);
   });
 });

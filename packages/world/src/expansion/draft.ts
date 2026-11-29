@@ -12,6 +12,11 @@ export interface DraftRules {
   readonly minPicks: number;
   /** Most players each new club may take. */
   readonly maxPicks: number;
+  /**
+   * Cap money (cents) that also meets the floor: in 2002 a club met it with 30 players OR 38 percent of the
+   * cap in expansion-draft contracts (the Texans took 19). Null when the floor is players only.
+   */
+  readonly minCapCents: number | null;
 }
 
 export interface ExposedPlayer { readonly personId: number; readonly fromTeamId: number }
@@ -40,11 +45,14 @@ export function exposedLists(rosters: ReadonlyMap<number, readonly number[]>, cl
 export function runExpansionDraft(
   order: readonly number[], exposed: readonly ExposedPlayer[], rules: DraftRules,
   newClubValue: (teamId: number, personId: number) => number, stopBelow: (teamId: number) => number,
+  capOf: (personId: number) => number = () => 0,
 ): DraftPick[] {
   if (rules.minPicks > rules.maxPicks) throw new Error('expansion draft: floor above ceiling');
   const left = new Map(exposed.map((e) => [e.personId, e]));
   const lost = new Map<number, number>();
   const taken = new Map<number, number>(order.map((t) => [t, 0]));
+  const carried = new Map<number, number>(order.map((t) => [t, 0]));
+  const floorMet = (t: number) => taken.get(t)! >= rules.minPicks || (rules.minCapCents !== null && carried.get(t)! >= rules.minCapCents);
   const done = new Set<number>();
   const picks: DraftPick[] = [];
   for (let round = 1; done.size < order.length; round++) {
@@ -60,10 +68,11 @@ export function runExpansionDraft(
         const v = newClubValue(teamId, e.personId);
         if (v > bestV) { best = e; bestV = v; }
       }
-      if (!best || (have >= rules.minPicks && bestV <= stopBelow(teamId))) { done.add(teamId); continue; }
+      if (!best || (floorMet(teamId) && bestV <= stopBelow(teamId))) { done.add(teamId); continue; }
       left.delete(best.personId);
       lost.set(best.fromTeamId, (lost.get(best.fromTeamId) ?? 0) + 1);
       taken.set(teamId, have + 1);
+      carried.set(teamId, carried.get(teamId)! + capOf(best.personId));
       picks.push({ round, toTeamId: teamId, personId: best.personId, fromTeamId: best.fromTeamId });
       any = true;
     }
@@ -73,14 +82,18 @@ export function runExpansionDraft(
 }
 
 /** Problems with a finished draft against the rules (floors missed, ceilings or per-club losses broken). */
-export function draftProblems(order: readonly number[], picks: readonly DraftPick[], rules: DraftRules, poolDry: boolean): string[] {
+export function draftProblems(order: readonly number[], picks: readonly DraftPick[], rules: DraftRules, poolDry: boolean, capOf: (personId: number) => number = () => 0): string[] {
   const out: string[] = [];
-  const by = new Map<number, number>(), lost = new Map<number, number>();
-  for (const p of picks) { by.set(p.toTeamId, (by.get(p.toTeamId) ?? 0) + 1); lost.set(p.fromTeamId, (lost.get(p.fromTeamId) ?? 0) + 1); }
+  const by = new Map<number, number>(), lost = new Map<number, number>(), cap = new Map<number, number>();
+  for (const p of picks) {
+    by.set(p.toTeamId, (by.get(p.toTeamId) ?? 0) + 1); lost.set(p.fromTeamId, (lost.get(p.fromTeamId) ?? 0) + 1);
+    cap.set(p.toTeamId, (cap.get(p.toTeamId) ?? 0) + capOf(p.personId));
+  }
   for (const t of order) {
     const n = by.get(t) ?? 0;
+    const capMet = rules.minCapCents !== null && (cap.get(t) ?? 0) >= rules.minCapCents;
     if (n > rules.maxPicks) out.push(`team ${t} took ${n}, above ${rules.maxPicks}`);
-    if (n < rules.minPicks && !poolDry) out.push(`team ${t} took ${n}, below ${rules.minPicks}`);
+    if (n < rules.minPicks && !capMet && !poolDry) out.push(`team ${t} took ${n}, below ${rules.minPicks}`);
   }
   for (const [t, n] of lost) if (n > rules.maxTakenPerClub) out.push(`team ${t} lost ${n}, above ${rules.maxTakenPerClub}`);
   return out;
