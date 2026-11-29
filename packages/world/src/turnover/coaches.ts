@@ -24,7 +24,7 @@ import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
-import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, UNIT_JUDGED, type StandardEntry, type WorkTotals } from './staff-review.ts';
+import { bossJobOf, driftedAreas, foundingLastOverall, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, UNIT_JUDGED, type StandardEntry, type WorkTotals } from './staff-review.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -603,6 +603,7 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       else toPool(c, id);
       record(c, staffSearch.EVENT.fired, t.id, id, { seatId: coord.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
       bump(c, 'coordinator_fired');
+      bump(c, `coordinator_fired_${levelOfTeam(c.world, t.id)}`);
     }
   }
 }
@@ -611,6 +612,8 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
   const read = c.b.workRecord;
   if (!read) return;
   const seen = (c.st.workSeen ??= new Map());
+  // SR-9: the world's first review meets staffs with a past (founding history).
+  const founding = c.st.reviewLast === undefined;
   const last = (c.st.reviewLast ??= new Map());
   const u = c.world.userPersonId;
   // Pass 1: every assistant's season, so the job's standard (SR-6) reads the whole competition before anyone is judged.
@@ -649,7 +652,12 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     const bossId = bossJob.holderPersonId;
     const prev = last.get(id);
     const boss = reviewingBoss(c.world, s.level, bossJob, bossId);
-    const r0 = reviewAssistant(boss, id, s.areas, s.losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
+    let lastOverall = prev && prev.bossId === bossId ? prev.overall : null;
+    if (founding && !prev) {
+      const h = stream(c.world.seed, STREAM_COACHES, ['staff_review_history', id]);
+      if (h.chance(param('coach.foundingSameBossShare'))) lastOverall = foundingLastOverall(standards.get(s.level)!, h);
+    }
+    const r0 = reviewAssistant(boss, id, s.areas, s.losing, lastOverall, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
     // SR-8: an offensive or defensive coordinator answers to his unit (unitReviews); a low review only reduces his role.
     const r = r0.decision.kind === 'not_renewed' && r0.decision.reason === 'standards' && UNIT_JUDGED.has(job.positionId) ? { ...r0, decision: { kind: 'role_reduced' as const } } : r0;
     last.set(id, { bossId, overall: r.overall });
