@@ -28,3 +28,4 @@ export { LiveSeat, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
+export { cutdownView, cutdownGrade, applyCutdownCommand, type CutdownView, type CutdownLine, type CutdownGrade, type CutdownCommand, type CutdownSeat } from './cutdown-view.ts';

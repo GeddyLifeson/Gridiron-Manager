@@ -26,6 +26,7 @@ import { gamePlanRoute, callSheetRoute, PLAN_SCREEN_ID, SHEET_SCREEN_ID } from '
 import { capRoute, SCREEN_ID as CAP_SCREEN_ID } from './screens/cap/index.ts';
 import { depthChartRoute, SCREEN_ID as DEPTH_CHART_SCREEN_ID } from './screens/depth-chart/index.ts';
 import { draftRoomRoute, DRAFT_ROOM_SCREEN_ID } from './screens/draft-room/index.ts';
+import { cutdownRoute, CUTDOWN_SCREEN_ID } from './screens/cutdown/index.ts';
 import { freeAgencyRoute, FREE_AGENCY_SCREEN_ID } from './screens/free-agency/index.ts';
 import { leagueRoutes } from './screens/league/index.ts';
 import { recruitingRoute, SCREEN_ID as RECRUITING_SCREEN_ID } from './screens/recruiting/index.ts';
@@ -78,6 +79,8 @@ export interface RouteSources {
   readonly depthChart?: Args<typeof depthChartRoute>[0];
   /** Draft room (C7, M4). */
   readonly draftRoom?: Args<typeof draftRoomRoute>[0];
+  /** M6.4 cutdown orders on the user's club (career year). */
+  readonly cutdown?: Args<typeof cutdownRoute>[0];
   /** Free agency (C8, M5). */
   readonly freeAgency?: Args<typeof freeAgencyRoute>[0];
   /** Week meetings, travel and documents (H4, H8, H9); press conference (H7). */
@@ -147,6 +150,7 @@ export function buildRoutes(s: RouteSources): RouteTable {
   if (s.cap) put(CAP_SCREEN_ID, capRoute(s.cap));
   if (s.depthChart) put(DEPTH_CHART_SCREEN_ID, depthChartRoute(s.depthChart));
   if (s.draftRoom) put(DRAFT_ROOM_SCREEN_ID, draftRoomRoute(s.draftRoom));
+  if (s.cutdown) put(CUTDOWN_SCREEN_ID, cutdownRoute(s.cutdown));
   if (s.freeAgency) put(FREE_AGENCY_SCREEN_ID, freeAgencyRoute(s.freeAgency));
   if (s.meetings) put(WEEK_SCREEN_IDS.meetings, meetingsRoute(s.meetings.getModel, s.meetings.onCommand));
   if (s.travel) put(WEEK_SCREEN_IDS.travel, travelRoute(s.travel.getModel, s.travel.onChoose));

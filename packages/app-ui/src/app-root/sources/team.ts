@@ -13,12 +13,13 @@ import { people as peopleModels, play, type observer } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { CapHost } from '../../screens/cap/index.ts';
 import type { CapUi } from '../../screens/cap/view.ts';
+import type { CutdownHost, CutdownUi } from '../../screens/cutdown/index.ts';
 import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
 import type { UiDelegation } from '../../screens/people/work-view.ts';
 import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork'>;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown'>;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -91,8 +92,24 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
   if (!s) {
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
-    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}) } : {};
+    const cutdown = seat ? cutdownHostFor(seat, onChange) : null;
+    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(cutdown ? { cutdown } : {}) } : {};
     made.set(port, s);
   }
   return s;
+}
+
+/**
+ * The cutdown desk over the career year (M6.4, L5.2.1): the seat club's roster against its limit with the
+ * staff's observed grades, who decides the cut, and the user's keep and release orders. The orders live in the
+ * career year and go into the save with it at the next step.
+ */
+export function cutdownHostFor(seat: SeatWorld, onChange?: () => void): CutdownHost | null {
+  const year = seat.year;
+  if (!year) return null;
+  const view = (): CutdownUi | null => play.cutdownView({ world: year.world, teamId: seat.teamId, userPersonId: seat.userPersonId, level: seat.level, leagueRules: seat.leagueRules }, year.cutdown, year.scouting) as unknown as CutdownUi;
+  return {
+    view,
+    dispatch: (i) => { if (play.applyCutdownCommand(year.cutdown, seat.teamId, i)) onChange?.(); },
+  };
 }
