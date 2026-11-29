@@ -13,9 +13,14 @@
 //       suggestions. Below rung 4: everything is a suggestion (T4 intro: lower rungs support recruiting).
 // RB-03 Withdraw, committable changes and the queue tab are T4.4.4 head-coach acts the desk does not take yet; the
 //       board shows them and the host leaves them alone.
+// RB-04 The Area tab (gap 3) reads the world's area map for the user's program (the world step keeps it planned each
+//       week). Moving a piece follows the plan right: the head coach moves it at once; anyone else gets a request
+//       back, which is filed in the head coach's inbox on the recruiting desk and answered on the next recruiting
+//       day (RB-05, recruiting-desk.ts).
 import { recruiting as rec } from '@gm/league';
 import { recruiting as wrec, type loop } from '@gm/world';
-import { buildRecruitingBoardView, type RecruitingBoardView, type RecruitingVerb, type RightButton } from '../read-models/recruiting/index.ts';
+import { buildRecruitingAreasView, buildRecruitingBoardView, type RecruitingAreasView, type RecruitingBoardView, type RecruitingVerb, type RightButton } from '../read-models/recruiting/index.ts';
+import { assignArea, type AreaOutcome } from '../commands/recruiting/index.ts';
 import type { CareerYear } from './career-year.ts';
 import { headCoachOf } from './team-roster-moves.ts';
 
@@ -67,7 +72,38 @@ export function seatRecruitingView(a: SeatRecruitingArgs, list: 'board' | 'pool'
     day: last.day, classYear: last.classYear, rights: recruitingRights(w, a.teamId, a.userPersonId),
     names: { person: (id) => personName(w, id), team: (id) => (w.teams.find((t) => t.id === id) as { name?: string } | undefined)?.name ?? `#${id}` },
     list, filter,
+    area: userRegions(a),
   });
+}
+
+/** The states the user's own area pieces cover, or null when he has none (the board's area panel then lists every state). */
+function userRegions(a: SeatRecruitingArgs): string[] | null {
+  const staffId = a.userPersonId ?? headCoachOf(a.year.world, a.teamId);
+  const pieces = staffId === null ? [] : wrec.recruitingOf(a.year.world).state.areas?.[a.teamId]?.[staffId] ?? [];
+  return pieces.length ? [...new Set(pieces.map((k) => rec.parsePiece(k).region))].sort() : null;
+}
+
+/** The Area tab for the user's program (RB-04), or null before the world's first recruiting day (RB-01). */
+export function seatRecruitingAreasView(a: SeatRecruitingArgs): RecruitingAreasView | null {
+  const last = a.year.recruiting.lastDay;
+  if (!last) return null;
+  const w = a.year.world;
+  const staffId = a.userPersonId ?? headCoachOf(w, a.teamId) ?? 0;
+  return buildRecruitingAreasView({
+    state: wrec.recruitingOf(w).state, ctx: last.ctx, teamId: a.teamId, staffId, classYear: last.classYear,
+    rights: recruitingRights(w, a.teamId, a.userPersonId),
+    names: { person: (id) => personName(w, id), team: (id) => (w.teams.find((t) => t.id === id) as { name?: string } | undefined)?.name ?? `#${id}` },
+    requests: a.year.recruiting.areaRequests,
+  });
+}
+
+/** Moves area pieces to an assistant by the user's plan right (RB-04); a suggestion goes to the head coach's inbox (RB-05). */
+export function seatAssignArea(a: SeatRecruitingArgs, toStaffId: number, pieces: readonly string[]): AreaOutcome {
+  const w = a.year.world;
+  const staffId = a.userPersonId ?? headCoachOf(w, a.teamId) ?? 0;
+  const out = assignArea({ state: wrec.recruitingOf(w).state, teamId: a.teamId, staffId, day: w.date.dayIndex, rights: recruitingRights(w, a.teamId, a.userPersonId) }, toStaffId, pieces);
+  if (out.ok && out.kind === 'request') a.year.recruiting.fileAreaRequest({ teamId: a.teamId, askedBy: out.request.askedBy, toStaffId, pieces: out.request.pieces, day: out.request.day });
+  return out;
 }
 
 export type SeatRecruitingIntent =

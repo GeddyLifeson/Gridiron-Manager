@@ -4,7 +4,7 @@
 import type { AttributeId, DeterministicMath, PlayingBlock, RandomStream } from '@gm/schema';
 import { agedIndex, agingRollover, applyAgingFraction, drawAgingYear, rolloverShare } from './aging.ts';
 import { applyBody, applyBodyInPlace } from './body.ts';
-import { familyOf, type PositionFamily } from './classes.ts';
+import { COACHED, familyOf, type PositionFamily } from './classes.ts';
 import { developSpan, developSpanInPlace, drawSurroundings, FACET, type MutableBlock } from './gain.ts';
 import { HIDDEN } from './hidden.ts';
 import { growBody } from './growth.ts';
@@ -51,6 +51,23 @@ export interface WindowPlan {
 /** The default year: offseason program, camp, season, time away (weeks from params). */
 export function defaultYearPlan(n: DevNumbers, role: Role): WindowPlan[] {
   return WINDOWS.map((w) => ({ window: w, weeks: num(n, `year.weeks.${w}`), role }));
+}
+
+/**
+ * The default year with the position coach's teaching multiplier (D7.3.1) on every attribute his room
+ * coaches (`COACHED`), in each window he teaches: the offseason program, camp and the season, not time
+ * away. A multiplier of exactly 1 and no in-season reps give the default plan unchanged.
+ */
+export function teachingYearPlan(n: DevNumbers, role: Role, position: string, multiplier: number, inSeasonReps?: Readonly<Partial<Record<AttributeId, number>>>): WindowPlan[] {
+  let plan = defaultYearPlan(n, role);
+  if (multiplier !== 1) {
+    const teaching: Partial<Record<AttributeId, number>> = {};
+    for (const a of COACHED[familyOf(position)]) teaching[a] = multiplier;
+    plan = plan.map((w) => (w.window === 'away' ? w : { ...w, teaching }));
+  }
+  // D7.2.1: a season of real practice (the seat team's ledger) replaces the default in-season reps.
+  if (inSeasonReps) plan = plan.map((w) => (w.window === 'inSeason' ? { ...w, reps: inSeasonReps } : w));
+  return plan;
 }
 
 /**

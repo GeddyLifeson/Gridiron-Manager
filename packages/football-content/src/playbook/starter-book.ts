@@ -2,7 +2,8 @@
 // a book entry with shared parts. Words are the starter content's own names (their sources are in
 // starter/sources.ts); "Kill" is the sourced kill word (G4.6.1, Verified). Per-family word sets for a full
 // book arrive with the full content set (WP-25) and the glossary links (G-93).
-import { STARTER, FORMATION_BY_ID, type DefenseDef, type PlayDef, type Slot } from '../starter/index.ts';
+import { STARTER, type DefenseDef, type PlayDef, type Slot } from '../starter/index.ts';
+import { FORMATION_BY_ID, FULL_DEFENSE, FULL_PLAYS } from '../full/index.ts';
 import { addPlay, emptyBook, withParts } from './library.ts';
 import type { LookSlot, Part, PlayEntry, Playbook } from './types.ts';
 
@@ -55,20 +56,43 @@ export interface StarterBook { readonly book: Playbook; readonly killPartId: str
 
 /** Build the starting playbook from the starter content (G3.4.1: starting systems seed books). */
 export function starterBook(teamId: string): StarterBook {
+  return bookFromDefs(teamId, STARTER.plays, STARTER.defense);
+}
+
+/** Play kinds every book carries whatever its owner's taste: the victory kneel and the clock spike (B1 procedure). */
+const CLOCK_KINDS: ReadonlySet<string> = new Set(['kneel', 'spike']);
+const RUN_KINDS: ReadonlySet<string> = new Set(['run', 'draw', 'qb_run', 'kneel']);
+/** Default protection part by pass kind, for plays the starter teaching table does not name (part labels, not rule values). */
+const DEFAULT_PROTECTION: Readonly<Record<string, { readonly content: string; readonly word: string; readonly isDefault?: boolean }>> = {
+  dropback_pass: { content: 'baseDropback', word: 'Base', isDefault: true }, quick_pass: { content: 'baseDropback', word: 'Base', isDefault: true },
+  play_action: { content: 'sevenManPlayAction', word: 'Seven Man' }, movement_pass: { content: 'bootleg', word: 'Boot' }, trick: { content: 'sevenManPlayAction', word: 'Seven Man' },
+};
+
+/**
+ * A playbook holding exactly these content plays and calls (full library ids), plus the clock plays every book has.
+ * The book gate's football desk: below the head coach the sheets are drafted from the head coach's own book
+ * (football-content coach-books `bookIds`). Unknown ids are skipped.
+ */
+export function contentPlaybook(teamId: string, ids: readonly string[]): StarterBook {
+  const want = new Set(ids);
+  return bookFromDefs(teamId, FULL_PLAYS.filter((p) => want.has(p.id) || CLOCK_KINDS.has(p.kind)), FULL_DEFENSE.filter((d) => want.has(d.id)));
+}
+
+function bookFromDefs(teamId: string, offense: readonly PlayDef[], defense: readonly DefenseDef[]): StarterBook {
   const parts = new Map<string, Part>();
   const part = (p: Part): string => { if (!parts.has(p.id)) parts.set(p.id, p); return p.id; };
   const kill = part({ id: 'kill.kill', type: 'kill', content: 'kill', words: { descriptive: 'Kill' } });
   part({ id: 'strength.right', type: 'strength', content: 'right', words: { descriptive: 'Right' } });
   part({ id: 'strength.left', type: 'strength', content: 'left', words: { descriptive: 'Left' } });
   const plays: PlayEntry[] = [];
-  for (const def of STARTER.plays) {
-    const f = FORMATION_BY_ID.get(def.formationId)!;
+  for (const def of offense) {
+    const f = FORMATION_BY_ID.get(def.formationId);
+    if (!f) throw new Error(`play ${def.id} has no formation ${def.formationId}`);
     const runners = f.players.filter((p) => !['LT', 'LG', 'C', 'RG', 'RT', 'Q'].includes(p.role)).length;
     const backs = f.players.filter((p) => ['R', 'F'].includes(p.role)).length;
     const pers = part({ id: `personnel.${def.personnel}`, type: 'personnel', content: def.personnel, words: { descriptive: def.personnel } });
     const form = part({ id: `formation.${f.id}`, type: 'formation', content: f.id, words: { descriptive: FORMATION_WORD[f.id] ?? f.name }, runners, backs, units: 1 });
-    const t = TEACHING[def.id];
-    if (!t) throw new Error(`starter play ${def.id} has no teaching part`);
+    const t = TEACHING[def.id] ?? derivedTeaching(def);
     const teach = part({ id: `${t.type}.${slug(t.content)}`, type: t.type, content: t.content, words: { descriptive: t.word }, units: 1 });
     const slots: Record<string, string> = { personnel: pers, formation: form, strength: 'strength.right', [t.type]: teach };
     if (t.protection) slots.protection = part({ id: `protection.${slug(t.protection.content)}`, type: 'protection', content: t.protection.content, words: { descriptive: t.protection.word }, isDefault: t.protection.isDefault, units: 1 });
@@ -78,11 +102,20 @@ export function starterBook(teamId: string): StarterBook {
       role: def.intent, units: unitsOf(def.slots), beats: [], situations: [], look: look(def.slots), origin: `starter:${def.id}`,
     });
   }
-  for (const def of STARTER.defense) plays.push(defenseEntry(def, part));
+  for (const def of defense) plays.push(defenseEntry(def, part));
   let book = withParts(emptyBook(teamId), [...parts.values()]);
   for (const p of plays) book = addPlay(book, p);
   return { book, killPartId: kill };
 }
+
+/** The teaching part of a library play the starter table does not name: its own concept or scheme, named as the play. */
+function derivedTeaching(def: PlayDef): NonNullable<(typeof TEACHING)[string]> {
+  const type = RUN_KINDS.has(def.kind) ? 'run' as const : 'concept' as const;
+  const protection = DEFAULT_PROTECTION[def.kind];
+  return { type, content: def.id, word: def.name, ...(protection ? { protection } : {}) };
+}
+
+const STARTER_DEFENSE_IDS: ReadonlySet<string> = new Set(STARTER.defense.map((d) => d.id));
 
 const COVERAGE_WORD: Readonly<Record<string, string>> = {
   cover0: 'Cover 0', cover1: 'Cover 1', cover2: 'Cover 2', cover3: 'Cover 3', cover4: 'Cover 4', cover6: 'Cover 6', two_man: '2 Man', other: 'Tampa 2',
@@ -91,7 +124,7 @@ const COVERAGE_WORD: Readonly<Record<string, string>> = {
 function defenseEntry(def: DefenseDef, part: (p: Part) => string): PlayEntry {
   const front = def.package.split(',')[0]!.trim();
   const frontId = part({ id: `front.${slug(front)}`, type: 'front', content: front, words: { descriptive: front }, units: 1 });
-  const coverage = part({ id: `coverage.${def.id}`, type: 'coverage', content: def.id, words: { descriptive: COVERAGE_WORD[def.coverageFamily] ?? def.name }, units: 1 });
+  const coverage = part({ id: `coverage.${def.id}`, type: 'coverage', content: def.id, words: { descriptive: STARTER_DEFENSE_IDS.has(def.id) ? COVERAGE_WORD[def.coverageFamily] ?? def.name : def.name }, units: 1 });
   const slots: Record<string, string> = { front: frontId, coverage };
   if (def.rushers > 4) slots.pressure = part({ id: `pressure.${def.rushers}_man`, type: 'pressure', content: `${def.rushers}_man`, words: { descriptive: `${def.rushers} Man` }, units: 1 });
   return {

@@ -79,8 +79,15 @@ describe('RFA offer sheets (OS-01 to OS-03)', () => {
     expect(o.rows.some((e) => e.type === turnover.PLAYER_SIGNED && e.payload.kind === 'offer_sheet' && e.subjects[0]!.id === o.id)).toBe(true);
     const firsts = (team: number) => o.rows.filter((e) => e.type === turnover.PLAYER_DRAFTED && e.payload.team === team && e.payload.round === 1).length;
     expect(firsts(o.prior)).toBe(2);
-    // Every club owns one first of its own; the old club holds two after the sheet (the new club may still trade up).
-    expect(offseason(true).rows.filter((e) => e.type === turnover.PLAYER_DRAFTED && e.payload.team === o.prior && e.payload.round === 1).length).toBe(1);
+    // Every club owns one first of its own; the old club holds two after the sheet. Draft trades (DT-01) can add
+    // firsts it took by trade, a trade-up this draft or a future first from an earlier one: those are not counted.
+    const m = offseason(true);
+    const drafted = m.rows.filter((e) => e.type === turnover.PLAYER_DRAFTED && e.payload.team === o.prior && e.payload.round === 1);
+    const year = drafted[0]?.when.date.seasonYear;
+    const trades = m.w.log.rows().filter((e) => e.type === turnover.DRAFT_PICK_TRADED);
+    const acquired = trades.filter((e) => e.when.date.seasonYear === year && e.payload.team === o.prior && e.payload.round === 1).length
+      + trades.filter((e) => e.payload.withTeam === o.prior).flatMap((e) => String(e.payload.gave).split(',')).filter((pick) => pick.startsWith(`${year}-r1-`)).length;
+    expect(drafted.length - acquired).toBe(1);
   });
 
   it('OS-03: the preview shows the sheet another club would sign with the user\'s tendered player, and logs nothing', () => {

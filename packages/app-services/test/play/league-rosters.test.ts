@@ -8,6 +8,7 @@ import { roster } from '@gm/league';
 import { CareerYear } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { playerFactsOf } from '../../src/play/league-rosters.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,7 +27,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 describe('league rosters from the world', () => {
@@ -37,9 +38,8 @@ describe('league rosters from the world', () => {
     const comp = world.competitions.find((c) => c.id === y.seatCompetitionId)!;
     const built = y.leagueRosters();
     expect(built.over).toEqual([]);
-    // The pro rules file lacks one key in each of the practice squad, reserve and waiver groups (2026-11-29): those
-    // groups are left out and named, never filled with a guessed value (LR-05).
-    expect(built.unsourced.map((u) => u.group).sort()).toEqual(['roster.ir_min_games', 'roster.practice_squad_size', 'waivers.claim_period_hours']);
+    // Every pro roster rule group is sourced (PR 439 added the last six keys), so none is left out (LR-05).
+    expect(built.unsourced).toEqual([]);
     expect(built.state.clubs.map((c) => c.clubId)).toEqual([...comp.teamIds].sort((a, b) => a - b));
     for (const c of built.state.clubs) expect(c.entries.map((e) => e.personId)).toEqual(world.rosters.get(c.clubId) ?? []);
     expect(roster.validateRosters(built.state, built.rules)).toEqual([]);

@@ -29,9 +29,10 @@ import { PI, dAtan2, dCos, dExp, dLog, dSin, dSqrt, logistic } from '../dmath.ts
 import { contactNumbers, kinParams, type ContactNumbers, type KinParams } from '../kinematics/index.ts';
 import type { PlayerMind } from '../player-ai/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
+import { repeatChance, repeatTouches } from '../tick/repeat.ts';
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
 import { declareDead } from '../tick-resolver/finish.ts';
-import { RUN_BLOCK_ATTRS, RUN_DEFENSE_ATTRS } from '../tick-resolver/interact.ts';
+import { RUN_BLOCK_ATTRS, RUN_DEFENSE_ATTRS, techniqueZ } from '../tick-resolver/interact.ts';
 import {
   accountedDefenders, awarenessChance, bounceBiasYd, clip, competesChance, doNotScoreChance, horizonS, laneNoiseSdYd,
   laneTemperatureYd, pick, pressDurationS, readChance, softmax, turnUpDelayS, zOf,
@@ -750,11 +751,6 @@ export function createCarrier(options: CarrierOptions): Carrier {
     return !(k !== null && k.type === 'runBlock' && k.defenseSlot === s && contests.runBlock.controlsGap(true, k.advantage));
   }
 
-  const meanZ = (w: TickWorld, s: number, attrs: readonly string[]): number => {
-    let z = 0;
-    for (const a of attrs) z += zEff(w, s, a);
-    return z / attrs.length;
-  };
 
   /**
    * J6.3.1 gap control, the shed: a defender who holds his gap in a block still has to get off the blocker to make
@@ -765,7 +761,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const e = w.players.engagement[s]!;
     if (e < 0 || shedOff[s] === 1) return true;
     const k = w.contests[e]!, q = P();
-    const zd = meanZ(w, s, RUN_DEFENSE_ATTRS) - meanZ(w, k.offenseSlot, RUN_BLOCK_ATTRS);
+    const zd = techniqueZ(RUN_DEFENSE_ATTRS, (a) => zEff(w, s, a)) - techniqueZ(RUN_BLOCK_ATTRS, (a) => zEff(w, k.offenseSlot, a));
     const p = clampProbability(logistic(q['shed.beta0'] + q['shed.beta1'] * zd - q['shed.betaA'] * k.advantage));
     if (pairStream(w, c, s, 'shed').uniform() < p) { shedOff[s] = 1; return true; }
     shedHeld[s] = w.tick + Math.ceil(q['shed.retryS'] / TICK_S);
@@ -901,7 +897,12 @@ export function createCarrier(options: CarrierOptions): Carrier {
       const zD = move === CUT ? sInfo.player.tests.changeOfDirectionZ : zEff(w, s, 'tackling');
       const brokeDown = w.intents[s]!.arrival === 'breakdown';
       const pw = logistic(q['move.beta0'] + q['move.beta1'] * (zC - zD) + (brokeDown ? q['move.brokeDown'] : 0) + (move === HURDLE ? -2 : 0));
-      moveWon = pairStream(w, c, s, 'move').uniform() < clampProbability(pw);
+      // S5.2.2: a correction for losing this move scales the chance of losing it again (tick/repeat.ts), either man.
+      const kind = `lost_move.${MOVES[move]!}`;
+      let pWin = clampProbability(pw);
+      if (repeatTouches(sInfo, kind)) pWin = repeatChance(sInfo, kind, pWin);
+      if (repeatTouches(cInfo, kind)) pWin = 1 - repeatChance(cInfo, kind, 1 - pWin);
+      moveWon = pairStream(w, c, s, 'move').uniform() < pWin;
       w.emit({ type: 'contest', t: roundSimS(t), contest: `move.${MOVES[move]!}`, winnerId: moveWon ? cInfo.playerId : sInfo.playerId, loserId: moveWon ? sInfo.playerId : cInfo.playerId, spot: spot(w.ball.x, w.ball.y) });
     }
     const zCarrier = move === SHOULDER ? zEff(w, c, 'power_finish') : type === 'headOn' ? zEff(w, c, 'contact_balance') : zEff(w, c, 'elusiveness');
@@ -915,6 +916,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
       stripAttempt: options.playerAi?.stripAttempt(s) ?? false,
       // Broken or missed: his balance against this tackler's tackling, so equal men split the same way at any level.
       zContactBalance: zEff(w, c, 'contact_balance') - zEff(w, s, 'tackling'), type,
+      ...(sInfo.repeat ? { failScale: (o: 'broken' | 'missed', p: number) => repeatChance(sInfo, `tackle_${o}`, p) } : {}),
     };
     const pTackle = contests.tackle.tackleProbability(input);
     const res = contests.tackle.resolveTackle(input, pairStream(w, c, s, 'tackle'));

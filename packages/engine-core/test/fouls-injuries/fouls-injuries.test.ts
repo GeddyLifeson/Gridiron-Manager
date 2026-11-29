@@ -346,3 +346,17 @@ describe('the module never touches what it does not own', () => {
     expect(BEHAVIORS).toContain('returner');
   });
 });
+
+describe('per-region age terms (per snap)', () => {
+  it('moves regions with a slope and leaves the rest and the centre age alone', async () => {
+    const f = await import('../../src/fouls-injuries/formulas.ts');
+    const t = f.REGION_TABLE.contact_lower;
+    expect(f.ageRegionTable(t, P['injury.ageCentre'], P)).toEqual(t.map(([r, w]) => [r, w]));
+    const old = Object.fromEntries(f.ageRegionTable(t, 32, P)), young = Object.fromEntries(f.ageRegionTable(t, 22, P));
+    expect(old.knee!).toBeGreaterThan(0.34); expect(old.ankle!).toBeLessThan(0.3); expect(old.hip).toBe(0.08);
+    expect(young.ankle!).toBeGreaterThan(0.3);
+    expect(f.ageMechanismFactor('head_impact', 22, P)).toBeGreaterThan(1);
+    expect(f.ageMechanismFactor('overuse', 35, P)).toBe(1);
+    expect(f.ageMechanismFactor('noncontact_sprint', 35, P)).toBe(1);
+  });
+});

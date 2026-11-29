@@ -36,6 +36,20 @@
     "school.improvement.not_yet": "Not yet",
     "school.offers": "Lessons offered with your duties",
     "school.offer": "{duty}: {lessons}",
-    "school.no_benefit": "Nothing here changes your career. What you gain is what you know."
+    "school.no_benefit": "Nothing here changes your career. What you gain is what you know.",
+    "school.kneel.card": "Kneel-down: {clock} left in the half, the clock starts on the snap. Down {down}. Opponent timeouts: {to} of {per}.",
+    "school.kneel.past_two": "The two-minute stop has already been used this half.",
+    "school.kneel.before_two": "The two-minute stop is still to come this half.",
+    "school.kneel.question": "Can you kneel it out? If so, in how many kneels?",
+    "school.kneel.yes": "Yes, {k} kneel(s)",
+    "school.kneel.no": "No, the ball goes over",
+    "school.kneel.right": "Right ({id})",
+    "school.kneel.wrong": "Not right ({id})",
+    "school.kneel.answer_yes": "Answer: yes, the clock runs out on kneel {k}.",
+    "school.kneel.answer_no": "Answer: no, {left} is left after the last down.",
+    "school.kneel.step.none": "Down {down}: snap at {at}, dead at {after}; clock runs, next snap at {next}.",
+    "school.kneel.step.timeout": "Down {down}: snap at {at}, dead at {after}; opponent timeout, next snap at {next}.",
+    "school.kneel.step.two_minute": "Down {down}: snap at {at}; the two-minute stop holds the clock, next snap at {next}.",
+    "school.kneel.step.expired": "Down {down}: snap at {at}; the clock runs out."
   }
 }

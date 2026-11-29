@@ -321,6 +321,65 @@
    "unit": "games"
   },
   {
+   "key": "medical.independent_authority",
+   "type": "boolean",
+   "meaning": "The club physician alone clears a player; no coach control changes a clearance (NEW: H5.6.1 rule 1, D11.3.1 `medical_authority`; true at both levels; CBA Art. 39 sec. 1(d), Verified).",
+   "ownerLeaf": "D11.3.1",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ]
+  },
+  {
+   "key": "medical.concussion_protocol",
+   "type": "option",
+   "meaning": "Return-to-participation procedure",
+   "ownerLeaf": "D11.4.2",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ],
+   "options": [
+    "league_five_step",
+    "graduated_six_stage"
+   ]
+  },
+  {
+   "key": "medical.concussion_consultant_confirms",
+   "type": "boolean",
+   "meaning": "An independent neurological consultant must confirm a concussion clearance (NEW: D11.4.2, Verified for pro; college false until researched).",
+   "ownerLeaf": "D11.4.2",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ]
+  },
+  {
+   "key": "medical.report_practice_days",
+   "type": "number",
+   "meaning": "Practice days reported before each game, the last of which carries game status (NEW: H5.2.1 rule 1, 3, 2 of 3).",
+   "ownerLeaf": "H5.2.1",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ],
+   "unit": "count"
+  },
+  {
+   "key": "medical.injury_report_rule",
+   "type": "option",
+   "meaning": "Which injury report the league requires (NEW: D11.5.1 `injury_report_rule`; pro weekly practice and status report, college none).",
+   "ownerLeaf": "D11.5.1",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ],
+   "options": [
+    "weekly_practice_and_status",
+    "none"
+   ]
+  },
+  {
    "key": "roster.ir_return_designations",
    "type": "number",
    "meaning": "IR return designations per club in the regular season",
@@ -889,6 +948,165 @@
    "ownerLeaf": "C11.2.2",
    "readBy": [
     "league (G-10 data)"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_padded_runs_max",
+   "type": "number",
+   "meaning": "Most runs of the longest padded streak in camp (NEW: M6.1.1 rule 4, 3, Rulebook only, CBA Art. 23 s. 7).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "count"
+  },
+  {
+   "key": "work.camp_padded_run_gap_days",
+   "type": "number",
+   "meaning": "Calendar days that must pass after a full padded run ends before another starts (NEW: M6.1.1 rule 4, 3, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_acclimation_days",
+   "type": "number",
+   "meaning": "Days from report day with no pads: day 1 physicals plus the acclimation days (NEW: M6.1.1 rule 4, 5, Verified: CBA plus PFT 2020).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_day_off_after_acclimation",
+   "type": "boolean",
+   "meaning": "The day after acclimation is a mandatory day off (NEW: M6.1.1 rule 4, true, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ]
+  },
+  {
+   "key": "work.camp_days_off_min_short_preseason",
+   "type": "number",
+   "meaning": "Days off in camp with the short preseason (NEW: M6.1.1 rule 4, 8, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_short_preseason_games",
+   "type": "number",
+   "meaning": "Preseason games at or below which the short-preseason camp rules apply (NEW: M6.1.1 rule 4, 3, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "games"
+  },
+  {
+   "key": "work.camp_days_off_after_last_game",
+   "type": "number",
+   "meaning": "Camp days off that must fall after the last preseason game with the short preseason (NEW: M6.1.1 rule 4, 4, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_final_days_off_run",
+   "type": "number",
+   "meaning": "Consecutive days off at the end of camp with the short preseason (NEW: M6.1.1 rule 4, 3, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_post_game_off_within_days",
+   "type": "number",
+   "meaning": "A day off must fall within this many days after each preseason game (NEW: M6.1.1 rule 4, 2, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_post_game_off_exempt_gap_days",
+   "type": "number",
+   "meaning": "No post-game day off is owed when the next game is this many days away or fewer (NEW: M6.1.1 rule 4, 5, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_day_off_every_days",
+   "type": "number",
+   "meaning": "At least one day off in every this many days until the first preseason game (NEW: M6.1.1 rule 4, 7, Verified: CBA plus PFT 2020).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.camp_facility_hours_max",
+   "type": "number",
+   "meaning": "Most hours a player may be required at the facility a day in camp (NEW: M6.1.1 rule 4, 11, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "hours"
+  },
+  {
+   "key": "work.camp_facility_hours_reduced",
+   "type": "number",
+   "meaning": "The facility-hours limit after the reduction game (NEW: M6.1.1 rule 4, 10, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "hours"
+  },
+  {
+   "key": "work.camp_facility_reduced_after_game",
+   "type": "number",
+   "meaning": "Preseason games after which the reduced facility limit applies (NEW: M6.1.1 rule 4, 2, Rulebook only).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "games"
+  },
+  {
+   "key": "work.joint_practice_days_per_week_max",
+   "type": "number",
+   "meaning": "Joint practice days in one preseason week (NEW: M6.2.4 rule 1, 2, 1 of 3).",
+   "ownerLeaf": "M6.2.4",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.joint_practice_days_season_max",
+   "type": "number",
+   "meaning": "Joint practice days in a season with the short preseason (NEW: M6.2.4 rule 1, 4, 1 of 3).",
+   "ownerLeaf": "M6.2.4",
+   "readBy": [
+    "league.personnel"
    ],
    "unit": "days"
   },
@@ -1865,6 +2083,28 @@
     "league (G-10 data)"
    ],
    "unit": "hours"
+  },
+  {
+   "key": "league_rules.draft.facility_visits_max",
+   "type": "number",
+   "meaning": "Most draft prospects a club may bring to its facility for pre-draft visits",
+   "ownerLeaf": "M4.3.3",
+   "readBy": [
+    "league (G-10 data)",
+    "app.draftCircuit"
+   ],
+   "unit": "count"
+  },
+  {
+   "key": "league_rules.draft.facility_visit_last_days_before",
+   "type": "number",
+   "meaning": "Last day a club may visit, time, test or examine a prospect at its facility, in days before the draft opens",
+   "ownerLeaf": "M4.3.3",
+   "readBy": [
+    "league (G-10 data)",
+    "app.draftCircuit"
+   ],
+   "unit": "days"
   },
   {
    "key": "club_discipline.club_suspension_roster_status",
@@ -2867,6 +3107,66 @@
     "league (G-10 data)"
    ],
    "unit": "percent"
+  },
+  {
+   "key": "roster.practice_squad_poach_pay_weeks",
+   "type": "number",
+   "meaning": "Weeks of pay owed to a player signed off another club's practice squad (he also counts on the signing club's 53 for three games)",
+   "ownerLeaf": "C5.3.3",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "weeks"
+  },
+  {
+   "key": "roster.ir_cutdown_return_designations",
+   "type": "number",
+   "meaning": "Players a club may place on injured reserve at the final cutdown already designated to return (counted against the eight)",
+   "ownerLeaf": "C5.4.2",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "count"
+  },
+  {
+   "key": "roster.pup_practice_window_after_game",
+   "type": "number",
+   "meaning": "Club regular season games after which a reserve/PUP practice window may open",
+   "ownerLeaf": "C5.4.3",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "games"
+  },
+  {
+   "key": "roster.pup_nfi_practice_window_days",
+   "type": "number",
+   "meaning": "Reserve/PUP and reserve/NFI practice window length",
+   "ownerLeaf": "C5.4.3",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "waivers.offseason_claim_period_hours",
+   "type": "number",
+   "meaning": "Offseason waiver claim period (one league business day)",
+   "ownerLeaf": "C5.5.1",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "hours"
+  },
+  {
+   "key": "waivers.priority_standings_after_week",
+   "type": "number",
+   "meaning": "Regular season week after which waiver claim priority follows current standings",
+   "ownerLeaf": "C5.5.1",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "week"
   }
  ]
 }

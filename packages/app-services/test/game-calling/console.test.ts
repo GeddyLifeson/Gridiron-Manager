@@ -228,3 +228,34 @@ describe('host time (break test #4)', () => {
     expect(Number.isFinite(d.state.nowMs)).toBe(true);
   });
 });
+
+describe("the boss's book gate (F14.1.1, F-first-hire-0004)", () => {
+  // The fixture sheet's first offensive entry, given a play id from the head coach's book.
+  function gated(learned: ReadonlySet<string> | null) {
+    const base = testConsoleConfig();
+    const sheet = base.sheets.offense!;
+    const [b0, ...rest] = sheet.boxes;
+    const [e0, ...more] = b0!.entries;
+    const e = { ...e0!, call: { ...e0!.call, playContentId: 'play:boss_mesh' } } as typeof e0 & object;
+    const offense: CallSheet = { ...sheet, boxes: [{ ...b0!, entries: [e, ...more] }, ...rest] };
+    // Fixture entry ids come from a running counter: keep this config's own keys.
+    return { d: driver({}, { sheets: { ...base.sheets, offense }, keys: base.keys, learned }), key: base.keys.offense!.box[b0!.id]!, id: e.id };
+  }
+
+  it('an unlearned play in the boss\'s book cannot be sent', () => {
+    const { d, key, id } = gated(new Set());
+    d.pressAll([...key, 'Digit1', 'Enter']);
+    expect(d.state.selected?.entryId).toBe(id);
+    expect(d.state.step).not.toBe('sent');
+    expect(d.state.notice).toBe('console.notLearned');
+  });
+
+  it('a learned play is sent; no gate when the host passes none', () => {
+    const g = gated(new Set(['play:boss_mesh']));
+    g.d.pressAll([...g.key, 'Digit1', 'Enter']);
+    expect(g.d.state.step).toBe('sent');
+    const free = gated(null);
+    free.d.pressAll([...free.key, 'Digit1', 'Enter']);
+    expect(free.d.state.step).toBe('sent');
+  });
+});

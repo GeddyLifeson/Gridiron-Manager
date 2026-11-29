@@ -176,8 +176,12 @@ const unboundNow = (): typeof unbound => {
 // The run's identity: a checkpoint from a different run is refused.
 const identity = { seedHex: SEED, size: SIZE, firstSeasonYear: s.firstSeasonYear, seasons: SEASONS, games: GAMES, lostClubsFraction: LOST, worldCode: head.worldCode };
 let alreadyDone = 0, elapsedBeforeMs = 0;
-if (RESUME && existsSync(CHECKPOINT)) {
-  const tR = performance.now();
+// Reads the checkpoint and restores it into the world. It is a function, not inline module code, so the
+// file buffer (external memory the size of the checkpoint) and the decoded checkpoint die when it returns:
+// this module runs as one resumable frame (top-level await), and a const left in that frame stays alive for
+// the whole run even after its block ends. Inline, they held ~1.3 GB of heap and ~1.3 GB external memory
+// through every resumed season (measured from the 1938 checkpoint). The restored world is the same.
+function restoreFromCheckpoint(): { done: number; elapsedMs: number; worldHash: string } {
   // readFileSync stops at 2 GiB, so the checkpoint is read in slices too.
   const fd = openSync(CHECKPOINT, 'r');
   const buf = Buffer.allocUnsafe(fstatSync(fd).size);
@@ -187,11 +191,16 @@ if (RESUME && existsSync(CHECKPOINT)) {
   const extra = cp.extra as { done: number; elapsedMs: number; identity: typeof identity };
   if (JSON.stringify(extra.identity) !== JSON.stringify(identity)) throw new Error(`checkpoint is from another run: ${JSON.stringify(extra.identity)}`);
   loop.restoreCheckpoint(w, cp, SEED);
-  alreadyDone = extra.done; elapsedBeforeMs = extra.elapsedMs;
+  return { done: extra.done, elapsedMs: extra.elapsedMs, worldHash: cp.worldHash };
+}
+if (RESUME && existsSync(CHECKPOINT)) {
+  const tR = performance.now();
+  const r = restoreFromCheckpoint();
+  alreadyDone = r.done; elapsedBeforeMs = r.elapsedMs;
   // Progress rows past the checkpoint are played again, so they are dropped.
   const rows = existsSync(join(OUT, 'progress.jsonl')) ? readFileSync(join(OUT, 'progress.jsonl'), 'utf8').split('\n').filter((l) => l.trim()) : [];
   writeFileSync(join(OUT, 'progress.jsonl'), rows.filter((l) => JSON.parse(l).done <= alreadyDone).map((l) => `${l}\n`).join(''));
-  console.log(JSON.stringify({ resumed: alreadyDone, worldHash: cp.worldHash, restoreMs: Math.round(performance.now() - tR) }));
+  console.log(JSON.stringify({ resumed: alreadyDone, worldHash: r.worldHash, restoreMs: Math.round(performance.now() - tR) }));
 } else {
   if (RESUME) console.log(JSON.stringify({ resume: 'no checkpoint found, starting from the first season' }));
   writeFileSync(join(OUT, 'progress.jsonl'), '');
@@ -228,9 +237,14 @@ const report = loop.runHistory(w, systems, {
   seasons: SEASONS, schedule, alreadyDone,
   onSeason: (summary, done) => {
     const now = performance.now();
+    // With node --expose-gc, also the live heap after a full collection and the memory outside the heap
+    // (typed array stores, buffers): heapMB alone counts garbage not yet collected. Read-only; the hash is the same.
+    const gcNow = (globalThis as { gc?: () => void }).gc;
+    let live: { liveMB: number; externalMB: number } | Record<string, never> = {};
+    if (gcNow) { gcNow(); const m = process.memoryUsage(); live = { liveMB: Math.round(m.heapUsed / 1e6), externalMB: Math.round(m.external / 1e6) }; }
     const row = {
       season: summary.seasonYear, done, ms: Math.round(now - last), steps: Object.fromEntries(Object.entries(timing).map(([k, v]) => [k, Math.round(v)])),
-      heapMB: Math.round(process.memoryUsage().heapUsed / 1e6), people: w.people.size, logRows: w.log.rows().length,
+      heapMB: Math.round(process.memoryUsage().heapUsed / 1e6), ...live, people: w.people.size, logRows: w.log.rows().length,
       teamsActive: w.teams.filter((t) => loop.isActive(w, t.id, summary.seasonYear)).length, hallMembers: w.hall.members.length,
       games: summary.games, points: summary.points, passPlays: summary.passPlays, runPlays: summary.runPlays,
       champions: summary.champions, peopleByStatus: summary.people, pools: summary.pools,

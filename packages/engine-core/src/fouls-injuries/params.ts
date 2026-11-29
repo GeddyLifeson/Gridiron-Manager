@@ -30,6 +30,12 @@ const KICK = 'J10.4.3: roughing the kicker 0.017, running into 0.025, fair catch
 const CON = 'J15 unsportsmanlike 0.11 and taunting 0.06 per game (2 of 3); J10.5.1 acceptance';
 const L34 = 'L3.4.1 coach-controlled bounds (bible)';
 const INJ = 'J10.6.1: about 15.6 Out episodes per team season (1 of 3); position shares (Unverified, R3)';
+// h0 fit on world rosters (soak scripts/soak/injury-spread.ts, 3 seeds): 1.71 in-season out episodes per club game against
+// 1.70 real (nflverse 2021-24 Out/Doubtful/IR episodes, scripts/research/nflverse-injury-burden.py; F3.A 1.97-2.11 with camp
+// starts) and mechanisms scaled to real region shares (F3.B: concussion 12%, hamstring 12.7%, shoulder 6.4%, knee+ankle 31%).
+const INJ_FIT = 'Fit: 1.70 in-season missed-game episodes per club game (nflverse 2021-24 computed; RotoWire/SIS games lost cross-check; 2 of 3, one lineage); region shares F3.B (1 of 3)';
+const AGE0 = 'nflverse 2021-24: new missed-game episodes per 100 active player-weeks flat from 22 to 33 (3.7 to 4.7, no trend; computed); M-FANS: team age vs AGL no relationship; earlier per-year NFL age effect sign Conflict (research/injury-spread). 2 of 3';
+const AGESNAP = 'nflverse 2021-24 regular season: game injuries (out episode starting the week after the player took snaps) per snap, position-adjusted (indirect standardisation over 9 position groups), one-parameter Poisson fit of 4 age bands, centred at 26; computed (scripts/research/nflverse-age-per-snap.py, .out.json slopePerYear). Kept only where |z| > 2 and n >= 50 (19 regions tested). All regions together: +0.008/yr, z 1.1 (flat, a8 stays 0). 1 of 3 (one data lineage); no age-by-region cross-check found yet (owed)';
 const CONC = 'J10.7.2 acceptance; D11 concussion rows';
 const STRUCT = 'none: structural';
 const SEV = 'B11 call model reads severity; J10.1.1';
@@ -170,12 +176,12 @@ const ROWS = [
   ['team.postPlayMax', 1.075, 1.075, 1.075, 'ratio', 'bible', 'L3.4.1', L34],
 
   // J10.6.1 injury hazard: P = h0[m] * group[m] * exp(a1 (E - 1) + a2 f^2 + a3 load + a4 prior + a5 hurt - a6 zDur + a7 surface + a8 ageOver).
-  ['injury.h0.contact_lower', 0.0016, 0, 0.02, 'per exposure', 'assumption', 'J10.6.1', INJ],
-  ['injury.h0.contact_upper', 0.0012, 0, 0.02, 'per exposure', 'assumption', 'J10.6.1', INJ],
-  ['injury.h0.head_impact', 0.0005, 0, 0.01, 'per exposure', 'assumption', 'J10.6.1', INJ],
-  ['injury.h0.noncontact_sprint', 0.0008, 0, 0.01, 'per exposure', 'assumption', 'J10.6.1', INJ],
-  ['injury.h0.noncontact_cut', 0.0004, 0, 0.01, 'per exposure', 'assumption', 'J10.6.1', INJ],
-  ['injury.h0.overuse', 0.002, 0, 0.02, 'per play', 'assumption', 'J10.6.1', INJ],
+  ['injury.h0.contact_lower', 0.000258, 0, 0.02, 'per exposure', 'assumption', 'J10.6.1', INJ_FIT],
+  ['injury.h0.contact_upper', 0.000341, 0, 0.02, 'per exposure', 'assumption', 'J10.6.1', INJ_FIT],
+  ['injury.h0.head_impact', 0.000235, 0, 0.01, 'per exposure', 'assumption', 'J10.6.1', INJ_FIT],
+  ['injury.h0.noncontact_sprint', 0.001423, 0, 0.01, 'per exposure', 'assumption', 'J10.6.1', INJ_FIT],
+  ['injury.h0.noncontact_cut', 0.0000645, 0, 0.01, 'per exposure', 'assumption', 'J10.6.1', INJ_FIT],
+  ['injury.h0.overuse', 0.000508, 0, 0.02, 'per play', 'assumption', 'J10.6.1', INJ_FIT],
   ['injury.a1', 0.5, 0, 1.5, '1/energy', 'assumption', 'J10.6.1', INJ],
   ['injury.a2', 1.2, 0, 3, '1/f^2', 'assumption', 'J10.6.1', 'J10.6.1 acceptance 2 (rise above fatigue 0.7)'],
   ['injury.a3', 0.6, 0, 2, '1/load', 'assumption', 'J10.6.1', 'J10.6.1 acceptance 2 (rise with load excess)'],
@@ -183,8 +189,18 @@ const ROWS = [
   ['injury.a5', 0.3, 0, 1, 'log', 'assumption', 'J10.6.1', INJ],
   ['injury.a6', 0.3, 0, 1, '1/z', 'assumption', 'J10.6.1', INJ],
   // J10.6.1: "a7 starts at 0 until research settles it" (turf question is a Conflict).
-  ['injury.a7', 0, 0, 0.5, 'log', 'bible', 'J10.6.1', 'J10.6.1 turf question (Conflict)'],
-  ['injury.a8', 0.05, 0, 0.2, '1/yr', 'assumption', 'J10.6.1', INJ],
+  // ln(1.16): NFL lower-extremity injury rate ratio on synthetic turf, per play, 2012-16 (Mack 2019 AJSM, CI 1.10-1.23),
+  // cross-checked by the 2021-22 derived ratio 1.164 (Venishetty): 2 of 3, flagged. Lower-limb mechanisms only (formulas.ts).
+  // NFL statements say 2021-25 rates were nearly equal (2 of 3), so the modern value may be lower: research/injury-spread/sources-2026-11-29.md.
+  ['injury.a7', 0.148, 0, 0.5, 'log', 'assumption', 'J10.6.1', 'J10.6.1 turf rate ratio 1.16 lower extremity (2 of 3, Mack 2019; gap narrowing since 2021, 2 of 3)'],
+  ['injury.a8', 0, 0, 0.2, '1/yr', 'assumption', 'J10.6.1', AGE0],
+  // Per-region age terms (per snap): the region's hazard times exp(slope * (age - ageCentre)); the mechanism's chance moves by
+  // the weighted mean of its regions' factors and the region pick by each factor (formulas.ts ageRegionTable).
+  ['injury.ageCentre', 26, 22, 30, 'yr', 'assumption', 'J10.6.1', AGESNAP],
+  ['injury.ageSlope.knee', 0.0462, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Knee: se 0.0205, z 2.25, n 236`],
+  ['injury.ageSlope.ankle', -0.062, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Ankle: se 0.0246, z -2.52, n 209`],
+  ['injury.ageSlope.concussion', -0.0521, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Concussion: se 0.0251, z -2.08, n 198`],
+  ['injury.ageSlope.foot', 0.1017, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Foot: se 0.0384, z 2.65, n 54`],
   ['injury.peakAge', 27, 24, 31, 'yr', 'assumption', 'J10.6.1', 'D8 aging curves'],
   // Kickers and punters: "near-zero contact exposure" (J10.6.1 edge case) comes from exposure; this scales the rest.
   ['injury.specialistContact', 0.3, 0.05, 1, 'ratio', 'assumption', 'J10.6.1', INJ],

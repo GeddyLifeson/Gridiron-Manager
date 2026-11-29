@@ -1,0 +1,1395 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-coach-exit-0001",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL: a club may interview an assistant coach who is under contract with another club only if the current club grants permission (league Anti-Tampering Policy); requests are made after the regular season ends.",
+   "value": true,
+   "unit": "boolean",
+   "validFor": "2020-2026 (rule text read as reported for 2024, 2025 and 2026 cycles)",
+   "sources": [
+    {
+     "citation": "Associated Press via FOX Sports, 'NFL coaching searches have complicated rules about timing and interviews', 2025-01-07 (https://www.foxsports.com/articles/nfl/nfl-coaching-searches-have-complicated-rules-about-timing-and-interviews)",
+     "locator": "interview request and permission paragraphs",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "can accept the job before their season is over if their current team provides written permission."
+    },
+    {
+     "citation": "CBS Sports, 'NFL distributes 2023-24 anti-tampering policy for hiring head coaches, coordinators', 2024-01-06 (https://www.cbssports.com/nfl/news/nfl-distributes-2023-24-anti-tampering-policy-for-hiring-head-coaches-coordinators-heres-everything-to-know)",
+     "locator": "head coach interview timing section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "If granted approval, coaches with other teams may be interviewed virtually"
+    },
+    {
+     "citation": "Sports Illustrated, 'NFL Coaching Cycle Rules: Why Some Candidates Can't Interview Yet', 2026-01-05 (https://www.si.com/nfl/nfl-coaching-cycle-rules-2026)",
+     "locator": "permission and windows section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "may not voluntarily grant permission for those interviews"
+    },
+    {
+     "citation": "NBC Sports ProFootballTalk, 'Report: Raiders block request to interview Patrick Graham for DC opening', 2024-01-10 (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-raiders-block-request-to-interview-patrick-graham-for-dc-opening)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-pft",
+     "primary": false,
+     "quote": "Teams can block coordinators from lateral moves, but not head coaching opportunities."
+    }
+   ],
+   "usedBy": [],
+   "notes": "All four are news summaries; the league's current Anti-Tampering Policy text is not public. The 2009 policy copy (dawgtalkers.net PDF) was fetched and says no club may request, and no employer club may grant, permission for an assistant under contract during the playing season, i.e. the permission regime is old; the in-season ban is why requests only start after the regular season. Quotes come from a summarizing web fetch (not full page text).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "4 independent news groups (AP, CBS, SI, NBC/PFT) describe the permission requirement; no primary text obtained."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0002",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL: a club may not deny permission for its assistant coach to interview for another club's head coach job.",
+   "value": true,
+   "unit": "boolean",
+   "validFor": "2020-2026",
+   "sources": [
+    {
+     "citation": "NBC Sports ProFootballTalk, 'Report: Raiders block request to interview Patrick Graham for DC opening', 2024-01-10 (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-raiders-block-request-to-interview-patrick-graham-for-dc-opening)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-pft",
+     "primary": false,
+     "quote": "Teams can block coordinators from lateral moves, but not head coaching opportunities."
+    },
+    {
+     "citation": "Yahoo Sports, 'NFL teams can no longer block assistant coaches from interviewing for coordinator positions', 2020-05-19 (https://sports.yahoo.com/nfl-teams-can-no-longer-block-assistant-coaches-from-interviewing-for-coordinator-positions-191317600.html)",
+     "locator": "background paragraphs",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "Teams couldn't prevent assistants from interviewing for head-coaching vacancies."
+    },
+    {
+     "citation": "The Sports Cast, 'Can NFL teams block assistant coaches from interviewing elsewhere', 2026-01-09 (https://thesportscast.net/2026/01/09/can-nfl-teams-block-assistant-coaches-from-interviewing-elsewhere/)",
+     "locator": "explainer",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "thesportscast",
+     "primary": false,
+     "quote": "Teams cannot block assistant coaches from interviewing for head coach or coordinator positions"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Pre-2020 practice already protected head coach interviews (Yahoo). Primary Anti-Tampering text not obtained. Quotes from a summarizing web fetch.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independent groups (NBC/PFT, Yahoo, The Sports Cast); no primary text."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0003",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL: since the owners' resolution of 2020-05-19 a club may not deny an assistant coach the opportunity to interview for a bona fide coordinator (offensive, defensive or special teams) job elsewhere; coordinator jobs count as promotions.",
+   "value": true,
+   "unit": "boolean",
+   "validFor": "2020-05-19 onward",
+   "sources": [
+    {
+     "citation": "NFL Football Operations / NFL.com, 'NFL announces new policies designed to increase diversity', May 2020 (https://www.nfl.com/news/nfl-announces-new-policies-designed-to-increase-diversity; operations.nfl.com copy https://operations.nfl.com/updates/football-ops/nfl-makes-bold-new-steps-to-enhance-diversity)",
+     "locator": "anti-tampering paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-league-office",
+     "primary": true,
+     "quote": "prohibit a team from denying an assistant coach an opportunity to interview with a new team"
+    },
+    {
+     "citation": "CBS Sports, 'NFL owners approve resolution that allows assistant coaches to interview for coordinator positions', 2020-05-19 (https://www.cbssports.com/nfl/news/nfl-owners-approve-resolution-that-allows-assistant-coaches-to-interview-for-coordinator-positions)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "Finally, assistant coaches will be allowed to take a promotion elsewhere without permission from their employer."
+    },
+    {
+     "citation": "Yahoo Sports, 'NFL teams can no longer block assistant coaches from interviewing for coordinator positions', 2020-05-19 (https://sports.yahoo.com/nfl-teams-can-no-longer-block-assistant-coaches-from-interviewing-for-coordinator-positions-191317600.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "But assistant-to-assistant positions were considered lateral moves."
+    },
+    {
+     "citation": "The Sports Cast, 'Can NFL teams block assistant coaches from interviewing elsewhere', 2026-01-09 (https://thesportscast.net/2026/01/09/can-nfl-teams-block-assistant-coaches-from-interviewing-elsewhere/)",
+     "locator": "explainer",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "thesportscast",
+     "primary": false,
+     "quote": "Coordinator roles are officially classified by the league as promotions"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Date 2020-05-19 (owners' vote; NFL.com says 'Tuesday', CBS and Yahoo dated 2020-05-19). The NFL page also says the change applies to a 'bona fide offensive, defensive, or special teams coordinator position' (separate fragment of the same page; fetched text came back in fragments). No 2021-2023 change to this coordinator rule was found; the 2022 resolution (PFT, 2022-05-28) only changed head coach interview windows through 2024-05-31; SI 2026 and The Sports Cast 2026 still describe coordinator jobs as protected. Quotes from summarizing fetches.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Primary league announcement plus 3 cross-checks."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0004",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL: a club may still refuse permission for its assistant to interview for a lateral move (same-level job, e.g. coordinator to coordinator, position coach to position coach).",
+   "value": true,
+   "unit": "boolean",
+   "validFor": "2020-2026",
+   "sources": [
+    {
+     "citation": "NBC Sports ProFootballTalk, 'Report: Raiders block request to interview Patrick Graham for DC opening', 2024-01-10 (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-raiders-block-request-to-interview-patrick-graham-for-dc-opening)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-pft",
+     "primary": false,
+     "quote": "Teams can block coordinators from lateral moves, but not head coaching opportunities."
+    },
+    {
+     "citation": "Pro Football Rumors, 'Panthers block Giants, Dolphins Ejiro Evero DC interview requests', 2024-01-28 (https://www.profootballrumors.com/2024/01/panthers-block-giants-dolphins-ejiro-evero-dc-interview-requests)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Teams are allowed to block coordinators from making lateral moves"
+    },
+    {
+     "citation": "Yahoo Sports, 'NFL teams can no longer block assistant coaches from interviewing for coordinator positions', 2020-05-19 (https://sports.yahoo.com/nfl-teams-can-no-longer-block-assistant-coaches-from-interviewing-for-coordinator-positions-191317600.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "But assistant-to-assistant positions were considered lateral moves."
+    },
+    {
+     "citation": "The Sports Cast, 'Can NFL teams block assistant coaches from interviewing elsewhere', 2026-01-09 (https://thesportscast.net/2026/01/09/can-nfl-teams-block-assistant-coaches-from-interviewing-elsewhere/)",
+     "locator": "explainer",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "thesportscast",
+     "primary": false,
+     "quote": "Teams can block interviews for lateral positions, which include roles such as:"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Yahoo supports the definition of lateral, not the right to block by itself. Quotes from summarizing fetches.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "4 independent groups (NBC/PFT, Pro Football Rumors, Yahoo, The Sports Cast)."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0005",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL interview timing for assistants of other clubs (2024-25 and 2025-26 cycles): requests to interview assistants under contract open after the regular season; virtual interviews of playoff-team assistants only from the third day after the candidate's first playoff game (non-playoff teams' coaches three days after their final game); bye-week teams' assistants may be interviewed virtually from three days after Week 18 and before wild-card games end; in-person interviews only after the divisional round; teams in the conference championship games cannot be interviewed initially, and Super Bowl teams only in the Super Bowl bye week.",
+   "value": "text",
+   "unit": "rule",
+   "validFor": "2023-24 to 2025-26 cycles (rules are re-adopted by resolution and change; the 2022 resolution ran through 2024-05-31)",
+   "sources": [
+    {
+     "citation": "CBS Sports, 'NFL distributes 2023-24 anti-tampering policy for hiring head coaches, coordinators', 2024-01-06 (https://www.cbssports.com/nfl/news/nfl-distributes-2023-24-anti-tampering-policy-for-hiring-head-coaches-coordinators-heres-everything-to-know)",
+     "locator": "head coach interview timing section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "virtual interviews can be done three days after the candidate's first playoff game."
+    },
+    {
+     "citation": "Associated Press via FOX Sports, 'NFL coaching searches have complicated rules about timing and interviews', 2025-01-07 (https://www.foxsports.com/articles/nfl/nfl-coaching-searches-have-complicated-rules-about-timing-and-interviews)",
+     "locator": "interview request and permission paragraphs",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "In-person interviews with assistants who are under contract with other teams can begin on Jan. 20"
+    },
+    {
+     "citation": "Sports Illustrated, 'NFL Coaching Cycle Rules: Why Some Candidates Can't Interview Yet', 2026-01-05 (https://www.si.com/nfl/nfl-coaching-cycle-rules-2026)",
+     "locator": "permission and windows section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Teams may not hold initial interviews with candidates employed by teams participating in the AFC or NFC championship games"
+    },
+    {
+     "citation": "NBC Sports ProFootballTalk, 'NFL tweaks the rules for interviewing head coaching candidates', 2022-05-28 (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nfl-tweaks-the-rules-for-interviewing-head-coaching-candidates)",
+     "locator": "resolution summary",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-pft",
+     "primary": false,
+     "quote": "For teams that play in the wild-card round, assistant coaches cannot be interviewed until the following Tuesday."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Exact dates move every year with the calendar; the game should model the pattern (virtual early, in-person after the divisional round) not the dates. Quotes from summarizing fetches.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "4 independent groups agree on the pattern."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0006",
+   "level": "pro",
+   "domain": "career",
+   "statement": "How often NFL clubs actually refuse permission for lateral interview requests: no count or share was found; reporting shows it happens in many cycles, with named cases each year, and a 2020 report calls blocking 'a major strategic ploy invoked almost every offseason'.",
+   "value": "no number found",
+   "unit": "share (not found)",
+   "validFor": "2016-2025",
+   "sources": [
+    {
+     "citation": "Yahoo Sports, 'NFL teams can no longer block assistant coaches from interviewing for coordinator positions', 2020-05-19 (https://sports.yahoo.com/nfl-teams-can-no-longer-block-assistant-coaches-from-interviewing-for-coordinator-positions-191317600.html)",
+     "locator": "background paragraphs",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "a major strategic ploy invoked almost every offseason"
+    },
+    {
+     "citation": "CBS Sports, Jason La Canfora, 'Here's a fix to the NFL's tired policy of blocking coaches from interviews', 2017-01-15 (https://www.cbssports.com/nfl/news/heres-a-fix-to-the-nfls-tired-policy-of-blocking-coaches-from-interviews)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "the Eagles blocked multiple advances from other teams for quarterback coach John DeFilippo"
+    },
+    {
+     "citation": "NBC Sports ProFootballTalk, 'Report: Raiders block request to interview Patrick Graham for DC opening', 2024-01-10 (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-raiders-block-request-to-interview-patrick-graham-for-dc-opening)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-pft",
+     "primary": false,
+     "quote": "re not ready to let one of their top assistants talk to teams about a lateral move"
+    },
+    {
+     "citation": "Pro Football Rumors, 2024-01-28 (https://www.profootballrumors.com/2024/01/panthers-block-giants-dolphins-ejiro-evero-dc-interview-requests)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Carolina has blocked DC interviews for Evero with the Giants and Dolphins"
+    },
+    {
+     "citation": "CBS Sports, Tyler Sullivan, 'Buccaneers block multiple assistants from interviewing with Jaguars after Liam Coen departure', 2025-01-31 (https://cbssports.com/nfl/news/buccaneers-block-multiple-assistants-from-interviewing-with-jaguars-after-liam-coen-departure-per-report)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports-2025",
+     "primary": false,
+     "quote": "Tampa Bay has blocked multiple interview requests by Jacksonville"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Named cases: Eagles/John DeFilippo and Dolphins/Chris Foerster and Lions/Brian Callahan (CBS 2017); Raiders/Patrick Graham (2024, request was for a lateral DC job per PFT, though the report also says Chargers HC); Panthers/Ejiro Evero to Giants and Dolphins (2024); Buccaneers/Kevin Carberry and Brian Picucci to Jaguars (2025, position coaches). Also searched but not fetched: Giants/Kafka, Jaguars/Press Taylor, Seahawks/Justin Outten. The two CBS items count as one group in spirit (same outlet, different writers; recorded as two labels but treat as one when counting). No rate: the game's share is an Assumption. Quote note: the Graham quote begins mid-word because the fetch returned it that way ('re not ready' is 'are not ready').",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Assumption",
+     "reason": "No number exists; qualitative statements and named cases only, so the share the game uses stays an assumption."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Status computed by the fact register from the source groups; it covers the statement, not a game number (see notes)."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0007",
+   "level": "college",
+   "domain": "career",
+   "statement": "College (FBS): there is no league-wide permission system for interviewing another school's coach; the contract does the work, with consent-to-interview clauses in many contracts and a buyout (liquidated damages) as the deterrent when a coach leaves early.",
+   "value": true,
+   "unit": "boolean",
+   "validFor": "2009-2022",
+   "sources": [
+    {
+     "citation": "Martin J. Greenberg and Bryan M. Ward, 'Buyouts - Coaching Free Agency', 2015-01-02 (https://greenberglawoffice.com/?p=1256)",
+     "locator": "survey summary",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "greenberg-marquette",
+     "primary": false,
+     "quote": "a deterrent in the form of liquidated damages or a buyout if the coach decides to terminate his contract early."
+    },
+    {
+     "citation": "Martin J. Greenberg, 'Interview - You May Be Fired', For the Record, Marquette Law (https://law.marquette.edu/assets/sports-law/pdf/gcc-consent-to-interview.pdf)",
+     "locator": "consent to interview section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "greenberg-marquette",
+     "primary": false,
+     "quote": "a notification or prior consent to interview clause does not prevent a coach from jumping"
+    },
+    {
+     "citation": "University of Miami Law Review, 'Getting Sacked: the Contract Buyout Clause Cost of College Athletics', 2022-11-28 (https://lawreview.law.miami.edu/?p=6923)",
+     "locator": "intro",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "miami-law-review",
+     "primary": false,
+     "quote": "requiring the coach or their new employer to pay their previous university upon leaving their position."
+    }
+   ],
+   "usedBy": [],
+   "notes": "The statement that no league permission system exists is an absence claim; none of the sources states it in those words, they describe contract clauses and buyouts as the mechanism. Both Greenberg items are by the same author (one group). Quotes from summarizing fetches. A third independent group is still needed.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "2 independent groups (Greenberg/Marquette, Miami Law Review)."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0008",
+   "level": "college",
+   "domain": "career",
+   "statement": "College: when a head coach leaves early, the hiring school usually pays the buyout he owes his old school rather than the coach; no share or count was found (USA TODAY counted $32.4 million of 2023-24 cycle costs as amounts owed to previous employers, but not a share of buyouts).",
+   "value": "no number found",
+   "unit": "share (not found)",
+   "validFor": "2013-2025",
+   "sources": [
+    {
+     "citation": "USA TODAY Sports (Steve Berkowitz), 'Schools set to pay at least $200 million in buyouts to hire and fire college football coaches', 2024-01-18 (https://ca.sports.yahoo.com/news/schools-set-pay-least-200-113917351.html)",
+     "locator": "paragraphs on hiring-school payments",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "usa-today-gannett",
+     "primary": false,
+     "quote": "The school that hires them does."
+    },
+    {
+     "citation": "CBS Sports, 'The buyout bubble: why college football keeps paying millions to make coaches disappear', 2025-10-15 (https://www.cbssports.com/college-football/news/the-buyout-bubble-why-college-football-keeps-paying-millions-to-make-coaches-disappear)",
+     "locator": "buyout section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "those checks are usually covered, directly or indirectly, by the new employer."
+    },
+    {
+     "citation": "Associated Press via KOMO, 'As college coaching carousel spins wildly, where does the money come from?', 2021-12-10 (https://komonews.com/news/nation-world/as-college-coaching-carousel-spins-wildly-where-does-the-money-come-from)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "In the latter case, the school hiring the coach away will usually pay the buyout."
+    },
+    {
+     "citation": "Kutak/Poplin law firm article 'Ever Negotiated a Head Coach's Contract? Part II' (https://ktslaw.com/-/media/2026/ever-negotiated-a-head-coachs-contract--part-ii-final-1.pdf)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "kts-law",
+     "primary": false,
+     "quote": "any buyout that ever comes into play likely will be paid by the new school"
+    },
+    {
+     "citation": "USA TODAY via Athletic Business, 2013-11-07 (https://www.athleticbusiness.com/home/news/15144427/buyout-language-in-coaching-contracts-has-tax-implications)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "usa-today-gannett",
+     "primary": false,
+     "quote": "The coaches weren't going to pay. Their new employers were."
+    }
+   ],
+   "usedBy": [],
+   "notes": "No share found. The game's 0.7 has no numeric source; the sourced statements are 'usually/almost always'. Counter-evidence: Greenberg and Ward's 2015 contract survey says contracts often 'require the coach to pay' (as the contract obligation, with new schools covering it in many cases, e.g. Cincinnati reimbursing Tuberville's $943,000 via an accountable plan). The two USA TODAY items are one group. The KTS author is William R. Poplin Jr.; the page has no date (labelled 2026 in the URL). Quotes from summarizing fetches.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Qualitative statement verified by 4 independent groups (USA TODAY, CBS, AP, law firm); the number is not found."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0009",
+   "level": "college",
+   "domain": "career",
+   "statement": "College: when the new school pays a coach's buyout it often adds a gross-up for the tax on that payment; CBS Sports describes the typical add-on as roughly 30 percent, and USA TODAY documented a case (Tennessee paying $286,782 in extra taxes on Derek Dooley's 2009 buyout). Some contracts are worded to avoid the tax instead.",
+   "value": 0.3,
+   "unit": "share of buyout added",
+   "validFor": "2009-2025",
+   "sources": [
+    {
+     "citation": "CBS Sports, 'The buyout bubble', 2025-10-15 (https://www.cbssports.com/college-football/news/the-buyout-bubble-why-college-football-keeps-paying-millions-to-make-coaches-disappear)",
+     "locator": "pay-it-yourself clause paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "the new school typically floats the cash and tacks on roughly 30% more to cover taxes."
+    },
+    {
+     "citation": "USA TODAY via Athletic Business, 'Buyout language in coaching contracts has tax implications', 2013-11-07 (https://www.athleticbusiness.com/home/news/15144427/buyout-language-in-coaching-contracts-has-tax-implications)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "usa-today-gannett",
+     "primary": false,
+     "quote": "agreeing to pay not only their buyouts but also the associated income taxes."
+    },
+    {
+     "citation": "USA TODAY via Athletic Business, 2013-11-07 (same page)",
+     "locator": "Dooley case",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "usa-today-gannett",
+     "primary": false,
+     "quote": "covered an additional $286,782 in taxes"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Only one source gives a rate (CBS, 'roughly 30%'); USA TODAY gives a dollar case, not a rate, and not how often it happens. The 0.3 in the game matches the CBS figure but the game's meaning (probability a gross-up happens vs size of the add-on) must be checked: CBS is the size of the add-on, not a frequency. Same-outlet USA TODAY entries count as one group. Also found: USA TODAY 2024 says Syracuse may owe a 21% federal excise tax on compensation above $1 million (a different tax). Quotes from summarizing fetches.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "CBS rate plus one USA TODAY case; only one independent group for the rate itself, two groups for the practice."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Status computed by the fact register from the source groups; it covers the statement, not a game number (see notes)."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0010",
+   "level": "college",
+   "domain": "career",
+   "statement": "Fired-coach settlements: share of the contractual amount actually paid in negotiated settlements ranges widely. College cases found: Beaty/Kansas 2.55 of 3 million (0.85), Muschamp/South Carolina 13 of about 15.5 million (about 0.84, owed figure implied by the article), Bielema/Arkansas 11.9 of 15.4 million (about 0.77, with an offset clause), Chryst/Wisconsin 11 of more than 20 million (at most 0.55, offset possible), Miles/LSU 1.5 of the 6.5 million still remaining (about 0.23, settled 781 days after the firing), Kelly/LSU 54 of 54 million (1.0, paid in full after a lawsuit).",
+   "value": "0.12 to 1.0 by case (most 0.77 to 0.85)",
+   "unit": "share of owed amount",
+   "validFor": "2016-2025",
+   "sources": [
+    {
+     "citation": "Lawrence Journal-World / KU Sports, 'KU reaches $2.55 million settlement with former football coach David Beaty', 2020-06-05 (https://www2.kusports.com/news/2020/jun/05/ku-reaches-255-million-settlement-former-football/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ku-sports",
+     "primary": false,
+     "quote": "$2.55 million settlement"
+    },
+    {
+     "citation": "Yahoo Sports, 'Will Muschamp agrees to $13M buyout settlement with South Carolina', 2021-01-23 (https://sports.yahoo.com/will-muschamp-agrees-to-13-m-buyout-settlement-with-south-carolina-021557865.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "approximately $2.5 million less than Muschamp was owed under the terms of his South Carolina contract"
+    },
+    {
+     "citation": "Arkansas Democrat-Gazette, 'Final deal gives Bielema $11.9M over three years', 2018-01-31 (https://www.arkansasonline.com/news/2018/jan/31/final-deal-gives-bielema-11-9m-over-thr/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "arkansas-online",
+     "primary": false,
+     "quote": "up to $11.9 million over three years"
+    },
+    {
+     "citation": "Athletic Business, 'Fired Wisconsin coach Chryst accepts reduced buyout', (https://www.athleticbusiness.com/operations/personnel/article/15301040/fired-wisconsin-coach-chryst-accepts-reduced-buyout-but-power-5-still-in-deep)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "athletic-business",
+     "primary": false,
+     "quote": "reduced buyout of $11 million"
+    },
+    {
+     "citation": "Associated Press via KSL, 'LSU, former coach Les Miles agree to $1.5M buyout settlement', 2018-11-15 (https://www.ksl.com/article/sports/national/lsu-former-coach-les-miles-agree-to-15m-buyout-settlement/46428419)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "$1.5 million lump-sum settlement"
+    },
+    {
+     "citation": "Princeton Legal Journal Forum, 'Paid in Full' (https://legaljournal.princeton.edu/paid-in-full-restructuring-termination-clauses-and-contract-laws-for-ncaa-coaches/)",
+     "locator": "Kelly paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "princeton-ljf",
+     "primary": false,
+     "quote": "The school eventually agreed to the full amount of $54 million."
+    },
+    {
+     "citation": "CBS Sports, 'Les Miles, LSU agree to buyout settlement', 2018-11-15",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "one-time lump sum payment of $1.5 million of the $6.5 remaining in the original agreement"
+    },
+    {
+     "citation": "Sports Illustrated, 'Why Les Miles left $5 million on the table', 2018-11-15",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "take a $1.5 million lump sum to settle the remaining $6.5 million buyout"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Each case rests on one outlet, so each ratio is 1 of 3 on its own; the existence of a spread from about 0.55 to 1.0 in ordinary cases is supported by 6 independent outlets. Game values 0.85 top and 0.55 floor are consistent with Beaty, Muschamp (top) and Chryst (floor) but are not themselves sourced. Malzahn/Auburn, Weis, Herman/Texas and Frost/Nebraska: no settled-vs-owed pair found (Malzahn $21.45 million owed per AL.com via Saturday Down South, no settlement stated; Herman about $15 million owed, no settlement stated; Frost about $15 million owed, lawsuit filed 2025-12-12, no settlement). Also SI: Franklin negotiated $9 million against a $48.6 million fired-coach buyout, but that was a resignation to take another job, so excluded. No NFL case found. Offset clauses: Fisher/Texas A&M had none ('University will not be entitled to any offset whatsoever in the event that Coach secures any subsequent employment', On3 quoting the contract; owed about $76-77 million, 25 percent lump sum within 60 days, rest annually; no reduced settlement found, so Fisher is not a settlement case); Bielema had a reduction for other income; Chryst's could be reduced by another D-I or pro job. Quotes from summarizing fetches; Miles's $12.9 million figure comes from the same AP page ('due a buyout of around $12.9 million'). Per-case shares (settled/owed): beaty 0.85, muschamp 0.84, bielema 0.77, chryst_max 0.55, miles 0.12, kelly 1.0. Correction 2026-11-29 (settlement research pass): CBS Sports 2018-11-15 ('one-time lump sum payment of $1.5 million of the $6.5 remaining') and SI ('settle the remaining $6.5 million buyout') put Miles's base at the remaining 6.5 million, so his share is 0.23, not 0.12; the 12.9/9 million figures are the original totals. Bielema's 11.9 million stayed subject to offset (CBS 2018-01-30, theScore, Arkansas Online). Kelly's 54 million is a full payout after a lawsuit, not a reduced settlement.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Per-case ratios each have one source; the spread itself has several outlets."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Status computed by the fact register from the source groups; it covers the statement, not a game number (see notes)."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0011",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Case tally of NFL lateral interview requests (assistant under contract, same-level job the club may refuse), 2017-2026: in the offseason coaching trackers that list grants and refusals alike (2023, 2025, 2026) clubs refused 6 of 27 (0.22, Wilson 95% about 0.11 to 0.41); over every reported case 15 of 36 were refused (0.42), an upper bound since refusals get more coverage.",
+   "value": 0.22,
+   "unit": "probability",
+   "validFor": "2023-2026",
+   "sources": [
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2017/01/dolphins-wont-let-rams-interview-chris-foerster-for-oc-gig)",
+     "locator": "2017: Chris Foerster (Dolphins to Rams, OC (from OL coach; promotion, club could refuse)), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "The Dolphins denied the Rams permission to interview offensive line coach Chris Foerster"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2017/01/eagles-deny-jets-permission-to-speak-with-qb-coach-john-defilippo)",
+     "locator": "2017: John DeFilippo (Eagles to Jets, OC (from QB coach; promotion, club could refuse)), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "The Eagles denied the Jets permission to interview their quarterbacks coach John DeFilippo"
+    },
+    {
+     "citation": "CBS Sports (https://www.cbssports.com/nfl/news/rams-reportedly-blocked-offensive-coordinator-kevin-oconnell-from-interviewing-with-chargers)",
+     "locator": "2021: Kevin O'Connell (Rams to Chargers, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "the Rams had blocked offensive coordinator Kevin O'Connell from interviewing for the same job with the Chargers."
+    },
+    {
+     "citation": "Sports Illustrated (quoting CBS Sports) (https://www.si.com/nfl/giants/news/mike-kafka-blocked-from-seahawks-oc-post)",
+     "locator": "2024: Mike Kafka (Giants to Seahawks, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "The Giants blocked Kafka from interviewing for the Seahawks OC position, source says."
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Ejiro Evero (Panthers to Jaguars, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Ejiro Evero (Panthers to Dolphins, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Ejiro Evero (Panthers to Giants, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Kellen Moore (Chargers to Bears, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "NBC Sports/Pro Football Talk (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-raiders-block-request-to-interview-patrick-graham-for-dc-opening)",
+     "locator": "2024: Patrick Graham (Raiders to unnamed team, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-pro-football-talk",
+     "primary": false,
+     "quote": "they're not ready to let one of their top assistants talk to teams about a lateral move."
+    },
+    {
+     "citation": "Sports Illustrated (quoting Fowler) (https://www.si.com/nfl/bucs-refuse-to-let-jaguars-interview-anyone-else-after-liam-coen-debacle)",
+     "locator": "2025: Kevin Carberry (Buccaneers to Jaguars, OL coach (similar role)), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "were blocked by Tampa Bay, per sources"
+    },
+    {
+     "citation": "NBC Sports/Pro Football Talk (quoting Schefter) (https://nbcsports.com/nfl/profootballtalk/rumor-mill/news/buccaneers-decline-jaguars-request-to-interview-assistant-ol-coach-brian-picucci)",
+     "locator": "2025: Brian Picucci (Buccaneers to Jaguars, Assistant OL coach), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-pro-football-talk",
+     "primary": false,
+     "quote": "Buccaneers blocked Jacksonville's request to interview its assistant offensive line coach, Brian Picucci."
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Klayton Adams (Cowboys to Eagles, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Jeff Ulbrich (Falcons to Cowboys, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/justin-outten)",
+     "locator": "2026: Justin Outten (Seahawks to Raiders, Run game coordinator), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "That would represent a lateral move, so the Seahawks were able to block the interview"
+    },
+    {
+     "citation": "Sports Illustrated (quoting Schultz) (https://www.si.com/nfl/lions/onsi/news/report-lions-blocked-dolphins-from-interviewing-assistant-coach)",
+     "locator": "2026: Bruce Gradkowski (Lions to Dolphins, QBs coach), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "requested to interview offensive assistant and former NFL QB Bruce Gradkowski for their QBs coach position, but Detroit blocked the request."
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Arthur Smith (Steelers to Chargers, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/19 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Arthur Smith (Steelers to Titans, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Jim Bob Cooter (Colts to Eagles, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Conducted second interview 1/28 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Jim Bob Cooter (Colts to Giants, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 2/1 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zac Robinson (Falcons to Lions, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/15 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zac Robinson (Falcons to Eagles, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/16 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Todd Monken (Ravens to Buccaneers, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Dan Pitcher (Bengals to Buccaneers, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/21 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Adam Stenavich (Packers to Titans, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/26 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zach Orr (Ravens to Cowboys, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zach Orr (Ravens to Chargers, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/23 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Teryl Austin (Steelers to Commanders, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: Klint Kubiak (Saints to Browns, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/13 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: Adam Stenavich (Packers to Seahawks, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: DeMarcus Covington (Patriots to Bengals, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: Patrick Graham (Raiders to Bengals, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Justin Outten (Broncos to Ravens, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Conducted second interview 2/7 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Kris Richard (Saints to Panthers, co-DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Kris Richard (Saints to Dolphins, co-DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/26 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Ryan Nielsen (Saints to Falcons, co-DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Hired (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Vance Joseph (Cardinals to Eagles, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 2/21-2/22 (tracker status; an interview of a coach under contract with another club implies permission)"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Each source row is one case. A grant is inferred from the tracker showing the interview happened. 2024 is left out of the fit: its tracker listed only pending or blocked requests. 2017 Foerster and DeFilippo were position coach to coordinator moves the club could still refuse; some 2025-2026 refusals are position or specialist coaches. Pages read through a summarizing fetch; quotes may not be character exact. Pro Football Rumors supplies most rows.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Status computed by the register from the case outlets (each case one source); the tally itself is ours."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0012",
+   "level": "college",
+   "domain": "career",
+   "statement": "Case tally of FBS head coach buyouts when the coach left early for another job, 2021-2025: the hiring school paid or reimbursed the buyout in 10 of 11 cases (0.91, Wilson 95% about 0.62 to 0.98); the coach paid in none; one source does not name the payer.",
+   "value": 0.9,
+   "unit": "probability",
+   "validFor": "2021-2025",
+   "sources": [
+    {
+     "citation": "CBS Sports (https://www.cbssports.com/college-football/news/the-buyout-bubble-why-college-football-keeps-paying-millions-to-make-coaches-disappear)",
+     "locator": "2022: Mario Cristobal (Oregon to Miami, buyout 9000000), payer new school (with tax gross-up)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "Miami paid Mario Cristobal $14.9 million to offset his $9 million buyout at Oregon in 2022."
+    },
+    {
+     "citation": "KATU/ABC News (https://katu.com/news/nation-world/as-college-coaching-carousel-spins-wildly-where-does-the-money-come-from)",
+     "locator": "2021: Lincoln Riley (Oklahoma to USC, buyout 4500000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "katu-abc-news",
+     "primary": false,
+     "quote": "Lincoln Riley had a $4.5 million buyout at Oklahoma, which USC did not have a problem paying at all"
+    },
+    {
+     "citation": "WUFT (https://www.wuft.org/news/2021/12/08/new-uf-coachs-contract-51-8-million-bigger-bonuses-planes-cars/)",
+     "locator": "2021: Billy Napier (Louisiana to Florida, buyout 3000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wuft",
+     "primary": false,
+     "quote": "The contract also requires Florida to pay $3 million separately as a buyout to Napier’s former employer"
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2024: Kalen DeBoer (Washington to Alabama, buyout 12000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "They received $12 million from the Crimson Tide for DeBoer."
+    },
+    {
+     "citation": "Sportskeeda (citing ESPN) (https://sportskeeda.com/college-football/news-jedd-fisch-contract-buyout-how-much-new-washington-hc-owe-arizona-left-program)",
+     "locator": "2024: Jedd Fisch (Arizona to Washington, buyout 5500000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sportskeeda",
+     "primary": false,
+     "quote": "Washington was forced to pay Arizona $5.5 million for Fisch's buyout."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2024: Chip Kelly (UCLA to Ohio State (OC), buyout 1500000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "UCLA received $1.5 million from Chip Kelly (via Ohio State) when he walked away in February 2024."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2025: Bob Chesney (James Madison to UCLA, buyout 1250000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "UCLA spent $1.25 million to hire Bob Chesney away from James Madison."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2024: Brent Brennan (San Jose State to Arizona, buyout 1000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "Arizona spent $1 million to hire Brent Brennan from San Jose State."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2025: Jimmy Rogers (Washington State to Iowa State, buyout 4000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "Washington State collected $4 million from Iowa State in exchange for losing Jimmy Rogers earlier this month."
+    },
+    {
+     "citation": "Saturday Down South (citing SI) (https://www.saturdaydownsouth.com/auburn-football/hugh-freeze-to-auburn-aus-buyout-payment-to-liberty-per-report)",
+     "locator": "2022: Hugh Freeze (Liberty to Auburn, buyout 3000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "saturday-down-south",
+     "primary": false,
+     "quote": "Auburn will owe Liberty around $3 million in buyout for hiring away Hugh Freeze. (Ross Dellenger)"
+    },
+    {
+     "citation": "Yahoo Sports (https://ca.sports.yahoo.com/news/wisconsin-finalizing-deal-hire-cincinnatis-191330946.html)",
+     "locator": "2022: Luke Fickell (Cincinnati to Wisconsin, buyout 3500000), payer not stated in source",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "Cincinnati will receive $3.5 million for the contract buyout"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Cases searchable by name, so a coach-paid or waived buyout may be under-represented; no such case was found. One gross-up case (Miami paid $14.9M on a $9M Oregon buyout, 2022). Pages read through a summarizing fetch; quotes may not be character exact.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Status computed by the register from the case outlets (each case one source); the tally itself is ours."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0013",
+   "level": "college",
+   "domain": "career",
+   "statement": "Days from a firing to the negotiated settlement, in the fired-coach settlements found that ended without a lawsuit: Chryst/Wisconsin 1 (fired Sunday 2022-10-02, reduced 11 million agreed and announced Monday 2022-10-03); McElwain/Florida 30 (parted Sunday 2017-10-29, 7.5 million of about 12.5 million; he signed 2017-11-21, the athletic director 2017-11-28); Muschamp/South Carolina 45 or 46 (fired Sunday 2020-11-15, 12.9 million lump sum due on or before 2020-12-31; signed Dec. 30 per ABC Columbia, Dec. 31 per The State); Bielema/Arkansas 67 for the final deal (fired Friday 2017-11-24, terms first reported by ESPN 2017-12-01, final agreement announced Tuesday 2018-01-30, monthly installments with offset). Three of the four were final within 46 days; median 38. Cases settled after a lawsuit took far longer (Beaty/Kansas 579, Miles/LSU 781) or ended at full pay (Kelly/LSU, 2025).",
+   "value": 46,
+   "unit": "days (3 of 4 no-lawsuit agreements final by then)",
+   "validFor": "2017-2025",
+   "sources": [
+    {
+     "citation": "Sports Illustrated, 'Wisconsin Coach Paul Chryst Fired After 2-3 Start, per Report', 2022-10-02 (https://www.si.com/college/2022/10/02/wisconsin-coach-paul-chryst-fired-after-eight-seasons-per-report)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Wisconsin coach Paul Chryst has been fired, per ESPN's Adam Rittenberg."
+    },
+    {
+     "citation": "Bleacher Report, 'Former Wisconsin HC Paul Chryst to Receive $11M Contract Buyout After Firing', 2022-10-03 (https://bleacherreport.com/articles/10051159-former-wisconsin-hc-paul-chryst-to-receive-11m-contract-buyout-after-firing)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "accepted a reduced buyout of $11 million"
+    },
+    {
+     "citation": "Saturday Tradition, 'Paul Chryst buyout: Wisconsin releases settlement figures following Chryst's firing', 2022-10-03 (https://saturdaytradition.com/?p=152971)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "saturday-tradition",
+     "primary": false,
+     "quote": "a payment of $11 million, to be paid no later than Feb. 1, 2023"
+    },
+    {
+     "citation": "Larry Brown Sports, 'Details on Paul Chryst's buyout from Wisconsin revealed', 2022-10-04 (https://larrybrownsports.com/college-football/details-paul-chryst-buyout-wisconsin-revealed/605079)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "larry-brown-sports",
+     "primary": false,
+     "quote": "on Sunday, a day after his Badgers lost badly at home to Illinois 34-10 (paraphrase)"
+    },
+    {
+     "citation": "ESPN, 'South Carolina parts ways with football coach Will Muschamp', 2020-11-15 (https://www.espn.com/college-football/story/_/id/30325575/south-carolina-parts-ways-football-coach-muschamp-sources-say)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "athletic director Ray Tanner announced Sunday"
+    },
+    {
+     "citation": "Associated Press via Star Tribune, 'South Carolina fires football coach Will Muschamp', 2020-11-16 (https://www.startribune.com/south-carolina-fires-football-coach-will-muschamp/573084981/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "fired football coach Will Muschamp on Sunday"
+    },
+    {
+     "citation": "ABC Columbia, 'Will Muschamp and South Carolina come to terms on buyout settlement agreement', 2021-01-22 (https://www.abccolumbia.com/?p=487127)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "abc-columbia",
+     "primary": false,
+     "quote": "The agreement was signed on Dec. 30, 2020."
+    },
+    {
+     "citation": "Saturday Down South, 'Report reveals details of Will Muschamp's South Carolina buyout settlement', 2021-01-22 (https://www.saturdaydownsouth.com/south-carolina-football/report-reveals-details-of-will-muschamps-south-carolina-buyout-settlement)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "saturday-down-south",
+     "primary": false,
+     "quote": "Muschamp was fired on Nov. 15, 2020"
+    },
+    {
+     "citation": "The State via Yahoo, 'What Gamecocks AD Ray Tanner said about Will Muschamp's lowered buyout', 2021-02-03 (https://www.yahoo.com/news/gamecocks-ad-ray-tanner-said-202221211.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "the-state",
+     "primary": false,
+     "quote": "a settlement signed Dec. 31 and released by the university on Jan. 22"
+    },
+    {
+     "citation": "Associated Press via WLUK Fox 11, 'Arkansas fires former Wisconsin Badgers coach Bret Bielema', 2017-11-24 (https://fox11online.com/sports/college/arkansas-fires-former-wisconsin-badgers-coach-bret-bielema)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "moments after a season-ending 48-45 loss to Missouri on Friday"
+    },
+    {
+     "citation": "NBC Sports, 'Arkansas dismisses Bret Bielema as head coach', 2017-11-24 (https://www.nbcsports.com/college-football/news/arkansas-fires-bret-bielema)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports",
+     "primary": false,
+     "quote": "The official announcement was made minutes after Arkansas ended their regular season with a home loss to Missouri."
+    },
+    {
+     "citation": "Saturday Down South citing ESPN (Mark Schlabach), 'Report: Arkansas, Bret Bielema settle on buyout figure', 2017-12-01 (https://www.saturdaydownsouth.com/arkansas-football/report-arkansas-bret-bielema-settle-buyout-figure)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "will receive an $11.8 million payout"
+    },
+    {
+     "citation": "CBS Sports, 'Former Arkansas coach Bret Bielema nets $12 million in massive buyout agreement', 2018-01-30 (https://www.cbssports.com/college-football/news/former-arkansas-coach-bret-bielema-nets-12-million-in-massive-buyout-agreement)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "up to $11.935 million in monthly installments through December 31, 2020"
+    },
+    {
+     "citation": "ESPN, Adam Rittenberg, 'Wisconsin fires football coach Paul Chryst, sources say', 2022-10-02 07:26 PM ET (https://www.espn.com/college-football/story/_/id/34714751/wisconsin-fires-football-coach-paul-chryst-sources-say)",
+     "locator": "body and page stamp",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "on Sunday"
+    },
+    {
+     "citation": "Associated Press via KSL, 2022-10-02 6:09 p.m. (https://www.ksl.com/article/50487584)",
+     "locator": "body and page stamp",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "fired head coach Paul Chryst on Sunday"
+    },
+    {
+     "citation": "University of Florida (floridagators.com), 'McElwain, UAA Mutually Agree to Part Ways', 2017-10-29 (https://floridagators.com/news/2017/10/29/football-mcelwain-uaa-mutually-agree-to-part-ways)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "uf-release",
+     "primary": true,
+     "quote": "Sunday, October 29, 2017 ... mutually agreed to part ways"
+    },
+    {
+     "citation": "Sports Illustrated, 'Florida, Jim McElwain Mutually Agree To Part Ways', 2017-10-29 (https://www.si.com/college/2017/10/29/florida-gators-jim-mcelwain-coach-fired)",
+     "locator": "body and URL date",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Florida head coach Jim McElwain and the Gators have mutually agreed to part ways"
+    },
+    {
+     "citation": "Associated Press via KSL, 'Florida agrees to pay $7.5 million to ex-coach Jim McElwain', 2017-11-28 (https://www.ksl.com/article/sports/national/florida-agrees-to-pay-75-million-to-ex-coach-jim-mcelwain/46206717)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "an amount the team and coach negotiated (Posted Nov. 28, 2017)"
+    },
+    {
+     "citation": "Gator Country, Nick de la Torre, 'Jim McElwain, Gators agree to $7.5 million buyout', 2017-11-28 (https://www.gatorcountry.com/?p=99769)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gator-country",
+     "primary": false,
+     "quote": "McElwain signed the agreement on November 21 but the document needed Scott Stricklin's signature to be official."
+    },
+    {
+     "citation": "NBC Sports College Football Talk, Zach Barnett, 'Florida to pay Jim McElwain a $7.5 million buyout', 2017-11-28 (https://collegefootballtalk.nbcsports.com/2017/11/28/florida-to-pay-jim-mcelwain-a-7-5-million-buyout/)",
+     "locator": "byline and body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports",
+     "primary": false,
+     "quote": "Published November 28, 2017"
+    },
+    {
+     "citation": "247Sports, Brad Crawford, 'Will Muschamp contract settlement details revealed', 2021-01 (https://247sports.com/Article/Will-Muschamp-South-Carolina-Gamecocks-contract-settlement-details-revealed-buyout-159766179/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "due to be paid $12.9 million on or before Dec. 31, 2020"
+    },
+    {
+     "citation": "Yahoo Sports, Nick Bromberg, 'Will Muschamp agrees to $13M buyout settlement with South Carolina', 2021-01-23 (https://sports.yahoo.com/will-muschamp-agrees-to-13-m-buyout-settlement-with-south-carolina-021557865.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "That settlement figure was paid before the end of the 2020 season"
+    },
+    {
+     "citation": "Associated Press via KTLO, 'Bielema gets $12M over 3 years in buyout', 2018-01-30 (https://www.ktlo.com/?p=166525)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "the buyout amount announced Tuesday between Bielema and the Razorback Foundation"
+    },
+    {
+     "citation": "Arkansas Democrat-Gazette (WholeHogSports), 'Final deal gives Bielema $11.9M over three years', 2018-01-31 (https://www.wholehogsports.com/news/2018/jan/31/final-deal-gives-bielema-11-9m-over-thr/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "democrat-gazette",
+     "primary": false,
+     "quote": "Bielema's buyout agreement, finalized two months after he was fired"
+    },
+    {
+     "citation": "theScore citing KATV (Kyle Deckelbaum), 'Arkansas will pay former HC Bielema almost $12M in buyout', 2018-01-30 (https://www.thescore.com/news/1477218)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "katv",
+     "primary": false,
+     "quote": "Based on the agreement from the Razorback Foundation obtained by Kyle Deckelbaum of KATV"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Second research pass 2026-11-29. Chryst: firing date 3 outlets (SI timestamp, Larry Brown, Saturday Tradition 'Sunday'), settlement 3 (Bleacher Report, Saturday Tradition, ESPN mirror 'Monday'). Muschamp: firing 3 (ESPN, AP, SDS); settlement Dec 30 (ABC Columbia, SDS, published the same minute so likely one source) vs Dec 31 (The State): 45 or 46 days. Bielema: firing 3 (AP, SI, NBC); the Dec 1 agreement rests on ESPN alone (SDS and theScore rewrite it); the Jan 30 documents on CBS and the Foundation release. Bielema's deal kept offset and was paid monthly, so it is not a lump sum; he later sued the Razorback Foundation over it (2020). Also excluded: Herm Edwards/ASU 2022 (mutual separation, 50% of the remaining pay, agreement dated 10 days after; The State Press only for the date). Kelly/LSU 2025: Front Office Sports reports LSU's two lump-sum offers ($25M and $30M, about 46-56% of $54M) were rejected before it agreed to pay in full after his suit (one outlet). The game makes its offer 45 days after the release (one contract month): the latest of the three agreement dates, so every no-lawsuit case had settled by then. A tally of 3 cases is thin; more cases would sharpen it. Third pass 2026-11-29: Chryst's firing day now rests on ESPN, AP and SI page stamps (all 2022-10-02). Bielema's 2017-12-01 agreement still has no outlet independent of ESPN (PFT, theScore, SDS, Sportsnaut all rewrite it); the Democrat-Gazette said on 2017-12-29 the Foundation had 'not completed that process yet', so the deal was only final around 2018-01-30 (day 67). Muschamp: 'signed Dec. 31' (The State) vs 'Dec. 30' (ABC Columbia, SDS rewrite); no third independent outlet found (Post and Courier, WIS, WLTX, AP searched). Extra case, not counted: McElwain/Florida, parted 2017-10-29, $7.5M of about $12.5M agreed 2017-11-28 (AP via Fox Sports; day 30; a for-cause dispute). OPEN: the settlement dates for Muschamp and Bielema, and a larger case tally, still lack three independent outlets each. Fourth pass 2026-11-29 (after Marlon chose 'find more sources first'): McElwain added (parting date: UF release, SI, AP; agreement: AP, Gator Country, NBC CFT, all 2017-11-28; the parting was mutual after a for-cause dispute, settled without a suit). Muschamp's agreement is now dated 'no later than 2020-12-31' (day 46), which ABC Columbia (signed Dec. 30), The State (signed Dec. 31), 247Sports (due on or before Dec. 31) and Yahoo (paid before the end of 2020) all support; the one-day Dec. 30/31 split no longer matters. Bielema is counted at his final deal, day 67 (AP, Democrat-Gazette, KATV via theScore, CBS); ESPN's day-7 report is kept as context only. Gundy/Oklahoma State 2025 checked: full 15 million paid, no reduction (not a settlement). Stoops/Kentucky 2025: restructured timing (five years instead of 60 days), amount kept; not counted as a reduction. The game's offer at one contract month (45 days) lands after the median agreement (38) and before 3 of 4 were final.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Tally of 3 cases, each date from 2 outlets."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Four no-lawsuit cases; every counted firing and settlement date has three independent outlets (or the school's own release plus two)."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0014",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL: no fired head coach or assistant was found taking a negotiated reduced lump sum; NFL coaching guarantees are offset guarantees (the fired coach has a duty to mitigate), and clubs contest offset (Rhule arbitration over about 5 million, 2023) rather than discount the guarantee.",
+   "value": false,
+   "unit": "boolean (pro clubs offer reduced lump sums)",
+   "validFor": "2021-2026",
+   "sources": [
+    {
+     "citation": "Sports Illustrated, Andrew Brandt, 'Business of Football: How Fired Coaches' Contracts and the End of the NFL Season Work', 2022-01-19 (https://www.si.com/nfl/2022/01/19/business-of-football-end-of-season-coaches-fired)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Guarantees in coaching contracts are offset guarantees (paraphrase)"
+    },
+    {
+     "citation": "Fox Business, 'NFL Black Monday: Why head coach firings can cost teams for years', 2019-12-30 coverage (https://www.foxbusiness.com/sports/nfl-black-monday-head-coach-firings-contracts)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fox-business",
+     "primary": false,
+     "quote": "In most cases, NFL coaches sign contracts that include offset clauses."
+    },
+    {
+     "citation": "Pro Football Network, 'Do NFL Coaches Get Paid the Rest of Their Contract If They're Fired?', 2026-01-05 (https://www.profootballnetwork.com/?p=1286835)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-network",
+     "primary": false,
+     "quote": "the guarantee becomes offsetting, meaning the original team has a lesser burden"
+    },
+    {
+     "citation": "Front Office Sports, 'Jaguars win Urban Meyer arbitration', 2026-05-18 (https://frontofficesports.com/jaguars-win-urban-meyer-arbitration/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "front-office-sports",
+     "primary": false,
+     "quote": "arbitration ruling for the Jaguars (for-cause firing; no settlement)"
+    }
+   ],
+   "usedBy": [],
+   "notes": "An absence finding: two search passes found no NFL coach taking a negotiated reduced lump sum; NFL disputes go to offset fights or arbitration (Rhule 2023, Meyer 2026). Offset guarantees: 3 outlets (SI/Brandt, Fox Business, Pro Football Network), all explainers, not contract text. Gruden's 2021 settlement followed a resignation and has no figure.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Three outlets on offset guarantees; the absence of reduced settlements rests on the search, not a text."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Offset guarantees on three independent outlets (SI/Brandt, Fox Business, Pro Football Network); register computes Verified. The absence of NFL reduced lump sums rests on the search, stated as such."
+    }
+   ]
+  }
+ ]
+}

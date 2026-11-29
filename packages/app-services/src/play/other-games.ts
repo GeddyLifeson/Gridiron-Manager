@@ -14,7 +14,7 @@ import { season as seasons, type loop } from '@gm/world';
 import { field } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
 import { ep } from '@gm/models';
-import type { GameInput, PlayRecord } from '@gm/schema';
+import type { GameInput, PlayRecord, SimTeam } from '@gm/schema';
 import { packFilm, type PackedGame } from '../week-loop/film.ts';
 
 type GameContext = seasons.GameContext;
@@ -28,6 +28,14 @@ export interface OtherGameJob {
   readonly seedHex: string;
   /** Play resolver; absent for the real game's default (the tick engine). */
   readonly resolver?: seasons.RealResolver;
+  /** Each side's staff book, home first (world turnover `teamBook`): plain data, so it crosses to a worker. */
+  readonly books?: seasons.GameBooks;
+  /**
+   * Both sides' game-day teams when they are world people (SeasonPlay `useWorldRosters`), home first, each with its
+   * world team id; absent plays the placeholder rosters. Plain data, so it crosses to a worker.
+   */
+  readonly teams?: readonly [SimTeam | null, SimTeam | null];
+  readonly worldTeamIds?: readonly [number, number];
 }
 
 /** What a job gives back: the season's outcome and the game's packed film (opponent scouting reads it). */
@@ -36,10 +44,18 @@ export interface OtherGameResult {
   readonly seedHex: string;
   readonly outcome: GameOutcome;
   readonly film: PackedGame;
+  /** Injuries of the world sides (gameday `gameInjuries`, world team ids); absent when no side is world people. */
+  readonly injuries?: readonly loop.GameInjury[];
 }
 
-export function jobOfContext(ctx: GameContext, resolver?: seasons.RealResolver): OtherGameJob {
-  return { ruleSetId: ctx.ruleSetId, season: ctx.season, fixture: ctx.fixture, seedHex: ctx.seedHex, ...(resolver ? { resolver } : {}) };
+export function jobOfContext(
+  ctx: GameContext, resolver?: seasons.RealResolver, books?: seasons.GameBooks,
+  world?: { readonly teams: readonly [SimTeam | null, SimTeam | null]; readonly worldTeamIds: readonly [number, number] },
+): OtherGameJob {
+  return {
+    ruleSetId: ctx.ruleSetId, season: ctx.season, fixture: ctx.fixture, seedHex: ctx.seedHex, ...(resolver ? { resolver } : {}), ...(books ? { books } : {}),
+    ...(world && (world.teams[0] || world.teams[1]) ? { teams: world.teams, worldTeamIds: world.worldTeamIds } : {}),
+  };
 }
 
 /** The real game and what a played game is read with, for one rule set. */
@@ -68,12 +84,17 @@ export function filmOf(kit: GameKit, job: Pick<OtherGameJob, 'season' | 'fixture
 
 /** Plays one game with a kit: its input exactly as the season builds it, its outcome and its film. */
 export function playWithKit(kit: GameKit, job: OtherGameJob): OtherGameResult {
-  const input: GameInput = seasons.fixtureInput(kit.port.game, job.fixture, job.seedHex);
-  const res = kit.port.game.simulate(input);
+  const base: GameInput = seasons.fixtureInput(kit.port.game, job.fixture, job.seedHex);
+  const worldSides = [job.teams?.[0] != null, job.teams?.[1] != null] as const;
+  const input: GameInput = job.teams && (worldSides[0] || worldSides[1])
+    ? { ...base, teams: [job.teams[0] ?? base.teams[0], job.teams[1] ?? base.teams[1]] as unknown as GameInput['teams'] } : base;
+  const res = kit.port.game.simulate(input, job.books);
+  const ids = job.worldTeamIds;
   return {
     gameId: job.fixture.gameId, seedHex: job.seedHex,
-    outcome: seasons.outcomeOf(kit.port.game, job.fixture, input, res, kit.statsModule),
+    outcome: seasons.outcomeOf(kit.port.game, job.fixture, input, res, kit.statsModule, worldSides),
     film: filmOf(kit, job, res.records),
+    ...(ids && (worldSides[0] || worldSides[1]) ? { injuries: seasons.gameday.gameInjuries(res.records, [input.teams[0].players, input.teams[1].players], ids, worldSides) } : {}),
   };
 }
 
@@ -97,6 +118,11 @@ export interface WorldGameJob {
   readonly ruleSetId: string;
   readonly gameId: number;
   readonly seedHex: string;
+  /** Both clubs' game-day teams from world people (gameday `worldTeamsOf`) and their world team ids; absent: placeholders. */
+  readonly teams?: readonly [SimTeam, SimTeam];
+  readonly teamIds?: readonly [number, number];
+  /** The home club's field (gameday `homeSurfaceOf`), with `teams`. */
+  readonly surfaceType?: string;
 }
 
 /** The world games job function: one history port (one engine per rule set), kept for every game it plays. */
@@ -110,7 +136,7 @@ export function createWorldGameRunner(): (job: WorldGameJob) => loop.GamePlayed 
       e = { core, stats: stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params }) };
       cores.set(job.ruleSetId, e);
     }
-    return seasons.playHistoryGame(e.core, e.stats, job.gameId, job.seedHex);
+    return seasons.playHistoryGame(e.core, e.stats, job.gameId, job.seedHex, job.teams && job.teamIds ? { teams: job.teams, teamIds: job.teamIds, ...(job.surfaceType ? { surfaceType: job.surfaceType } : {}) } : undefined);
   };
 }
 

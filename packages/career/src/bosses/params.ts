@@ -23,8 +23,11 @@ const ROWS: readonly Row[] = [
   ['owner.roomLostDelayWeeks', 2, 0, 12, 'weeks', 'bible', 'L5.1.1'],
   ['memory.notTold', 40, 0, 100, 'strength', 'bible', 'L5.1.1'],
   ['memory.endRun', 50, 0, 100, 'strength', 'bible', 'L5.2.4'],
-  // L5.1.2 meetings: involvement above this meets weekly, otherwise monthly; 1 to 3 items.
-  ['meeting.weeklyInvolvement', 0.6, 0, 1, 'ratio', 'assumption', 'L5.1.2'],
+  // L5.1.2 meetings: involvement at or above this meets weekly, otherwise monthly (the stand-in for "when needed");
+  // 1 to 3 items. Involvement is drawn uniform 0 to 1, so the cut is the share that does not meet weekly. Of 13
+  // reported owner and coach pairs (F-bosses-0005), 11 meet at least weekly (9 weekly, 2 near daily) and 2 only when
+  // needed: 2/13 = 0.15. A count of reported examples, which favour weekly habits, not a measured share.
+  ['meeting.weeklyInvolvement', 0.15, 0, 1, 'ratio', 'assumption', 'L5.1.2'],
   ['meeting.maxItems', 3, 1, 5, 'count', 'bible', 'L5.1.2'],
   ['meeting.recencyHalfLifeDays', 30, 1, 365, 'days', 'assumption', 'L5.1.2'],
   // L5.1.2 answers: memory strength on the boss = involvement x process term + (1 - involvement) x outcome term.

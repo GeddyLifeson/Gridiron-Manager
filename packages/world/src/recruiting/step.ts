@@ -2,6 +2,7 @@
 // roster cycle, so a class that signs in February enrols through turnover the same week (RC-08); the loop's
 // step order and pass hash keep their shape. Every college program the world holds recruits every week of
 // the year; no program is skipped and no week is thinned (MA-66: tiers differ only in what is recorded).
+import { staff, record } from '@gm/career';
 import { recruiting } from '@gm/league';
 import { param as genParam } from '../generation/params.ts';
 import type { StepContext, StepDigest, StepHandler } from '../loop/types.ts';
@@ -45,6 +46,28 @@ function bodiesFor(ctx: StepContext, classYear: number): recruiting.ProspectBody
   return out.sort((a, b) => a.personId - b.personId);
 }
 
+/**
+ * Gap 3 (F-recruiting-area-0005): when a class closes, every program's area recruiters are judged on who they
+ * signed (career staff/recruiting.ts) and each judged coach gets a `record_unit_result` row, which feeds his
+ * unit-results family (E9.1.1). Read before the credit is cleared. Programs in team id order; a team
+ * farther out than the type's tier writes no rows (MA-66: tiers differ only in what is recorded).
+ */
+const UNIT_RESULT_MIN_TIER = record.RECORD_EVENT_TYPES.find((t) => t.id === record.RECORD_EVENT.unitResult)!.minTier;
+export function emitRecruiterJudgements(ctx: StepContext, state: recruiting.RecruitingState, classYear: number): void {
+  const teams = Object.keys(state.areas ?? {}).map(Number).sort((a, b) => a - b);
+  for (const teamId of teams) {
+    // MA-66: tiers differ only in what is recorded; record rows are kept down to the type's tier.
+    if (ctx.tierOfTeam(teamId) > UNIT_RESULT_MIN_TIER) continue;
+    const judged = staff.judgeRecruiters(recruiting.recruitingLedger(state, teamId, classYear), classYear);
+    for (const row of staff.recruitingRecordRows(judged, false)) {
+      ctx.emit({
+        type: row.type, date: ctx.world.date, teamId, actors: [{ personId: row.coachId, role: record.COACH_ROLE }],
+        payload: row.payload, witnesses: { kind: 'public' }, tier: ctx.tierOfTeam(teamId),
+      });
+    }
+  }
+}
+
 /** Run every recruiting Wednesday up to the world date (and, on a season's first pass, through its February signing date). */
 export function runRecruiting(ctx: StepContext, b: RecruitingBinding): StepDigest {
   const { world } = ctx;
@@ -82,7 +105,13 @@ export function runRecruiting(ctx: StepContext, b: RecruitingBinding): StepDiges
     for (const classYear of r.classes) {
       if (day > cal.februarySigning(classYear)) continue;
       pass.setClass(classYear);
-      if (user) user.act({ state: r.state, ctx: pass.ctx, hook: pass.hook, classYear, day, programs });
+      if (user) {
+        // The user's program has areas too: the head coach's default plan, kept as the user reshapes it
+        // with assignPieces (a coach keeps his pieces when the staff changes). Set before the user acts.
+        const homeRegionOf = pass.ctx.programs.homeRegionOf;
+        for (const p of programs) if (user.teamIds.includes(p.teamId)) recruiting.ensureAreas(r.state, p, homeRegionOf ? (s) => homeRegionOf(s) : undefined);
+        user.act({ state: r.state, ctx: pass.ctx, hook: pass.hook, classYear, day, programs });
+      }
       const s = recruiting.recruitingWeek(r.state, pass.ctx, pass.hook, {
         classYear, day, aiPrograms, people: pass.people, policy,
         ...(user ? { userTeamIds: user.teamIds, ...(user.decide ? { userDecide: user.decide } : {}) } : {}),
@@ -97,6 +126,8 @@ export function runRecruiting(ctx: StepContext, b: RecruitingBinding): StepDiges
         const st = r.state.status[p.personId];
         if (p.classYear === classYear && st?.status === 'signed' && st.teamId !== null) r.letters[p.personId] = st.teamId;
       }
+      emitRecruiterJudgements(ctx, r.state, classYear);
+      recruiting.clearCredit(r.state, classYear);
       recruiting.dropClass(r.state, classYear, day - 7 * 53);
       r.classes = r.classes.filter((y) => y !== classYear);
       closed++;
