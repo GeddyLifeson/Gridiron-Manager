@@ -54,6 +54,21 @@ export interface CoachLife {
   readonly health: life.HealthRecord;
   readonly household: life.Household;
   readonly history: readonly life.WeekSummary[];
+  /**
+   * This week's blocks and asks with his answers, and the debts carried from earlier weeks (head-coach-nuance item 4).
+   * Absent until the week loop puts work on his desk; the life screen then shows the week's bill.
+   */
+  readonly week?: CoachWeek;
+}
+
+/** The week's desk: what `life.billWeek` reads, less the base hours the boss's culture sets. */
+export interface CoachWeek {
+  readonly blocks: readonly life.WorkBlock[];
+  readonly choices: Readonly<Record<string, life.BlockChoice>>;
+  readonly strength: Readonly<Record<life.BlockKind, number>>;
+  readonly asks: readonly life.Ask[];
+  readonly answers: Readonly<Record<string, life.AskAnswer>>;
+  readonly debts: readonly life.Debt[];
 }
 
 export interface CoachState {
@@ -244,6 +259,7 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
         health: state.life.health, household: state.life.household, events: [],
         template: required > 0 ? [{ task: t('task.required'), hours: Math.round(required * 10) / 10 }] : [],
         realism: life.DEFAULT_LIFE_REALISM,
+        ...(state.life.week ? { bill: { ...state.life.week, baseHours: required, carried: state.life.week.debts } } : {}),
       };
     },
   };

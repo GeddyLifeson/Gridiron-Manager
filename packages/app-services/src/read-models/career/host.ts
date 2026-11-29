@@ -80,7 +80,7 @@ export const EMPTY_VIEWS = {
   }),
   life: (rights: readonly string[]): LifeView => ({
     rights: [...rights], week: '', hours: [], hoursAvailable: 0, sleep: { word: '', trend: 'same' }, energy: { word: '', trend: 'same' },
-    health: [], family: [], template: [], effects: [],
+    health: [], family: [], template: [], effects: [], bill: null,
   }),
 };
 
