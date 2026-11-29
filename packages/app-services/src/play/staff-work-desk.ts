@@ -134,7 +134,14 @@ const asFilm = (rows: readonly ladder.FilmPlay[]): ladder.FilmPlay[] => [...rows
 /** The film a team's staff reads this week, cut to games before the open week. */
 export function filmWeek(film: FilmArchive, season: number, beforeWeek: number, teamId: number, opponentId: number | null): ladder.FilmWeek {
   const games = (team: number) => film.gamesOf(team, season).filter((g) => g.week < beforeWeek).map((g) => g.gameId);
-  const rowsOf = (team: number, ids: readonly number[]) => { const set = new Set(ids); return asFilm(film.teamRows(team, { season }).filter((r) => set.has(r.gameId))); };
+  const all = new Map<number, readonly ladder.FilmPlay[]>();
+  const rowsOf = (team: number, ids: readonly number[]) => {
+    if (ids.length === 0) return [];
+    let rows = all.get(team);
+    if (!rows) { rows = asFilm(film.teamRows(team, { season })); all.set(team, rows); }
+    const set = new Set(ids);
+    return rows.filter((r) => set.has(r.gameId));
+  };
   const own = games(teamId);
   const opp = opponentId === null ? [] : games(opponentId);
   const breakdown = ladder.param('film.breakdownGames'), selfScout = ladder.param('film.selfScoutGames');
@@ -190,10 +197,15 @@ function userSeat(w: LiveWorld, staff: positions.Staff): positions.Seat | null {
   return w.userPersonId === null ? null : staff.seats.find((s) => s.holderPersonId === w.userPersonId) ?? null;
 }
 
+/** Film weeks already cut this pass, by team and opponent (unpacking the archive is the costly part). */
+type FilmCache = Map<string, ladder.FilmWeek>;
+
 /** The truth source of one seat in one team's open week. */
-function truthFor(ctx: StaffWeekContext, open: OpenWeek, t: OpenTeamWeek, seat: positions.Seat): ladder.TruthSource {
+function truthFor(ctx: StaffWeekContext, open: OpenWeek, t: OpenTeamWeek, seat: positions.Seat, cache: FilmCache = new Map()): ladder.TruthSource {
   const s = ctx.world.seed;
-  const fw = filmWeek(ctx.season.film, open.season, open.filmBeforeWeek, t.seasonTeamId, t.opponentSeasonId);
+  const key = `${t.seasonTeamId}:${t.opponentSeasonId ?? 'none'}`;
+  let fw = cache.get(key);
+  if (!fw) { fw = filmWeek(ctx.season.film, open.season, open.filmBeforeWeek, t.seasonTeamId, t.opponentSeasonId); cache.set(key, fw); }
   const fallback = ladder.syntheticTruth(stream(s, 'career', [STREAM, 'stand_in', open.season, open.worldWeek, t.worldTeamId, seat.seatId]));
   const snaps = stream(s, 'career', [STREAM, 'snaps', open.season, open.worldWeek, t.worldTeamId, seat.seatId]);
   const snapTruth = (n: number) => Array.from({ length: n }, () => ({ assignment: snaps.chance(0.9), technique: ([-1, 0, 1] as const)[snaps.int(0, 2)]! }));
@@ -264,6 +276,7 @@ function closeWeek(ctx: StaffWeekContext, st: StaffWorkState): StaffWorkState {
   const record: Record<string, Record<string, FamilyRecord>> = Object.fromEntries(Object.entries(st.record).map(([k, v]) => [k, { ...v }]));
   let userWeek: UserWeek | null = null;
   const meta: ladder.DraftMeta = { date: w.date, competitionId: null, tier: 1, source: 'sim' };
+  const films: FilmCache = new Map();
   for (const t of open.teams) {
     const staff = staffOf(w, t.worldTeamId, ctx.level);
     if (!staff) continue;
@@ -274,7 +287,7 @@ function closeWeek(ctx: StaffWeekContext, st: StaffWorkState): StaffWorkState {
     for (const s of staff.seats) if (s.holderPersonId !== null) profiles.set(s.seatId, profileOf(w, ctx.level, s.holderPersonId, s).behavior.evaluation);
     const run = ladder.runStaffWeek({
       staff, kind: t.kind, meta,
-      truth: (seat) => truthFor(ctx, open, t, seat),
+      truth: (seat) => truthFor(ctx, open, t, seat, films),
       judge: (seat) => judgeOf(w, ctx.level, staff, seat, open),
       stream: stream(w.seed, 'career', [STREAM, 'ai', open.season, open.worldWeek, t.worldTeamId]),
       accuracy: (seatId) => ladder.aiAccuracy(profiles.get(seatId) ?? 0),

@@ -1,5 +1,6 @@
 // Event types this module emits (X2.1.2 files, registered with the G-22 registry by the integrator).
 import type { EventTypeDef } from '@gm/schema';
+import { RECORDS_EVENT_TYPES } from '../records/events.ts';
 
 export const WORLD_FOUNDED = 'world_founded';
 export const HISTORY_RUN_ENDED = 'history_run_ended';
@@ -50,10 +51,14 @@ export const TITLE_WON_FALLBACK: EventTypeDef = {
   lineTemplate: 'event.title_won', harmClass: 'none', importedAllowed: true, minTier: 3, consumers: ['world.loop', 'league.history', 'app.legends'], compactable: false,
 };
 
-/** This module's types, plus `released` and `title_won` when the given ids do not already hold them. */
+/**
+ * This module's types, plus `released` and `title_won` when the given ids do not already hold them, and the record
+ * book's (`team_season_finished` and the label types, written by the statistics and labels steps) on the same terms.
+ */
 export function worldEventTypes(registeredIds: readonly string[] = []): EventTypeDef[] {
   return [
     ...WORLD_EVENT_TYPES,
+    ...RECORDS_EVENT_TYPES.filter((t) => !registeredIds.includes(t.id)),
     ...(registeredIds.includes(RELEASED) ? [] : [RELEASED_FALLBACK]),
     ...(registeredIds.includes(TITLE_WON) ? [] : [TITLE_WON_FALLBACK]),
   ];
