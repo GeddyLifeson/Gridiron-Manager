@@ -75,6 +75,8 @@ takes it over.
 - SW-4 An AI staff member's accuracy comes from his hidden K2 evaluation z (ladder `ai.*` params, Assumption).
 - SW-5 Snap-by-snap assignment truth is not on film; snap counts come from film, marks from the seed.
 - SW-6 Practice duties (charts, signals, video, scout period) have no practice record to grade against yet and use the ladder's seeded stand-in truth.
+- SW-7 The user's duty hours are charged into his planned week (E7.1.1), spread evenly over the days from the start of the week to each task's due day (the due slot is a deadline; a day too full gives by the E7.1.2 rule 6 order); the boss's required hours (E7.7.2) are the floor, so the week's work is the larger of the two. No new number: task hours are the duty table's `hoursEst`, required hours are the life module's.
+- SW-8 His breakdown tags reach the opponent study as entered (S3.3.1 rule 4, H2.1.2 rule 6), field by field, applied after the staff's charting draws so the stream replays. Down and hash are taken as typed; distance and zone are bands and the result is observable, so those stay as charted. A run/pass tag that disagrees with the play's kind makes it a plain run or a dropback pass. A blank field keeps the staff's tag (rule 5: an AI staff member finishes what he leaves).
 Real-world basis: facts/staff-week.json F-staff-week-0001 to 0006 (Verified; quotes read through the cloud web fetch summary).
 
 ## Draft circuit (draft-circuit.ts, gap audit 2026-11-29 item 4)

@@ -29,9 +29,14 @@ export { FreeAgentMarket, askOf, type MarketPhase, type Terms, type OwnExpiring,
 export { PARAMS as LIVE_MARKET_PARAMS, liveParam } from './live-market-params.ts';
 // The staff work week (S3.1.1; gap audit 2026-11-29 item 1): every staff's duties graded against the season's film.
 export {
-  runStaffWorkWeek, userTasks, userForm, handIn, workRecordOf, staffWorkState, openWeek, filmWeek, STAFF_WORK_KEY,
+  runStaffWorkWeek, userTasks, userForm, handIn, workRecordOf, staffWorkState, openWeek, filmWeek, opponentTagsOf, tagsFromRow, STAFF_WORK_KEY,
   type StaffWeekContext, type StaffWorkState, type SeasonFilm, type OpenWeek, type OpenTeamWeek, type UserWeek, type UserProduct, type FamilyRecord, type HandInResult,
+  type UserPlan, type UserPlanTask,
 } from './staff-work-desk.ts';
+export {
+  staffWorkView, staffFormView, staffWorkCommand,
+  type StaffWorkView, type StaffFormView, type StaffWorkCommand, type StaffTaskRow, type StaffGradeRow, type StaffFormKind,
+} from './staff-work-view.ts';
 export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, fieldedDecision, type SeatDay, type LiveSeatOptions, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
 // The pro staff's draft circuit (gap audit 2026-11-29 item 4): pro days, private workouts, facility visits, staff grades.
 export {

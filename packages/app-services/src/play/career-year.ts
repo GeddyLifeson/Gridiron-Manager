@@ -32,7 +32,7 @@ import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
-import { runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
+import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
@@ -545,6 +545,14 @@ export class CareerYear {
       world: this.world, level: this.level, worldTeamOf: (id) => this.worldTeamOf(id),
       season: { film: sp.film, season: spec.season, week: sp.state.week, over: this.over(), teams: spec.teams.map((t) => t.id), fixtures: spec.fixtures },
     };
+  }
+
+  /**
+   * The user's handed-in breakdown of the coming opponent, by play ref, for the seat's week loop (`userTags`): the
+   * staff's opponent study uses his tags as he entered them (S3.3.1 rule 4).
+   */
+  opponentTagsOf(opponentSeasonId: number): ReturnType<typeof opponentTagsOf> {
+    return opponentTagsOf(this.staffWorkContext(), opponentSeasonId);
   }
 
   /** The world's weekly pass, after the season session's step, while the world's season has weeks left. */
