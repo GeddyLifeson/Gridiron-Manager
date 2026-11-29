@@ -234,8 +234,11 @@ function crisisContext(world: LiveWorld, teamId: number, level: string): crisis.
         // crisis in the engine's state only: nothing is written and a later event carries no cause (MA-66).
         const def = world.logOptions.registry.get(d.type);
         if (!def || d.tier > def.minTier) return 0;
+        // A stage clock that ran out earlier in the week is logged on the day the week runner sees it: the log
+        // keeps simulation order (X2.1.1 rule 4); the crisis's own timeline keeps the clock's date.
+        const late = d.when.date.seasonYear < world.date.seasonYear || (d.when.date.seasonYear === world.date.seasonYear && d.when.date.dayIndex < world.date.dayIndex);
         const r = world.log.emit({
-          type: d.type, date: d.when.date, period: d.when.period, clockTenths: d.when.clockTenths, competitionId: d.competitionId,
+          type: d.type, date: late ? world.date : d.when.date, period: d.when.period, clockTenths: d.when.clockTenths, competitionId: d.competitionId,
           teamId: d.where.teamId, venueId: d.where.venueId, actors: d.actors, subjects: d.subjects, payload: d.payload,
           witnesses: d.witnesses, causeId: d.causeId === 0 ? null : d.causeId, tier: d.tier, source: 'sim',
         });
