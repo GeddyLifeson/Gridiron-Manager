@@ -10,7 +10,7 @@ import { buildRoutes } from '../routes.ts';
 import { GameConsole, type ConsoleViewModel } from '../screens/game-calling/GameConsole.tsx';
 import { gameCalling } from '@gm/app-services';
 import { homeFromSeason, recordText } from './today.ts';
-import { FinalPanel, PlayLog, keyForIn, useLiveSession } from './ConsoleHost.tsx';
+import { FinalPanel, PlayLog, StaffStrip, keyForIn, useLiveSession } from './ConsoleHost.tsx';
 import { rt } from './text.ts';
 import { v } from '../tokens/index.ts';
 import { InGameDesk } from '../screens/game-calling/InGameDesk.tsx';
@@ -94,7 +94,7 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
   ) : log;
   return (
     <div data-live-console data-step={session.final ? 'final' : session.driver.state.step} data-unit={session.driver.state.open?.unit ?? ''} style={{ height: '100%', position: 'relative' }}>
-      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : null}
+      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} />}
       {!session.final ? (
         <div data-desk-layer style={{ position: 'absolute', right: 8, top: 8, zIndex: 5, maxWidth: 440, maxHeight: '70%', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
           <button type="button" data-open-desk aria-expanded={desk} onClick={() => setDesk((d) => !d)}>{ct('console.playbook')}</button>
