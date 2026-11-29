@@ -19,7 +19,15 @@
 // Draws: stream `ball` of the kick's own flight index, operation first, then the kick (J13.2.1). A
 // play from a kicking look draws nothing here.
 //
-// Not built, and said so in the handoff: the kick block contest (J9.4.3), the kicker's approach as
+// Blocks (J9.4.3): when the foot meets the ball on a punt, field goal or try, every opponent within reach of the
+// kick's path races it. Each one's position is carried forward to the moment the ball passes him (his own speed);
+// the ball's height there against his reach (height, leap from kick_blocking, less when a protector still has him)
+// and how far outside his hands it passes give his chance (ball/kicks.ts `rusherBlockChance`). One event contest on
+// `contest` (closest-to-blocking rusher, nearest protector, `kickBlock`) decides block or not, and who. A blocked kick
+// is a loose ball at his hands with a drawn rebound; the kick event names him. The race itself is the tick engine's:
+// a slow operation or a protector beaten off the edge puts a rusher deeper, under a lower ball.
+//
+// Not built, and said so in the handoff: the kicker's approach as
 // movement (the foot is taken to be at the ball on time), a hurried "mayday" unit, the called landing
 // point of a kickoff (a parameter stands in for the call), the punt type beyond distance against
 // directional, and the I4.6.1 trigger read (the protector or holder checking the look and choosing
@@ -28,6 +36,7 @@ import {
   SLOTS_PER_TEAM, SLOT_COUNT, TICK_S, issToZ, roundSimS, roundYd,
   type Assignment, type KickKind, type PlayInput, type TickWorld,
 } from '@gm/schema';
+import { blockRebound, kickBlockContest } from '../ball/blocks.ts';
 import { dSqrt } from '../dmath.ts';
 import {
   ballParams, beginKickFlight, beginLoose, kickoffLaunch, launchKick, puntLaunch, puntOperationTimeS, resolveKickoff, resolveOnside, resolveOperation,
@@ -74,10 +83,20 @@ export function createKickOp(perception: Perception): KickOp {
     const e = w.events[w.events.length - 1]!;
     if (e.type === 'kick') perception.notifyBallInAir(w, kicker, e.landingSpot.x, e.landingSpot.y, Math.round(e.hangTimeS / TICK_S));
   };
-  const launch = (w: TickWorld, k: KickKind, l: KickLaunch, kPerYd: number, spiral: boolean, bias: number, highHop: boolean, crossed: boolean): void => {
+  const launch = (w: TickWorld, k: KickKind, l: KickLaunch, kPerYd: number, spiral: boolean, bias: number, highHop: boolean, crossed: boolean): boolean => {
+    // J9.4.3: a scrimmage kick races the rush at the foot. Free kicks have no rush.
+    const who = k === 'punt' || k === 'field_goal' || k === 'try_kick' ? kickBlockContest(w, kicker, l, k === 'punt') : -1;
+    if (who >= 0) {
+      const at = blockRebound(w, who, l);
+      launchKick(w, { kickKind: k, kickerSlot: kicker, launch: { x: w.ball.x, y: w.ball.y, h: l.startH, vx: l.vx, vy: l.vy, vh: l.vh }, kPerYd, spiral, bias, highHop, crossedLine: false, blockedBySlot: who });
+      beginLoose(w, -1, at, ballParams(w.params));
+      kicked = true;
+      return false;
+    }
     launchKick(w, { kickKind: k, kickerSlot: kicker, launch: { x: w.ball.x, y: w.ball.y, h: l.startH, vx: l.vx, vy: l.vy, vh: l.vh }, kPerYd, spiral, bias, highHop, crossedLine: crossed });
     kicked = true;
     announce(w);
+    return true;
   };
   const placeKick = (w: TickWorld, k: KickKind, o: Operation): void => {
     const p = ballParams(w.params), rng = beginOrCurrent(w);
@@ -86,8 +105,8 @@ export function createKickOp(perception: Perception): KickOp {
       geometry: w.geometry, environment: w.environment, holdX: w.ball.x, holdY: w.ball.y, attackDir: w.snappingAttackDir,
       zLeg: z(w, kicker, 'leg_strength_place_kick'), zAccuracy: z(w, kicker, 'accuracy_place_kick'), zComposure: z(w, kicker, 'composure'), pressure,
     }, o, p);
-    launch(w, k, { ...pk.launch, startH: 0 }, p['fg.dragPerYd']!, false, 0, false, true);
-    if (pk.atPlane !== null) result = { t: t0 + pk.atPlane.t, x: pk.atPlane.x, y: pk.atPlane.y, pk };
+    const flew = launch(w, k, { ...pk.launch, startH: 0 }, p['fg.dragPerYd']!, false, 0, false, true);
+    if (flew && pk.atPlane !== null) result = { t: t0 + pk.atPlane.t, x: pk.atPlane.x, y: pk.atPlane.y, pk };
   };
   // The operation draws opened the kick's flight at tick 0; the kick's own draws continue the same stream.
   let stream: ReturnType<typeof beginKickFlight> | null = null;
@@ -147,8 +166,8 @@ export function createKickOp(perception: Perception): KickOp {
     // punter's depth behind the line. Launching the drawn distance from his foot made every punt his depth short.
     const behindLine = -(w.ball.x - w.frame.originX) * dir;
     const fromFoot = { ...d, distYd: d.distYd + (behindLine > 0 ? behindLine : 0) };
-    launch(w, 'punt', puntLaunch(w.ball.x, w.ball.y, dir, fromFoot, aimLat(w), p), p['punt.dragPerYd']!, d.spiral, d.bias, false, d.distYd > 0);
-    if (d.shank) w.emit({ type: 'detail', t: roundSimS(w.tick * TICK_S), code: 'kickOp.shank', playerIds: [w.slots[kicker]!.playerId], spot: null, value: null });
+    const flew = launch(w, 'punt', puntLaunch(w.ball.x, w.ball.y, dir, fromFoot, aimLat(w), p), p['punt.dragPerYd']!, d.spiral, d.bias, false, d.distYd > 0);
+    if (flew && d.shank) w.emit({ type: 'detail', t: roundSimS(w.tick * TICK_S), code: 'kickOp.shank', playerIds: [w.slots[kicker]!.playerId], spot: null, value: null });
   };
 
   /** A play from a kicking look: say so once, then complete the long snap when the ball has reached the man it was snapped to. */

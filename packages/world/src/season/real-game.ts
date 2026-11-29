@@ -18,6 +18,7 @@ import { full } from '@gm/football-content';
 import { resolveRuleSet } from '@gm/rules-data';
 import * as chart from './chart/index.ts';
 import { UNIT_JERSEYS, createStarterContentPort, type StarterContentOptions } from './tick-content.ts';
+import { PARAMS as ST_LOOK_PARAMS } from './st-look-params.ts';
 import type { SeasonPorts, StatLine } from './types.ts';
 
 /** Every parameter file of the modules a phase 1 game runs. A name defined twice is an error. */
@@ -37,6 +38,8 @@ export const TICK_PARAM_FILES: readonly ParamFile[] = [
   qb.PARAMS, tickResolver.PARAMS, carrier.PARAMS, foulsInjuries.PARAMS, ...lang.PARAM_FILES,
   // J12.6.1 and J12.8.1: the crowd on each play (tick content) and the gate venue.
   environment.PARAMS,
+  // F12 return-unit looks (tick content): measured punt rush counts.
+  ST_LOOK_PARAMS,
 ];
 
 /** The game modules' files and the tick path's together: what a game with the tick resolver reads. */
@@ -258,6 +261,11 @@ export function fixtureInput(game: RealGameCore, f: { gameId: number; phase: str
 export function outcomeOf(
   game: RealGameCore, f: { gameId: number; home: number; away: number }, input: GameInput, res: ReturnType<typeof flow.simulateGame>,
   statsModule: ReturnType<typeof stats.createStatsModule> = stats.createStatsModule({ geometry: field.fieldGeometry(game.rules), params: game.params }),
+  /**
+   * Sides whose team is made of world people (gameday `worldTeam`): their engine ids are person ids and the lines
+   * keep them. Other sides are placeholder rosters, mapped to season-wide slot ids (`seasonPlayerId`).
+   */
+  worldSides: readonly [boolean, boolean] = [false, false],
 ): ReturnType<SeasonPorts['playGame']> {
   const score = res.final.score;
   const finalEvent = [...res.events].reverse().find((e) => e.type === 'game_final');
@@ -275,7 +283,7 @@ export function outcomeOf(
   for (const rec of res.records) for (const c of statsModule.credits(rec)) {
     if (c.playerId === null) continue;
     const teamId = teamOf[c.side]!;
-    const playerId = seasonPlayerId(teamId, c.playerId, SLOTS);
+    const playerId = worldSides[c.side] ? c.playerId : seasonPlayerId(teamId, c.playerId, SLOTS);
     const key = `${c.statId}|${playerId}`;
     totals.set(key, { playerId, teamId, statId: c.statId, value: (totals.get(key)?.value ?? 0) + c.value });
   }

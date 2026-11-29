@@ -12,8 +12,19 @@ import { P } from './params.ts';
 import { regionShare } from './pool.ts';
 import type { ProgramInfo, Prospect, RecruitingState } from './types.ts';
 import regionsJson from './data/regions.json' with { type: 'json' };
+import centersJson from './data/state-centers.json' with { type: 'json' };
 
 const STATES = (regionsJson as unknown as { states: string[] }).states;
+const CENTERS = centersJson as unknown as { states: string[]; km: number[][] };
+
+/**
+ * Great-circle km between two states' 2020 Census centers of population (F-recruiting-area-0011,
+ * data/state-centers.json). Unknown codes are treated as far away.
+ */
+export function stateKm(a: string, b: string): number {
+  const i = CENTERS.states.indexOf(a), j = CENTERS.states.indexOf(b);
+  return i < 0 || j < 0 ? Number.POSITIVE_INFINITY : CENTERS.km[i]![j]!;
+}
 
 /** One staff member's area: piece keys, sorted. */
 export type Area = readonly string[];
@@ -72,19 +83,32 @@ export interface AreaSizes {
   readonly statesCovered: number;
   /** Most coaches given slices of one other state (the program's top talent state away from home). */
   readonly maxCoachesPerState: number;
+  /** Distance (km between centers of population) at which an away state's pull is halved (fact 0012). */
+  readonly halfPullKm: number;
 }
 
 export function areaSizes(): AreaSizes {
-  return { homeStaffShare: P('area.homeStaffShare'), statesCovered: P('area.statesCovered'), maxCoachesPerState: P('area.maxCoachesPerState') };
+  return { homeStaffShare: P('area.homeStaffShare'), statesCovered: P('area.statesCovered'), maxCoachesPerState: P('area.maxCoachesPerState'), halfPullKm: P('area.halfPullKm') };
 }
 
 const shareOf = (region: string): number => regionShare('ALL' as Parameters<typeof regionShare>[0], region);
 
 /**
+ * How hard a program pulls on an away state: its talent share, falling off with distance from home as
+ * 1 / (1 + (km / halfPullKm)^2), so a state `halfPullKm` away counts half (fact 0012, fitted to the
+ * published lists). A program with no home state on the map pulls on talent alone.
+ */
+export function awayPull(homeRegion: string, region: string, halfPullKm: number): number {
+  if (!STATES.includes(homeRegion) || halfPullKm <= 0) return shareOf(region);
+  const r = stateKm(homeRegion, region) / halfPullKm;
+  return shareOf(region) / (1 + r * r);
+}
+
+/**
  * The pieces a program splits the country into. The home state goes to `homeStaffShare` of the recruiters,
- * one slice each (fact 0008). The other covered states are the most talented ones (talent share of college
- * players, regions.json), up to `statesCovered` with home (fact 0009). The top one is split among
- * `maxCoachesPerState` coaches and each other state among a number of coaches in proportion to its share,
+ * one slice each (fact 0008). The other covered states are the ones it pulls hardest (talent share of college
+ * players, regions.json, over distance, `awayPull`), up to `statesCovered` with home (fact 0009). The top one
+ * is split among `maxCoachesPerState` coaches and each other state among a number of coaches in proportion to its pull,
  * at least one (fact 0010). A piece weighs its state's share over its slices.
  */
 export function piecesFor(homeRegion: string, recruiters: number, sizes: AreaSizes = areaSizes()): { key: string; weight: number }[] {
@@ -94,12 +118,13 @@ export function piecesFor(homeRegion: string, recruiters: number, sizes: AreaSiz
   };
   const hasHome = STATES.includes(homeRegion);
   if (hasHome) push(homeRegion, Math.max(1, Math.min(recruiters, Math.round(sizes.homeStaffShare * recruiters))));
+  const pull = (region: string): number => awayPull(homeRegion, region, sizes.halfPullKm);
   const away = STATES.filter((r) => r !== homeRegion)
-    .sort((x, y) => shareOf(y) - shareOf(x) || (x < y ? -1 : x > y ? 1 : 0))
+    .sort((x, y) => pull(y) - pull(x) || (x < y ? -1 : x > y ? 1 : 0))
     .slice(0, Math.max(0, sizes.statesCovered - (hasHome ? 1 : 0)));
-  const top = away.length > 0 ? shareOf(away[0]!) : 0;
+  const top = away.length > 0 ? pull(away[0]!) : 0;
   for (const region of away) {
-    const k = top > 0 ? Math.round((sizes.maxCoachesPerState * shareOf(region)) / top) : 1;
+    const k = top > 0 ? Math.round((sizes.maxCoachesPerState * pull(region)) / top) : 1;
     push(region, Math.max(1, Math.min(recruiters, sizes.maxCoachesPerState, k)));
   }
   return out.sort((a, b) => b.weight - a.weight || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
