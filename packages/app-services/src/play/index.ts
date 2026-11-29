@@ -14,6 +14,7 @@ export { seatTeamFromDepth, engineUnits, slotOrder, simPlayerFromPerson, SLOTS, 
 // The generated world as the seat sees it, for the team screens (handoff item 2c).
 export { seatDelegation, seatDelegationInputs, saveSeatDelegation, awakeWeekHours, DELEGATION_KEY } from './team-delegation.ts';
 export { seatCapView, ruleSetOf, provenanceFrom } from './team-cap.ts';
+export { seatChart, seatDepthInput, seatDepthView, editSeatDepth, seatDepthOf, DEPTH_CHART_KEY, type SeatDepthOptions } from './team-depth.ts';
 export { liveWorldTables, seatObserver, seatObservedWorld, teamCircle, rosterLimits, WORLD_ROSTER_LIST } from './team-world.ts';
 export { FootballDesk, bookContent, installUnits, normalPracticeDays, type FootballDeskOptions, type FootballDeskSave, type DeskResult, type DeskSide, type InstallMode } from './football-desk.ts';
 export { PlayDesignerDesk, type PlayDesignerDeskOptions, type PublishedPlay, type PlayDesignerSave } from './play-designer-desk.ts';
