@@ -46,6 +46,12 @@ describe('career year', () => {
     const saved = JSON.parse(JSON.stringify(y.save()));
     const back = CareerYear.restore({ content: CONTENT, games: doubleGames, resolver: 'reference' }, saved);
     expect(back.view().worldHash).toBe(y.view().worldHash);
+    // Every team calls from its own staff's books (F14.1.1), the same after a restore.
+    expect(saved.bookCallers.length).toBeGreaterThan(0);
+    const [a, b] = y.season.built.spec.teams;
+    const books = y.season.booksOf({ home: a!.id, away: b!.id })!;
+    expect(books[0]?.id).not.toBe(books[1]?.id);
+    expect(JSON.stringify(back.season.booksOf({ home: a!.id, away: b!.id }))).toBe(JSON.stringify(books));
     y.delegateWeek(); back.delegateWeek();
     expect(back.view().worldHash).toBe(y.view().worldHash);
 
