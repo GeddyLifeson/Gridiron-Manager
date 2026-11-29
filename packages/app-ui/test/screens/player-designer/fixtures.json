@@ -1532,13 +1532,13 @@
      },
      {
       "path": "attributes.ball_skills",
-      "value": 16.5,
+      "value": 51.5,
       "kind": "number",
       "locked": false,
       "missing": false,
       "warned": false,
       "ceilingPath": "ceilings.ball_skills",
-      "ceiling": 17.8
+      "ceiling": 52.8
      }
     ]
    },

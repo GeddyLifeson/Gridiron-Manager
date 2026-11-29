@@ -23,7 +23,9 @@ import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
-import { noteExit, noteSigns } from './user-security.ts';
+import { userPermission } from './permission.ts';
+import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
+import { bossJobOf, reviewAssistant, reviewingBoss, seasonAreas, type WorkTotals } from './staff-review.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -94,6 +96,10 @@ export interface CoachState {
   bottomDemand: number;
   /** `season|level|rung|reason` to openings (E2.3.4 acceptance 1, 2 and 4). */
   readonly openings: Map<string, number>;
+  /** S4.3.2 staff reviews: each reviewed person's staff-work totals at his last review. Absent in older states. */
+  workSeen?: Map<number, WorkTotals>;
+  /** S4.5.1: each reviewed person's last overall and the boss who gave it (two low seasons under one boss). */
+  reviewLast?: Map<number, { bossId: number; overall: number }>;
 }
 
 export function coachState(world: LiveWorld): CoachState {
@@ -532,6 +538,7 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     }).state;
     h.lowStreak = h.conf.value < 50 ? h.lowStreak + 1 : 0;
     const rising = h.lastExpectedWins === null || h.expected >= h.lastExpectedWins;
+    userSeason(c, teamId, h, l);
     h.lastWinShare = ws;
     h.lastExpectedWins = h.expected;
     h.games = 0; h.wins = 0; h.expected = 0; h.recent = []; h.keptThisSeason = false;
@@ -541,6 +548,20 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     userSigns(c, teamId, h, dm, true, out.outcome === 'keep_with_conditions');
     h.yearOnJob++;
   }
+}
+
+/** E5.1.2 rule 6: the season just played, against the public's expected wins, on the user's record when he held a chair on the team. */
+function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | undefined): void {
+  const u = c.world.userPersonId;
+  if (u === null || !l || l.games === 0) return;
+  const mine = c.ix.heldBy(u).filter((j) => j.teamId === teamId).sort((a, b) => b.rung - a.rung)[0];
+  if (!mine) return;
+  const team = c.world.teams.find((t) => t.id === teamId);
+  if (!team) return;
+  noteSeason(c.world, {
+    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD,
+    games: l.games, wins: l.wins, expectedWins: h.expected, postseasonWins: l.postWins, title: l.title,
+  });
 }
 
 /** K7.6.1 rule 5: a coordinator whose unit was below the head coach's standard for the starting seasons is let go. */
@@ -571,6 +592,53 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       record(c, staffSearch.EVENT.fired, t.id, id, { seatId: coord.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
       u[side] = 0;
       bump(c, 'coordinator_fired');
+    }
+  }
+}
+
+/**
+ * S4.3.2 and S4.5.1 (K6.5.2): every assistant whose work was graded this season (the career staff work week,
+ * through `b.workRecord`) is reviewed by his boss, the holder of the seat above. Two seasons under the same boss
+ * below his standards floor and he is not renewed; one season below and his role is reduced. A head coach who is
+ * the user decides his own staff on his screens, so his assistants are not reviewed here. See staff-review.ts.
+ */
+function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
+  const read = c.b.workRecord;
+  if (!read) return;
+  const seen = (c.st.workSeen ??= new Map());
+  const last = (c.st.reviewLast ??= new Map());
+  const u = c.world.userPersonId;
+  for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
+    if (!isActive(c.world, t.id)) continue;
+    // Only staffs that worked the career's staff week have graded work (its seat's competition).
+    const level = levelOfTeam(c.world, t.id) as 'pro' | 'college';
+    const rows = jobsOf(c, t.id).sort((a, b) => a.id - b.id);
+    const l = lines.get(t.id);
+    const losing = l !== undefined && l.games > 0 && l.wins / l.games < 0.5;
+    for (const row of rows) {
+      const job = c.world.jobs.get(row.id)!;
+      const id = job.holderPersonId;
+      if (id === null || job.positionId === HEAD) continue;
+      const now = read(c.world, id);
+      if (!now) continue;
+      const areas = seasonAreas(now, seen.get(id));
+      seen.set(id, Object.fromEntries(Object.entries(now).map(([f, x]) => [f, { n: x.n, sum: x.sum }])));
+      if (Object.keys(areas).length === 0) continue;
+      const byId = new Map(jobsOf(c, t.id).map((j) => [j.id, j] as const));
+      const bossJob = bossJobOf(job, byId);
+      if (!bossJob || bossJob.holderPersonId === null || bossJob.holderPersonId === u) continue;
+      const bossId = bossJob.holderPersonId;
+      const prev = last.get(id);
+      const boss = reviewingBoss(c.world, level, bossJob, bossId);
+      const r = reviewAssistant(boss, id, areas, losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]));
+      last.set(id, { bossId, overall: r.overall });
+      if (id === u) noteReview(c.world, { season: c.season - 1, teamId: t.id, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
+      bump(c, `staff_review_${r.decision.kind}`);
+      if (r.decision.kind !== 'not_renewed') continue;
+      for (const j of vacatePerson(c, id)) open(c, j.teamId, j.rung, 'released');
+      if (id === u) noteExit(c.world, { teamId: t.id, seatId: job.id, rung: job.rung, midSeason: false, role: 'assistant' });
+      else toPool(c, id);
+      record(c, staffSearch.EVENT.fired, t.id, id, { seatId: job.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
     }
   }
 }
@@ -784,7 +852,53 @@ function hire(c: Cycle, teamId: number, job: JobRecord, personId: number, years:
 }
 
 /** The user's bid for a head chair he was shortlisted for: what he said and his graded work. */
-interface HeadBid { readonly user: number; readonly answers: interviews.Answers; readonly practical: Readonly<Record<string, number>> }
+interface HeadBid { readonly user: number; readonly answers: interviews.Answers; readonly practical: Readonly<Record<string, number>>; readonly staffPlan: readonly number[] }
+
+/** The chairs a new head coach brings colleagues to (E2.3.4 rule 2), highest first, as `newStaff` reads them. */
+function followChairs(s: positions.Staff): positions.Seat[] {
+  return s.seats.filter((x) => x.rung !== null && x.rung >= param('coach.followMinRung') && x.positionId !== HEAD && !x.titleOnTop).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId);
+}
+
+/** An AI candidate's staff plan: the colleagues `newStaff` would offer chairs to if he were hired. */
+function aiStaffPlan(c: Cycle, s: positions.Staff, v: Views, headId: number): number[] {
+  const used = new Set<number>([headId]);
+  const out: number[] = [];
+  const colleagues = v.colleagues(headId).filter((id) => c.world.status.get(id) === 'active' && id !== c.world.userPersonId && c.world.people.get(id) && coachRole(c.world.people.get(id)!));
+  for (const chair of followChairs(s)) {
+    const who = colleagues.find((id) => !used.has(id) && currentRung(c, id) >= (chair.rung ?? 0) - param('coach.stepsBelow') && !isHeadAnywhere(c, id) && !onStaff(s, id));
+    if (who === undefined) continue;
+    used.add(who);
+    out.push(who);
+  }
+  return out;
+}
+
+/**
+ * E2.4.3 staff segment, 0 to 1: of the coaches a candidate names, in chair order, the share who would truly
+ * come, less the bluff penalty for each who would not (career market.headInterview). A name with no shared
+ * staff season, a head coach elsewhere, or one who would not follow (X8.4.1 follow chance, on the same keyed
+ * draw `newStaff` uses for that chair) is found out. Naming nobody scores 0.
+ */
+function staffPlanScore(c: Cycle, teamId: number, s: positions.Staff, v: Views, candidate: number, named: readonly number[]): number {
+  const chairs = followChairs(s);
+  const staffNamed = named.map((id, i) => {
+    const chair = chairs[i];
+    const wouldCome = chair !== undefined && v.tie(candidate, id) > 0 && c.world.status.get(id) === 'active' && !isHeadAnywhere(c, id)
+      && positions.decideFollow(id, currentRung(c, id), chair.rung, stream(c.world.seed, STREAM_COACHES, ['follow', teamId, chair.seatId, id, c.season]));
+    return { personId: id, wouldCome };
+  });
+  const r = market.headInterview(
+    { rosterPriorities: [], staffNamed, systemKey: '', board: [], situations: [], cultureChoice: '' },
+    { ownRosterPriorities: [], wantedSystems: [], cultureValues: {}, segments: ['staff'] },
+  );
+  return r.total / 100;
+}
+
+/** The interview total with the staff segment as one of E2.4.3's equal segments (the other five are the work and fit blend). */
+function withStaffSegment(blend: number, staff: number): number {
+  const n = param('coach.headSegments');
+  return ((n - 1) * blend + staff) / n;
+}
 
 interface HeadField {
   readonly job: JobRecord;
@@ -860,7 +974,7 @@ function headSearch(c: Cycle, teamId: number, v: Views, bid?: HeadBid): { emptie
       // His graded work from the job's own tools (missing work scores 0, no draw) and his answers judged on fit only.
       const work = interviews.practicalScore(opening.group, bid.practical, null, s).score;
       const fit = interviews.fitScaled(interviews.scoreInterview(qs, bid.answers, panel).fit);
-      return { ...x, interview: (wp * work + wf * fit) / (wp + wf) };
+      return { ...x, interview: withStaffSegment((wp * work + wf * fit) / (wp + wf), staffPlanScore(c, teamId, staff, v, x.personId, bid.staffPlan)) };
     }
     const b = beliefsOf(c, x.personId);
     if (b === null) return x;
@@ -868,7 +982,7 @@ function headSearch(c: Cycle, teamId: number, v: Views, bid?: HeadBid): { emptie
     // Graded work (board work, game management) and fit with the panel's views, blended by the hire weights.
     const work = interviews.practicalScore(opening.group, undefined, coachCraft(c.world, x.personId), s).score;
     const fit = interviews.fitScaled(interviews.scoreInterview(qs, interviews.answerAll(qs, b), panel).fit);
-    return { ...x, interview: (wp * work + wf * fit) / (wp + wf) };
+    return { ...x, interview: withStaffSegment((wp * work + wf * fit) / (wp + wf), staffPlanScore(c, teamId, staff, v, x.personId, aiStaffPlan(c, staff, v, x.personId))) };
   });
   bump(c, 'head_interviews', interviewed.length);
   let years = 1;
@@ -909,7 +1023,7 @@ function newStaff(c: Cycle, teamId: number, headId: number, v: Views): void {
   const used = new Set<number>([headId]);
   const bring: { seatId: number; personId: number; accepted: boolean }[] = [];
   const colleagues = v.colleagues(headId).filter((id) => c.world.status.get(id) === 'active' && id !== c.world.userPersonId && c.world.people.get(id) && coachRole(c.world.people.get(id)!));
-  const chairs = s0.seats.filter((x) => x.rung !== null && x.rung >= param('coach.followMinRung') && x.positionId !== HEAD && !x.titleOnTop).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId);
+  const chairs = followChairs(s0);
   const followers = new Map<number, number>();
   for (const chair of chairs) {
     const who = colleagues.find((id) => !used.has(id) && currentRung(c, id) >= (chair.rung ?? 0) - param('coach.stepsBelow') && !isHeadAnywhere(c, id) && !onStaff(s0, id));
@@ -1286,7 +1400,8 @@ export const USER_REACH = param('user.reach');
 export const USER_JOBS_KEY = 'world.turnover.userJobs';
 const STREAM_USER_JOBS = 'world.turnover.userJobs';
 
-export type ApplicationStage = 'applied' | 'interview' | 'submitted' | 'offered' | 'accepted' | 'declined' | 'not_shortlisted' | 'not_offered' | 'closed';
+/** `denied`: his club refused permission to interview (L4.2.1); the request never reached the hiring club. */
+export type ApplicationStage = 'applied' | 'interview' | 'submitted' | 'offered' | 'accepted' | 'declined' | 'not_shortlisted' | 'not_offered' | 'denied' | 'closed';
 
 export interface UserApplication {
   readonly seatId: number;
@@ -1302,6 +1417,10 @@ export interface UserApplication {
   readonly practical: Readonly<Record<string, number>>;
   /** Pass by which he must submit; an unsubmitted interview goes in as it stands (unfinished work scores 0). */
   readonly dueTick: number;
+  /** Head chairs: the coaches he names for his staff (E2.4.3 staff segment); absent until he names any. */
+  readonly staffPlan?: readonly number[];
+  /** His club's answer to the interview request (L4.2.1), once asked. */
+  readonly permission?: { readonly needed: boolean; readonly granted: boolean; readonly ruleText: string };
 }
 
 export interface HeldChair { readonly seatId: number; readonly teamId: number; readonly untilTick: number }
@@ -1339,6 +1458,17 @@ export function submitInterview(world: LiveWorld, seatId: number, answers: inter
   if (!a || a.stage !== 'interview') return { ok: false, key: 'apply.no_interview' };
   const keep = Object.fromEntries(Object.entries(answers).filter(([q]) => a.slate.includes(q)));
   setApp(world, seatId, (x) => ({ ...x, stage: 'submitted', answers: keep, practical: { ...practical } }));
+  return { ok: true };
+}
+
+/** Name the coaches he would bring to a head chair (E2.4.3 staff segment), before his interview is judged. */
+export function nameStaffPlan(world: LiveWorld, seatId: number, personIds: readonly number[]): StaffActResult {
+  const a = liveApp(userJobsOf(world), seatId);
+  const job = world.jobs.get(seatId);
+  if (!a || !job || job.positionId !== HEAD) return { ok: false, key: 'apply.no_head_interview' };
+  if (a.stage !== 'applied' && a.stage !== 'interview') return { ok: false, key: 'apply.no_interview' };
+  const ids = [...new Set(personIds)].filter((id) => id !== world.userPersonId && world.people.has(id)).sort((x, y) => x - y);
+  setApp(world, seatId, (x) => ({ ...x, staffPlan: ids }));
   return { ok: true };
 }
 
@@ -1503,6 +1633,17 @@ function userJobsPass(c: Cycle): void {
   for (const a of userJobsOf(c.world).applications.filter((x) => LIVE.has(x.stage))) {
     const job = c.world.jobs.get(a.seatId);
     if (!job || !openToUser(c.world, job)) { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); continue; }
+    if (a.stage === 'applied') {
+      // L4.2.1: the hiring club asks his club first; a refusal ends the request before any list is drawn.
+      const p = userPermission(c.world, user, job);
+      setApp(c.world, a.seatId, (x) => ({ ...x, permission: { needed: p.needed, granted: p.granted, ruleText: p.ruleText } }));
+      if (!p.granted) {
+        setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'denied' }));
+        bump(c, 'user_permission_denied');
+        if (job.positionId === HEAD) headReleases.add(a.teamId); else release(a.teamId, a.seatId);
+        continue;
+      }
+    }
     if (job.positionId === HEAD) { headApplication(c, v, user, a, tick, headReleases); continue; }
     const staff = staffOf(c, a.teamId);
     const headId = headJob(c, a.teamId)?.holderPersonId ?? null;
@@ -1582,7 +1723,7 @@ function headApplication(c: Cycle, v: Views, user: number, a: UserApplication, t
   if (a.stage === 'interview' && tick < a.dueTick) return;
   if (a.stage === 'interview' || a.stage === 'submitted') {
     // The search runs now, with him in the room; when the offer is not his the chair is filled in the same pass.
-    const offered = settleHead(c, a.teamId, v, { user, answers: a.answers, practical: a.practical });
+    const offered = settleHead(c, a.teamId, v, { user, answers: a.answers, practical: a.practical, staffPlan: a.staffPlan ?? [] });
     setApp(c.world, a.seatId, (x) => ({ ...x, stage: offered ? 'offered' : 'not_offered' }));
     return;
   }
@@ -1594,6 +1735,7 @@ function offseason(c: Cycle, last: readonly GameResult[]): void {
   const lines = seasonLines(last);
   mainReviews(c, lines);
   unitReviews(c, lines);
+  staffReviews(c, lines);
   refitStrength(c, last);
   c.st.bottomDemand = 0;
   retirements(c);

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   WorldService, runGolden, compareGolden, goldenInputs, VERSIONS,
-  type Platform, type WorldSummaryModel, type GoldenReport, newgame, type play,
+  type Platform, type WorldSummaryModel, type GoldenReport, newgame, play,
 } from '@gm/app-services';
 import { NewGameFlow } from './screens/new-game/index.ts';
 import { SoundStageCaptions, type SoundStage } from './audio/stage/index.ts';
@@ -98,22 +98,49 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
   const careerSave = useRef<WorldService | null>(null);
   const [saveError, setSaveError] = useState('');
   const writes = useRef<Promise<void>>(Promise.resolve());
-  const saveSeason = (s: WorldService, save: play.SeasonPlaySave) => {
-    const json = JSON.stringify(save);
-    // One write at a time, in step order; a failure shows over the career and the next step tries again.
-    writes.current = writes.current.then(() => s.saveSeason(json)).then(() => setSaveError(''), (e: unknown) => setSaveError(`The season could not be saved: ${(e as Error).message}`));
-  };
   const saveDesk = (s: WorldService, desk: CareerDeskSave) => {
     const json = JSON.stringify(desk);
     writes.current = writes.current.then(() => s.saveDesk(json)).then(() => setSaveError(''), (e: unknown) => setSaveError(`The playbook and call sheets could not be saved: ${(e as Error).message}`));
   };
-  // The career root: the season of the seat's level from the generated world, on the office and the console.
+  // The career year's live world goes into the save after each step. A write already waiting to start takes the
+  // newest state when it runs, so a run of quick steps (byes) makes one write, not one per step.
+  const yearQueued = useRef(false);
+  const saveYear = (s: WorldService, y: play.CareerYear) => {
+    if (yearQueued.current) return;
+    yearQueued.current = true;
+    writes.current = writes.current.then(() => { yearQueued.current = false; return s.saveCareerYear(y); })
+      .then(() => setSaveError(''), (e: unknown) => setSaveError(`The career could not be saved: ${(e as Error).message}`));
+  };
+  // The career root: the career year (the live world and the seat's season in it), on the office and the console.
+  // Each season's port is built from the year; the offseason runs the world's season point and builds the next one.
+  const openYear = (y: play.CareerYear, userPersonId: number | null, save: WorldService | null, restoreDesk?: CareerDeskSave) => {
+    if (!leagueContent) { setMsg('This build has no league content, so the career cannot open.'); return; }
+    const ruleSetId = y.ruleSetId;
+    const offseason = async (desk: CareerDeskSave, onProgress?: (p: play.WeekProgress) => void) => {
+      // Let the office draw the running line before the season point holds the thread. The world's last weeks
+      // play their games in the worker pool; the season point itself (development, the draft, signings) runs here.
+      await new Promise((r) => setTimeout(r, 0));
+      if (weekPool) await y.runOffseasonIn(weekPool, onProgress); else y.runOffseason();
+      if (save) { saveYear(save, y); saveDesk(save, desk); await writes.current; }
+      openYear(y, userPersonId, save, desk);
+    };
+    careerSave.current = save;
+    setCareer(startCareerSeason(leagueContent, {
+      level: y.level, ruleSetId, seasonYear: y.season.options.seasonYear, seedHex: y.season.options.seedHex, seat: { world: y.world, teamId: y.seatTeamId },
+      live: { world: y.world, userPersonId }, year: y, ...(restoreDesk ? { restoreDesk } : {}),
+    }, {
+      ...(consoleConfig ? { consoleConfig: (gameId: string) => consoleConfig(ruleSetId, gameId) } : {}), resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings,
+      ...(weekPool ? { pool: weekPool } : {}), onOffseason: offseason,
+      ...(save ? { onSeasonChange: () => saveYear(save, y), onDeskChange: (d: CareerDeskSave) => saveDesk(save, d) } : {}),
+    }));
+  };
+  /** A new career (or a save from before the career year): the year starts on the new game's world. */
   const enterCareer = (start: newgame.CareerStart, world: newgame.StartedWorld, save: WorldService | null, restore?: play.SeasonPlaySave, restoreDesk?: CareerDeskSave) => {
     if (!leagueContent) { setMsg('This build has no league content, so the career cannot open.'); return; }
     try {
-      careerSave.current = save;
-      setCareer(startCareerSeason(leagueContent, { level: start.level, ruleSetId: start.ruleSetId, seasonYear: start.careerStartYear, seedHex: start.seedHex, seat: { world, teamId: start.seatTeamId }, live: { world, userPersonId: start.coach.personId }, ...(restore ? { restore } : {}), ...(restoreDesk ? { restoreDesk } : {}) },
-        { ...(consoleConfig ? { consoleConfig: (gameId: string) => consoleConfig(start.ruleSetId, gameId) } : {}), resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings, ...(weekPool ? { pool: weekPool } : {}), ...(save ? { onSeasonChange: (sv: play.SeasonPlaySave) => saveSeason(save, sv), onDeskChange: (d: CareerDeskSave) => saveDesk(save, d) } : {}) }));
+      const y = play.CareerYear.start({ world, content: leagueContent, seatTeamId: start.seatTeamId, ...(restore ? { restoreSeason: restore } : {}) });
+      openYear(y, start.coach.personId, save, restoreDesk);
+      if (save) saveYear(save, y);
     } catch (e) { setMsg((e as Error).message); }
   };
   const startFromNewGame = async (start: newgame.CareerStart, world: newgame.StartedWorld) => {
@@ -145,9 +172,16 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
         setMsg(`${n} is a phase 0 developer world, not a career. Open the page with ?dev=1 to look at it.`);
         return;
       }
+      const deskJson = await s.loadDesk();
+      const desk = deskJson === null ? undefined : JSON.parse(deskJson) as CareerDeskSave;
+      // A save with its live world: the career year comes straight back (checked against its world hash), no replay.
+      if (leagueContent && (await s.liveWorldMeta()) !== null) {
+        setMsg(`Opening ${n}.`);
+        const y = await s.loadCareerYear({ content: leagueContent });
+        if (y) { setMsg(''); openYear(y, s.careerUserPersonId(), s, desk); return; }
+      }
       if (!newGame) { await s.close(); setMsg('This build has no new-game service, so a career save cannot be rebuilt.'); return; }
       const seasonJson = await s.loadSeason();
-      const deskJson = await s.loadDesk();
       // Rebuild the start from the recipe: the world's past is played again, then the coach is created.
       const r = JSON.parse(recipe) as newgame.CareerRecipe;
       setMsg(`Opening ${n}: playing the world's past again.`);
@@ -160,7 +194,7 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       setMsg('');
       // The season goes on from where it was saved (week, results, the seat's games); none saved: a fresh season.
       // The coach's playbook, plans, call sheets and drawn plays come back with it.
-      enterCareer(out.start, out.world, s, seasonJson === null ? undefined : JSON.parse(seasonJson) as play.SeasonPlaySave, deskJson === null ? undefined : JSON.parse(deskJson) as CareerDeskSave);
+      enterCareer(out.start, out.world, s, seasonJson === null ? undefined : JSON.parse(seasonJson) as play.SeasonPlaySave, desk);
     } catch (e) { setMsg((e as Error).message); }
   };
   const advance = async () => {
