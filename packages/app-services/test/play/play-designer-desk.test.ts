@@ -85,4 +85,62 @@ describe('play designer desk', () => {
     book.prepare('1');
     expect(book.sheets().offense.boxes.flatMap((b) => b.entries).some((e) => e.call.playId === id)).toBe(false);
   });
+  it('the career save keeps the open draft, unpublished or edited past its version, and the week\'s design hours', () => {
+    let week = '2026:regular:3';
+    const d = new PlayDesignerDesk({ ruleSetId: 'pro_2026', calendarLabel: () => '2026, week 3', weekKey: () => week });
+    const before = d.saveVersion;
+    d.send({ type: 'select', role: d.play.slots[0]!.role });
+    expect(d.saveVersion).toBe(before); // a selection is not saved work
+    d.send({ type: 'notes', text: 'beat cover 3' });
+    expect(d.saveVersion).toBeGreaterThan(before);
+    d.send({ type: 'publish', confirmIllegal: false });
+    d.send({ type: 'notes', text: 'beat cover 3, alert the post' }); // edited past version 1, not published
+    // Hours charged this week come back with their week (none charged by the bench without a game, so seed them).
+    d.restore({ ...d.save(), hours: { week, usedH: 2.5 } });
+    expect(d.hoursUsed()).toBe(2.5);
+    const saved = JSON.parse(JSON.stringify(d.save())) as ReturnType<PlayDesignerDesk['save']>;
+
+    const back = new PlayDesignerDesk({ ruleSetId: 'pro_2026', calendarLabel: () => '2026, week 3', weekKey: () => week });
+    back.restore(saved);
+    expect(back.play).toEqual(d.play);
+    expect(back.play.notes).toBe('beat cover 3, alert the post');
+    expect(back.published.map((x) => x.version)).toEqual([1]);
+    expect(back.view()).toEqual(d.view());
+    expect(back.hoursUsed()).toBe(2.5);
+    expect(back.view().hours.usedThisWeekH).toBe(2.5);
+    // The draft is still the one that was published (same id, version 1 is its base): publishing again makes v2.
+    back.send({ type: 'publish', confirmIllegal: false });
+    expect(back.published.map((x) => x.version)).toEqual([1, 2]);
+    expect(back.published[1]!.play.id).toBe(d.play.id);
+    // A new draft never reuses a saved id.
+    back.newPlay();
+    expect(back.play.id).not.toBe(d.play.id);
+    // The week turns: the hours start again.
+    week = '2026:regular:4';
+    expect(back.hoursUsed()).toBe(0);
+  });
+
+  it('a save made before drafts were kept still loads, with a fresh draft numbered after the saved ones', () => {
+    const d = desk();
+    d.send({ type: 'publish', confirmIllegal: false });
+    const old = { seq: d.save().seq, published: d.save().published };
+    const back = desk();
+    back.restore(JSON.parse(JSON.stringify(old)));
+    expect(back.published.map((x) => x.version)).toEqual([1]);
+    expect(back.play.id).not.toBe(d.play.id);
+    expect(back.hoursUsed()).toBe(0);
+  });
+  it('design hours charged in an earlier week do not count against the new one, and a charge bumps the save', () => {
+    let week = '2026:regular:3';
+    const d = new PlayDesignerDesk({ ruleSetId: 'pro_2026', calendarLabel: () => '2026, week 3', weekKey: () => week });
+    // The bench is the only command that charges hours, and it needs a game; the charge itself is what is checked.
+    const charge = (h: number) => (d as unknown as { charge(h: number): void }).charge(h);
+    charge(1.5); charge(1);
+    expect(d.hoursUsed()).toBe(2.5);
+    expect(d.save().hours).toEqual({ week: '2026:regular:3', usedH: 2.5 });
+    week = '2026:regular:4';
+    expect(d.save().hours).toEqual({ week: '2026:regular:4', usedH: 0 });
+    charge(0.5);
+    expect(d.hoursUsed()).toBe(0.5);
+  });
 });

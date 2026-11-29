@@ -65,4 +65,33 @@ describe('the career save keeps the season', () => {
     expect(backSheet.boxes.find((b) => b.id === box.id)!.entries.some((e) => e.id === gone)).toBe(false);
     expect(backSheet).toEqual(src.gameplan.view('offense', OPTS)!.sheet);
   }, 300_000);
+  it('keeps the play being drawn: an unpublished draft edit is handed to the host, and a loaded career reopens it', () => {
+    const key = CONTENT.proLeague.league.clubs[0].id as string;
+    const desks: CareerDeskSave[] = [];
+    const host = { resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings, onDeskChange: (d: CareerDeskSave) => desks.push(d) };
+    const start = { level: 'pro' as const, ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seat: { key } };
+    const port = startCareerSeason(CONTENT, start, host);
+    port.today();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const designer = (port.sources!() as any).playDesigner as { view: () => any; send: (p: unknown, cmd: unknown) => void };
+    designer.send(null, { type: 'select', role: designer.view().roles?.[0] ?? null });
+    expect(desks).toHaveLength(0); // a selection is not saved
+    designer.send(null, { type: 'notes', text: 'sail vs cover 3' });
+    expect(desks.length).toBeGreaterThan(0);
+    const usedH = 0; // no design hours charged yet (the bench cannot run a blank draft)
+    const saved = JSON.parse(JSON.stringify(desks.at(-1))) as CareerDeskSave;
+    expect(saved.designer.draft).toBeDefined();
+    expect(saved.designer.hours).toEqual({ week: '2026:regular:1', usedH });
+
+    const back = startCareerSeason(CONTENT, { ...start, restoreDesk: saved }, { resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings });
+    back.today();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const view = (back.sources!() as any).playDesigner.view();
+    expect(view.notes).toBe('sail vs cover 3');
+    expect(view.hours.usedThisWeekH).toBe(usedH);
+    // The same picture; only the undo list starts empty, as any editor reopened.
+    const before = designer.view();
+    expect({ ...view, editor: { ...view.editor, canUndo: true } }).toEqual(before);
+    expect(view.editor.canUndo).toBe(false);
+  }, 300_000);
 });
