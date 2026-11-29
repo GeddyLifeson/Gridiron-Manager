@@ -2,15 +2,17 @@
 // possible play calling position at the lowest possible level", "whoever hired me for whatever position ... is doing
 // it because I match not just because the game needs someone to start").
 //
-// Reading taken (coordinator decision card, recommended option): the first job is a chair that calls plays
-// (`JobRecord.callsPlays`) at the lowest rung any such chair has, at the lowest level the world holds, low-resource
-// programs first. Those chairs open at career start (their holders move on to the coach pool, as at any offseason)
+// Reading taken (coordinator decision card, recommended option), then moved one rung down on the sources
+// (2026-11-29, F-first-hire-0005): a brand-new coach is almost never hired straight into a coordinator chair, so the
+// first job is a position coach's chair under a coordinator who calls plays, at the lowest level the world holds,
+// low-resource programs first. Calling plays comes with the coordinator chair, the way real coaches get there. Those chairs open at career start (their holders move on to the coach pool, as at any offseason)
 // and are held for him (`userJobsOf().held`). He applies, sits the panel's interview with his own answers, and the
 // same fit search every AI candidate meets decides (coaches.ts userJobsPass, career/interviews runSearch). Only an
 // offer he accepts seats him. The panel can pick someone else; the chairs it fills from the pool are real hires.
 //
 // "Lowest level" is read from the world's own structure, never a level word (P1.1.2): competitions ranked by their
 // teams' mean prestige, lowest first (the second college division sits below the first in every world that has it).
+import { positions } from '@gm/career';
 import { stream } from '@gm/engine-core';
 import type { JobRecord } from '@gm/schema';
 import { COACH_POOL } from '../generation/placement.ts';
@@ -26,6 +28,12 @@ function lastSeasonOf(world: LiveWorld): number {
 }
 
 const HEAD = 'pos:head_coach';
+/**
+ * The first job's kind: a position coach under a play-calling coordinator. Sourced (facts/first-hire.json
+ * F-first-hire-0005): Division III coordinators are rarely first-time coaches (1 of 43 sampled hires, 2.3%); nearly
+ * half are position coaches promoted on the same staff, most of the rest position coaches or coordinators elsewhere.
+ */
+export const FIRST_JOB_KIND = 'position_coach';
 const BANDS = ['low', 'middle', 'top'] as const;
 
 /** Chairs offered to a new coach: at least this many, widening band then level until reached (Assumption: design value). */
@@ -44,7 +52,7 @@ export function competitionsLowestFirst(world: LiveWorld): number[] {
 }
 
 /**
- * The chairs a new coach can be hired into: play-calling chairs (not the head chair) at the lowest rung found in the
+ * The chairs a new coach can be hired into: position coaches under a play-calling coordinator, at the lowest rung found in the
  * lowest competition; first those on a staff where someone he played for or worked with sits (strongest tie first),
  * then low-band teams first. Widens to the next band, then the next competition up, until at least
  * `min` chairs (or every play-calling chair at that rung) are found.
@@ -65,10 +73,14 @@ export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS, exc
   for (const compId of competitionsLowestFirst(world)) {
     const comp = world.competitions.find((c) => c.id === compId)!;
     const teamIds = new Set(comp.teamIds.filter((id) => isActive(world, id)));
-    const callers = [...world.jobs.values()].filter((j) => teamIds.has(j.teamId) && j.callsPlays && j.positionId !== HEAD && !exclude.has(j.id));
-    if (callers.length === 0) continue;
-    const rung = Math.min(...callers.map((j) => j.rung));
-    const atRung = callers.filter((j) => j.rung === rung);
+    // One rung below the play caller on the real path: a position coach on a side whose coordinator calls plays.
+    const callSides = new Set<string>();
+    for (const j of world.jobs.values()) if (teamIds.has(j.teamId) && j.callsPlays && j.positionId !== HEAD) callSides.add(`${j.teamId}:${j.side}`);
+    const entry = [...world.jobs.values()].filter((j) => teamIds.has(j.teamId) && j.positionId !== HEAD && !exclude.has(j.id)
+      && callSides.has(`${j.teamId}:${j.side}`) && positions.CATALOGUE.position(j.positionId).cascadeKind === FIRST_JOB_KIND);
+    if (entry.length === 0) continue;
+    const rung = Math.min(...entry.map((j) => j.rung));
+    const atRung = entry.filter((j) => j.rung === rung);
     const bandOf = (teamId: number): number => BANDS.indexOf(world.teams.find((t) => t.id === teamId)!.resourceBand);
     // Who he knows first (facts/first-hire.json): chairs on a staff where someone he played for or worked with sits.
     const known = atRung.filter((j) => reach(j.teamId) > 0).sort((a, b) => reach(b.teamId) - reach(a.teamId) || bandOf(a.teamId) - bandOf(b.teamId) || a.teamId - b.teamId || a.id - b.id);

@@ -7,7 +7,7 @@ import { resolveRuleSet } from '@gm/rules-data';
 import {
   DEFENSE_ROLES, OFFENSE_ROLES, UNIT_JERSEYS, createRealGameCore, createStarterContentPort, tickParamTable,
 } from '../../src/season/index.ts';
-import { BOOT_DEPTH_YD, BOOT_WIDTH, POP_FAKE_S, READ_STEP_S, meshPoint } from '../../src/season/tick-content.ts';
+import { BOOT_DEPTH_YD, BOOT_WIDTH, POP_FAKE_S, READ_STEP_S, gameMinuteOf, meshPoint, talkFocusAt } from '../../src/season/tick-content.ts';
 
 const params = tickParamTable();
 const pro = resolveRuleSet('pro_2026');
@@ -255,5 +255,45 @@ describe('real game on the tick resolver', () => {
   it('still runs the reference resolver when asked', () => {
     const g = createRealGameCore('pro_2026', { resolver: 'reference' });
     expect(g.deps(g.input(0, '00000000000000aa')).resolver.id).not.toBe('tick');
+  });
+});
+
+describe('the room reaches the play (L3.4.1, I1.6.1)', () => {
+  const port = createStarterContentPort();
+  const team = (side: 0 | 1, extra: Record<string, unknown>) => ({ teamId: side + 1, side, players: [], depth: {}, teamDiscipline: { defCoverage: 1, postPlay: 1 }, ...extra });
+  const withTeams = (offense: 0 | 1, t0: Record<string, unknown>, t1: Record<string, unknown>, period = 1, clockTenths = 9000): PlayInput => {
+    const base = inputOf(offenseCalls('dropback_pass', null), pro, { offense, down: 1 });
+    return { ...base, teams: [team(0, t0), team(1, t1)], situation: { ...base.situation, period, clockTenths } } as unknown as PlayInput;
+  };
+  it('adds a talk to the focus channel of the team that heard it, decaying by its end minute, and nothing without one', () => {
+    const talk = { talkFocus: [{ z: 0.1, fromGameMin: 0, untilGameMin: 15 }] };
+    const kickoff = port.setup(withTeams(1, {}, talk))!;
+    // The port's default site is home: team 0 is home, so the visiting offense (team 1) has no familiarity term.
+    expect(kickoff.presnap.offense.familiarityZ).toBeCloseTo(0.1, 12);
+    expect(kickoff.context.familiarityZ![0]).toBeCloseTo(0.1, 12);
+    const plain = port.setup(withTeams(1, {}, {}))!;
+    expect(plain.presnap.offense.familiarityZ).toBe(0);
+    // Half way through the first quarter half the shift is left; in the second quarter none.
+    expect(port.setup(withTeams(1, {}, talk, 1, 4500))!.presnap.offense.familiarityZ).toBeCloseTo(0.05, 12);
+    expect(port.setup(withTeams(1, {}, talk, 2, 9000))!.presnap.offense.familiarityZ).toBe(0);
+    // The defense's talk reaches the defense only.
+    const def = port.setup(withTeams(1, talk, {}))!;
+    expect(def.presnap.offense.familiarityZ).toBe(0);
+    expect(def.presnap.defense.familiarityZ).toBeCloseTo(0.1 + params.num('environment.home.familiarityZ'), 12);
+  });
+  it('carries the pre-snap discipline multipliers: the offense team for false starts, the defense team for offside', () => {
+    const s = port.setup(withTeams(0, { teamDiscipline: { defCoverage: 1, postPlay: 1, offPresnap: 1.04, defPresnap: 0.9 } }, { teamDiscipline: { defCoverage: 1, postPlay: 1, defPresnap: 1.12 } }))!;
+    expect(s.presnap.offense.foulTeamMult).toBe(1.04);
+    expect(s.presnap.defense.foulTeamMult).toBe(1.12);
+    const n = port.setup(withTeams(0, {}, {}))!;
+    expect(n.presnap.offense.foulTeamMult).toBeUndefined();
+    expect(n.presnap.defense.foulTeamMult).toBeUndefined();
+  });
+  it('talkFocusAt and gameMinuteOf', () => {
+    expect(gameMinuteOf(1, 9000, 900)).toBe(0);
+    expect(gameMinuteOf(3, 9000, 900)).toBe(30);
+    expect(talkFocusAt(undefined, 3)).toBe(0);
+    expect(talkFocusAt([{ z: -0.1, fromGameMin: 30, untilGameMin: 45 }], 29)).toBe(0);
+    expect(talkFocusAt([{ z: -0.1, fromGameMin: 30, untilGameMin: 45 }], 33)).toBeCloseTo(-0.08, 12);
   });
 });

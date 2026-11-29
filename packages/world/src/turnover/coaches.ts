@@ -27,7 +27,7 @@ import * as pipeline from './pipeline.ts';
 import { userPermission } from './permission.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
 import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, type StandardEntry, type WorkTotals } from './staff-review.ts';
-import { userTies } from './user-ties.ts';
+import { userTies, userWorkedSeasons } from './user-ties.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -319,6 +319,14 @@ function views(world: LiveWorld): Views {
   const champs = new Set<number>(world.seasons.length === 0 ? [] : Object.values(world.seasons[world.seasons.length - 1]!.champions));
   const user = world.userPersonId;
   const uTies = userTies(world, last);
+  // His background staff seasons count toward his record as served seasons (handoff finding, 2026-11-29): the
+  // same team-season win share anyone on that staff carries. Seasons the world logged him on a staff already count.
+  if (user !== null) {
+    const own = served.get(user) ?? [];
+    const have = new Set(own.map((s) => `${s.season}:${s.team}`));
+    for (const s of userWorkedSeasons(world, last)) if (!have.has(`${s.season}:${s.team}`)) own.push(s);
+    if (own.length > 0) served.set(user, own);
+  }
   const tieCache = new Map<number, Map<number, number>>();
   const colleagueCache = new Map<number, readonly number[]>();
   const tiesOf = (a: number): Map<number, number> => {

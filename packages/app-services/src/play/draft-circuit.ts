@@ -15,7 +15,12 @@
 //   DC-01 one place a day per coach; a pro day takes the day, a private workout takes the day.
 //   DC-02 AI assistants on the user's club fill their days with the pro days richest in their group's
 //         prospects; every other pro club's staff does the same in the world (turnover circuit.ts, TO-40).
-//   DC-03 local prospects (uncapped visits, F-draft-circuit-0002) wait for club and school geography.
+//   DC-03 local prospects (F-draft-circuit-0002, 0007): a visit by a prospect whose college stands in the club's
+//         metropolitan area is uncapped and does not count against the 30. The metro area is the OMB Metropolitan
+//         Statistical Area holding the stadium and the school (football-content metro-areas.json, fact 0008,
+//         every site read three ways). The league itself draws metros from the 2011 Rand McNally road atlas
+//         (fact 0009, 1 of 3), which is not public, so the OMB area stands in for it. "Grew up in the metro"
+//         waits for world hometowns (generated people have none yet).
 //   DC-04 private workouts run after the last pro day up to the eve of the draft (the NFL "at any location"
 //         date was not readable).
 //   DC-05 a facility visit adds no whole-player grade evidence (no drills allowed); its interview looks at
@@ -26,9 +31,11 @@
 //         from him. The staff's board orders prospects by the mean of its graders' grades.
 import { stream } from '@gm/engine-core';
 import { development } from '@gm/league';
+import { league as leagueRules } from '@gm/rules-data';
 import { pipeline, scouting as sc } from '@gm/people';
 import type { WorldDate } from '@gm/schema';
 import { turnover, type loop } from '@gm/world';
+import { world as worldContent } from '@gm/football-content';
 import { positions } from '@gm/career';
 import { staffOf } from './team-delegation.ts';
 import { clubPower } from './team-roster-moves.ts';
@@ -40,10 +47,12 @@ type LiveWorld = loop.LiveWorld;
 export const DRAFT_CIRCUIT_KEY = 'career.draftCircuit';
 const STREAM = 'career.draftCircuit';
 
-/** F-draft-circuit-0001 (Verified): prospects a club may bring to its facility. */
-export const FACILITY_VISITS = 30;
-/** F-draft-circuit-0003 (Verified): the last facility visit day, in days before the draft. */
-export const VISIT_DEADLINE_DAYS = 8;
+// Pre-draft visit rules (M4.3.3), read from the pro league rules file by key.
+const PRO_RULES = leagueRules.resolveLeagueRules('pro_league_2026');
+/** Prospects a club may bring to its facility (rule key, F-draft-circuit-0001, Verified). */
+export const FACILITY_VISITS = PRO_RULES.num('league_rules.draft.facility_visits_max');
+/** The last facility visit day, in days before the draft (rule key, F-draft-circuit-0003, Verified). */
+export const VISIT_DEADLINE_DAYS = PRO_RULES.num('league_rules.draft.facility_visit_last_days_before');
 /** F-draft-circuit-0004 (Verified): the first and last pro day, in days before the draft. */
 export const PRO_DAY_FIRST_DAYS = 52;
 export const PRO_DAY_LAST_DAYS = 21;
@@ -78,6 +87,8 @@ export interface Trip {
   readonly daysOut: number;
   /** The pro day id, or the prospect's person id for a workout or visit. */
   readonly target: string | number;
+  /** A visit by a local prospect (DC-03): uncapped, not counted against the 30. */
+  readonly local?: true;
 }
 
 /** One look at one prospect: an observation of the whole player, never the truth. */
@@ -273,9 +284,25 @@ export function privateWorkout(ctx: CircuitContext, personId: number, daysOut: n
   return 'ok';
 }
 
-/** Facility visits the club has used (F-draft-circuit-0001: 30 at most). */
+/** Facility visits the club has used against the cap (F-draft-circuit-0001: 30 at most; local visits do not count, 0002). */
 export function visitsUsed(st: CircuitState): number {
-  return new Set(st.trips.filter((t) => t.kind === 'visit').map((t) => t.target)).size;
+  return new Set(st.trips.filter((t) => t.kind === 'visit' && !t.local).map((t) => t.target)).size;
+}
+
+/** The metropolitan area (OMB MSA code) a team's home place stands in, or null outside any metro (DC-03, fact 0008). */
+export function metroOfTeam(w: LiveWorld, teamId: number): string | null {
+  const placeId = w.placeOfTeam.get(teamId);
+  const place = w.places.find((p) => p.id === placeId);
+  if (!place) return null;
+  return worldContent.metroAreas.places[worldContent.metroPlaceKey(place.latitude, place.longitude)] ?? null;
+}
+
+/** A prospect is local to the club when his college (his pro day's school) stands in the club's metro area (DC-03). */
+export function isLocalProspect(w: LiveWorld, st: CircuitState, personId: number): boolean {
+  const club = metroOfTeam(w, st.teamId);
+  if (club === null) return false;
+  const pd = st.proDays.find((d) => d.prospectIds.includes(personId));
+  return pd !== undefined && metroOfTeam(w, pd.schoolTeamId) === club;
 }
 
 /**
@@ -292,11 +319,12 @@ export function facilityVisit(ctx: CircuitContext, personId: number, daysOut: nu
   if (!(daysOut >= VISIT_DEADLINE_DAYS && daysOut <= PRO_DAY_FIRST_DAYS)) return 'out_of_window';
   if (busy(u.st, u.me).has(daysOut)) return 'day_taken';
   const already = u.st.trips.some((t) => t.kind === 'visit' && t.target === personId);
-  if (!already && visitsUsed(u.st) >= FACILITY_VISITS) return 'visits_full';
+  const local = isLocalProspect(ctx.world, u.st, personId);
+  if (!already && !local && visitsUsed(u.st) >= FACILITY_VISITS) return 'visits_full';
   const rec = interview(ctx.world, pool, personId, u.me, daysOut, picked);
   const interviews = { ...(u.st.interviews ?? {}) };
   interviews[String(personId)] = [...(interviews[String(personId)] ?? []), rec];
-  ctx.world.systemState.set(DRAFT_CIRCUIT_KEY, { ...u.st, trips: [...u.st.trips, { kind: 'visit', by: u.me, daysOut, target: personId }], interviews });
+  ctx.world.systemState.set(DRAFT_CIRCUIT_KEY, { ...u.st, trips: [...u.st.trips, { kind: 'visit', by: u.me, daysOut, target: personId, ...(local ? { local: true as const } : {}) }], interviews });
   return 'ok';
 }
 
@@ -463,6 +491,8 @@ export interface CircuitProspectLine {
   readonly staffGrade: string | null;
   readonly myGrade: number | null;
   readonly visited: boolean;
+  /** His college is in the club's metro area: his visit is uncapped (DC-03). */
+  readonly local: boolean;
   readonly notes: readonly string[];
   /** Mental attributes from interviews, as grade text on the decimal scale. */
   readonly mental: readonly { readonly attribute: string; readonly text: string }[];
@@ -505,7 +535,7 @@ export function circuitScreenView(ctx: CircuitContext): CircuitScreenView | null
       personId: id, name: personName(w, id), position: w.people.get(id)?.playing?.position ?? '', school: pd?.schoolName ?? null,
       mine: inScope(w, groups, id), proDayDaysOut: pd?.daysOut ?? null, fortyS: u.st.forty[String(id)] ?? null,
       watchedByMe: looks.some((l) => l.by === u.me), staffGrade: cell?.text ?? null, myGrade: u.st.userGrades[String(id)] ?? null,
-      visited: visitedIds.has(id), notes: rep ? rep.interviews.flatMap((r) => r.notes) : [],
+      visited: visitedIds.has(id), local: isLocalProspect(w, u.st, id), notes: rep ? rep.interviews.flatMap((r) => r.notes) : [],
       mental: rep ? Object.entries(rep.mental).sort((a, b) => a[0].localeCompare(b[0])).map(([attribute, m]) => ({ attribute, text: sc.formatGrade(SCALE, m.mean, m.variance, { grader: 'your interviews', on: w.date, watched: [{ count: m.looks, what: m.looks === 1 ? 'interview' : 'interviews' }] }).text })) : [],
     };
   }).sort((a, b) => Number(b.mine) - Number(a.mine) || grades.publicGrade(b.personId) - grades.publicGrade(a.personId) || a.personId - b.personId);

@@ -14,7 +14,7 @@ export function dt(id: string, slots: Record<string, string | number> = {}): str
 export interface CircuitProDayUi { id: string; school: string; daysOut: number; prospects: number; mine: number; attendedBy: readonly number[] }
 export interface CircuitProspectUi {
   personId: number; name: string; position: string; school: string | null; mine: boolean; proDayDaysOut: number | null;
-  fortyS: number | null; watchedByMe: boolean; staffGrade: string | null; myGrade: number | null; visited: boolean;
+  fortyS: number | null; watchedByMe: boolean; staffGrade: string | null; myGrade: number | null; visited: boolean; local: boolean;
   notes: readonly string[]; mental: readonly { attribute: string; text: string }[];
 }
 export interface CircuitUi {

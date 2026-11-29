@@ -245,11 +245,23 @@ export function shortlistScore(a: Applicant): number {
     + param('shortlist.tieWeight') * clamp(a.tie, 0, 100) / 100;
 }
 
-/** Who gets interviewed: the best `shortlist.*` by shortlist score, ties by person id. */
+/**
+ * Order among candidates with the same shortlist score: a fixed draw per chair and person, not the person id. Ids
+ * rise with creation, so an id order always put the newest person (the user, a new coach) last among equals; a
+ * real panel splitting equal files does not prefer whoever was born first. Integer only (P1.1.1), the same on every machine.
+ */
+export function tieOrder(seatId: number, personId: number): number {
+  let h = Math.imul(seatId ^ 0x9e3779b9, 0x85ebca6b) ^ Math.imul(personId, 0xc2b2ae35);
+  h = Math.imul(h ^ (h >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+/** Who gets interviewed: the best `shortlist.*` by shortlist score, equal scores in `tieOrder`, then person id. */
 export function shortlist(op: Opening, pool: readonly Applicant[]): readonly Applicant[] {
   // Each score is computed once, not once per comparison (a full world's entry pool is thousands long).
-  const scored = pool.map((a) => ({ a, s: shortlistScore(a) }));
-  return scored.sort((x, y) => y.s - x.s || x.a.personId - y.a.personId).slice(0, shortlistSize(op.group)).map((x) => x.a);
+  const scored = pool.map((a) => ({ a, s: shortlistScore(a), t: tieOrder(op.seatId, a.personId) }));
+  return scored.sort((x, y) => y.s - x.s || x.t - y.t || x.a.personId - y.a.personId).slice(0, shortlistSize(op.group)).map((x) => x.a);
 }
 
 /** Fit stretched to spread like graded work (params fit.centre, fit.stretch), 0..1. */

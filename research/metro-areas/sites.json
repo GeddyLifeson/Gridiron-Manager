@@ -1,0 +1,7795 @@
+{
+ "sources": {
+  "list1_2023.xlsx": {
+   "url": "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx",
+   "sha256": "952c4b1e78acbb54e6ec9412434b7602fedacbf021736351a63c181bdb753629"
+  },
+  "cbsa2fipsxw_2023.csv": {
+   "url": "https://data.nber.org/cbsa-csa-fips-county-crosswalk/2023/cbsa2fipsxw_2023.csv",
+   "sha256": "a444e048c52fa5c9d4b373e69007eeeda337b705068cb971ee6d883f08f1f133"
+  },
+  "list1_2020.xls": {
+   "url": "https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2020/delineation-files/list1_2020.xls",
+   "sha256": "95b389487efcd818d71ba2a992e1edd43af93228e70c2a9634fd152acb345409"
+  },
+  "tl_2023_us_county.zip": {
+   "url": "https://www2.census.gov/geo/tiger/TIGER2023/COUNTY/tl_2023_us_county.zip",
+   "sha256": "692e12c30c83adcaabdbac0d3954fafa55e1c89a24b36d95e72e02dff938652e"
+  },
+  "geocoder": "https://geocoding.geo.census.gov/geocoder/geographies/coordinates?x={lon}&y={lat}&benchmark=Public_AR_Current&vintage=Current_Current&layers=Counties,Metropolitan%20Statistical%20Areas&format=json",
+  "fcc": "https://geo.fcc.gov/api/census/area?lat={lat}&lon={lon}&censusYear=2020&format=json",
+  "read": "2026-11-29"
+ },
+ "sites": [
+  {
+   "site": "club.mby",
+   "lat": 42.4,
+   "lon": -71.0,
+   "key": "42.4000,-71.0000",
+   "a": {
+    "county": "25025",
+    "msa": "14460",
+    "msaName": "Boston-Cambridge-Newton, MA-NH"
+   },
+   "b": {
+    "county": "25025",
+    "msa": "14460"
+   },
+   "c": {
+    "county": "25025",
+    "msa": "14460"
+   },
+   "agree": true,
+   "msaTitle": "Boston-Cambridge-Newton, MA-NH"
+  },
+  {
+   "site": "club.hud",
+   "lat": 40.8,
+   "lon": -73.9,
+   "key": "40.8000,-73.9000",
+   "a": {
+    "county": "36005",
+    "msa": "35620",
+    "msaName": "New York-Newark-Jersey City, NY-NJ"
+   },
+   "b": {
+    "county": "36005",
+    "msa": "35620"
+   },
+   "c": {
+    "county": "36005",
+    "msa": "35620"
+   },
+   "agree": true,
+   "msaTitle": "New York-Newark-Jersey City, NY-NJ"
+  },
+  {
+   "site": "club.bwf",
+   "lat": 39.9,
+   "lon": -75.2,
+   "key": "39.9000,-75.2000",
+   "a": {
+    "county": "42101",
+    "msa": "37980",
+    "msaName": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+   },
+   "b": {
+    "county": "42101",
+    "msa": "37980"
+   },
+   "c": {
+    "county": "42101",
+    "msa": "37980"
+   },
+   "agree": true,
+   "msaTitle": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+  },
+  {
+   "site": "club.cal",
+   "lat": 38.9,
+   "lon": -77.0,
+   "key": "38.9000,-77.0000",
+   "a": {
+    "county": "11001",
+    "msa": "47900",
+    "msaName": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+   },
+   "b": {
+    "county": "11001",
+    "msa": "47900"
+   },
+   "c": {
+    "county": "11001",
+    "msa": "47900"
+   },
+   "agree": true,
+   "msaTitle": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+  },
+  {
+   "site": "club.crg",
+   "lat": 42.9,
+   "lon": -78.7,
+   "key": "42.9000,-78.7000",
+   "a": {
+    "county": "36029",
+    "msa": "15380",
+    "msaName": "Buffalo-Cheektowaga, NY"
+   },
+   "b": {
+    "county": "36029",
+    "msa": "15380"
+   },
+   "c": {
+    "county": "36029",
+    "msa": "15380"
+   },
+   "agree": true,
+   "msaTitle": "Buffalo-Cheektowaga, NY"
+  },
+  {
+   "site": "club.irv",
+   "lat": 40.5,
+   "lon": -80.2,
+   "key": "40.5000,-80.2000",
+   "a": {
+    "county": "42003",
+    "msa": "38300",
+    "msaName": "Pittsburgh, PA"
+   },
+   "b": {
+    "county": "42003",
+    "msa": "38300"
+   },
+   "c": {
+    "county": "42003",
+    "msa": "38300"
+   },
+   "agree": true,
+   "msaTitle": "Pittsburgh, PA"
+  },
+  {
+   "site": "club.erp",
+   "lat": 41.4,
+   "lon": -81.8,
+   "key": "41.4000,-81.8000",
+   "a": {
+    "county": "39035",
+    "msa": "17410",
+    "msaName": "Cleveland, OH"
+   },
+   "b": {
+    "county": "39035",
+    "msa": "17410"
+   },
+   "c": {
+    "county": "39035",
+    "msa": "17410"
+   },
+   "agree": true,
+   "msaTitle": "Cleveland, OH"
+  },
+  {
+   "site": "club.chl",
+   "lat": 39.2,
+   "lon": -76.7,
+   "key": "39.2000,-76.7000",
+   "a": {
+    "county": "24003",
+    "msa": "12580",
+    "msaName": "Baltimore-Columbia-Towson, MD"
+   },
+   "b": {
+    "county": "24003",
+    "msa": "12580"
+   },
+   "c": {
+    "county": "24003",
+    "msa": "12580"
+   },
+   "agree": true,
+   "msaTitle": "Baltimore-Columbia-Towson, MD"
+  },
+  {
+   "site": "club.crw",
+   "lat": 35.2,
+   "lon": -80.9,
+   "key": "35.2000,-80.9000",
+   "a": {
+    "county": "37119",
+    "msa": "16740",
+    "msaName": "Charlotte-Concord-Gastonia, NC-SC"
+   },
+   "b": {
+    "county": "37119",
+    "msa": "16740"
+   },
+   "c": {
+    "county": "37119",
+    "msa": "16740"
+   },
+   "agree": true,
+   "msaTitle": "Charlotte-Concord-Gastonia, NC-SC"
+  },
+  {
+   "site": "club.stg",
+   "lat": 33.6,
+   "lon": -84.4,
+   "key": "33.6000,-84.4000",
+   "a": {
+    "county": "13063",
+    "msa": "12060",
+    "msaName": "Atlanta-Sandy Springs-Roswell, GA"
+   },
+   "b": {
+    "county": "13063",
+    "msa": "12060"
+   },
+   "c": {
+    "county": "13063",
+    "msa": "12060"
+   },
+   "agree": true,
+   "msaTitle": "Atlanta-Sandy Springs-Roswell, GA"
+  },
+  {
+   "site": "club.smh",
+   "lat": 30.5,
+   "lon": -81.7,
+   "key": "30.5000,-81.7000",
+   "a": {
+    "county": "12031",
+    "msa": "27260",
+    "msaName": "Jacksonville, FL"
+   },
+   "b": {
+    "county": "12031",
+    "msa": "27260"
+   },
+   "c": {
+    "county": "12031",
+    "msa": "27260"
+   },
+   "agree": true,
+   "msaTitle": "Jacksonville, FL"
+  },
+  {
+   "site": "club.crs",
+   "lat": 25.8,
+   "lon": -80.3,
+   "key": "25.8000,-80.3000",
+   "a": {
+    "county": "12086",
+    "msa": "33100",
+    "msaName": "Miami-Fort Lauderdale-West Palm Beach, FL"
+   },
+   "b": {
+    "county": "12086",
+    "msa": "33100"
+   },
+   "c": {
+    "county": "12086",
+    "msa": "33100"
+   },
+   "agree": true,
+   "msaTitle": "Miami-Fort Lauderdale-West Palm Beach, FL"
+  },
+  {
+   "site": "club.bsk",
+   "lat": 28.0,
+   "lon": -82.5,
+   "key": "28.0000,-82.5000",
+   "a": {
+    "county": "12057",
+    "msa": "45300",
+    "msaName": "Tampa-St. Petersburg-Clearwater, FL"
+   },
+   "b": {
+    "county": "12057",
+    "msa": "45300"
+   },
+   "c": {
+    "county": "12057",
+    "msa": "45300"
+   },
+   "agree": true,
+   "msaTitle": "Tampa-St. Petersburg-Clearwater, FL"
+  },
+  {
+   "site": "club.dlx",
+   "lat": 30.0,
+   "lon": -90.3,
+   "key": "30.0000,-90.3000",
+   "a": {
+    "county": "22089",
+    "msa": "35380",
+    "msaName": "New Orleans-Metairie, LA"
+   },
+   "b": {
+    "county": "22089",
+    "msa": "35380"
+   },
+   "c": {
+    "county": "22089",
+    "msa": "35380"
+   },
+   "agree": true,
+   "msaTitle": "New Orleans-Metairie, LA"
+  },
+  {
+   "site": "club.brz",
+   "lat": 29.9,
+   "lon": -95.4,
+   "key": "29.9000,-95.4000",
+   "a": {
+    "county": "48201",
+    "msa": "26420",
+    "msaName": "Houston-Pasadena-The Woodlands, TX"
+   },
+   "b": {
+    "county": "48201",
+    "msa": "26420"
+   },
+   "c": {
+    "county": "48201",
+    "msa": "26420"
+   },
+   "agree": true,
+   "msaTitle": "Houston-Pasadena-The Woodlands, TX"
+  },
+  {
+   "site": "club.trw",
+   "lat": 32.9,
+   "lon": -97.0,
+   "key": "32.9000,-97.0000",
+   "a": {
+    "county": "48113",
+    "msa": "19100",
+    "msaName": "Dallas-Fort Worth-Arlington, TX"
+   },
+   "b": {
+    "county": "48113",
+    "msa": "19100"
+   },
+   "c": {
+    "county": "48113",
+    "msa": "19100"
+   },
+   "agree": true,
+   "msaTitle": "Dallas-Fort Worth-Arlington, TX"
+  },
+  {
+   "site": "club.hlg",
+   "lat": 41.8,
+   "lon": -87.8,
+   "key": "41.8000,-87.8000",
+   "a": {
+    "county": "17031",
+    "msa": "16980",
+    "msaName": "Chicago-Naperville-Elgin, IL-IN"
+   },
+   "b": {
+    "county": "17031",
+    "msa": "16980"
+   },
+   "c": {
+    "county": "17031",
+    "msa": "16980"
+   },
+   "agree": true,
+   "msaTitle": "Chicago-Naperville-Elgin, IL-IN"
+  },
+  {
+   "site": "club.nwl",
+   "lat": 44.5,
+   "lon": -88.1,
+   "key": "44.5000,-88.1000",
+   "a": {
+    "county": "55009",
+    "msa": "24580",
+    "msaName": "Green Bay, WI"
+   },
+   "b": {
+    "county": "55009",
+    "msa": "24580"
+   },
+   "c": {
+    "county": "55009",
+    "msa": "24580"
+   },
+   "agree": true,
+   "msaTitle": "Green Bay, WI"
+  },
+  {
+   "site": "club.fmv",
+   "lat": 44.9,
+   "lon": -93.2,
+   "key": "44.9000,-93.2000",
+   "a": {
+    "county": "27053",
+    "msa": "33460",
+    "msaName": "Minneapolis-St. Paul-Bloomington, MN-WI"
+   },
+   "b": {
+    "county": "27053",
+    "msa": "33460"
+   },
+   "c": {
+    "county": "27053",
+    "msa": "33460"
+   },
+   "agree": true,
+   "msaTitle": "Minneapolis-St. Paul-Bloomington, MN-WI"
+  },
+  {
+   "site": "club.mfa",
+   "lat": 42.2,
+   "lon": -83.3,
+   "key": "42.2000,-83.3000",
+   "a": {
+    "county": "26163",
+    "msa": "19820",
+    "msaName": "Detroit-Warren-Dearborn, MI"
+   },
+   "b": {
+    "county": "26163",
+    "msa": "19820"
+   },
+   "c": {
+    "county": "26163",
+    "msa": "19820"
+   },
+   "agree": true,
+   "msaTitle": "Detroit-Warren-Dearborn, MI"
+  },
+  {
+   "site": "club.qfs",
+   "lat": 39.1,
+   "lon": -84.5,
+   "key": "39.1000,-84.5000",
+   "a": {
+    "county": "39061",
+    "msa": "17140",
+    "msaName": "Cincinnati, OH-KY-IN"
+   },
+   "b": {
+    "county": "39061",
+    "msa": "17140"
+   },
+   "c": {
+    "county": "39061",
+    "msa": "17140"
+   },
+   "agree": true,
+   "msaTitle": "Cincinnati, OH-KY-IN"
+  },
+  {
+   "site": "club.crx",
+   "lat": 39.7,
+   "lon": -86.3,
+   "key": "39.7000,-86.3000",
+   "a": {
+    "county": "18097",
+    "msa": "26900",
+    "msaName": "Indianapolis-Carmel-Greenwood, IN"
+   },
+   "b": {
+    "county": "18097",
+    "msa": "26900"
+   },
+   "c": {
+    "county": "18097",
+    "msa": "26900"
+   },
+   "agree": true,
+   "msaTitle": "Indianapolis-Carmel-Greenwood, IN"
+  },
+  {
+   "site": "club.cum",
+   "lat": 36.1,
+   "lon": -86.7,
+   "key": "36.1000,-86.7000",
+   "a": {
+    "county": "47037",
+    "msa": "34980",
+    "msaName": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+   },
+   "b": {
+    "county": "47037",
+    "msa": "34980"
+   },
+   "c": {
+    "county": "47037",
+    "msa": "34980"
+   },
+   "agree": true,
+   "msaTitle": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+  },
+  {
+   "site": "club.gwa",
+   "lat": 38.7,
+   "lon": -90.4,
+   "key": "38.7000,-90.4000",
+   "a": {
+    "county": "29189",
+    "msa": "41180",
+    "msaName": "St. Louis, MO-IL"
+   },
+   "b": {
+    "county": "29189",
+    "msa": "41180"
+   },
+   "c": {
+    "county": "29189",
+    "msa": "41180"
+   },
+   "agree": true,
+   "msaTitle": "St. Louis, MO-IL"
+  },
+  {
+   "site": "club.sms",
+   "lat": 33.4,
+   "lon": -112.0,
+   "key": "33.4000,-112.0000",
+   "a": {
+    "county": "04013",
+    "msa": "38060",
+    "msaName": "Phoenix-Mesa-Chandler, AZ"
+   },
+   "b": {
+    "county": "04013",
+    "msa": "38060"
+   },
+   "c": {
+    "county": "04013",
+    "msa": "38060"
+   },
+   "agree": true,
+   "msaTitle": "Phoenix-Mesa-Chandler, AZ"
+  },
+  {
+   "site": "club.hce",
+   "lat": 39.8,
+   "lon": -104.7,
+   "key": "39.8000,-104.7000",
+   "a": {
+    "county": "08001",
+    "msa": "19740",
+    "msaName": "Denver-Aurora-Centennial, CO"
+   },
+   "b": {
+    "county": "08001",
+    "msa": "19740"
+   },
+   "c": {
+    "county": "08001",
+    "msa": "19740"
+   },
+   "agree": true,
+   "msaTitle": "Denver-Aurora-Centennial, CO"
+  },
+  {
+   "site": "club.cwd",
+   "lat": 39.3,
+   "lon": -94.7,
+   "key": "39.3000,-94.7000",
+   "a": {
+    "county": "29165",
+    "msa": "28140",
+    "msaName": "Kansas City, MO-KS"
+   },
+   "b": {
+    "county": "29165",
+    "msa": "28140"
+   },
+   "c": {
+    "county": "29165",
+    "msa": "28140"
+   },
+   "agree": true,
+   "msaTitle": "Kansas City, MO-KS"
+  },
+  {
+   "site": "club.rpt",
+   "lat": 35.4,
+   "lon": -97.6,
+   "key": "35.4000,-97.6000",
+   "a": {
+    "county": "40109",
+    "msa": "36420",
+    "msaName": "Oklahoma City, OK"
+   },
+   "b": {
+    "county": "40109",
+    "msa": "36420"
+   },
+   "c": {
+    "county": "40109",
+    "msa": "36420"
+   },
+   "agree": true,
+   "msaTitle": "Oklahoma City, OK"
+  },
+  {
+   "site": "club.twf",
+   "lat": 47.5,
+   "lon": -122.3,
+   "key": "47.5000,-122.3000",
+   "a": {
+    "county": "53033",
+    "msa": "42660",
+    "msaName": "Seattle-Tacoma-Bellevue, WA"
+   },
+   "b": {
+    "county": "53033",
+    "msa": "42660"
+   },
+   "c": {
+    "county": "53033",
+    "msa": "42660"
+   },
+   "agree": true,
+   "msaTitle": "Seattle-Tacoma-Bellevue, WA"
+  },
+  {
+   "site": "club.bwa",
+   "lat": 37.6,
+   "lon": -122.4,
+   "key": "37.6000,-122.4000",
+   "a": {
+    "county": "06081",
+    "msa": "41860",
+    "msaName": "San Francisco-Oakland-Fremont, CA"
+   },
+   "b": {
+    "county": "06081",
+    "msa": "41860"
+   },
+   "c": {
+    "county": "06081",
+    "msa": "41860"
+   },
+   "agree": true,
+   "msaTitle": "San Francisco-Oakland-Fremont, CA"
+  },
+  {
+   "site": "club.smc",
+   "lat": 33.9,
+   "lon": -118.4,
+   "key": "33.9000,-118.4000",
+   "a": {
+    "county": "06037",
+    "msa": "31080",
+    "msaName": "Los Angeles-Long Beach-Anaheim, CA"
+   },
+   "b": {
+    "county": "06037",
+    "msa": "31080"
+   },
+   "c": {
+    "county": "06037",
+    "msa": "31080"
+   },
+   "agree": true,
+   "msaTitle": "Los Angeles-Long Beach-Anaheim, CA"
+  },
+  {
+   "site": "club.sfa",
+   "lat": 36.1,
+   "lon": -115.2,
+   "key": "36.1000,-115.2000",
+   "a": {
+    "county": "32003",
+    "msa": "29820",
+    "msaName": "Las Vegas-Henderson-North Las Vegas, NV"
+   },
+   "b": {
+    "county": "32003",
+    "msa": "29820"
+   },
+   "c": {
+    "county": "32003",
+    "msa": "29820"
+   },
+   "agree": true,
+   "msaTitle": "Las Vegas-Henderson-North Las Vegas, NV"
+  },
+  {
+   "site": "school.wrenham",
+   "lat": 39.12,
+   "lon": -87.98,
+   "key": "39.1200,-87.9800",
+   "a": {
+    "county": "17079",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "17079",
+    "msa": null
+   },
+   "c": {
+    "county": "17079",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.kelbury",
+   "lat": 43.41,
+   "lon": -88.77,
+   "key": "43.4100,-88.7700",
+   "a": {
+    "county": "55027",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "55027",
+    "msa": null
+   },
+   "c": {
+    "county": "55027",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.reedmont",
+   "lat": 44.12,
+   "lon": -90.91,
+   "key": "44.1200,-90.9100",
+   "a": {
+    "county": "55081",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "55081",
+    "msa": null
+   },
+   "c": {
+    "county": "55081",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.orrinhaven",
+   "lat": 41.83,
+   "lon": -86.48,
+   "key": "41.8300,-86.4800",
+   "a": {
+    "county": "26021",
+    "msa": "35660",
+    "msaName": "Niles, MI"
+   },
+   "b": {
+    "county": "26021",
+    "msa": "35660"
+   },
+   "c": {
+    "county": "26021",
+    "msa": "35660"
+   },
+   "agree": true,
+   "msaTitle": "Niles, MI"
+  },
+  {
+   "site": "school.thornmont",
+   "lat": 40.73,
+   "lon": -83.94,
+   "key": "40.7300,-83.9400",
+   "a": {
+    "county": "39003",
+    "msa": "30620",
+    "msaName": "Lima, OH"
+   },
+   "b": {
+    "county": "39003",
+    "msa": "30620"
+   },
+   "c": {
+    "county": "39003",
+    "msa": "30620"
+   },
+   "agree": true,
+   "msaTitle": "Lima, OH"
+  },
+  {
+   "site": "school.pinestead",
+   "lat": 41.67,
+   "lon": -87.16,
+   "key": "41.6700,-87.1600",
+   "a": {
+    "county": "18127",
+    "msa": "16980",
+    "msaName": "Chicago-Naperville-Elgin, IL-IN"
+   },
+   "b": {
+    "county": "18127",
+    "msa": "16980"
+   },
+   "c": {
+    "county": "18127",
+    "msa": "16980"
+   },
+   "agree": true,
+   "msaTitle": "Chicago-Naperville-Elgin, IL-IN"
+  },
+  {
+   "site": "school.wrenworth",
+   "lat": 45.21,
+   "lon": -89.7,
+   "key": "45.2100,-89.7000",
+   "a": {
+    "county": "55069",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "55069",
+    "msa": null
+   },
+   "c": {
+    "county": "55069",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.zendale",
+   "lat": 43.03,
+   "lon": -87.37,
+   "key": "43.0300,-87.3700",
+   "a": {
+    "county": "55079",
+    "msa": "33340",
+    "msaName": "Milwaukee-Waukesha, WI"
+   },
+   "b": {
+    "county": "55079",
+    "msa": "33340"
+   },
+   "c": {
+    "county": "55079",
+    "msa": "33340"
+   },
+   "agree": true,
+   "msaTitle": "Milwaukee-Waukesha, WI"
+  },
+  {
+   "site": "school.ironhaven",
+   "lat": 42.94,
+   "lon": -83.14,
+   "key": "42.9400,-83.1400",
+   "a": {
+    "county": "26087",
+    "msa": "19820",
+    "msaName": "Detroit-Warren-Dearborn, MI"
+   },
+   "b": {
+    "county": "26087",
+    "msa": "19820"
+   },
+   "c": {
+    "county": "26087",
+    "msa": "19820"
+   },
+   "agree": true,
+   "msaTitle": "Detroit-Warren-Dearborn, MI"
+  },
+  {
+   "site": "school.stonecrest",
+   "lat": 44.95,
+   "lon": -91.88,
+   "key": "44.9500,-91.8800",
+   "a": {
+    "county": "55033",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "55033",
+    "msa": null
+   },
+   "c": {
+    "county": "55033",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.norville",
+   "lat": 41.03,
+   "lon": -82.43,
+   "key": "41.0300,-82.4300",
+   "a": {
+    "county": "39005",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "39005",
+    "msa": null
+   },
+   "c": {
+    "county": "39005",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.uptonstead",
+   "lat": 45.93,
+   "lon": -88.13,
+   "key": "45.9300,-88.1300",
+   "a": {
+    "county": "26071",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "26071",
+    "msa": null
+   },
+   "c": {
+    "county": "26071",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.bayland",
+   "lat": 43.06,
+   "lon": -87.32,
+   "key": "43.0600,-87.3200",
+   "a": {
+    "county": "55079",
+    "msa": "33340",
+    "msaName": "Milwaukee-Waukesha, WI"
+   },
+   "b": {
+    "county": "55079",
+    "msa": "33340"
+   },
+   "c": {
+    "county": "55079",
+    "msa": "33340"
+   },
+   "agree": true,
+   "msaTitle": "Milwaukee-Waukesha, WI"
+  },
+  {
+   "site": "school.valehurst",
+   "lat": 44.57,
+   "lon": -86.57,
+   "key": "44.5700,-86.5700",
+   "a": {
+    "county": "26019",
+    "msa": "45900",
+    "msaName": "Traverse City, MI"
+   },
+   "b": {
+    "county": "26019",
+    "msa": "45900"
+   },
+   "c": {
+    "county": "26019",
+    "msa": "45900"
+   },
+   "agree": true,
+   "msaTitle": "Traverse City, MI"
+  },
+  {
+   "site": "school.linhaven",
+   "lat": 40.69,
+   "lon": -80.94,
+   "key": "40.6900,-80.9400",
+   "a": {
+    "county": "39019",
+    "msa": "15940",
+    "msaName": "Canton-Massillon, OH"
+   },
+   "b": {
+    "county": "39019",
+    "msa": "15940"
+   },
+   "c": {
+    "county": "39019",
+    "msa": "15940"
+   },
+   "agree": true,
+   "msaTitle": "Canton-Massillon, OH"
+  },
+  {
+   "site": "school.tormere",
+   "lat": 41.07,
+   "lon": -87.37,
+   "key": "41.0700,-87.3700",
+   "a": {
+    "county": "18111",
+    "msa": "16980",
+    "msaName": "Chicago-Naperville-Elgin, IL-IN"
+   },
+   "b": {
+    "county": "18111",
+    "msa": "16980"
+   },
+   "c": {
+    "county": "18111",
+    "msa": "16980"
+   },
+   "agree": true,
+   "msaTitle": "Chicago-Naperville-Elgin, IL-IN"
+  },
+  {
+   "site": "school.edenville",
+   "lat": 42.68,
+   "lon": -87.76,
+   "key": "42.6800,-87.7600",
+   "a": {
+    "county": "55101",
+    "msa": "39540",
+    "msaName": "Racine-Mount Pleasant, WI"
+   },
+   "b": {
+    "county": "55101",
+    "msa": "39540"
+   },
+   "c": {
+    "county": "55101",
+    "msa": "39540"
+   },
+   "agree": true,
+   "msaTitle": "Racine-Mount Pleasant, WI"
+  },
+  {
+   "site": "school.orrinwick",
+   "lat": 41.05,
+   "lon": -88.05,
+   "key": "41.0500,-88.0500",
+   "a": {
+    "county": "17091",
+    "msa": "28100",
+    "msaName": "Kankakee, IL"
+   },
+   "b": {
+    "county": "17091",
+    "msa": "28100"
+   },
+   "c": {
+    "county": "17091",
+    "msa": "28100"
+   },
+   "agree": true,
+   "msaTitle": "Kankakee, IL"
+  },
+  {
+   "site": "school.birchhaven",
+   "lat": 33.98,
+   "lon": -84.67,
+   "key": "33.9800,-84.6700",
+   "a": {
+    "county": "13067",
+    "msa": "12060",
+    "msaName": "Atlanta-Sandy Springs-Roswell, GA"
+   },
+   "b": {
+    "county": "13067",
+    "msa": "12060"
+   },
+   "c": {
+    "county": "13067",
+    "msa": "12060"
+   },
+   "agree": true,
+   "msaTitle": "Atlanta-Sandy Springs-Roswell, GA"
+  },
+  {
+   "site": "school.ashford",
+   "lat": 34.01,
+   "lon": -81.93,
+   "key": "34.0100,-81.9300",
+   "a": {
+    "county": "45081",
+    "msa": "17900",
+    "msaName": "Columbia, SC"
+   },
+   "b": {
+    "county": "45081",
+    "msa": "17900"
+   },
+   "c": {
+    "county": "45081",
+    "msa": "17900"
+   },
+   "agree": true,
+   "msaTitle": "Columbia, SC"
+  },
+  {
+   "site": "school.millhaven",
+   "lat": 35.27,
+   "lon": -81.92,
+   "key": "35.2700,-81.9200",
+   "a": {
+    "county": "37161",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "37161",
+    "msa": null
+   },
+   "c": {
+    "county": "37161",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.valebury",
+   "lat": 31.5,
+   "lon": -85.49,
+   "key": "31.5000,-85.4900",
+   "a": {
+    "county": "01045",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "01045",
+    "msa": null
+   },
+   "c": {
+    "county": "01045",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fairley",
+   "lat": 36.77,
+   "lon": -78.4,
+   "key": "36.7700,-78.4000",
+   "a": {
+    "county": "51117",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "51117",
+    "msa": null
+   },
+   "c": {
+    "county": "51117",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ravwick",
+   "lat": 30.51,
+   "lon": -83.54,
+   "key": "30.5100,-83.5400",
+   "a": {
+    "county": "12079",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12079",
+    "msa": null
+   },
+   "c": {
+    "county": "12079",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.rowanley",
+   "lat": 33.28,
+   "lon": -84.16,
+   "key": "33.2800,-84.1600",
+   "a": {
+    "county": "13255",
+    "msa": "12060",
+    "msaName": "Atlanta-Sandy Springs-Roswell, GA"
+   },
+   "b": {
+    "county": "13255",
+    "msa": "12060"
+   },
+   "c": {
+    "county": "13255",
+    "msa": "12060"
+   },
+   "agree": true,
+   "msaTitle": "Atlanta-Sandy Springs-Roswell, GA"
+  },
+  {
+   "site": "school.bramby",
+   "lat": 36.61,
+   "lon": -81.5,
+   "key": "36.6100,-81.5000",
+   "a": {
+    "county": "51077",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "51077",
+    "msa": null
+   },
+   "c": {
+    "county": "51077",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fenridge",
+   "lat": 36.93,
+   "lon": -78.53,
+   "key": "36.9300,-78.5300",
+   "a": {
+    "county": "51037",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "51037",
+    "msa": null
+   },
+   "c": {
+    "county": "51037",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.millfield",
+   "lat": 35.36,
+   "lon": -81.61,
+   "key": "35.3600,-81.6100",
+   "a": {
+    "county": "37045",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "37045",
+    "msa": null
+   },
+   "c": {
+    "county": "37045",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.crossmont",
+   "lat": 32.23,
+   "lon": -80.43,
+   "key": "32.2300,-80.4300",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ravburg",
+   "lat": 32.15,
+   "lon": -83.01,
+   "key": "32.1500,-83.0100",
+   "a": {
+    "county": "13091",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "13091",
+    "msa": null
+   },
+   "c": {
+    "county": "13091",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.marley",
+   "lat": 32.04,
+   "lon": -85.92,
+   "key": "32.0400,-85.9200",
+   "a": {
+    "county": "01109",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "01109",
+    "msa": null
+   },
+   "c": {
+    "county": "01109",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.iremont",
+   "lat": 35.21,
+   "lon": -79.76,
+   "key": "35.2100,-79.7600",
+   "a": {
+    "county": "37123",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "37123",
+    "msa": null
+   },
+   "c": {
+    "county": "37123",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fairport",
+   "lat": 29.42,
+   "lon": -83.86,
+   "key": "29.4200,-83.8600",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.bayburg",
+   "lat": 33.81,
+   "lon": -79.72,
+   "key": "33.8100,-79.7200",
+   "a": {
+    "county": "45089",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "45089",
+    "msa": null
+   },
+   "c": {
+    "county": "45089",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.cedargate",
+   "lat": 46.53,
+   "lon": -118.88,
+   "key": "46.5300,-118.8800",
+   "a": {
+    "county": "53021",
+    "msa": "28420",
+    "msaName": "Kennewick-Richland, WA"
+   },
+   "b": {
+    "county": "53021",
+    "msa": "28420"
+   },
+   "c": {
+    "county": "53021",
+    "msa": "28420"
+   },
+   "agree": true,
+   "msaTitle": "Kennewick-Richland, WA"
+  },
+  {
+   "site": "school.kirkwood",
+   "lat": 37.16,
+   "lon": -120.2,
+   "key": "37.1600,-120.2000",
+   "a": {
+    "county": "06039",
+    "msa": "23420",
+    "msaName": "Fresno, CA"
+   },
+   "b": {
+    "county": "06039",
+    "msa": "23420"
+   },
+   "c": {
+    "county": "06039",
+    "msa": "23420"
+   },
+   "agree": true,
+   "msaTitle": "Fresno, CA"
+  },
+  {
+   "site": "school.kelwood",
+   "lat": 33.32,
+   "lon": -116.52,
+   "key": "33.3200,-116.5200",
+   "a": {
+    "county": "06073",
+    "msa": "41740",
+    "msaName": "San Diego-Chula Vista-Carlsbad, CA"
+   },
+   "b": {
+    "county": "06073",
+    "msa": "41740"
+   },
+   "c": {
+    "county": "06073",
+    "msa": "41740"
+   },
+   "agree": true,
+   "msaTitle": "San Diego-Chula Vista-Carlsbad, CA"
+  },
+  {
+   "site": "school.penwood",
+   "lat": 32.06,
+   "lon": -118.51,
+   "key": "32.0600,-118.5100",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.halhurst",
+   "lat": 36.78,
+   "lon": -123.41,
+   "key": "36.7800,-123.4100",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.claydale",
+   "lat": 48.86,
+   "lon": -116.27,
+   "key": "48.8600,-116.2700",
+   "a": {
+    "county": "16021",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "16021",
+    "msa": null
+   },
+   "c": {
+    "county": "16021",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.moorley",
+   "lat": 32.94,
+   "lon": -118.64,
+   "key": "32.9400,-118.6400",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.norview",
+   "lat": 31.27,
+   "lon": -115.58,
+   "key": "31.2700,-115.5800",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.valeford",
+   "lat": 37.65,
+   "lon": -122.54,
+   "key": "37.6500,-122.5400",
+   "a": {
+    "county": "06081",
+    "msa": "41860",
+    "msaName": "San Francisco-Oakland-Fremont, CA"
+   },
+   "b": {
+    "county": "06081",
+    "msa": "41860"
+   },
+   "c": {
+    "county": "06081",
+    "msa": "41860"
+   },
+   "agree": true,
+   "msaTitle": "San Francisco-Oakland-Fremont, CA"
+  },
+  {
+   "site": "school.aldermont",
+   "lat": 47.49,
+   "lon": -115.62,
+   "key": "47.4900,-115.6200",
+   "a": {
+    "county": "30089",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "30089",
+    "msa": null
+   },
+   "c": {
+    "county": "30089",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.grayham",
+   "lat": 38.62,
+   "lon": -122.68,
+   "key": "38.6200,-122.6800",
+   "a": {
+    "county": "06097",
+    "msa": "42220",
+    "msaName": "Santa Rosa-Petaluma, CA"
+   },
+   "b": {
+    "county": "06097",
+    "msa": "42220"
+   },
+   "c": {
+    "county": "06097",
+    "msa": "42220"
+   },
+   "agree": true,
+   "msaTitle": "Santa Rosa-Petaluma, CA"
+  },
+  {
+   "site": "school.cedarford",
+   "lat": 46.78,
+   "lon": -120.94,
+   "key": "46.7800,-120.9400",
+   "a": {
+    "county": "53077",
+    "msa": "49420",
+    "msaName": "Yakima, WA"
+   },
+   "b": {
+    "county": "53077",
+    "msa": "49420"
+   },
+   "c": {
+    "county": "53077",
+    "msa": "49420"
+   },
+   "agree": true,
+   "msaTitle": "Yakima, WA"
+  },
+  {
+   "site": "school.ivormore",
+   "lat": 44.92,
+   "lon": -110.07,
+   "key": "44.9200,-110.0700",
+   "a": {
+    "county": "56029",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "56029",
+    "msa": null
+   },
+   "c": {
+    "county": "56029",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.nealham",
+   "lat": 45.83,
+   "lon": -108.59,
+   "key": "45.8300,-108.5900",
+   "a": {
+    "county": "30111",
+    "msa": "13740",
+    "msaName": "Billings, MT"
+   },
+   "b": {
+    "county": "30111",
+    "msa": "13740"
+   },
+   "c": {
+    "county": "30111",
+    "msa": "13740"
+   },
+   "agree": true,
+   "msaTitle": "Billings, MT"
+  },
+  {
+   "site": "school.crossworth",
+   "lat": 45.59,
+   "lon": -106.6,
+   "key": "45.5900,-106.6000",
+   "a": {
+    "county": "30087",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "30087",
+    "msa": null
+   },
+   "c": {
+    "county": "30087",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.dellwood",
+   "lat": 33.82,
+   "lon": -104.97,
+   "key": "33.8200,-104.9700",
+   "a": {
+    "county": "35027",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35027",
+    "msa": null
+   },
+   "c": {
+    "county": "35027",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.delldale",
+   "lat": 45.86,
+   "lon": -108.01,
+   "key": "45.8600,-108.0100",
+   "a": {
+    "county": "30003",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "30003",
+    "msa": null
+   },
+   "c": {
+    "county": "30003",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ivorview",
+   "lat": 37.6,
+   "lon": -78.44,
+   "key": "37.6000,-78.4400",
+   "a": {
+    "county": "51029",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "51029",
+    "msa": null
+   },
+   "c": {
+    "county": "51029",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.stoneville",
+   "lat": 39.09,
+   "lon": -78.04,
+   "key": "39.0900,-78.0400",
+   "a": {
+    "county": "51043",
+    "msa": "47900",
+    "msaName": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+   },
+   "b": {
+    "county": "51043",
+    "msa": "47900"
+   },
+   "c": {
+    "county": "51043",
+    "msa": "47900"
+   },
+   "agree": true,
+   "msaTitle": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+  },
+  {
+   "site": "school.draygate",
+   "lat": 41.15,
+   "lon": -74.54,
+   "key": "41.1500,-74.5400",
+   "a": {
+    "county": "34037",
+    "msa": "35620",
+    "msaName": "New York-Newark-Jersey City, NY-NJ"
+   },
+   "b": {
+    "county": "34037",
+    "msa": "35620"
+   },
+   "c": {
+    "county": "34037",
+    "msa": "35620"
+   },
+   "agree": true,
+   "msaTitle": "New York-Newark-Jersey City, NY-NJ"
+  },
+  {
+   "site": "school.galeside",
+   "lat": 39.81,
+   "lon": -76.3,
+   "key": "39.8100,-76.3000",
+   "a": {
+    "county": "42071",
+    "msa": "29540",
+    "msaName": "Lancaster, PA"
+   },
+   "b": {
+    "county": "42071",
+    "msa": "29540"
+   },
+   "c": {
+    "county": "42071",
+    "msa": "29540"
+   },
+   "agree": true,
+   "msaTitle": "Lancaster, PA"
+  },
+  {
+   "site": "school.uptonridge",
+   "lat": 40.1,
+   "lon": -81.7,
+   "key": "40.1000,-81.7000",
+   "a": {
+    "county": "39059",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "39059",
+    "msa": null
+   },
+   "c": {
+    "county": "39059",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.millridge",
+   "lat": 37.41,
+   "lon": -81.04,
+   "key": "37.4100,-81.0400",
+   "a": {
+    "county": "54055",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "54055",
+    "msa": null
+   },
+   "c": {
+    "county": "54055",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.jasport",
+   "lat": 37.81,
+   "lon": -78.44,
+   "key": "37.8100,-78.4400",
+   "a": {
+    "county": "51065",
+    "msa": "16820",
+    "msaName": "Charlottesville, VA"
+   },
+   "b": {
+    "county": "51065",
+    "msa": "16820"
+   },
+   "c": {
+    "county": "51065",
+    "msa": "16820"
+   },
+   "agree": true,
+   "msaTitle": "Charlottesville, VA"
+  },
+  {
+   "site": "school.edenhurst",
+   "lat": 41.0,
+   "lon": -73.94,
+   "key": "41.0000,-73.9400",
+   "a": {
+    "county": "34003",
+    "msa": "35620",
+    "msaName": "New York-Newark-Jersey City, NY-NJ"
+   },
+   "b": {
+    "county": "34003",
+    "msa": "35620"
+   },
+   "c": {
+    "county": "34003",
+    "msa": "35620"
+   },
+   "agree": true,
+   "msaTitle": "New York-Newark-Jersey City, NY-NJ"
+  },
+  {
+   "site": "school.brookcrest",
+   "lat": 40.37,
+   "lon": -78.58,
+   "key": "40.3700,-78.5800",
+   "a": {
+    "county": "42021",
+    "msa": "27780",
+    "msaName": "Johnstown, PA"
+   },
+   "b": {
+    "county": "42021",
+    "msa": "27780"
+   },
+   "c": {
+    "county": "42021",
+    "msa": "27780"
+   },
+   "agree": true,
+   "msaTitle": "Johnstown, PA"
+  },
+  {
+   "site": "school.ireside",
+   "lat": 39.6,
+   "lon": -80.48,
+   "key": "39.6000,-80.4800",
+   "a": {
+    "county": "54103",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "54103",
+    "msa": null
+   },
+   "c": {
+    "county": "54103",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.orrinview",
+   "lat": 38.64,
+   "lon": -76.69,
+   "key": "38.6400,-76.6900",
+   "a": {
+    "county": "24009",
+    "msa": "30500",
+    "msaName": "Lexington Park, MD"
+   },
+   "b": {
+    "county": "24009",
+    "msa": "30500"
+   },
+   "c": {
+    "county": "24009",
+    "msa": "30500"
+   },
+   "agree": true,
+   "msaTitle": "Lexington Park, MD"
+  },
+  {
+   "site": "school.thornhurst",
+   "lat": 37.93,
+   "lon": -83.49,
+   "key": "37.9300,-83.4900",
+   "a": {
+    "county": "21165",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "21165",
+    "msa": null
+   },
+   "c": {
+    "county": "21165",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.draystead",
+   "lat": 36.61,
+   "lon": -75.73,
+   "key": "36.6100,-75.7300",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ireby",
+   "lat": 41.91,
+   "lon": -80.41,
+   "key": "41.9100,-80.4100",
+   "a": {
+    "county": "42049",
+    "msa": "21500",
+    "msaName": "Erie, PA"
+   },
+   "b": {
+    "county": "42049",
+    "msa": "21500"
+   },
+   "c": {
+    "county": "42049",
+    "msa": "21500"
+   },
+   "agree": true,
+   "msaTitle": "Erie, PA"
+  },
+  {
+   "site": "school.thornley",
+   "lat": 40.98,
+   "lon": -76.22,
+   "key": "40.9800,-76.2200",
+   "a": {
+    "county": "42037",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "42037",
+    "msa": null
+   },
+   "c": {
+    "county": "42037",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.thornhaven",
+   "lat": 39.41,
+   "lon": -76.78,
+   "key": "39.4100,-76.7800",
+   "a": {
+    "county": "24005",
+    "msa": "12580",
+    "msaName": "Baltimore-Columbia-Towson, MD"
+   },
+   "b": {
+    "county": "24005",
+    "msa": "12580"
+   },
+   "c": {
+    "county": "24005",
+    "msa": "12580"
+   },
+   "agree": true,
+   "msaTitle": "Baltimore-Columbia-Towson, MD"
+  },
+  {
+   "site": "school.wesville",
+   "lat": 33.92,
+   "lon": -112.62,
+   "key": "33.9200,-112.6200",
+   "a": {
+    "county": "04013",
+    "msa": "38060",
+    "msaName": "Phoenix-Mesa-Chandler, AZ"
+   },
+   "b": {
+    "county": "04013",
+    "msa": "38060"
+   },
+   "c": {
+    "county": "04013",
+    "msa": "38060"
+   },
+   "agree": true,
+   "msaTitle": "Phoenix-Mesa-Chandler, AZ"
+  },
+  {
+   "site": "school.dellby",
+   "lat": 34.58,
+   "lon": -107.59,
+   "key": "34.5800,-107.5900",
+   "a": {
+    "county": "35006",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35006",
+    "msa": null
+   },
+   "c": {
+    "county": "35006",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fenmere",
+   "lat": 44.42,
+   "lon": -109.82,
+   "key": "44.4200,-109.8200",
+   "a": {
+    "county": "56029",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "56029",
+    "msa": null
+   },
+   "c": {
+    "county": "56029",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.reedcrest",
+   "lat": 42.25,
+   "lon": -116.87,
+   "key": "42.2500,-116.8700",
+   "a": {
+    "county": "16073",
+    "msa": "14260",
+    "msaName": "Boise City, ID"
+   },
+   "b": {
+    "county": "16073",
+    "msa": "14260"
+   },
+   "c": {
+    "county": "16073",
+    "msa": "14260"
+   },
+   "agree": true,
+   "msaTitle": "Boise City, ID"
+  },
+  {
+   "site": "school.millburg",
+   "lat": 36.55,
+   "lon": -106.33,
+   "key": "36.5500,-106.3300",
+   "a": {
+    "county": "35039",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35039",
+    "msa": null
+   },
+   "c": {
+    "county": "35039",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fenland",
+   "lat": 36.15,
+   "lon": -105.03,
+   "key": "36.1500,-105.0300",
+   "a": {
+    "county": "35033",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35033",
+    "msa": null
+   },
+   "c": {
+    "county": "35033",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.pikehurst",
+   "lat": 34.17,
+   "lon": -108.49,
+   "key": "34.1700,-108.4900",
+   "a": {
+    "county": "35003",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35003",
+    "msa": null
+   },
+   "c": {
+    "county": "35003",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.elmwick",
+   "lat": 40.84,
+   "lon": -105.82,
+   "key": "40.8400,-105.8200",
+   "a": {
+    "county": "08069",
+    "msa": "22660",
+    "msaName": "Fort Collins-Loveland, CO"
+   },
+   "b": {
+    "county": "08069",
+    "msa": "22660"
+   },
+   "c": {
+    "county": "08069",
+    "msa": "22660"
+   },
+   "agree": true,
+   "msaTitle": "Fort Collins-Loveland, CO"
+  },
+  {
+   "site": "school.frostfield",
+   "lat": 34.43,
+   "lon": -98.18,
+   "key": "34.4300,-98.1800",
+   "a": {
+    "county": "40033",
+    "msa": "30020",
+    "msaName": "Lawton, OK"
+   },
+   "b": {
+    "county": "40033",
+    "msa": "30020"
+   },
+   "c": {
+    "county": "40033",
+    "msa": "30020"
+   },
+   "agree": true,
+   "msaTitle": "Lawton, OK"
+  },
+  {
+   "site": "school.nealbury",
+   "lat": 31.3,
+   "lon": -98.57,
+   "key": "31.3000,-98.5700",
+   "a": {
+    "county": "48333",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48333",
+    "msa": null
+   },
+   "c": {
+    "county": "48333",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.westridge",
+   "lat": 29.06,
+   "lon": -95.63,
+   "key": "29.0600,-95.6300",
+   "a": {
+    "county": "48039",
+    "msa": "26420",
+    "msaName": "Houston-Pasadena-The Woodlands, TX"
+   },
+   "b": {
+    "county": "48039",
+    "msa": "26420"
+   },
+   "c": {
+    "county": "48039",
+    "msa": "26420"
+   },
+   "agree": true,
+   "msaTitle": "Houston-Pasadena-The Woodlands, TX"
+  },
+  {
+   "site": "school.birchview",
+   "lat": 32.88,
+   "lon": -97.35,
+   "key": "32.8800,-97.3500",
+   "a": {
+    "county": "48439",
+    "msa": "19100",
+    "msaName": "Dallas-Fort Worth-Arlington, TX"
+   },
+   "b": {
+    "county": "48439",
+    "msa": "19100"
+   },
+   "c": {
+    "county": "48439",
+    "msa": "19100"
+   },
+   "agree": true,
+   "msaTitle": "Dallas-Fort Worth-Arlington, TX"
+  },
+  {
+   "site": "school.hartmont",
+   "lat": 33.45,
+   "lon": -102.36,
+   "key": "33.4500,-102.3600",
+   "a": {
+    "county": "48219",
+    "msa": "31180",
+    "msaName": "Lubbock, TX"
+   },
+   "b": {
+    "county": "48219",
+    "msa": "31180"
+   },
+   "c": {
+    "county": "48219",
+    "msa": "31180"
+   },
+   "agree": true,
+   "msaTitle": "Lubbock, TX"
+  },
+  {
+   "site": "school.ireburg",
+   "lat": 29.4,
+   "lon": -95.9,
+   "key": "29.4000,-95.9000",
+   "a": {
+    "county": "48157",
+    "msa": "26420",
+    "msaName": "Houston-Pasadena-The Woodlands, TX"
+   },
+   "b": {
+    "county": "48157",
+    "msa": "26420"
+   },
+   "c": {
+    "county": "48157",
+    "msa": "26420"
+   },
+   "agree": true,
+   "msaTitle": "Houston-Pasadena-The Woodlands, TX"
+  },
+  {
+   "site": "school.penport",
+   "lat": 30.34,
+   "lon": -99.87,
+   "key": "30.3400,-99.8700",
+   "a": {
+    "county": "48267",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48267",
+    "msa": null
+   },
+   "c": {
+    "county": "48267",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.bayfield",
+   "lat": 31.81,
+   "lon": -106.41,
+   "key": "31.8100,-106.4100",
+   "a": {
+    "county": "48141",
+    "msa": "21340",
+    "msaName": "El Paso, TX"
+   },
+   "b": {
+    "county": "48141",
+    "msa": "21340"
+   },
+   "c": {
+    "county": "48141",
+    "msa": "21340"
+   },
+   "agree": true,
+   "msaTitle": "El Paso, TX"
+  },
+  {
+   "site": "school.birchworth",
+   "lat": 32.52,
+   "lon": -95.99,
+   "key": "32.5200,-95.9900",
+   "a": {
+    "county": "48467",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48467",
+    "msa": null
+   },
+   "c": {
+    "county": "48467",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.torbury",
+   "lat": 30.96,
+   "lon": -98.79,
+   "key": "30.9600,-98.7900",
+   "a": {
+    "county": "48411",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48411",
+    "msa": null
+   },
+   "c": {
+    "county": "48411",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fairridge",
+   "lat": 30.68,
+   "lon": -95.42,
+   "key": "30.6800,-95.4200",
+   "a": {
+    "county": "48471",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48471",
+    "msa": null
+   },
+   "c": {
+    "county": "48471",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ironmere",
+   "lat": 32.92,
+   "lon": -106.8,
+   "key": "32.9200,-106.8000",
+   "a": {
+    "county": "35051",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35051",
+    "msa": null
+   },
+   "c": {
+    "county": "35051",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.highhurst",
+   "lat": 34.39,
+   "lon": -103.3,
+   "key": "34.3900,-103.3000",
+   "a": {
+    "county": "35009",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35009",
+    "msa": null
+   },
+   "c": {
+    "county": "35009",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.quinport",
+   "lat": 30.83,
+   "lon": -99.52,
+   "key": "30.8300,-99.5200",
+   "a": {
+    "county": "48327",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48327",
+    "msa": null
+   },
+   "c": {
+    "county": "48327",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.foxview",
+   "lat": 40.82,
+   "lon": -95.78,
+   "key": "40.8200,-95.7800",
+   "a": {
+    "county": "19071",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "19071",
+    "msa": null
+   },
+   "c": {
+    "county": "19071",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.cedarview",
+   "lat": 39.8,
+   "lon": -94.64,
+   "key": "39.8000,-94.6400",
+   "a": {
+    "county": "29021",
+    "msa": "41140",
+    "msaName": "St. Joseph, MO-KS"
+   },
+   "b": {
+    "county": "29021",
+    "msa": "41140"
+   },
+   "c": {
+    "county": "29021",
+    "msa": "41140"
+   },
+   "agree": true,
+   "msaTitle": "St. Joseph, MO-KS"
+  },
+  {
+   "site": "school.kirkdale",
+   "lat": 39.98,
+   "lon": -94.43,
+   "key": "39.9800,-94.4300",
+   "a": {
+    "county": "29063",
+    "msa": "41140",
+    "msaName": "St. Joseph, MO-KS"
+   },
+   "b": {
+    "county": "29063",
+    "msa": "41140"
+   },
+   "c": {
+    "county": "29063",
+    "msa": "41140"
+   },
+   "agree": true,
+   "msaTitle": "St. Joseph, MO-KS"
+  },
+  {
+   "site": "school.ivormont",
+   "lat": 48.1,
+   "lon": -98.64,
+   "key": "48.1000,-98.6400",
+   "a": {
+    "county": "38071",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "38071",
+    "msa": null
+   },
+   "c": {
+    "county": "38071",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.torgate",
+   "lat": 34.56,
+   "lon": -96.16,
+   "key": "34.5600,-96.1600",
+   "a": {
+    "county": "40029",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "40029",
+    "msa": null
+   },
+   "c": {
+    "county": "40029",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.stonefield",
+   "lat": 37.57,
+   "lon": -97.12,
+   "key": "37.5700,-97.1200",
+   "a": {
+    "county": "20015",
+    "msa": "48620",
+    "msaName": "Wichita, KS"
+   },
+   "b": {
+    "county": "20015",
+    "msa": "48620"
+   },
+   "c": {
+    "county": "20015",
+    "msa": "48620"
+   },
+   "agree": true,
+   "msaTitle": "Wichita, KS"
+  },
+  {
+   "site": "school.vanley",
+   "lat": 30.19,
+   "lon": -91.78,
+   "key": "30.1900,-91.7800",
+   "a": {
+    "county": "22099",
+    "msa": "29180",
+    "msaName": "Lafayette, LA"
+   },
+   "b": {
+    "county": "22099",
+    "msa": "29180"
+   },
+   "c": {
+    "county": "22099",
+    "msa": "29180"
+   },
+   "agree": true,
+   "msaTitle": "Lafayette, LA"
+  },
+  {
+   "site": "school.wrenland",
+   "lat": 38.37,
+   "lon": -85.81,
+   "key": "38.3700,-85.8100",
+   "a": {
+    "county": "18043",
+    "msa": "31140",
+    "msaName": "Louisville/Jefferson County, KY-IN"
+   },
+   "b": {
+    "county": "18043",
+    "msa": "31140"
+   },
+   "c": {
+    "county": "18043",
+    "msa": "31140"
+   },
+   "agree": true,
+   "msaTitle": "Louisville/Jefferson County, KY-IN"
+  },
+  {
+   "site": "school.hartmere",
+   "lat": 36.53,
+   "lon": -83.52,
+   "key": "36.5300,-83.5200",
+   "a": {
+    "county": "47025",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "47025",
+    "msa": null
+   },
+   "c": {
+    "county": "47025",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.marbury",
+   "lat": 36.06,
+   "lon": -89.71,
+   "key": "36.0600,-89.7100",
+   "a": {
+    "county": "29155",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "29155",
+    "msa": null
+   },
+   "c": {
+    "county": "29155",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.marview",
+   "lat": 39.53,
+   "lon": -75.7,
+   "key": "39.5300,-75.7000",
+   "a": {
+    "county": "10003",
+    "msa": "37980",
+    "msaName": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+   },
+   "b": {
+    "county": "10003",
+    "msa": "37980"
+   },
+   "c": {
+    "county": "10003",
+    "msa": "37980"
+   },
+   "agree": true,
+   "msaTitle": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+  },
+  {
+   "site": "school.vanridge",
+   "lat": 42.91,
+   "lon": -75.51,
+   "key": "42.9100,-75.5100",
+   "a": {
+    "county": "36053",
+    "msa": "45060",
+    "msaName": "Syracuse, NY"
+   },
+   "b": {
+    "county": "36053",
+    "msa": "45060"
+   },
+   "c": {
+    "county": "36053",
+    "msa": "45060"
+   },
+   "agree": true,
+   "msaTitle": "Syracuse, NY"
+  },
+  {
+   "site": "school.trentgate",
+   "lat": 41.41,
+   "lon": -72.23,
+   "key": "41.4100,-72.2300",
+   "a": {
+    "county": "09180",
+    "msa": "35980",
+    "msaName": "Norwich-New London-Willimantic, CT"
+   },
+   "b": {
+    "county": "09011",
+    "msa": "35980"
+   },
+   "c": {
+    "county": "09180",
+    "msa": "35980"
+   },
+   "agree": true,
+   "msaTitle": "Norwich-New London-Willimantic, CT"
+  },
+  {
+   "site": "school.zenfield",
+   "lat": 43.46,
+   "lon": -75.49,
+   "key": "43.4600,-75.4900",
+   "a": {
+    "county": "36049",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "36049",
+    "msa": null
+   },
+   "c": {
+    "county": "36049",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.vanhaven",
+   "lat": 43.46,
+   "lon": -72.0,
+   "key": "43.4600,-72.0000",
+   "a": {
+    "county": "33019",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "33019",
+    "msa": null
+   },
+   "c": {
+    "county": "33019",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.orrinford",
+   "lat": 42.17,
+   "lon": -74.96,
+   "key": "42.1700,-74.9600",
+   "a": {
+    "county": "36025",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "36025",
+    "msa": null
+   },
+   "c": {
+    "county": "36025",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.baycrest",
+   "lat": 45.74,
+   "lon": -72.54,
+   "key": "45.7400,-72.5400",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.elmhurst",
+   "lat": 45.9,
+   "lon": -73.29,
+   "key": "45.9000,-73.2900",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.laketon",
+   "lat": 39.56,
+   "lon": -76.63,
+   "key": "39.5600,-76.6300",
+   "a": {
+    "county": "24005",
+    "msa": "12580",
+    "msaName": "Baltimore-Columbia-Towson, MD"
+   },
+   "b": {
+    "county": "24005",
+    "msa": "12580"
+   },
+   "c": {
+    "county": "24005",
+    "msa": "12580"
+   },
+   "agree": true,
+   "msaTitle": "Baltimore-Columbia-Towson, MD"
+  },
+  {
+   "site": "school.fairhurst",
+   "lat": 37.39,
+   "lon": -75.24,
+   "key": "37.3900,-75.2400",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fenstead",
+   "lat": 37.89,
+   "lon": -78.76,
+   "key": "37.8900,-78.7600",
+   "a": {
+    "county": "51125",
+    "msa": "16820",
+    "msaName": "Charlottesville, VA"
+   },
+   "b": {
+    "county": "51125",
+    "msa": "16820"
+   },
+   "c": {
+    "county": "51125",
+    "msa": "16820"
+   },
+   "agree": true,
+   "msaTitle": "Charlottesville, VA"
+  },
+  {
+   "site": "school.elmgate",
+   "lat": 39.78,
+   "lon": -81.57,
+   "key": "39.7800,-81.5700",
+   "a": {
+    "county": "39121",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "39121",
+    "msa": null
+   },
+   "c": {
+    "county": "39121",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.crossstead",
+   "lat": 36.08,
+   "lon": -77.99,
+   "key": "36.0800,-77.9900",
+   "a": {
+    "county": "37127",
+    "msa": "40580",
+    "msaName": "Rocky Mount, NC"
+   },
+   "b": {
+    "county": "37127",
+    "msa": "40580"
+   },
+   "c": {
+    "county": "37127",
+    "msa": "40580"
+   },
+   "agree": true,
+   "msaTitle": "Rocky Mount, NC"
+  },
+  {
+   "site": "school.dellmore",
+   "lat": 37.82,
+   "lon": -81.26,
+   "key": "37.8200,-81.2600",
+   "a": {
+    "county": "54081",
+    "msa": "13220",
+    "msaName": "Beckley, WV"
+   },
+   "b": {
+    "county": "54081",
+    "msa": "13220"
+   },
+   "c": {
+    "county": "54081",
+    "msa": "13220"
+   },
+   "agree": true,
+   "msaTitle": "Beckley, WV"
+  },
+  {
+   "site": "school.nashworth",
+   "lat": 30.85,
+   "lon": -104.68,
+   "key": "30.8500,-104.6800",
+   "a": {
+    "county": "48109",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48109",
+    "msa": null
+   },
+   "c": {
+    "county": "48109",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.foxfield",
+   "lat": 31.48,
+   "lon": -107.86,
+   "key": "31.4800,-107.8600",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ironwick",
+   "lat": 30.03,
+   "lon": -96.67,
+   "key": "30.0300,-96.6700",
+   "a": {
+    "county": "48149",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48149",
+    "msa": null
+   },
+   "c": {
+    "county": "48149",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.trentmere",
+   "lat": 32.12,
+   "lon": -97.01,
+   "key": "32.1200,-97.0100",
+   "a": {
+    "county": "48217",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48217",
+    "msa": null
+   },
+   "c": {
+    "county": "48217",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.elmworth",
+   "lat": 28.93,
+   "lon": -98.27,
+   "key": "28.9300,-98.2700",
+   "a": {
+    "county": "48013",
+    "msa": "41700",
+    "msaName": "San Antonio-New Braunfels, TX"
+   },
+   "b": {
+    "county": "48013",
+    "msa": "41700"
+   },
+   "c": {
+    "county": "48013",
+    "msa": "41700"
+   },
+   "agree": true,
+   "msaTitle": "San Antonio-New Braunfels, TX"
+  },
+  {
+   "site": "school.wrenwick",
+   "lat": 32.57,
+   "lon": -107.77,
+   "key": "32.5700,-107.7700",
+   "a": {
+    "county": "35029",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35029",
+    "msa": null
+   },
+   "c": {
+    "county": "35029",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.alderview",
+   "lat": 31.5,
+   "lon": -106.28,
+   "key": "31.5000,-106.2800",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.dundale",
+   "lat": 31.02,
+   "lon": -106.18,
+   "key": "31.0200,-106.1800",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.lakeford",
+   "lat": 42.17,
+   "lon": -98.57,
+   "key": "42.1700,-98.5700",
+   "a": {
+    "county": "31089",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "31089",
+    "msa": null
+   },
+   "c": {
+    "county": "31089",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.valeby",
+   "lat": 38.57,
+   "lon": -95.19,
+   "key": "38.5700,-95.1900",
+   "a": {
+    "county": "20059",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "20059",
+    "msa": null
+   },
+   "c": {
+    "county": "20059",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.stonemont",
+   "lat": 38.62,
+   "lon": -84.13,
+   "key": "38.6200,-84.1300",
+   "a": {
+    "county": "21023",
+    "msa": "17140",
+    "msaName": "Cincinnati, OH-KY-IN"
+   },
+   "b": {
+    "county": "21023",
+    "msa": "17140"
+   },
+   "c": {
+    "county": "21023",
+    "msa": "17140"
+   },
+   "agree": true,
+   "msaTitle": "Cincinnati, OH-KY-IN"
+  },
+  {
+   "site": "school.ravfield",
+   "lat": 30.61,
+   "lon": -89.98,
+   "key": "30.6100,-89.9800",
+   "a": {
+    "county": "22103",
+    "msa": "43640",
+    "msaName": "Slidell-Mandeville-Covington, LA"
+   },
+   "b": {
+    "county": "22103",
+    "msa": "43640"
+   },
+   "c": {
+    "county": "22103",
+    "msa": "43640"
+   },
+   "agree": true,
+   "msaTitle": "Slidell-Mandeville-Covington, LA"
+  },
+  {
+   "site": "school.glenhurst",
+   "lat": 35.82,
+   "lon": -92.72,
+   "key": "35.8200,-92.7200",
+   "a": {
+    "county": "05129",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "05129",
+    "msa": null
+   },
+   "c": {
+    "county": "05129",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.zenmont",
+   "lat": 41.73,
+   "lon": -88.36,
+   "key": "41.7300,-88.3600",
+   "a": {
+    "county": "17089",
+    "msa": "16980",
+    "msaName": "Chicago-Naperville-Elgin, IL-IN"
+   },
+   "b": {
+    "county": "17089",
+    "msa": "16980"
+   },
+   "c": {
+    "county": "17089",
+    "msa": "16980"
+   },
+   "agree": true,
+   "msaTitle": "Chicago-Naperville-Elgin, IL-IN"
+  },
+  {
+   "site": "school.hartby",
+   "lat": 43.77,
+   "lon": -85.15,
+   "key": "43.7700,-85.1500",
+   "a": {
+    "county": "26107",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "26107",
+    "msa": null
+   },
+   "c": {
+    "county": "26107",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.cedarmont",
+   "lat": 38.97,
+   "lon": -86.32,
+   "key": "38.9700,-86.3200",
+   "a": {
+    "county": "18093",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "18093",
+    "msa": null
+   },
+   "c": {
+    "county": "18093",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ironhurst",
+   "lat": 38.24,
+   "lon": -85.25,
+   "key": "38.2400,-85.2500",
+   "a": {
+    "county": "21211",
+    "msa": "31140",
+    "msaName": "Louisville/Jefferson County, KY-IN"
+   },
+   "b": {
+    "county": "21211",
+    "msa": "31140"
+   },
+   "c": {
+    "county": "21211",
+    "msa": "31140"
+   },
+   "agree": true,
+   "msaTitle": "Louisville/Jefferson County, KY-IN"
+  },
+  {
+   "site": "school.graywick",
+   "lat": 39.86,
+   "lon": -80.6,
+   "key": "39.8600,-80.6000",
+   "a": {
+    "county": "54051",
+    "msa": "48540",
+    "msaName": "Wheeling, WV-OH"
+   },
+   "b": {
+    "county": "54051",
+    "msa": "48540"
+   },
+   "c": {
+    "county": "54051",
+    "msa": "48540"
+   },
+   "agree": true,
+   "msaTitle": "Wheeling, WV-OH"
+  },
+  {
+   "site": "school.ellville",
+   "lat": 42.22,
+   "lon": -89.84,
+   "key": "42.2200,-89.8400",
+   "a": {
+    "county": "17177",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "17177",
+    "msa": null
+   },
+   "c": {
+    "county": "17177",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.calport",
+   "lat": 44.28,
+   "lon": -86.96,
+   "key": "44.2800,-86.9600",
+   "a": {
+    "county": "55071",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "55071",
+    "msa": null
+   },
+   "c": {
+    "county": "55071",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.bramridge",
+   "lat": 44.48,
+   "lon": -87.24,
+   "key": "44.4800,-87.2400",
+   "a": {
+    "county": "55061",
+    "msa": "24580",
+    "msaName": "Green Bay, WI"
+   },
+   "b": {
+    "county": "55061",
+    "msa": "24580"
+   },
+   "c": {
+    "county": "55061",
+    "msa": "24580"
+   },
+   "agree": true,
+   "msaTitle": "Green Bay, WI"
+  },
+  {
+   "site": "school.drayhurst",
+   "lat": 40.3,
+   "lon": -83.03,
+   "key": "40.3000,-83.0300",
+   "a": {
+    "county": "39041",
+    "msa": "18140",
+    "msaName": "Columbus, OH"
+   },
+   "b": {
+    "county": "39041",
+    "msa": "18140"
+   },
+   "c": {
+    "county": "39041",
+    "msa": "18140"
+   },
+   "agree": true,
+   "msaTitle": "Columbus, OH"
+  },
+  {
+   "site": "school.highby",
+   "lat": 42.92,
+   "lon": -84.87,
+   "key": "42.9200,-84.8700",
+   "a": {
+    "county": "26067",
+    "msa": "24340",
+    "msaName": "Grand Rapids-Wyoming-Kentwood, MI"
+   },
+   "b": {
+    "county": "26067",
+    "msa": "24340"
+   },
+   "c": {
+    "county": "26067",
+    "msa": "24340"
+   },
+   "agree": true,
+   "msaTitle": "Grand Rapids-Wyoming-Kentwood, MI"
+  },
+  {
+   "site": "school.ashley",
+   "lat": 38.36,
+   "lon": -121.42,
+   "key": "38.3600,-121.4200",
+   "a": {
+    "county": "06067",
+    "msa": "40900",
+    "msaName": "Sacramento-Roseville-Folsom, CA"
+   },
+   "b": {
+    "county": "06067",
+    "msa": "40900"
+   },
+   "c": {
+    "county": "06067",
+    "msa": "40900"
+   },
+   "agree": true,
+   "msaTitle": "Sacramento-Roseville-Folsom, CA"
+  },
+  {
+   "site": "school.elmmont",
+   "lat": 38.78,
+   "lon": -121.63,
+   "key": "38.7800,-121.6300",
+   "a": {
+    "county": "06101",
+    "msa": "49700",
+    "msaName": "Yuba City, CA"
+   },
+   "b": {
+    "county": "06101",
+    "msa": "49700"
+   },
+   "c": {
+    "county": "06101",
+    "msa": "49700"
+   },
+   "agree": true,
+   "msaTitle": "Yuba City, CA"
+  },
+  {
+   "site": "school.dunmere",
+   "lat": 37.73,
+   "lon": -121.61,
+   "key": "37.7300,-121.6100",
+   "a": {
+    "county": "06001",
+    "msa": "41860",
+    "msaName": "San Francisco-Oakland-Fremont, CA"
+   },
+   "b": {
+    "county": "06001",
+    "msa": "41860"
+   },
+   "c": {
+    "county": "06001",
+    "msa": "41860"
+   },
+   "agree": true,
+   "msaTitle": "San Francisco-Oakland-Fremont, CA"
+  },
+  {
+   "site": "school.ravview",
+   "lat": 49.05,
+   "lon": -121.41,
+   "key": "49.0500,-121.4100",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ravdale",
+   "lat": 32.78,
+   "lon": -116.68,
+   "key": "32.7800,-116.6800",
+   "a": {
+    "county": "06073",
+    "msa": "41740",
+    "msaName": "San Diego-Chula Vista-Carlsbad, CA"
+   },
+   "b": {
+    "county": "06073",
+    "msa": "41740"
+   },
+   "c": {
+    "county": "06073",
+    "msa": "41740"
+   },
+   "agree": true,
+   "msaTitle": "San Diego-Chula Vista-Carlsbad, CA"
+  },
+  {
+   "site": "school.yarbury",
+   "lat": 33.13,
+   "lon": -118.56,
+   "key": "33.1300,-118.5600",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.wrenwood",
+   "lat": 46.09,
+   "lon": -121.36,
+   "key": "46.0900,-121.3600",
+   "a": {
+    "county": "53077",
+    "msa": "49420",
+    "msaName": "Yakima, WA"
+   },
+   "b": {
+    "county": "53077",
+    "msa": "49420"
+   },
+   "c": {
+    "county": "53077",
+    "msa": "49420"
+   },
+   "agree": true,
+   "msaTitle": "Yakima, WA"
+  },
+  {
+   "site": "school.brookstead",
+   "lat": 36.61,
+   "lon": -121.36,
+   "key": "36.6100,-121.3600",
+   "a": {
+    "county": "06053",
+    "msa": "41500",
+    "msaName": "Salinas, CA"
+   },
+   "b": {
+    "county": "06053",
+    "msa": "41500"
+   },
+   "c": {
+    "county": "06053",
+    "msa": "41500"
+   },
+   "agree": true,
+   "msaTitle": "Salinas, CA"
+  },
+  {
+   "site": "school.uptonton",
+   "lat": 38.28,
+   "lon": -118.34,
+   "key": "38.2800,-118.3400",
+   "a": {
+    "county": "32021",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "32021",
+    "msa": null
+   },
+   "c": {
+    "county": "32021",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.rowanton",
+   "lat": 37.04,
+   "lon": -117.8,
+   "key": "37.0400,-117.8000",
+   "a": {
+    "county": "06027",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "06027",
+    "msa": null
+   },
+   "c": {
+    "county": "06027",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.norhaven",
+   "lat": 37.1,
+   "lon": -119.56,
+   "key": "37.1000,-119.5600",
+   "a": {
+    "county": "06039",
+    "msa": "23420",
+    "msaName": "Fresno, CA"
+   },
+   "b": {
+    "county": "06039",
+    "msa": "23420"
+   },
+   "c": {
+    "county": "06039",
+    "msa": "23420"
+   },
+   "agree": true,
+   "msaTitle": "Fresno, CA"
+  },
+  {
+   "site": "school.langgate",
+   "lat": 46.32,
+   "lon": -120.78,
+   "key": "46.3200,-120.7800",
+   "a": {
+    "county": "53077",
+    "msa": "49420",
+    "msaName": "Yakima, WA"
+   },
+   "b": {
+    "county": "53077",
+    "msa": "49420"
+   },
+   "c": {
+    "county": "53077",
+    "msa": "49420"
+   },
+   "agree": true,
+   "msaTitle": "Yakima, WA"
+  },
+  {
+   "site": "school.shawwick",
+   "lat": 26.53,
+   "lon": -81.38,
+   "key": "26.5300,-81.3800",
+   "a": {
+    "county": "12051",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12051",
+    "msa": null
+   },
+   "c": {
+    "county": "12051",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.nealton",
+   "lat": 29.38,
+   "lon": -80.69,
+   "key": "29.3800,-80.6900",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.langfield",
+   "lat": 28.26,
+   "lon": -80.6,
+   "key": "28.2600,-80.6000",
+   "a": {
+    "county": "12009",
+    "msa": "37340",
+    "msaName": "Palm Bay-Melbourne-Titusville, FL"
+   },
+   "b": {
+    "county": "12009",
+    "msa": "37340"
+   },
+   "c": {
+    "county": "12009",
+    "msa": "37340"
+   },
+   "agree": true,
+   "msaTitle": "Palm Bay-Melbourne-Titusville, FL"
+  },
+  {
+   "site": "school.calview",
+   "lat": 24.91,
+   "lon": -78.86,
+   "key": "24.9100,-78.8600",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.grayfield",
+   "lat": 34.33,
+   "lon": -81.74,
+   "key": "34.3300,-81.7400",
+   "a": {
+    "county": "45071",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "45071",
+    "msa": null
+   },
+   "c": {
+    "county": "45071",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.alderport",
+   "lat": 33.0,
+   "lon": -81.98,
+   "key": "33.0000,-81.9800",
+   "a": {
+    "county": "13033",
+    "msa": "12260",
+    "msaName": "Augusta-Richmond County, GA-SC"
+   },
+   "b": {
+    "county": "13033",
+    "msa": "12260"
+   },
+   "c": {
+    "county": "13033",
+    "msa": "12260"
+   },
+   "agree": true,
+   "msaTitle": "Augusta-Richmond County, GA-SC"
+  },
+  {
+   "site": "school.frostville",
+   "lat": 29.4,
+   "lon": -84.23,
+   "key": "29.4000,-84.2300",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.quinstead",
+   "lat": 31.78,
+   "lon": -81.74,
+   "key": "31.7800,-81.7400",
+   "a": {
+    "county": "13183",
+    "msa": "25980",
+    "msaName": "Hinesville, GA"
+   },
+   "b": {
+    "county": "13183",
+    "msa": "25980"
+   },
+   "c": {
+    "county": "13183",
+    "msa": "25980"
+   },
+   "agree": true,
+   "msaTitle": "Hinesville, GA"
+  },
+  {
+   "site": "school.kelmere",
+   "lat": 32.21,
+   "lon": -82.17,
+   "key": "32.2100,-82.1700",
+   "a": {
+    "county": "13267",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "13267",
+    "msa": null
+   },
+   "c": {
+    "county": "13267",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.foxford",
+   "lat": 29.96,
+   "lon": -81.24,
+   "key": "29.9600,-81.2400",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.kirkgate",
+   "lat": 26.8,
+   "lon": -81.76,
+   "key": "26.8000,-81.7600",
+   "a": {
+    "county": "12015",
+    "msa": "39460",
+    "msaName": "Punta Gorda, FL"
+   },
+   "b": {
+    "county": "12015",
+    "msa": "39460"
+   },
+   "c": {
+    "county": "12015",
+    "msa": "39460"
+   },
+   "agree": true,
+   "msaTitle": "Punta Gorda, FL"
+  },
+  {
+   "site": "school.trentview",
+   "lat": 26.85,
+   "lon": -81.51,
+   "key": "26.8500,-81.5100",
+   "a": {
+    "county": "12043",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12043",
+    "msa": null
+   },
+   "c": {
+    "county": "12043",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.alderwick",
+   "lat": 27.73,
+   "lon": -81.08,
+   "key": "27.7300,-81.0800",
+   "a": {
+    "county": "12097",
+    "msa": "36740",
+    "msaName": "Orlando-Kissimmee-Sanford, FL"
+   },
+   "b": {
+    "county": "12097",
+    "msa": "36740"
+   },
+   "c": {
+    "county": "12097",
+    "msa": "36740"
+   },
+   "agree": true,
+   "msaTitle": "Orlando-Kissimmee-Sanford, FL"
+  },
+  {
+   "site": "school.drayworth",
+   "lat": 35.56,
+   "lon": -81.34,
+   "key": "35.5600,-81.3400",
+   "a": {
+    "county": "37109",
+    "msa": "16740",
+    "msaName": "Charlotte-Concord-Gastonia, NC-SC"
+   },
+   "b": {
+    "county": "37109",
+    "msa": "16740"
+   },
+   "c": {
+    "county": "37109",
+    "msa": "16740"
+   },
+   "agree": true,
+   "msaTitle": "Charlotte-Concord-Gastonia, NC-SC"
+  },
+  {
+   "site": "school.oakwick",
+   "lat": 27.63,
+   "lon": -81.74,
+   "key": "27.6300,-81.7400",
+   "a": {
+    "county": "12049",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12049",
+    "msa": null
+   },
+   "c": {
+    "county": "12049",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.rowanby",
+   "lat": 30.77,
+   "lon": -84.15,
+   "key": "30.7700,-84.1500",
+   "a": {
+    "county": "13131",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "13131",
+    "msa": null
+   },
+   "c": {
+    "county": "13131",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.rowanmore",
+   "lat": 25.59,
+   "lon": -81.42,
+   "key": "25.5900,-81.4200",
+   "a": {
+    "county": "12087",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12087",
+    "msa": null
+   },
+   "c": {
+    "county": "12087",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.oakridge",
+   "lat": 31.54,
+   "lon": -83.06,
+   "key": "31.5400,-83.0600",
+   "a": {
+    "county": "13069",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "13069",
+    "msa": null
+   },
+   "c": {
+    "county": "13069",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.valeside",
+   "lat": 34.09,
+   "lon": -79.36,
+   "key": "34.0900,-79.3600",
+   "a": {
+    "county": "45067",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "45067",
+    "msa": null
+   },
+   "c": {
+    "county": "45067",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ironridge",
+   "lat": 35.79,
+   "lon": -82.46,
+   "key": "35.7900,-82.4600",
+   "a": {
+    "county": "37021",
+    "msa": "11700",
+    "msaName": "Asheville, NC"
+   },
+   "b": {
+    "county": "37021",
+    "msa": "11700"
+   },
+   "c": {
+    "county": "37021",
+    "msa": "11700"
+   },
+   "agree": true,
+   "msaTitle": "Asheville, NC"
+  },
+  {
+   "site": "school.ironside",
+   "lat": 29.45,
+   "lon": -81.71,
+   "key": "29.4500,-81.7100",
+   "a": {
+    "county": "12107",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12107",
+    "msa": null
+   },
+   "c": {
+    "county": "12107",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.stoneton",
+   "lat": 33.35,
+   "lon": -85.04,
+   "key": "33.3500,-85.0400",
+   "a": {
+    "county": "13149",
+    "msa": "12060",
+    "msaName": "Atlanta-Sandy Springs-Roswell, GA"
+   },
+   "b": {
+    "county": "13149",
+    "msa": "12060"
+   },
+   "c": {
+    "county": "13149",
+    "msa": "12060"
+   },
+   "agree": true,
+   "msaTitle": "Atlanta-Sandy Springs-Roswell, GA"
+  },
+  {
+   "site": "school.kentport",
+   "lat": 32.27,
+   "lon": -80.14,
+   "key": "32.2700,-80.1400",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.pinegate",
+   "lat": 36.93,
+   "lon": -86.42,
+   "key": "36.9300,-86.4200",
+   "a": {
+    "county": "21227",
+    "msa": "14540",
+    "msaName": "Bowling Green, KY"
+   },
+   "b": {
+    "county": "21227",
+    "msa": "14540"
+   },
+   "c": {
+    "county": "21227",
+    "msa": "14540"
+   },
+   "agree": true,
+   "msaTitle": "Bowling Green, KY"
+  },
+  {
+   "site": "school.norcrest",
+   "lat": 34.15,
+   "lon": -90.96,
+   "key": "34.1500,-90.9600",
+   "a": {
+    "county": "05107",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "05107",
+    "msa": null
+   },
+   "c": {
+    "county": "05107",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.norridge",
+   "lat": 29.05,
+   "lon": -92.63,
+   "key": "29.0500,-92.6300",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.garwood",
+   "lat": 35.85,
+   "lon": -89.26,
+   "key": "35.8500,-89.2600",
+   "a": {
+    "county": "47033",
+    "msa": "27180",
+    "msaName": "Jackson, TN"
+   },
+   "b": {
+    "county": "47033",
+    "msa": "27180"
+   },
+   "c": {
+    "county": "47033",
+    "msa": "27180"
+   },
+   "agree": true,
+   "msaTitle": "Jackson, TN"
+  },
+  {
+   "site": "school.langport",
+   "lat": 36.48,
+   "lon": -86.28,
+   "key": "36.4800,-86.2800",
+   "a": {
+    "county": "47165",
+    "msa": "34980",
+    "msaName": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+   },
+   "b": {
+    "county": "47165",
+    "msa": "34980"
+   },
+   "c": {
+    "county": "47165",
+    "msa": "34980"
+   },
+   "agree": true,
+   "msaTitle": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+  },
+  {
+   "site": "school.frostham",
+   "lat": 34.81,
+   "lon": -90.96,
+   "key": "34.8100,-90.9600",
+   "a": {
+    "county": "05077",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "05077",
+    "msa": null
+   },
+   "c": {
+    "county": "05077",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.grayburg",
+   "lat": 29.92,
+   "lon": -89.65,
+   "key": "29.9200,-89.6500",
+   "a": {
+    "county": "22087",
+    "msa": "35380",
+    "msaName": "New Orleans-Metairie, LA"
+   },
+   "b": {
+    "county": "22087",
+    "msa": "35380"
+   },
+   "c": {
+    "county": "22087",
+    "msa": "35380"
+   },
+   "agree": true,
+   "msaTitle": "New Orleans-Metairie, LA"
+  },
+  {
+   "site": "school.marhurst",
+   "lat": 31.66,
+   "lon": -91.95,
+   "key": "31.6600,-91.9500",
+   "a": {
+    "county": "22025",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "22025",
+    "msa": null
+   },
+   "c": {
+    "county": "22025",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.dellhurst",
+   "lat": 34.48,
+   "lon": -93.76,
+   "key": "34.4800,-93.7600",
+   "a": {
+    "county": "05097",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "05097",
+    "msa": null
+   },
+   "c": {
+    "county": "05097",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.westton",
+   "lat": 30.29,
+   "lon": -90.92,
+   "key": "30.2900,-90.9200",
+   "a": {
+    "county": "22005",
+    "msa": "12940",
+    "msaName": "Baton Rouge, LA"
+   },
+   "b": {
+    "county": "22005",
+    "msa": "12940"
+   },
+   "c": {
+    "county": "22005",
+    "msa": "12940"
+   },
+   "agree": true,
+   "msaTitle": "Baton Rouge, LA"
+  },
+  {
+   "site": "school.nashmont",
+   "lat": 39.55,
+   "lon": -85.28,
+   "key": "39.5500,-85.2800",
+   "a": {
+    "county": "18041",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "18041",
+    "msa": null
+   },
+   "c": {
+    "county": "18041",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.drayport",
+   "lat": 34.54,
+   "lon": -89.16,
+   "key": "34.5400,-89.1600",
+   "a": {
+    "county": "28145",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "28145",
+    "msa": null
+   },
+   "c": {
+    "county": "28145",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.uptonburg",
+   "lat": 36.69,
+   "lon": -89.55,
+   "key": "36.6900,-89.5500",
+   "a": {
+    "county": "29143",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "29143",
+    "msa": null
+   },
+   "c": {
+    "county": "29143",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.foxhurst",
+   "lat": 33.59,
+   "lon": -88.4,
+   "key": "33.5900,-88.4000",
+   "a": {
+    "county": "28087",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "28087",
+    "msa": null
+   },
+   "c": {
+    "county": "28087",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.brookley",
+   "lat": 36.31,
+   "lon": -89.72,
+   "key": "36.3100,-89.7200",
+   "a": {
+    "county": "29155",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "29155",
+    "msa": null
+   },
+   "c": {
+    "county": "29155",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.thornby",
+   "lat": 35.11,
+   "lon": -89.78,
+   "key": "35.1100,-89.7800",
+   "a": {
+    "county": "47157",
+    "msa": "32820",
+    "msaName": "Memphis, TN-MS-AR"
+   },
+   "b": {
+    "county": "47157",
+    "msa": "32820"
+   },
+   "c": {
+    "county": "47157",
+    "msa": "32820"
+   },
+   "agree": true,
+   "msaTitle": "Memphis, TN-MS-AR"
+  },
+  {
+   "site": "school.bramhaven",
+   "lat": 31.15,
+   "lon": -94.76,
+   "key": "31.1500,-94.7600",
+   "a": {
+    "county": "48005",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48005",
+    "msa": null
+   },
+   "c": {
+    "county": "48005",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.bramport",
+   "lat": 32.6,
+   "lon": -95.53,
+   "key": "32.6000,-95.5300",
+   "a": {
+    "county": "48423",
+    "msa": "46340",
+    "msaName": "Tyler, TX"
+   },
+   "b": {
+    "county": "48423",
+    "msa": "46340"
+   },
+   "c": {
+    "county": "48423",
+    "msa": "46340"
+   },
+   "agree": true,
+   "msaTitle": "Tyler, TX"
+  },
+  {
+   "site": "school.holtley",
+   "lat": 29.97,
+   "lon": -98.27,
+   "key": "29.9700,-98.2700",
+   "a": {
+    "county": "48091",
+    "msa": "41700",
+    "msaName": "San Antonio-New Braunfels, TX"
+   },
+   "b": {
+    "county": "48091",
+    "msa": "41700"
+   },
+   "c": {
+    "county": "48091",
+    "msa": "41700"
+   },
+   "agree": true,
+   "msaTitle": "San Antonio-New Braunfels, TX"
+  },
+  {
+   "site": "school.ivorford",
+   "lat": 32.78,
+   "lon": -96.17,
+   "key": "32.7800,-96.1700",
+   "a": {
+    "county": "48257",
+    "msa": "19100",
+    "msaName": "Dallas-Fort Worth-Arlington, TX"
+   },
+   "b": {
+    "county": "48257",
+    "msa": "19100"
+   },
+   "c": {
+    "county": "48257",
+    "msa": "19100"
+   },
+   "agree": true,
+   "msaTitle": "Dallas-Fort Worth-Arlington, TX"
+  },
+  {
+   "site": "school.highhaven",
+   "lat": 35.1,
+   "lon": -101.02,
+   "key": "35.1000,-101.0200",
+   "a": {
+    "county": "48129",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48129",
+    "msa": null
+   },
+   "c": {
+    "county": "48129",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.zenport",
+   "lat": 28.94,
+   "lon": -91.44,
+   "key": "28.9400,-91.4400",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.kirkburg",
+   "lat": 38.98,
+   "lon": -84.49,
+   "key": "38.9800,-84.4900",
+   "a": {
+    "county": "21117",
+    "msa": "17140",
+    "msaName": "Cincinnati, OH-KY-IN"
+   },
+   "b": {
+    "county": "21117",
+    "msa": "17140"
+   },
+   "c": {
+    "county": "21117",
+    "msa": "17140"
+   },
+   "agree": true,
+   "msaTitle": "Cincinnati, OH-KY-IN"
+  },
+  {
+   "site": "school.alderland",
+   "lat": 37.84,
+   "lon": -84.28,
+   "key": "37.8400,-84.2800",
+   "a": {
+    "county": "21151",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "21151",
+    "msa": null
+   },
+   "c": {
+    "county": "21151",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.jasmore",
+   "lat": 38.11,
+   "lon": -84.43,
+   "key": "38.1100,-84.4300",
+   "a": {
+    "county": "21067",
+    "msa": "30460",
+    "msaName": "Lexington-Fayette, KY"
+   },
+   "b": {
+    "county": "21067",
+    "msa": "30460"
+   },
+   "c": {
+    "county": "21067",
+    "msa": "30460"
+   },
+   "agree": true,
+   "msaTitle": "Lexington-Fayette, KY"
+  },
+  {
+   "site": "school.aberby",
+   "lat": 33.6,
+   "lon": -92.56,
+   "key": "33.6000,-92.5600",
+   "a": {
+    "county": "05013",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "05013",
+    "msa": null
+   },
+   "c": {
+    "county": "05013",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.clayburg",
+   "lat": 39.26,
+   "lon": -82.95,
+   "key": "39.2600,-82.9500",
+   "a": {
+    "county": "39141",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "39141",
+    "msa": null
+   },
+   "c": {
+    "county": "39141",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.iremere",
+   "lat": 29.34,
+   "lon": -90.58,
+   "key": "29.3400,-90.5800",
+   "a": {
+    "county": "22109",
+    "msa": "26380",
+    "msaName": "Houma-Bayou Cane-Thibodaux, LA"
+   },
+   "b": {
+    "county": "22109",
+    "msa": "26380"
+   },
+   "c": {
+    "county": "22109",
+    "msa": "26380"
+   },
+   "agree": true,
+   "msaTitle": "Houma-Bayou Cane-Thibodaux, LA"
+  },
+  {
+   "site": "school.wrengate",
+   "lat": 30.16,
+   "lon": -92.32,
+   "key": "30.1600,-92.3200",
+   "a": {
+    "county": "22001",
+    "msa": "29180",
+    "msaName": "Lafayette, LA"
+   },
+   "b": {
+    "county": "22001",
+    "msa": "29180"
+   },
+   "c": {
+    "county": "22001",
+    "msa": "29180"
+   },
+   "agree": true,
+   "msaTitle": "Lafayette, LA"
+  },
+  {
+   "site": "school.edenby",
+   "lat": 30.75,
+   "lon": -88.91,
+   "key": "30.7500,-88.9100",
+   "a": {
+    "county": "28131",
+    "msa": "25060",
+    "msaName": "Gulfport-Biloxi, MS"
+   },
+   "b": {
+    "county": "28131",
+    "msa": "25060"
+   },
+   "c": {
+    "county": "28131",
+    "msa": "25060"
+   },
+   "agree": true,
+   "msaTitle": "Gulfport-Biloxi, MS"
+  },
+  {
+   "site": "school.ivorbury",
+   "lat": 35.86,
+   "lon": -86.61,
+   "key": "35.8600,-86.6100",
+   "a": {
+    "county": "47149",
+    "msa": "34980",
+    "msaName": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+   },
+   "b": {
+    "county": "47149",
+    "msa": "34980"
+   },
+   "c": {
+    "county": "47149",
+    "msa": "34980"
+   },
+   "agree": true,
+   "msaTitle": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+  },
+  {
+   "site": "school.zencrest",
+   "lat": 27.38,
+   "lon": -84.12,
+   "key": "27.3800,-84.1200",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.foxmore",
+   "lat": 29.27,
+   "lon": -85.25,
+   "key": "29.2700,-85.2500",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.daleview",
+   "lat": 25.25,
+   "lon": -80.88,
+   "key": "25.2500,-80.8800",
+   "a": {
+    "county": "12087",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12087",
+    "msa": null
+   },
+   "c": {
+    "county": "12087",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.lakemont",
+   "lat": 30.35,
+   "lon": -82.51,
+   "key": "30.3500,-82.5100",
+   "a": {
+    "county": "12023",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "12023",
+    "msa": null
+   },
+   "c": {
+    "county": "12023",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.dalebury",
+   "lat": 32.89,
+   "lon": -81.75,
+   "key": "32.8900,-81.7500",
+   "a": {
+    "county": "13251",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "13251",
+    "msa": null
+   },
+   "c": {
+    "county": "13251",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ulmhaven",
+   "lat": 30.6,
+   "lon": -79.34,
+   "key": "30.6000,-79.3400",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.kenthurst",
+   "lat": 32.43,
+   "lon": -80.62,
+   "key": "32.4300,-80.6200",
+   "a": {
+    "county": "45013",
+    "msa": "25940",
+    "msaName": "Hilton Head Island-Bluffton-Port Royal, SC"
+   },
+   "b": {
+    "county": "45013",
+    "msa": "25940"
+   },
+   "c": {
+    "county": "45013",
+    "msa": "25940"
+   },
+   "agree": true,
+   "msaTitle": "Hilton Head Island-Bluffton-Port Royal, SC"
+  },
+  {
+   "site": "school.kelham",
+   "lat": 30.97,
+   "lon": -79.82,
+   "key": "30.9700,-79.8200",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.valestead",
+   "lat": 34.34,
+   "lon": -81.5,
+   "key": "34.3400,-81.5000",
+   "a": {
+    "county": "45071",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "45071",
+    "msa": null
+   },
+   "c": {
+    "county": "45071",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.nashham",
+   "lat": 33.89,
+   "lon": -81.01,
+   "key": "33.8900,-81.0100",
+   "a": {
+    "county": "45079",
+    "msa": "17900",
+    "msaName": "Columbia, SC"
+   },
+   "b": {
+    "county": "45079",
+    "msa": "17900"
+   },
+   "c": {
+    "county": "45079",
+    "msa": "17900"
+   },
+   "agree": true,
+   "msaTitle": "Columbia, SC"
+  },
+  {
+   "site": "school.cedarridge",
+   "lat": 38.96,
+   "lon": -81.78,
+   "key": "38.9600,-81.7800",
+   "a": {
+    "county": "54035",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "54035",
+    "msa": null
+   },
+   "c": {
+    "county": "54035",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.reedside",
+   "lat": 40.07,
+   "lon": -75.79,
+   "key": "40.0700,-75.7900",
+   "a": {
+    "county": "42029",
+    "msa": "37980",
+    "msaName": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+   },
+   "b": {
+    "county": "42029",
+    "msa": "37980"
+   },
+   "c": {
+    "county": "42029",
+    "msa": "37980"
+   },
+   "agree": true,
+   "msaTitle": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+  },
+  {
+   "site": "school.salgate",
+   "lat": 40.36,
+   "lon": -76.11,
+   "key": "40.3600,-76.1100",
+   "a": {
+    "county": "42011",
+    "msa": "39740",
+    "msaName": "Reading, PA"
+   },
+   "b": {
+    "county": "42011",
+    "msa": "39740"
+   },
+   "c": {
+    "county": "42011",
+    "msa": "39740"
+   },
+   "agree": true,
+   "msaTitle": "Reading, PA"
+  },
+  {
+   "site": "school.kirkport",
+   "lat": 38.31,
+   "lon": -75.45,
+   "key": "38.3100,-75.4500",
+   "a": {
+    "county": "24045",
+    "msa": "41540",
+    "msaName": "Salisbury, MD"
+   },
+   "b": {
+    "county": "24045",
+    "msa": "41540"
+   },
+   "c": {
+    "county": "24045",
+    "msa": "41540"
+   },
+   "agree": true,
+   "msaTitle": "Salisbury, MD"
+  },
+  {
+   "site": "school.penburg",
+   "lat": 38.82,
+   "lon": -81.08,
+   "key": "38.8200,-81.0800",
+   "a": {
+    "county": "54013",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "54013",
+    "msa": null
+   },
+   "c": {
+    "county": "54013",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.bramley",
+   "lat": 37.7,
+   "lon": -77.12,
+   "key": "37.7000,-77.1200",
+   "a": {
+    "county": "51101",
+    "msa": "40060",
+    "msaName": "Richmond, VA"
+   },
+   "b": {
+    "county": "51101",
+    "msa": "40060"
+   },
+   "c": {
+    "county": "51101",
+    "msa": "40060"
+   },
+   "agree": true,
+   "msaTitle": "Richmond, VA"
+  },
+  {
+   "site": "school.pikehaven",
+   "lat": 39.39,
+   "lon": -78.27,
+   "key": "39.3900,-78.2700",
+   "a": {
+    "county": "51069",
+    "msa": "49020",
+    "msaName": "Winchester, VA-WV"
+   },
+   "b": {
+    "county": "51069",
+    "msa": "49020"
+   },
+   "c": {
+    "county": "51069",
+    "msa": "49020"
+   },
+   "agree": true,
+   "msaTitle": "Winchester, VA-WV"
+  },
+  {
+   "site": "school.fairwood",
+   "lat": 39.06,
+   "lon": -82.43,
+   "key": "39.0600,-82.4300",
+   "a": {
+    "county": "39163",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "39163",
+    "msa": null
+   },
+   "c": {
+    "county": "39163",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.kirkhaven",
+   "lat": 36.92,
+   "lon": -82.38,
+   "key": "36.9200,-82.3800",
+   "a": {
+    "county": "51195",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "51195",
+    "msa": null
+   },
+   "c": {
+    "county": "51195",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fairhaven",
+   "lat": 38.67,
+   "lon": -82.06,
+   "key": "38.6700,-82.0600",
+   "a": {
+    "county": "54053",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "54053",
+    "msa": null
+   },
+   "c": {
+    "county": "54053",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.westview",
+   "lat": 40.7,
+   "lon": -77.06,
+   "key": "40.7000,-77.0600",
+   "a": {
+    "county": "42109",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "42109",
+    "msa": null
+   },
+   "c": {
+    "county": "42109",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.grayhurst",
+   "lat": 38.75,
+   "lon": -76.95,
+   "key": "38.7500,-76.9500",
+   "a": {
+    "county": "24033",
+    "msa": "47900",
+    "msaName": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+   },
+   "b": {
+    "county": "24033",
+    "msa": "47900"
+   },
+   "c": {
+    "county": "24033",
+    "msa": "47900"
+   },
+   "agree": true,
+   "msaTitle": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+  },
+  {
+   "site": "school.holtside",
+   "lat": 38.99,
+   "lon": -78.62,
+   "key": "38.9900,-78.6200",
+   "a": {
+    "county": "54031",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "54031",
+    "msa": null
+   },
+   "c": {
+    "county": "54031",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.glenby",
+   "lat": 40.83,
+   "lon": -74.23,
+   "key": "40.8300,-74.2300",
+   "a": {
+    "county": "34013",
+    "msa": "35620",
+    "msaName": "New York-Newark-Jersey City, NY-NJ"
+   },
+   "b": {
+    "county": "34013",
+    "msa": "35620"
+   },
+   "c": {
+    "county": "34013",
+    "msa": "35620"
+   },
+   "agree": true,
+   "msaTitle": "New York-Newark-Jersey City, NY-NJ"
+  },
+  {
+   "site": "school.kelmore",
+   "lat": 41.36,
+   "lon": -77.22,
+   "key": "41.3600,-77.2200",
+   "a": {
+    "county": "42081",
+    "msa": "48700",
+    "msaName": "Williamsport, PA"
+   },
+   "b": {
+    "county": "42081",
+    "msa": "48700"
+   },
+   "c": {
+    "county": "42081",
+    "msa": "48700"
+   },
+   "agree": true,
+   "msaTitle": "Williamsport, PA"
+  },
+  {
+   "site": "school.irondale",
+   "lat": 40.06,
+   "lon": -72.61,
+   "key": "40.0600,-72.6100",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.nashby",
+   "lat": 43.5,
+   "lon": -72.95,
+   "key": "43.5000,-72.9500",
+   "a": {
+    "county": "50021",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "50021",
+    "msa": null
+   },
+   "c": {
+    "county": "50021",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.uptonmere",
+   "lat": 44.92,
+   "lon": -73.98,
+   "key": "44.9200,-73.9800",
+   "a": {
+    "county": "36019",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "36019",
+    "msa": null
+   },
+   "c": {
+    "county": "36019",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.margate",
+   "lat": 43.69,
+   "lon": -74.11,
+   "key": "43.6900,-74.1100",
+   "a": {
+    "county": "36113",
+    "msa": "24020",
+    "msaName": "Glens Falls, NY"
+   },
+   "b": {
+    "county": "36113",
+    "msa": "24020"
+   },
+   "c": {
+    "county": "36113",
+    "msa": "24020"
+   },
+   "agree": true,
+   "msaTitle": "Glens Falls, NY"
+  },
+  {
+   "site": "school.wesmont",
+   "lat": 41.88,
+   "lon": -87.26,
+   "key": "41.8800,-87.2600",
+   "a": {
+    "county": "17031",
+    "msa": "16980",
+    "msaName": "Chicago-Naperville-Elgin, IL-IN"
+   },
+   "b": {
+    "county": "17031",
+    "msa": "16980"
+   },
+   "c": {
+    "county": "17031",
+    "msa": "16980"
+   },
+   "agree": true,
+   "msaTitle": "Chicago-Naperville-Elgin, IL-IN"
+  },
+  {
+   "site": "school.fenhaven",
+   "lat": 43.75,
+   "lon": -88.33,
+   "key": "43.7500,-88.3300",
+   "a": {
+    "county": "55039",
+    "msa": "22540",
+    "msaName": "Fond du Lac, WI"
+   },
+   "b": {
+    "county": "55039",
+    "msa": "22540"
+   },
+   "c": {
+    "county": "55039",
+    "msa": "22540"
+   },
+   "agree": true,
+   "msaTitle": "Fond du Lac, WI"
+  },
+  {
+   "site": "school.birchfield",
+   "lat": 40.77,
+   "lon": -85.15,
+   "key": "40.7700,-85.1500",
+   "a": {
+    "county": "18179",
+    "msa": "23060",
+    "msaName": "Fort Wayne, IN"
+   },
+   "b": {
+    "county": "18179",
+    "msa": "23060"
+   },
+   "c": {
+    "county": "18179",
+    "msa": "23060"
+   },
+   "agree": true,
+   "msaTitle": "Fort Wayne, IN"
+  },
+  {
+   "site": "school.galedale",
+   "lat": 42.02,
+   "lon": -89.87,
+   "key": "42.0200,-89.8700",
+   "a": {
+    "county": "17015",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "17015",
+    "msa": null
+   },
+   "c": {
+    "county": "17015",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.crossview",
+   "lat": 40.49,
+   "lon": -86.68,
+   "key": "40.4900,-86.6800",
+   "a": {
+    "county": "18015",
+    "msa": "29200",
+    "msaName": "Lafayette-West Lafayette, IN"
+   },
+   "b": {
+    "county": "18015",
+    "msa": "29200"
+   },
+   "c": {
+    "county": "18015",
+    "msa": "29200"
+   },
+   "agree": true,
+   "msaTitle": "Lafayette-West Lafayette, IN"
+  },
+  {
+   "site": "school.calby",
+   "lat": 38.73,
+   "lon": -86.33,
+   "key": "38.7300,-86.3300",
+   "a": {
+    "county": "18093",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "18093",
+    "msa": null
+   },
+   "c": {
+    "county": "18093",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.pineview",
+   "lat": 39.9,
+   "lon": -89.4,
+   "key": "39.9000,-89.4000",
+   "a": {
+    "county": "17167",
+    "msa": "44100",
+    "msaName": "Springfield, IL"
+   },
+   "b": {
+    "county": "17167",
+    "msa": "44100"
+   },
+   "c": {
+    "county": "17167",
+    "msa": "44100"
+   },
+   "agree": true,
+   "msaTitle": "Springfield, IL"
+  },
+  {
+   "site": "school.edenside",
+   "lat": 39.84,
+   "lon": -92.8,
+   "key": "39.8400,-92.8000",
+   "a": {
+    "county": "29121",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "29121",
+    "msa": null
+   },
+   "c": {
+    "county": "29121",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.nashcrest",
+   "lat": 42.1,
+   "lon": -94.73,
+   "key": "42.1000,-94.7300",
+   "a": {
+    "county": "19027",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "19027",
+    "msa": null
+   },
+   "c": {
+    "county": "19027",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.crosscrest",
+   "lat": 38.43,
+   "lon": -94.81,
+   "key": "38.4300,-94.8100",
+   "a": {
+    "county": "20121",
+    "msa": "28140",
+    "msaName": "Kansas City, MO-KS"
+   },
+   "b": {
+    "county": "20121",
+    "msa": "28140"
+   },
+   "c": {
+    "county": "20121",
+    "msa": "28140"
+   },
+   "agree": true,
+   "msaTitle": "Kansas City, MO-KS"
+  },
+  {
+   "site": "school.clayhaven",
+   "lat": 42.02,
+   "lon": -95.59,
+   "key": "42.0200,-95.5900",
+   "a": {
+    "county": "19047",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "19047",
+    "msa": null
+   },
+   "c": {
+    "county": "19047",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.clayby",
+   "lat": 39.39,
+   "lon": -90.7,
+   "key": "39.3900,-90.7000",
+   "a": {
+    "county": "17013",
+    "msa": "41180",
+    "msaName": "St. Louis, MO-IL"
+   },
+   "b": {
+    "county": "17013",
+    "msa": "41180"
+   },
+   "c": {
+    "county": "17013",
+    "msa": "41180"
+   },
+   "agree": true,
+   "msaTitle": "St. Louis, MO-IL"
+  },
+  {
+   "site": "school.shawland",
+   "lat": 37.23,
+   "lon": -97.8,
+   "key": "37.2300,-97.8000",
+   "a": {
+    "county": "20191",
+    "msa": "48620",
+    "msaName": "Wichita, KS"
+   },
+   "b": {
+    "county": "20191",
+    "msa": "48620"
+   },
+   "c": {
+    "county": "20191",
+    "msa": "48620"
+   },
+   "agree": true,
+   "msaTitle": "Wichita, KS"
+  },
+  {
+   "site": "school.foxcrest",
+   "lat": 29.0,
+   "lon": -91.71,
+   "key": "29.0000,-91.7100",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.wrenford",
+   "lat": 33.18,
+   "lon": -92.57,
+   "key": "33.1800,-92.5700",
+   "a": {
+    "county": "05139",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "05139",
+    "msa": null
+   },
+   "c": {
+    "county": "05139",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.norton",
+   "lat": 31.3,
+   "lon": -89.76,
+   "key": "31.3000,-89.7600",
+   "a": {
+    "county": "28091",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "28091",
+    "msa": null
+   },
+   "c": {
+    "county": "28091",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.calmore",
+   "lat": 31.1,
+   "lon": -86.4,
+   "key": "31.1000,-86.4000",
+   "a": {
+    "county": "01039",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "01039",
+    "msa": null
+   },
+   "c": {
+    "county": "01039",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.cedarmere",
+   "lat": 41.67,
+   "lon": -111.73,
+   "key": "41.6700,-111.7300",
+   "a": {
+    "county": "49005",
+    "msa": "30860",
+    "msaName": "Logan, UT-ID"
+   },
+   "b": {
+    "county": "49005",
+    "msa": "30860"
+   },
+   "c": {
+    "county": "49005",
+    "msa": "30860"
+   },
+   "agree": true,
+   "msaTitle": "Logan, UT-ID"
+  },
+  {
+   "site": "school.salfield",
+   "lat": 43.19,
+   "lon": -117.57,
+   "key": "43.1900,-117.5700",
+   "a": {
+    "county": "41045",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "41045",
+    "msa": null
+   },
+   "c": {
+    "county": "41045",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.frostcrest",
+   "lat": 45.76,
+   "lon": -110.04,
+   "key": "45.7600,-110.0400",
+   "a": {
+    "county": "30097",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "30097",
+    "msa": null
+   },
+   "c": {
+    "county": "30097",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.vanland",
+   "lat": 35.53,
+   "lon": -113.91,
+   "key": "35.5300,-113.9100",
+   "a": {
+    "county": "04015",
+    "msa": "29420",
+    "msaName": "Lake Havasu City-Kingman, AZ"
+   },
+   "b": {
+    "county": "04015",
+    "msa": "29420"
+   },
+   "c": {
+    "county": "04015",
+    "msa": "29420"
+   },
+   "agree": true,
+   "msaTitle": "Lake Havasu City-Kingman, AZ"
+  },
+  {
+   "site": "school.holtmere",
+   "lat": 45.46,
+   "lon": -108.65,
+   "key": "45.4600,-108.6500",
+   "a": {
+    "county": "30003",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "30003",
+    "msa": null
+   },
+   "c": {
+    "county": "30003",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ashport",
+   "lat": 28.47,
+   "lon": -100.18,
+   "key": "28.4700,-100.1800",
+   "a": {
+    "county": "48323",
+    "msa": "20580",
+    "msaName": "Eagle Pass, TX"
+   },
+   "b": {
+    "county": "48323",
+    "msa": "20580"
+   },
+   "c": {
+    "county": "48323",
+    "msa": "20580"
+   },
+   "agree": true,
+   "msaTitle": "Eagle Pass, TX"
+  },
+  {
+   "site": "school.salwick",
+   "lat": 29.93,
+   "lon": -99.61,
+   "key": "29.9300,-99.6100",
+   "a": {
+    "county": "48265",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48265",
+    "msa": null
+   },
+   "c": {
+    "county": "48265",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.edenworth",
+   "lat": 31.74,
+   "lon": -98.3,
+   "key": "31.7400,-98.3000",
+   "a": {
+    "county": "48193",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "48193",
+    "msa": null
+   },
+   "c": {
+    "county": "48193",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.dalewick",
+   "lat": 45.82,
+   "lon": -109.2,
+   "key": "45.8200,-109.2000",
+   "a": {
+    "county": "30095",
+    "msa": "13740",
+    "msaName": "Billings, MT"
+   },
+   "b": {
+    "county": "30095",
+    "msa": "13740"
+   },
+   "c": {
+    "county": "30095",
+    "msa": "13740"
+   },
+   "agree": true,
+   "msaTitle": "Billings, MT"
+  },
+  {
+   "site": "school.kirkby",
+   "lat": 40.24,
+   "lon": -111.91,
+   "key": "40.2400,-111.9100",
+   "a": {
+    "county": "49049",
+    "msa": "39340",
+    "msaName": "Provo-Orem-Lehi, UT"
+   },
+   "b": {
+    "county": "49049",
+    "msa": "39340"
+   },
+   "c": {
+    "county": "49049",
+    "msa": "39340"
+   },
+   "agree": true,
+   "msaTitle": "Provo-Orem-Lehi, UT"
+  },
+  {
+   "site": "school.baydale",
+   "lat": 35.36,
+   "lon": -121.17,
+   "key": "35.3600,-121.1700",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.stoneley",
+   "lat": 44.84,
+   "lon": -121.73,
+   "key": "44.8400,-121.7300",
+   "a": {
+    "county": "41065",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "41065",
+    "msa": null
+   },
+   "c": {
+    "county": "41065",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.ulmridge",
+   "lat": 32.32,
+   "lon": -117.97,
+   "key": "32.3200,-117.9700",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.fenford",
+   "lat": 33.59,
+   "lon": -118.92,
+   "key": "33.5900,-118.9200",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.frostmont",
+   "lat": 37.67,
+   "lon": -123.49,
+   "key": "37.6700,-123.4900",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.garton",
+   "lat": 32.36,
+   "lon": -105.97,
+   "key": "32.3600,-105.9700",
+   "a": {
+    "county": "35035",
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": "35035",
+    "msa": null
+   },
+   "c": {
+    "county": "35035",
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.alderbury",
+   "lat": 28.66,
+   "lon": -79.76,
+   "key": "28.6600,-79.7600",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "school.graymere",
+   "lat": 44.37,
+   "lon": -77.55,
+   "key": "44.3700,-77.5500",
+   "a": {
+    "county": null,
+    "msa": null,
+    "msaName": null
+   },
+   "b": {
+    "county": null,
+    "msa": null
+   },
+   "c": {
+    "county": null,
+    "msa": null
+   },
+   "agree": true,
+   "msaTitle": null
+  },
+  {
+   "site": "location.albany",
+   "lat": 42.7,
+   "lon": -73.8,
+   "key": "42.7000,-73.8000",
+   "a": {
+    "county": "36001",
+    "msa": "10580",
+    "msaName": "Albany-Schenectady-Troy, NY"
+   },
+   "b": {
+    "county": "36001",
+    "msa": "10580"
+   },
+   "c": {
+    "county": "36001",
+    "msa": "10580"
+   },
+   "agree": true,
+   "msaTitle": "Albany-Schenectady-Troy, NY"
+  },
+  {
+   "site": "location.albuquerque",
+   "lat": 35.0,
+   "lon": -106.6,
+   "key": "35.0000,-106.6000",
+   "a": {
+    "county": "35001",
+    "msa": "10740",
+    "msaName": "Albuquerque, NM"
+   },
+   "b": {
+    "county": "35001",
+    "msa": "10740"
+   },
+   "c": {
+    "county": "35001",
+    "msa": "10740"
+   },
+   "agree": true,
+   "msaTitle": "Albuquerque, NM"
+  },
+  {
+   "site": "location.atlanta",
+   "lat": 33.6,
+   "lon": -84.4,
+   "key": "33.6000,-84.4000",
+   "a": {
+    "county": "13063",
+    "msa": "12060",
+    "msaName": "Atlanta-Sandy Springs-Roswell, GA"
+   },
+   "b": {
+    "county": "13063",
+    "msa": "12060"
+   },
+   "c": {
+    "county": "13063",
+    "msa": "12060"
+   },
+   "agree": true,
+   "msaTitle": "Atlanta-Sandy Springs-Roswell, GA"
+  },
+  {
+   "site": "location.baltimore",
+   "lat": 39.2,
+   "lon": -76.7,
+   "key": "39.2000,-76.7000",
+   "a": {
+    "county": "24003",
+    "msa": "12580",
+    "msaName": "Baltimore-Columbia-Towson, MD"
+   },
+   "b": {
+    "county": "24003",
+    "msa": "12580"
+   },
+   "c": {
+    "county": "24003",
+    "msa": "12580"
+   },
+   "agree": true,
+   "msaTitle": "Baltimore-Columbia-Towson, MD"
+  },
+  {
+   "site": "location.batonrouge",
+   "lat": 30.5,
+   "lon": -91.2,
+   "key": "30.5000,-91.2000",
+   "a": {
+    "county": "22121",
+    "msa": "12940",
+    "msaName": "Baton Rouge, LA"
+   },
+   "b": {
+    "county": "22121",
+    "msa": "12940"
+   },
+   "c": {
+    "county": "22121",
+    "msa": "12940"
+   },
+   "agree": true,
+   "msaTitle": "Baton Rouge, LA"
+  },
+  {
+   "site": "location.billings",
+   "lat": 45.8,
+   "lon": -108.5,
+   "key": "45.8000,-108.5000",
+   "a": {
+    "county": "30111",
+    "msa": "13740",
+    "msaName": "Billings, MT"
+   },
+   "b": {
+    "county": "30111",
+    "msa": "13740"
+   },
+   "c": {
+    "county": "30111",
+    "msa": "13740"
+   },
+   "agree": true,
+   "msaTitle": "Billings, MT"
+  },
+  {
+   "site": "location.birmingham",
+   "lat": 33.6,
+   "lon": -86.8,
+   "key": "33.6000,-86.8000",
+   "a": {
+    "county": "01073",
+    "msa": "13820",
+    "msaName": "Birmingham, AL"
+   },
+   "b": {
+    "county": "01073",
+    "msa": "13820"
+   },
+   "c": {
+    "county": "01073",
+    "msa": "13820"
+   },
+   "agree": true,
+   "msaTitle": "Birmingham, AL"
+  },
+  {
+   "site": "location.boise",
+   "lat": 43.6,
+   "lon": -116.2,
+   "key": "43.6000,-116.2000",
+   "a": {
+    "county": "16001",
+    "msa": "14260",
+    "msaName": "Boise City, ID"
+   },
+   "b": {
+    "county": "16001",
+    "msa": "14260"
+   },
+   "c": {
+    "county": "16001",
+    "msa": "14260"
+   },
+   "agree": true,
+   "msaTitle": "Boise City, ID"
+  },
+  {
+   "site": "location.boston",
+   "lat": 42.4,
+   "lon": -71.0,
+   "key": "42.4000,-71.0000",
+   "a": {
+    "county": "25025",
+    "msa": "14460",
+    "msaName": "Boston-Cambridge-Newton, MA-NH"
+   },
+   "b": {
+    "county": "25025",
+    "msa": "14460"
+   },
+   "c": {
+    "county": "25025",
+    "msa": "14460"
+   },
+   "agree": true,
+   "msaTitle": "Boston-Cambridge-Newton, MA-NH"
+  },
+  {
+   "site": "location.buffalo",
+   "lat": 42.9,
+   "lon": -78.7,
+   "key": "42.9000,-78.7000",
+   "a": {
+    "county": "36029",
+    "msa": "15380",
+    "msaName": "Buffalo-Cheektowaga, NY"
+   },
+   "b": {
+    "county": "36029",
+    "msa": "15380"
+   },
+   "c": {
+    "county": "36029",
+    "msa": "15380"
+   },
+   "agree": true,
+   "msaTitle": "Buffalo-Cheektowaga, NY"
+  },
+  {
+   "site": "location.burlington",
+   "lat": 44.5,
+   "lon": -73.2,
+   "key": "44.5000,-73.2000",
+   "a": {
+    "county": "50007",
+    "msa": "15540",
+    "msaName": "Burlington-South Burlington, VT"
+   },
+   "b": {
+    "county": "50007",
+    "msa": "15540"
+   },
+   "c": {
+    "county": "50007",
+    "msa": "15540"
+   },
+   "agree": true,
+   "msaTitle": "Burlington-South Burlington, VT"
+  },
+  {
+   "site": "location.charleston_wv",
+   "lat": 38.4,
+   "lon": -81.6,
+   "key": "38.4000,-81.6000",
+   "a": {
+    "county": "54039",
+    "msa": "16620",
+    "msaName": "Charleston, WV"
+   },
+   "b": {
+    "county": "54039",
+    "msa": "16620"
+   },
+   "c": {
+    "county": "54039",
+    "msa": "16620"
+   },
+   "agree": true,
+   "msaTitle": "Charleston, WV"
+  },
+  {
+   "site": "location.charlotte",
+   "lat": 35.2,
+   "lon": -80.9,
+   "key": "35.2000,-80.9000",
+   "a": {
+    "county": "37119",
+    "msa": "16740",
+    "msaName": "Charlotte-Concord-Gastonia, NC-SC"
+   },
+   "b": {
+    "county": "37119",
+    "msa": "16740"
+   },
+   "c": {
+    "county": "37119",
+    "msa": "16740"
+   },
+   "agree": true,
+   "msaTitle": "Charlotte-Concord-Gastonia, NC-SC"
+  },
+  {
+   "site": "location.chicago",
+   "lat": 41.8,
+   "lon": -87.8,
+   "key": "41.8000,-87.8000",
+   "a": {
+    "county": "17031",
+    "msa": "16980",
+    "msaName": "Chicago-Naperville-Elgin, IL-IN"
+   },
+   "b": {
+    "county": "17031",
+    "msa": "16980"
+   },
+   "c": {
+    "county": "17031",
+    "msa": "16980"
+   },
+   "agree": true,
+   "msaTitle": "Chicago-Naperville-Elgin, IL-IN"
+  },
+  {
+   "site": "location.cincinnati",
+   "lat": 39.1,
+   "lon": -84.5,
+   "key": "39.1000,-84.5000",
+   "a": {
+    "county": "39061",
+    "msa": "17140",
+    "msaName": "Cincinnati, OH-KY-IN"
+   },
+   "b": {
+    "county": "39061",
+    "msa": "17140"
+   },
+   "c": {
+    "county": "39061",
+    "msa": "17140"
+   },
+   "agree": true,
+   "msaTitle": "Cincinnati, OH-KY-IN"
+  },
+  {
+   "site": "location.cleveland",
+   "lat": 41.4,
+   "lon": -81.8,
+   "key": "41.4000,-81.8000",
+   "a": {
+    "county": "39035",
+    "msa": "17410",
+    "msaName": "Cleveland, OH"
+   },
+   "b": {
+    "county": "39035",
+    "msa": "17410"
+   },
+   "c": {
+    "county": "39035",
+    "msa": "17410"
+   },
+   "agree": true,
+   "msaTitle": "Cleveland, OH"
+  },
+  {
+   "site": "location.columbia_sc",
+   "lat": 34.0,
+   "lon": -81.1,
+   "key": "34.0000,-81.1000",
+   "a": {
+    "county": "45063",
+    "msa": "17900",
+    "msaName": "Columbia, SC"
+   },
+   "b": {
+    "county": "45063",
+    "msa": "17900"
+   },
+   "c": {
+    "county": "45063",
+    "msa": "17900"
+   },
+   "agree": true,
+   "msaTitle": "Columbia, SC"
+  },
+  {
+   "site": "location.columbus",
+   "lat": 40.0,
+   "lon": -82.9,
+   "key": "40.0000,-82.9000",
+   "a": {
+    "county": "39049",
+    "msa": "18140",
+    "msaName": "Columbus, OH"
+   },
+   "b": {
+    "county": "39049",
+    "msa": "18140"
+   },
+   "c": {
+    "county": "39049",
+    "msa": "18140"
+   },
+   "agree": true,
+   "msaTitle": "Columbus, OH"
+  },
+  {
+   "site": "location.dallas",
+   "lat": 32.9,
+   "lon": -97.0,
+   "key": "32.9000,-97.0000",
+   "a": {
+    "county": "48113",
+    "msa": "19100",
+    "msaName": "Dallas-Fort Worth-Arlington, TX"
+   },
+   "b": {
+    "county": "48113",
+    "msa": "19100"
+   },
+   "c": {
+    "county": "48113",
+    "msa": "19100"
+   },
+   "agree": true,
+   "msaTitle": "Dallas-Fort Worth-Arlington, TX"
+  },
+  {
+   "site": "location.denver",
+   "lat": 39.8,
+   "lon": -104.7,
+   "key": "39.8000,-104.7000",
+   "a": {
+    "county": "08001",
+    "msa": "19740",
+    "msaName": "Denver-Aurora-Centennial, CO"
+   },
+   "b": {
+    "county": "08001",
+    "msa": "19740"
+   },
+   "c": {
+    "county": "08001",
+    "msa": "19740"
+   },
+   "agree": true,
+   "msaTitle": "Denver-Aurora-Centennial, CO"
+  },
+  {
+   "site": "location.desmoines",
+   "lat": 41.5,
+   "lon": -93.7,
+   "key": "41.5000,-93.7000",
+   "a": {
+    "county": "19181",
+    "msa": "19780",
+    "msaName": "Des Moines-West Des Moines, IA"
+   },
+   "b": {
+    "county": "19181",
+    "msa": "19780"
+   },
+   "c": {
+    "county": "19181",
+    "msa": "19780"
+   },
+   "agree": true,
+   "msaTitle": "Des Moines-West Des Moines, IA"
+  },
+  {
+   "site": "location.detroit",
+   "lat": 42.2,
+   "lon": -83.3,
+   "key": "42.2000,-83.3000",
+   "a": {
+    "county": "26163",
+    "msa": "19820",
+    "msaName": "Detroit-Warren-Dearborn, MI"
+   },
+   "b": {
+    "county": "26163",
+    "msa": "19820"
+   },
+   "c": {
+    "county": "26163",
+    "msa": "19820"
+   },
+   "agree": true,
+   "msaTitle": "Detroit-Warren-Dearborn, MI"
+  },
+  {
+   "site": "location.elpaso",
+   "lat": 31.8,
+   "lon": -106.4,
+   "key": "31.8000,-106.4000",
+   "a": {
+    "county": "48141",
+    "msa": "21340",
+    "msaName": "El Paso, TX"
+   },
+   "b": {
+    "county": "48141",
+    "msa": "21340"
+   },
+   "c": {
+    "county": "48141",
+    "msa": "21340"
+   },
+   "agree": true,
+   "msaTitle": "El Paso, TX"
+  },
+  {
+   "site": "location.fargo",
+   "lat": 46.9,
+   "lon": -96.8,
+   "key": "46.9000,-96.8000",
+   "a": {
+    "county": "38017",
+    "msa": "22020",
+    "msaName": "Fargo, ND-MN"
+   },
+   "b": {
+    "county": "38017",
+    "msa": "22020"
+   },
+   "c": {
+    "county": "38017",
+    "msa": "22020"
+   },
+   "agree": true,
+   "msaTitle": "Fargo, ND-MN"
+  },
+  {
+   "site": "location.fresno",
+   "lat": 36.8,
+   "lon": -119.7,
+   "key": "36.8000,-119.7000",
+   "a": {
+    "county": "06019",
+    "msa": "23420",
+    "msaName": "Fresno, CA"
+   },
+   "b": {
+    "county": "06019",
+    "msa": "23420"
+   },
+   "c": {
+    "county": "06019",
+    "msa": "23420"
+   },
+   "agree": true,
+   "msaTitle": "Fresno, CA"
+  },
+  {
+   "site": "location.grandrapids",
+   "lat": 42.9,
+   "lon": -85.5,
+   "key": "42.9000,-85.5000",
+   "a": {
+    "county": "26081",
+    "msa": "24340",
+    "msaName": "Grand Rapids-Wyoming-Kentwood, MI"
+   },
+   "b": {
+    "county": "26081",
+    "msa": "24340"
+   },
+   "c": {
+    "county": "26081",
+    "msa": "24340"
+   },
+   "agree": true,
+   "msaTitle": "Grand Rapids-Wyoming-Kentwood, MI"
+  },
+  {
+   "site": "location.greenbay",
+   "lat": 44.5,
+   "lon": -88.1,
+   "key": "44.5000,-88.1000",
+   "a": {
+    "county": "55009",
+    "msa": "24580",
+    "msaName": "Green Bay, WI"
+   },
+   "b": {
+    "county": "55009",
+    "msa": "24580"
+   },
+   "c": {
+    "county": "55009",
+    "msa": "24580"
+   },
+   "agree": true,
+   "msaTitle": "Green Bay, WI"
+  },
+  {
+   "site": "location.hartford",
+   "lat": 41.9,
+   "lon": -72.7,
+   "key": "41.9000,-72.7000",
+   "a": {
+    "county": "09110",
+    "msa": "25540",
+    "msaName": "Hartford-West Hartford-East Hartford, CT"
+   },
+   "b": {
+    "county": "09003",
+    "msa": "25540"
+   },
+   "c": {
+    "county": "09110",
+    "msa": "25540"
+   },
+   "agree": true,
+   "msaTitle": "Hartford-West Hartford-East Hartford, CT"
+  },
+  {
+   "site": "location.houston",
+   "lat": 29.9,
+   "lon": -95.4,
+   "key": "29.9000,-95.4000",
+   "a": {
+    "county": "48201",
+    "msa": "26420",
+    "msaName": "Houston-Pasadena-The Woodlands, TX"
+   },
+   "b": {
+    "county": "48201",
+    "msa": "26420"
+   },
+   "c": {
+    "county": "48201",
+    "msa": "26420"
+   },
+   "agree": true,
+   "msaTitle": "Houston-Pasadena-The Woodlands, TX"
+  },
+  {
+   "site": "location.indianapolis",
+   "lat": 39.7,
+   "lon": -86.3,
+   "key": "39.7000,-86.3000",
+   "a": {
+    "county": "18097",
+    "msa": "26900",
+    "msaName": "Indianapolis-Carmel-Greenwood, IN"
+   },
+   "b": {
+    "county": "18097",
+    "msa": "26900"
+   },
+   "c": {
+    "county": "18097",
+    "msa": "26900"
+   },
+   "agree": true,
+   "msaTitle": "Indianapolis-Carmel-Greenwood, IN"
+  },
+  {
+   "site": "location.jackson_ms",
+   "lat": 32.3,
+   "lon": -90.1,
+   "key": "32.3000,-90.1000",
+   "a": {
+    "county": "28121",
+    "msa": "27140",
+    "msaName": "Jackson, MS"
+   },
+   "b": {
+    "county": "28121",
+    "msa": "27140"
+   },
+   "c": {
+    "county": "28121",
+    "msa": "27140"
+   },
+   "agree": true,
+   "msaTitle": "Jackson, MS"
+  },
+  {
+   "site": "location.jacksonville",
+   "lat": 30.5,
+   "lon": -81.7,
+   "key": "30.5000,-81.7000",
+   "a": {
+    "county": "12031",
+    "msa": "27260",
+    "msaName": "Jacksonville, FL"
+   },
+   "b": {
+    "county": "12031",
+    "msa": "27260"
+   },
+   "c": {
+    "county": "12031",
+    "msa": "27260"
+   },
+   "agree": true,
+   "msaTitle": "Jacksonville, FL"
+  },
+  {
+   "site": "location.kansascity",
+   "lat": 39.3,
+   "lon": -94.7,
+   "key": "39.3000,-94.7000",
+   "a": {
+    "county": "29165",
+    "msa": "28140",
+    "msaName": "Kansas City, MO-KS"
+   },
+   "b": {
+    "county": "29165",
+    "msa": "28140"
+   },
+   "c": {
+    "county": "29165",
+    "msa": "28140"
+   },
+   "agree": true,
+   "msaTitle": "Kansas City, MO-KS"
+  },
+  {
+   "site": "location.knoxville",
+   "lat": 35.8,
+   "lon": -84.0,
+   "key": "35.8000,-84.0000",
+   "a": {
+    "county": "47009",
+    "msa": "28940",
+    "msaName": "Knoxville, TN"
+   },
+   "b": {
+    "county": "47009",
+    "msa": "28940"
+   },
+   "c": {
+    "county": "47009",
+    "msa": "28940"
+   },
+   "agree": true,
+   "msaTitle": "Knoxville, TN"
+  },
+  {
+   "site": "location.lasvegas",
+   "lat": 36.1,
+   "lon": -115.2,
+   "key": "36.1000,-115.2000",
+   "a": {
+    "county": "32003",
+    "msa": "29820",
+    "msaName": "Las Vegas-Henderson-North Las Vegas, NV"
+   },
+   "b": {
+    "county": "32003",
+    "msa": "29820"
+   },
+   "c": {
+    "county": "32003",
+    "msa": "29820"
+   },
+   "agree": true,
+   "msaTitle": "Las Vegas-Henderson-North Las Vegas, NV"
+  },
+  {
+   "site": "location.lexington",
+   "lat": 38.0,
+   "lon": -84.6,
+   "key": "38.0000,-84.6000",
+   "a": {
+    "county": "21067",
+    "msa": "30460",
+    "msaName": "Lexington-Fayette, KY"
+   },
+   "b": {
+    "county": "21067",
+    "msa": "30460"
+   },
+   "c": {
+    "county": "21067",
+    "msa": "30460"
+   },
+   "agree": true,
+   "msaTitle": "Lexington-Fayette, KY"
+  },
+  {
+   "site": "location.littlerock",
+   "lat": 34.7,
+   "lon": -92.2,
+   "key": "34.7000,-92.2000",
+   "a": {
+    "county": "05119",
+    "msa": "30780",
+    "msaName": "Little Rock-North Little Rock-Conway, AR"
+   },
+   "b": {
+    "county": "05119",
+    "msa": "30780"
+   },
+   "c": {
+    "county": "05119",
+    "msa": "30780"
+   },
+   "agree": true,
+   "msaTitle": "Little Rock-North Little Rock-Conway, AR"
+  },
+  {
+   "site": "location.losangeles",
+   "lat": 33.9,
+   "lon": -118.4,
+   "key": "33.9000,-118.4000",
+   "a": {
+    "county": "06037",
+    "msa": "31080",
+    "msaName": "Los Angeles-Long Beach-Anaheim, CA"
+   },
+   "b": {
+    "county": "06037",
+    "msa": "31080"
+   },
+   "c": {
+    "county": "06037",
+    "msa": "31080"
+   },
+   "agree": true,
+   "msaTitle": "Los Angeles-Long Beach-Anaheim, CA"
+  },
+  {
+   "site": "location.louisville",
+   "lat": 38.2,
+   "lon": -85.7,
+   "key": "38.2000,-85.7000",
+   "a": {
+    "county": "21111",
+    "msa": "31140",
+    "msaName": "Louisville/Jefferson County, KY-IN"
+   },
+   "b": {
+    "county": "21111",
+    "msa": "31140"
+   },
+   "c": {
+    "county": "21111",
+    "msa": "31140"
+   },
+   "agree": true,
+   "msaTitle": "Louisville/Jefferson County, KY-IN"
+  },
+  {
+   "site": "location.lubbock",
+   "lat": 33.7,
+   "lon": -101.8,
+   "key": "33.7000,-101.8000",
+   "a": {
+    "county": "48303",
+    "msa": "31180",
+    "msaName": "Lubbock, TX"
+   },
+   "b": {
+    "county": "48303",
+    "msa": "31180"
+   },
+   "c": {
+    "county": "48303",
+    "msa": "31180"
+   },
+   "agree": true,
+   "msaTitle": "Lubbock, TX"
+  },
+  {
+   "site": "location.madison",
+   "lat": 43.1,
+   "lon": -89.3,
+   "key": "43.1000,-89.3000",
+   "a": {
+    "county": "55025",
+    "msa": "31540",
+    "msaName": "Madison, WI"
+   },
+   "b": {
+    "county": "55025",
+    "msa": "31540"
+   },
+   "c": {
+    "county": "55025",
+    "msa": "31540"
+   },
+   "agree": true,
+   "msaTitle": "Madison, WI"
+  },
+  {
+   "site": "location.memphis",
+   "lat": 35.1,
+   "lon": -90.0,
+   "key": "35.1000,-90.0000",
+   "a": {
+    "county": "47157",
+    "msa": "32820",
+    "msaName": "Memphis, TN-MS-AR"
+   },
+   "b": {
+    "county": "47157",
+    "msa": "32820"
+   },
+   "c": {
+    "county": "47157",
+    "msa": "32820"
+   },
+   "agree": true,
+   "msaTitle": "Memphis, TN-MS-AR"
+  },
+  {
+   "site": "location.miami",
+   "lat": 25.8,
+   "lon": -80.3,
+   "key": "25.8000,-80.3000",
+   "a": {
+    "county": "12086",
+    "msa": "33100",
+    "msaName": "Miami-Fort Lauderdale-West Palm Beach, FL"
+   },
+   "b": {
+    "county": "12086",
+    "msa": "33100"
+   },
+   "c": {
+    "county": "12086",
+    "msa": "33100"
+   },
+   "agree": true,
+   "msaTitle": "Miami-Fort Lauderdale-West Palm Beach, FL"
+  },
+  {
+   "site": "location.minneapolis",
+   "lat": 44.9,
+   "lon": -93.2,
+   "key": "44.9000,-93.2000",
+   "a": {
+    "county": "27053",
+    "msa": "33460",
+    "msaName": "Minneapolis-St. Paul-Bloomington, MN-WI"
+   },
+   "b": {
+    "county": "27053",
+    "msa": "33460"
+   },
+   "c": {
+    "county": "27053",
+    "msa": "33460"
+   },
+   "agree": true,
+   "msaTitle": "Minneapolis-St. Paul-Bloomington, MN-WI"
+  },
+  {
+   "site": "location.mobile",
+   "lat": 30.7,
+   "lon": -88.2,
+   "key": "30.7000,-88.2000",
+   "a": {
+    "county": "01097",
+    "msa": "33660",
+    "msaName": "Mobile, AL"
+   },
+   "b": {
+    "county": "01097",
+    "msa": "33660"
+   },
+   "c": {
+    "county": "01097",
+    "msa": "33660"
+   },
+   "agree": true,
+   "msaTitle": "Mobile, AL"
+  },
+  {
+   "site": "location.nashville",
+   "lat": 36.1,
+   "lon": -86.7,
+   "key": "36.1000,-86.7000",
+   "a": {
+    "county": "47037",
+    "msa": "34980",
+    "msaName": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+   },
+   "b": {
+    "county": "47037",
+    "msa": "34980"
+   },
+   "c": {
+    "county": "47037",
+    "msa": "34980"
+   },
+   "agree": true,
+   "msaTitle": "Nashville-Davidson--Murfreesboro--Franklin, TN"
+  },
+  {
+   "site": "location.neworleans",
+   "lat": 30.0,
+   "lon": -90.3,
+   "key": "30.0000,-90.3000",
+   "a": {
+    "county": "22089",
+    "msa": "35380",
+    "msaName": "New Orleans-Metairie, LA"
+   },
+   "b": {
+    "county": "22089",
+    "msa": "35380"
+   },
+   "c": {
+    "county": "22089",
+    "msa": "35380"
+   },
+   "agree": true,
+   "msaTitle": "New Orleans-Metairie, LA"
+  },
+  {
+   "site": "location.newyork",
+   "lat": 40.8,
+   "lon": -73.9,
+   "key": "40.8000,-73.9000",
+   "a": {
+    "county": "36005",
+    "msa": "35620",
+    "msaName": "New York-Newark-Jersey City, NY-NJ"
+   },
+   "b": {
+    "county": "36005",
+    "msa": "35620"
+   },
+   "c": {
+    "county": "36005",
+    "msa": "35620"
+   },
+   "agree": true,
+   "msaTitle": "New York-Newark-Jersey City, NY-NJ"
+  },
+  {
+   "site": "location.oklahomacity",
+   "lat": 35.4,
+   "lon": -97.6,
+   "key": "35.4000,-97.6000",
+   "a": {
+    "county": "40109",
+    "msa": "36420",
+    "msaName": "Oklahoma City, OK"
+   },
+   "b": {
+    "county": "40109",
+    "msa": "36420"
+   },
+   "c": {
+    "county": "40109",
+    "msa": "36420"
+   },
+   "agree": true,
+   "msaTitle": "Oklahoma City, OK"
+  },
+  {
+   "site": "location.omaha",
+   "lat": 41.3,
+   "lon": -95.9,
+   "key": "41.3000,-95.9000",
+   "a": {
+    "county": "31055",
+    "msa": "36540",
+    "msaName": "Omaha, NE-IA"
+   },
+   "b": {
+    "county": "31055",
+    "msa": "36540"
+   },
+   "c": {
+    "county": "31055",
+    "msa": "36540"
+   },
+   "agree": true,
+   "msaTitle": "Omaha, NE-IA"
+  },
+  {
+   "site": "location.orlando",
+   "lat": 28.4,
+   "lon": -81.3,
+   "key": "28.4000,-81.3000",
+   "a": {
+    "county": "12095",
+    "msa": "36740",
+    "msaName": "Orlando-Kissimmee-Sanford, FL"
+   },
+   "b": {
+    "county": "12095",
+    "msa": "36740"
+   },
+   "c": {
+    "county": "12095",
+    "msa": "36740"
+   },
+   "agree": true,
+   "msaTitle": "Orlando-Kissimmee-Sanford, FL"
+  },
+  {
+   "site": "location.philadelphia",
+   "lat": 39.9,
+   "lon": -75.2,
+   "key": "39.9000,-75.2000",
+   "a": {
+    "county": "42101",
+    "msa": "37980",
+    "msaName": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+   },
+   "b": {
+    "county": "42101",
+    "msa": "37980"
+   },
+   "c": {
+    "county": "42101",
+    "msa": "37980"
+   },
+   "agree": true,
+   "msaTitle": "Philadelphia-Camden-Wilmington, PA-NJ-DE-MD"
+  },
+  {
+   "site": "location.phoenix",
+   "lat": 33.4,
+   "lon": -112.0,
+   "key": "33.4000,-112.0000",
+   "a": {
+    "county": "04013",
+    "msa": "38060",
+    "msaName": "Phoenix-Mesa-Chandler, AZ"
+   },
+   "b": {
+    "county": "04013",
+    "msa": "38060"
+   },
+   "c": {
+    "county": "04013",
+    "msa": "38060"
+   },
+   "agree": true,
+   "msaTitle": "Phoenix-Mesa-Chandler, AZ"
+  },
+  {
+   "site": "location.pittsburgh",
+   "lat": 40.5,
+   "lon": -80.2,
+   "key": "40.5000,-80.2000",
+   "a": {
+    "county": "42003",
+    "msa": "38300",
+    "msaName": "Pittsburgh, PA"
+   },
+   "b": {
+    "county": "42003",
+    "msa": "38300"
+   },
+   "c": {
+    "county": "42003",
+    "msa": "38300"
+   },
+   "agree": true,
+   "msaTitle": "Pittsburgh, PA"
+  },
+  {
+   "site": "location.portland",
+   "lat": 45.6,
+   "lon": -122.6,
+   "key": "45.6000,-122.6000",
+   "a": {
+    "county": "41051",
+    "msa": "38900",
+    "msaName": "Portland-Vancouver-Hillsboro, OR-WA"
+   },
+   "b": {
+    "county": "41051",
+    "msa": "38900"
+   },
+   "c": {
+    "county": "41051",
+    "msa": "38900"
+   },
+   "agree": true,
+   "msaTitle": "Portland-Vancouver-Hillsboro, OR-WA"
+  },
+  {
+   "site": "location.raleigh",
+   "lat": 35.9,
+   "lon": -78.8,
+   "key": "35.9000,-78.8000",
+   "a": {
+    "county": "37183",
+    "msa": "39580",
+    "msaName": "Raleigh-Cary, NC"
+   },
+   "b": {
+    "county": "37183",
+    "msa": "39580"
+   },
+   "c": {
+    "county": "37183",
+    "msa": "39580"
+   },
+   "agree": true,
+   "msaTitle": "Raleigh-Cary, NC"
+  },
+  {
+   "site": "location.reno",
+   "lat": 39.5,
+   "lon": -119.8,
+   "key": "39.5000,-119.8000",
+   "a": {
+    "county": "32031",
+    "msa": "39900",
+    "msaName": "Reno, NV"
+   },
+   "b": {
+    "county": "32031",
+    "msa": "39900"
+   },
+   "c": {
+    "county": "32031",
+    "msa": "39900"
+   },
+   "agree": true,
+   "msaTitle": "Reno, NV"
+  },
+  {
+   "site": "location.richmond",
+   "lat": 37.5,
+   "lon": -77.3,
+   "key": "37.5000,-77.3000",
+   "a": {
+    "county": "51087",
+    "msa": "40060",
+    "msaName": "Richmond, VA"
+   },
+   "b": {
+    "county": "51087",
+    "msa": "40060"
+   },
+   "c": {
+    "county": "51087",
+    "msa": "40060"
+   },
+   "agree": true,
+   "msaTitle": "Richmond, VA"
+  },
+  {
+   "site": "location.sacramento",
+   "lat": 38.5,
+   "lon": -121.5,
+   "key": "38.5000,-121.5000",
+   "a": {
+    "county": "06067",
+    "msa": "40900",
+    "msaName": "Sacramento-Roseville-Folsom, CA"
+   },
+   "b": {
+    "county": "06067",
+    "msa": "40900"
+   },
+   "c": {
+    "county": "06067",
+    "msa": "40900"
+   },
+   "agree": true,
+   "msaTitle": "Sacramento-Roseville-Folsom, CA"
+  },
+  {
+   "site": "location.saltlake",
+   "lat": 40.8,
+   "lon": -112.0,
+   "key": "40.8000,-112.0000",
+   "a": {
+    "county": "49035",
+    "msa": "41620",
+    "msaName": "Salt Lake City-Murray, UT"
+   },
+   "b": {
+    "county": "49035",
+    "msa": "41620"
+   },
+   "c": {
+    "county": "49035",
+    "msa": "41620"
+   },
+   "agree": true,
+   "msaTitle": "Salt Lake City-Murray, UT"
+  },
+  {
+   "site": "location.sanantonio",
+   "lat": 29.5,
+   "lon": -98.5,
+   "key": "29.5000,-98.5000",
+   "a": {
+    "county": "48029",
+    "msa": "41700",
+    "msaName": "San Antonio-New Braunfels, TX"
+   },
+   "b": {
+    "county": "48029",
+    "msa": "41700"
+   },
+   "c": {
+    "county": "48029",
+    "msa": "41700"
+   },
+   "agree": true,
+   "msaTitle": "San Antonio-New Braunfels, TX"
+  },
+  {
+   "site": "location.sandiego",
+   "lat": 32.7,
+   "lon": -117.2,
+   "key": "32.7000,-117.2000",
+   "a": {
+    "county": "06073",
+    "msa": "41740",
+    "msaName": "San Diego-Chula Vista-Carlsbad, CA"
+   },
+   "b": {
+    "county": "06073",
+    "msa": "41740"
+   },
+   "c": {
+    "county": "06073",
+    "msa": "41740"
+   },
+   "agree": true,
+   "msaTitle": "San Diego-Chula Vista-Carlsbad, CA"
+  },
+  {
+   "site": "location.sanfrancisco",
+   "lat": 37.6,
+   "lon": -122.4,
+   "key": "37.6000,-122.4000",
+   "a": {
+    "county": "06081",
+    "msa": "41860",
+    "msaName": "San Francisco-Oakland-Fremont, CA"
+   },
+   "b": {
+    "county": "06081",
+    "msa": "41860"
+   },
+   "c": {
+    "county": "06081",
+    "msa": "41860"
+   },
+   "agree": true,
+   "msaTitle": "San Francisco-Oakland-Fremont, CA"
+  },
+  {
+   "site": "location.savannah",
+   "lat": 32.1,
+   "lon": -81.2,
+   "key": "32.1000,-81.2000",
+   "a": {
+    "county": "13051",
+    "msa": "42340",
+    "msaName": "Savannah, GA"
+   },
+   "b": {
+    "county": "13051",
+    "msa": "42340"
+   },
+   "c": {
+    "county": "13051",
+    "msa": "42340"
+   },
+   "agree": true,
+   "msaTitle": "Savannah, GA"
+  },
+  {
+   "site": "location.seattle",
+   "lat": 47.5,
+   "lon": -122.3,
+   "key": "47.5000,-122.3000",
+   "a": {
+    "county": "53033",
+    "msa": "42660",
+    "msaName": "Seattle-Tacoma-Bellevue, WA"
+   },
+   "b": {
+    "county": "53033",
+    "msa": "42660"
+   },
+   "c": {
+    "county": "53033",
+    "msa": "42660"
+   },
+   "agree": true,
+   "msaTitle": "Seattle-Tacoma-Bellevue, WA"
+  },
+  {
+   "site": "location.siouxfalls",
+   "lat": 43.6,
+   "lon": -96.7,
+   "key": "43.6000,-96.7000",
+   "a": {
+    "county": "46099",
+    "msa": "43620",
+    "msaName": "Sioux Falls, SD-MN"
+   },
+   "b": {
+    "county": "46099",
+    "msa": "43620"
+   },
+   "c": {
+    "county": "46099",
+    "msa": "43620"
+   },
+   "agree": true,
+   "msaTitle": "Sioux Falls, SD-MN"
+  },
+  {
+   "site": "location.spokane",
+   "lat": 47.6,
+   "lon": -117.5,
+   "key": "47.6000,-117.5000",
+   "a": {
+    "county": "53063",
+    "msa": "44060",
+    "msaName": "Spokane-Spokane Valley, WA"
+   },
+   "b": {
+    "county": "53063",
+    "msa": "44060"
+   },
+   "c": {
+    "county": "53063",
+    "msa": "44060"
+   },
+   "agree": true,
+   "msaTitle": "Spokane-Spokane Valley, WA"
+  },
+  {
+   "site": "location.stlouis",
+   "lat": 38.7,
+   "lon": -90.4,
+   "key": "38.7000,-90.4000",
+   "a": {
+    "county": "29189",
+    "msa": "41180",
+    "msaName": "St. Louis, MO-IL"
+   },
+   "b": {
+    "county": "29189",
+    "msa": "41180"
+   },
+   "c": {
+    "county": "29189",
+    "msa": "41180"
+   },
+   "agree": true,
+   "msaTitle": "St. Louis, MO-IL"
+  },
+  {
+   "site": "location.tallahassee",
+   "lat": 30.4,
+   "lon": -84.4,
+   "key": "30.4000,-84.4000",
+   "a": {
+    "county": "12073",
+    "msa": "45220",
+    "msaName": "Tallahassee, FL"
+   },
+   "b": {
+    "county": "12073",
+    "msa": "45220"
+   },
+   "c": {
+    "county": "12073",
+    "msa": "45220"
+   },
+   "agree": true,
+   "msaTitle": "Tallahassee, FL"
+  },
+  {
+   "site": "location.tampa",
+   "lat": 28.0,
+   "lon": -82.5,
+   "key": "28.0000,-82.5000",
+   "a": {
+    "county": "12057",
+    "msa": "45300",
+    "msaName": "Tampa-St. Petersburg-Clearwater, FL"
+   },
+   "b": {
+    "county": "12057",
+    "msa": "45300"
+   },
+   "c": {
+    "county": "12057",
+    "msa": "45300"
+   },
+   "agree": true,
+   "msaTitle": "Tampa-St. Petersburg-Clearwater, FL"
+  },
+  {
+   "site": "location.washington",
+   "lat": 38.9,
+   "lon": -77.0,
+   "key": "38.9000,-77.0000",
+   "a": {
+    "county": "11001",
+    "msa": "47900",
+    "msaName": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+   },
+   "b": {
+    "county": "11001",
+    "msa": "47900"
+   },
+   "c": {
+    "county": "11001",
+    "msa": "47900"
+   },
+   "agree": true,
+   "msaTitle": "Washington-Arlington-Alexandria, DC-VA-MD-WV"
+  },
+  {
+   "site": "location.wichita",
+   "lat": 37.6,
+   "lon": -97.4,
+   "key": "37.6000,-97.4000",
+   "a": {
+    "county": "20173",
+    "msa": "48620",
+    "msaName": "Wichita, KS"
+   },
+   "b": {
+    "county": "20173",
+    "msa": "48620"
+   },
+   "c": {
+    "county": "20173",
+    "msa": "48620"
+   },
+   "agree": true,
+   "msaTitle": "Wichita, KS"
+  }
+ ]
+}
