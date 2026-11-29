@@ -336,7 +336,7 @@
      "locator": "Study summary",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
-     "independenceGroup": "vsin_market",
+     "independenceGroup": "betting_market",
      "primary": false,
      "quote": "I have personally found that the TRUE college football number is closer to 2.6 for the last 3-1/2 seasons"
     },
@@ -345,28 +345,24 @@
      "locator": "Methodology",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
-     "independenceGroup": "actionnet",
+     "independenceGroup": "betting_market",
      "primary": false,
      "quote": "the standard 2.5 points assigned by some sportsbooks"
-    },
-    {
-     "citation": "Fair and Oster, College Football Rankings and Market Efficiency, Cowles Discussion Paper 1381 (https://cowles.yale.edu/sites/default/files/2022-08/d1381.pdf)",
-     "locator": "Introduction (1998-2001 data, Division I-A)",
-     "dateRead": "2026-11-29",
-     "howRead": "secondary summary",
-     "independenceGroup": "fair_oster",
-     "primary": true,
-     "quote": "the home field advantage, which is 4.30 points with an estimated standard error of 0.43 points."
     }
    ],
    "usedBy": [],
-   "notes": "Provisional: only 2 recent measured estimates (Benz 2.39 for 2023; VSiN 2.62 for 2022-25) plus an undated sportsbook convention of 2.5 (Action Network) that is not independent evidence. VSiN says bookmakers use about 3.0. Fair and Oster 4.30 (1998-2001) shows the long decline (Benz slope -0.097/yr). Below the triple-verify bar; flag as 'two sources' in the register. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary.",
-   "status": "Verified",
+   "notes": "Provisional: only 2 recent measured estimates (Benz 2.39 for 2023; VSiN 2.62 for 2022-25) plus an undated sportsbook convention of 2.5 (Action Network) that is not independent evidence. VSiN says bookmakers use about 3.0. Fair and Oster 4.30 (1998-2001) shows the long decline (Benz slope -0.097/yr). Below the triple-verify bar; flag as 'two sources' in the register. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary. 2026-11-29 review: Fair and Oster (4.30 points) is an older era and does not support the 2022-2025 value, so it is moved to notes; VSiN and Action Network are both betting-market conventions and share one independence group. Owed: a third independent FBS estimate (e.g. a computed mean home margin from FBS results 2022-2025).",
+   "status": "2 of 3",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "Verified",
      "reason": "First load by the film corrections thread from research/film-grader-home-prior-2026-11-29.json."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Review: an older-era source removed and the two betting-market conventions share one group."
     }
    ]
   }
