@@ -30,6 +30,12 @@
 //        nobody (about 1% a year). Real firings are far less predictable: 24 of 34 in the tally came after a
 //        winning year. The read error and the floor are fitted together to the tally's 4.3% and to its let-go
 //        rate after a losing year being about twice that after a winning one (research/assistant-departures).
+//   SR-8 offensive and defensive coordinators answer to their unit, not to the staff-work floor: a review below
+//        the floor reduces their role but does not end their deal; the K7.6.1 unit review (coaches.ts TO-32) lets
+//        them go. Every one of the 11 NFL offensive and defensive coordinators fired by head coaches who stayed
+//        after the 2024 and 2025 seasons had a unit that did worse than the year before (F-assistant-review-0016),
+//        while the work a boss grades them on (plan slice, coordinator public, staff management) sits at his
+//        neutral mark (SR-1). Special teams coordinators have no unit review and stay under the floor.
 import { stream } from '@gm/engine-core';
 import { boss as bossAi, profile } from '@gm/coach-ai';
 import type { JobRecord } from '@gm/schema';
@@ -153,6 +159,9 @@ export interface StaffReview {
  * family weights (SR-3), each area and the overall marked against the job's standard when one is given (SR-6),
  * the boss's read error on the overall (SR-7), then the S4.5.1 decision with last season's overall when it was the same boss.
  */
+/** SR-8: seats whose holder the unit review judges instead of the staff-work floor. */
+export const UNIT_JUDGED = new Set(['pos:offensive_coordinator', 'pos:defensive_coordinator']);
+
 export function reviewAssistant(b: bossAi.Boss, workerId: number, areasRaw: Readonly<Record<string, number>>, losingSeason: boolean, lastOverall: number | null, draws: bossAi.Draws, standard?: { readonly job: string; readonly of: JobStandard }): StaffReview {
   const trust = bossAi.B('trust_start_stranger');
   const drifted = driftedAreas(areasRaw, losingSeason);
