@@ -118,15 +118,19 @@ export function watchAction(session: GameSession, action: string): void {
   }
 }
 
-export interface StaffStripProps { readonly session: GameSession; readonly bindings: readonly Binding[] }
+export interface StaffStripProps { readonly session: GameSession; readonly bindings: readonly Binding[]; readonly staffName?: (personId: number) => string | null }
 
 /** Who is calling each unit, how the game is paced, and the keys to change it (item 2b). */
-export function StaffStrip({ session, bindings }: StaffStripProps): ReactNode {
+export function StaffStrip({ session, bindings, staffName }: StaffStripProps): ReactNode {
   if (!session.hasStaff) return null;
   const key = keyForIn(bindings);
   const k = (a: string) => key(a) ?? '';
   const c = session.callers();
-  const who = (u: gameCallingCommands.SeatUnit) => (c[u].isUser ? rt('root.staff.you') : rt('root.staff.coordinator', { id: c[u].personId ?? '-' }));
+  const who = (u: gameCallingCommands.SeatUnit) => {
+    if (c[u].isUser) return rt('root.staff.you');
+    const id = c[u].personId;
+    return (id !== null ? staffName?.(id) : null) ?? rt('root.staff.coordinator', { id: id ?? '-' });
+  };
   const w = session.watching;
   return (
     <section aria-label={rt('root.staff.calls')} data-staff-strip style={{ padding: '4px 8px', fontFamily: 'monospace', color: v('text.primary'), borderBottom: `1px solid ${v('line.default')}` }}>
