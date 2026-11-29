@@ -9,7 +9,7 @@
 // (his accepted application); no chair and no firing is a release by a new head coach (X8.4.1 cascade); a
 // new chair on the same team is a new contract with the same employer, which owes nothing.
 //
-// Assumptions (flagged, EX-1 to EX-4; README of this folder):
+// Assumptions (flagged here, EX-1 to EX-4):
 //   EX-1 world day 0 of a season is read as January 1 of that year, the month the drafted contract starts
 //        (draftFor sets no start month, so contract.draftContract starts it in January); months are 1/12 of 365 days.
 //   EX-2 a move is never inside a contract's resignation window: the calendar of windows (E3.3.4) is not

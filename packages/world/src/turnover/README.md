@@ -95,6 +95,13 @@ Decisions:
   registry refuses (X2.4.1 rule 4: career is never compacted). `COACH_EVENT_TYPES` registers them with `compactable: false`;
   the fix belongs in the career modules. They have min tier 1, so tier 2 and 3 teams record nothing (X13.1.1).
 
+## Permission to interview and the head interview staff plan (permission.ts, coaches.ts)
+
+- The user's applications ask his club first (C11.6.1, L4.2.1). Pro: permission is needed while he is under contract; a club may not block a head coach or bona fide promotion interview, and may refuse a lateral one (F-coach-exit-0001 to 0004, Verified). College has no permission system; buyouts do that work (F-coach-exit-0007, 2 of 3). A refusal ends the application as `denied`; the chair goes back to the AI search.
+- `user.lateralRefuseShare` is 1: no count or share of refused lateral requests exists; sources say clubs use the right "almost every offseason" (F-coach-exit-0006). **Flagged: Assumption for the number.**
+- AI moves need no refusable permission: staff searches promote from the own staff or hire from the unemployed pool, and head searches cannot be blocked. The candidate window (E2.3.1) is not applied to the user: his chairs are held and applied for in the offseason, when it is open.
+- E2.4.3 staff segment: in head searches every candidate (the user by `nameStaffPlan`, AI candidates by the colleagues `newStaff` would bring) is scored on the share of named coaches who would truly come (tie with him, active, not a head coach elsewhere, the X8.4.1 follow draw on the key `newStaff` uses for that chair), with the bluff penalty. It is one of the six equal segments (`coach.headSegments`); the work and fit blend stands for the other five. This changes AI head hires, so world hashes move.
+
 ## Keeping, cutting and re-signing veterans (2026-11-26)
 
 Longer sourced contracts (PC-14) showed clubs cutting most veterans one season into multi-year deals, with one club's
