@@ -3,7 +3,7 @@
 // interview here: the panel's view questions (no right answer, judged on fit) and the graded work from the
 // job's own tools. His answers wait in the save (career.interview) until he submits; then they go to the
 // world, which runs the search with him in the room on its next pass and writes back offered or not.
-import { positions } from '@gm/career';
+import { interviews, positions } from '@gm/career';
 import { turnover, type loop } from '@gm/world';
 import { applySitAction, buildSitView, NEW_SIT, sitApplicant, type ActResult, type SitAction, type SitState, type SitView, type UiOpening } from './model.ts';
 
@@ -11,12 +11,33 @@ type LiveWorld = loop.LiveWorld;
 
 /** Save key of his answers in progress, by chair. */
 export const SIT_KEY = 'career.interview';
+/** Save key of his graded interview work: by chair, then task id, 0..1 (Marlon 2026-11-26 14:52: knowledge work stays graded). */
+export const GRADES_KEY = 'career.interview.grades';
+
+/** One item of a graded session in a job tool: a film tag, a protection look, a clock problem, a board answer. */
+export interface GradedItem { readonly correct: boolean }
+
+/**
+ * A task's grade from the items he answered in the job's own tool: the share he got right. A task needs
+ * at least `minItems` answers to count (a one-item session is not a grade); fewer gives null.
+ */
+export function gradeFromItems(items: readonly GradedItem[], minItems = 3): number | null {
+  if (items.length < minItems) return null;
+  return items.filter((x) => x.correct).length / items.length;
+}
+
+/** His recorded grades for one chair, by task id. */
+export function savedGrades(world: LiveWorld, seatId: number): Readonly<Record<string, number>> {
+  return ((world.systemState.get(GRADES_KEY) as Record<string, Record<string, number>> | undefined) ?? {})[String(seatId)] ?? {};
+}
 
 export interface SitHostOptions {
   readonly catalogue?: positions.Catalogue;
   /** His graded results 0..1 by task id for one chair, from the job's own tools. Unfinished work scores 0. */
   grades?(seatId: number): Readonly<Record<string, number>>;
 }
+
+export type GradeResult = { readonly ok: true; readonly grade: number } | { readonly ok: false; readonly key: string };
 
 export interface SitHost {
   /** Apply for a held chair; the panel shortlists on the next pass. */
@@ -26,6 +47,12 @@ export interface SitHost {
   act(a: SitAction): ActResult<SitState>;
   /** Take or turn down an offer; he moves on the next pass. */
   answerOffer(accept: boolean): { readonly ok: true } | { readonly ok: false; readonly key: string };
+  /**
+   * A job tool reports a finished graded session for one task of the interview he is in. The grade is the
+   * share right (`gradeFromItems`); it is kept in the save and goes in with his interview. One grade per
+   * task: the first finished session stands, as in a real room.
+   */
+  recordTask(taskId: string, items: readonly GradedItem[]): GradeResult;
 }
 
 const SHOWN: ReadonlySet<turnover.ApplicationStage> = new Set(['interview', 'submitted', 'offered', 'not_offered', 'accepted', 'declined']);
@@ -45,7 +72,7 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
     const s = states()[String(a.seatId)] ?? NEW_SIT;
     return a.stage === 'interview' ? s : { ...s, submitted: true };
   };
-  const grades = (a: turnover.UserApplication): Readonly<Record<string, number>> => (a.stage === 'interview' ? opts.grades?.(a.seatId) ?? {} : a.practical);
+  const grades = (a: turnover.UserApplication): Readonly<Record<string, number>> => (a.stage === 'interview' ? { ...savedGrades(world, a.seatId), ...(opts.grades?.(a.seatId) ?? {}) } : a.practical);
   return {
     apply: (seatId) => turnover.applyForJob(world, seatId),
     view: () => {
@@ -73,6 +100,17 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
       const a = current();
       if (!a || a.stage !== 'offered') return { ok: false, key: 'apply.no_offer' };
       return turnover.answerJobOffer(world, a.seatId, accept);
+    },
+    recordTask: (taskId, items) => {
+      const a = current();
+      if (!a || a.stage !== 'interview' || !a.opening) return { ok: false, key: 'interview.none' };
+      if (!interviews.PRACTICAL_TASKS[a.opening.group].some((t) => t.id === taskId)) return { ok: false, key: 'interview.no_task' };
+      if (savedGrades(world, a.seatId)[taskId] !== undefined) return { ok: false, key: 'interview.task_done' };
+      const g = gradeFromItems(items);
+      if (g === null) return { ok: false, key: 'interview.too_few' };
+      const all = (world.systemState.get(GRADES_KEY) as Record<string, Record<string, number>> | undefined) ?? {};
+      world.systemState.set(GRADES_KEY, { ...all, [String(a.seatId)]: { ...savedGrades(world, a.seatId), [taskId]: g } });
+      return { ok: true, grade: g };
     },
   };
 }

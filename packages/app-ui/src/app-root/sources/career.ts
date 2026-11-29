@@ -83,11 +83,12 @@ export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHo
   const out: { hire?: NonNullable<RouteSources['interviews']>['hire']; sit?: NonNullable<RouteSources['interviews']>['sit'] } = {};
   const hire = hosts.hire;
   const sit = hosts.sit;
-  if (hire && hire.chairs().length > 0) out.hire = { view: () => hire.view(), act: (a) => { if (hire.act(a).ok) redraw?.(); } };
+  if (hire && hire.chairs().length > 0) out.hire = { view: (seatId) => hire.view(seatId), act: (a, seatId) => { if (hire.act(a, seatId).ok) redraw?.(); }, chairs: () => hire.chairs() };
   if (sit && sit.view() !== null) {
     out.sit = {
       view: () => sit.view(), act: (a) => { if (sit.act(a).ok) redraw?.(); },
       answerOffer: (accept) => { if (sit.answerOffer(accept).ok) redraw?.(); },
+      recordTask: (taskId, items) => { if (sit.recordTask(taskId, items).ok) redraw?.(); },
     };
   }
   return out.hire || out.sit ? { interviews: out } : {};
