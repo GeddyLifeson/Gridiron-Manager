@@ -123,17 +123,36 @@ export const FALLBACK_RULES: Readonly<Record<'pro' | 'college', Readonly<Record<
   },
 };
 
+/** Region to its severe catalogue row, for the long band of the seed (D11.2.1 rows; health param long.<region>). */
+const SEVERE_ROW: Readonly<Record<string, string>> = { knee: 'acl_tear', calf: 'achilles_rupture', foot: 'lisfranc' };
+
 /**
  * J10.6.1 region and severity seed to a D11 catalogue row and grade. The engine's regions are the
- * catalogue's report-level row ids; a region the catalogue lacks is `all_other`. With numeric grades the
- * seed takes its equal band (grade 1 lowest), the same banding `drawRecoveryDays` uses.
+ * catalogue's report-level row ids; a region the catalogue lacks is `all_other`. The top `long.<region>` band
+ * of the seed is a long injury: the region's severe row (top grade) where one exists, else the region row held
+ * out `recoveryDays` (long.minDays to long.maxDays). Below it, the seed is spread back over 0 to 1 and, with
+ * numeric grades, takes its equal band (grade 1 lowest), the same banding `drawRecoveryDays` uses.
  */
-export function diagnosisOf(cat: medical.Catalogue, region: string, severitySeed: number): { typeId: string; grade: number | null } {
+export function diagnosisOf(cat: medical.Catalogue, region: string, severitySeed: number): { typeId: string; grade: number | null; recoveryDays?: number } {
   const typeId = cat.has(region) ? region : 'all_other';
+  const long = medical.isConcussion(typeId) ? 0 : longShare(typeId);
+  let seed = severitySeed;
+  if (long > 0 && seed >= 1 - long) {
+    const into = (seed - (1 - long)) / long;
+    const severe = SEVERE_ROW[typeId];
+    if (severe && cat.has(severe)) { const g = medical.numericGrades(medical.row(cat, severe)); return { typeId: severe, grade: g.length ? g[g.length - 1]! : null }; }
+    const g = medical.numericGrades(medical.row(cat, typeId));
+    return { typeId, grade: g.length ? g[g.length - 1]! : null, recoveryDays: Math.round(param('long.minDays') + into * (param('long.maxDays') - param('long.minDays'))) };
+  }
+  if (long > 0) seed = seed / (1 - long);
   const grades = medical.numericGrades(medical.row(cat, typeId));
   if (grades.length === 0) return { typeId, grade: null };
-  const i = Math.min(grades.length - 1, Math.max(0, Math.floor(severitySeed * grades.length)));
+  const i = Math.min(grades.length - 1, Math.max(0, Math.floor(seed * grades.length)));
   return { typeId, grade: grades[i]! };
+}
+
+function longShare(typeId: string): number {
+  try { return param(`long.${typeId}`); } catch { return 0; }
 }
 
 /** Absolute day number of a world date (league calendar). */
@@ -249,9 +268,10 @@ function openFrom(
   b: HealthBinding, world: LiveWorld, inj: GameInjury, caseId: number, today: number, person: PersonRecord,
   history: Map<number, InjuryHistory>, streams: medical.StreamFor,
 ): medical.MedicalCase | null {
-  const { typeId, grade } = diagnosisOf(b.catalogue, inj.region, inj.severitySeed);
+  const { typeId, grade, recoveryDays } = diagnosisOf(b.catalogue, inj.region, inj.severitySeed);
   const ev: medical.InjuryEvent = {
     injuryId: caseId, personId: inj.personId, teamId: inj.teamId, typeId, grade, day: today, mechanism: inj.mechanism,
+    ...(recoveryDays !== undefined ? { recoveryDays } : {}),
     // Playing through an injury off-screen is not modelled yet (no game-day hurt list in the world).
     fromPlayingThrough: false,
     hideable: !medical.isConcussion(typeId),

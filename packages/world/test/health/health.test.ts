@@ -49,8 +49,19 @@ function build(port: loop.GamePort, withHealth = true) {
 describe('diagnosis from the engine report (J10.6.1 to D11.2.1)', () => {
   it('names the catalogue row by region and bands the seed into grades, grade 1 lowest', () => {
     expect(health.diagnosisOf(CATALOGUE, 'knee', 0.05)).toEqual({ typeId: 'knee', grade: 1 });
-    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.5)).toEqual({ typeId: 'knee', grade: 2 });
-    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.999)).toEqual({ typeId: 'knee', grade: 3 });
+    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.3)).toEqual({ typeId: 'knee', grade: 2 });
+    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.6)).toEqual({ typeId: 'knee', grade: 3 });
+  });
+  it('gives the top long band of the seed a long injury: the severe row where the region has one, else a long hold-out', () => {
+    // knee long share 0.31 (health param long.knee): seeds at or above 0.69 are ACL tears.
+    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.999)).toEqual({ typeId: 'acl_tear', grade: 3 });
+    expect(health.diagnosisOf(CATALOGUE, 'calf', 0.99).typeId).toBe('achilles_rupture');
+    const a = health.diagnosisOf(CATALOGUE, 'ankle', 0.99);
+    expect(a.typeId).toBe('ankle');
+    expect(a.recoveryDays).toBeGreaterThanOrEqual(70);
+    expect(a.recoveryDays).toBeLessThanOrEqual(140);
+    // Concussions keep the symptom model: no long band.
+    expect(health.diagnosisOf(CATALOGUE, 'concussion', 0.999).recoveryDays).toBeUndefined();
   });
   it('sends a region the catalogue lacks to all_other, and a row with no numeric grades to grade null', () => {
     expect(health.diagnosisOf(CATALOGUE, 'spleen', 0.2).typeId).toBe('all_other');
