@@ -389,7 +389,7 @@
    "id": "F-draft-circuit-0009",
    "level": "pro",
    "domain": "career",
-   "statement": "The league office decides which suburbs make up a club's metropolitan area for local pre-draft visits from the 2011 Rand McNally Road Atlas metro maps.",
+   "statement": "The league office decides which suburbs make up a club's metropolitan area for local pre-draft visits from Rand McNally Road Atlas metro maps (contiguous suburbs).",
    "value": 2011,
    "unit": "atlas edition",
    "validFor": "2011-2026",
@@ -401,17 +401,31 @@
      "howRead": "secondary summary",
      "independenceGroup": "pft",
      "primary": false,
-     "quote": "(paraphrase from the F-draft-circuit-0007 reading; verbatim line not kept)"
+     "quote": "(2011 article) the league uses the 2011 Rand-McNally Road Atlas to determine a city's metropolitan area; 'Metropolitan area' is defined as contiguous suburbs"
+    },
+    {
+     "citation": "NFL Draft Diamonds (Damond Talbot), NFL pro day rules, 2019-03-30 (https://www.nfldraftdiamonds.com/2019/03/nfl-pro-day-rules/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfldraftdiamonds",
+     "primary": false,
+     "quote": "According to the NFL, a metropolitan area is defined as 'contiguous suburbs.' ... uses the 2019 Rand-McNally Road Atlas"
     }
    ],
    "usedBy": [],
-   "notes": "FLAGGED 1 of 3. The atlas maps are not public, so the game uses the OMB Metropolitan Statistical Area (F-draft-circuit-0008) in their place (DC-03). A web search on 2026-11-29 found no second source. Owed: second and third sources, and a check of OMB areas against the atlas maps.",
-   "status": "1 of 3",
+   "notes": "2 of 3, FLAGGED. PFT (2011) names the 2011 atlas, NFL Draft Diamonds (2019) the 2019 atlas, so the league appears to use a current edition; the value 2011 is the first-reported edition. Succeed in Football (Inside the League, 2022-04-01) confirms the league office approves who is local by geography (a player 90 miles from team headquarters was approved) but does not name the atlas, so it is not counted. The atlas maps are not public, so the game uses the OMB Metropolitan Statistical Area (F-draft-circuit-0008) in their place (DC-03).",
+   "status": "2 of 3",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed from 1 independent source group."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed from 2 independent source groups."
     }
    ]
   },
@@ -492,7 +506,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "Verified on three clubs. CONFLICT to settle (owed): Behind the Steel Curtain (2018) and Yahoo (2026) also describe a 50-mile radius from team headquarters for colleges, beside the metro-area rule (F-draft-circuit-0007 reads metro, no radius).",
+   "notes": "Verified on three clubs. The 50-mile CONFLICT is settled 2026-11-29: no league mileage radius exists (PFT 2011: 'There isn't a 25-mile, 50-mile, or any other type of mileage radius rule'; NFL Draft Diamonds 2019: mileage rules are 'not the case'; Succeed in Football 2022: the league office approved a player 90 miles from team headquarters). Mileage figures are clubs' own invite habits: Jaguars 'usually stayed within 60 miles ... as a rule of thumb' (Succeed in Football 2022), Broncos 2016 invitees all went to high school within 20 miles of the stadium (denverbroncos.com), and the 50-mile line in Behind the Steel Curtain (2018) and Yahoo (2026). The game keeps the metro rule (F-draft-circuit-0007, 0008).",
    "status": "Verified",
    "statusHistory": [
     {
@@ -567,16 +581,87 @@
      "independenceGroup": "espn",
      "primary": false,
      "quote": "the top-tier \"Dallas Day\" visitors will meet with the front office ... all the way down to the position coaches"
+    },
+    {
+     "citation": "Washington Commanders (commanders.com), Washington Commanders local pro day, NFL draft 2026, 2026-04-09 (https://www.commanders.com/news/washington-commanders-local-pro-day-nfl-draft-2026)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "ending the day with meetings with the coaching staff"
+    },
+    {
+     "citation": "Tennessee Titans (tennesseetitans.com), Titans host NFL draft prospects at local pro day, 2019-04-12 (https://www.tennesseetitans.com/news/titans-host-nfl-draft-prospects-at-local-pro-day)",
+     "locator": "body; also 2023-04-06 local pro day article (group meeting with Vrabel and Carthon)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "titans",
+     "primary": false,
+     "quote": "met with coaches on the field and in meetings"
+    },
+    {
+     "citation": "Denver Broncos (denverbroncos.com), Broncos pro day: 'This was a dream come true', 2016-04-12 (https://www.denverbroncos.com/news/broncos-pro-day-this-was-a-dream-come-true-17017827)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "broncos",
+     "primary": false,
+     "quote": "chatted with Broncos coaches and personnel officials"
     }
    ],
    "usedBy": [],
-   "notes": "1 of 3, FLAGGED. Chiefs 2025 and Lions 2025 local day pages do not say whether locals are interviewed (Lions: prospects 'are able to meet with coaches and medical personnel', said of in-person meetings generally). The world gives every local one interview at the local day.",
-   "status": "1 of 3",
+   "notes": "Verified 2026-11-29 on four clubs (Cowboys, Commanders, Titans, Broncos). The Cowboys' own site (quoted by SI, 2025-03-12) says 'teams can conduct interviews, workouts, and written tests' at these visits. Chiefs 2025, Lions 2025 and Patriots 2026 local day pages do not say either way. The world gives every local one interview at the local day.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed from 1 independent source group."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0014",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Prospects with a pre-draft criminal charge are drafted about 15 to 16 picks later than similar players with clean records, and those with a college team suspension about 22 to 25 picks later.",
+   "value": 15,
+   "unit": "picks later (criminal charge); 22 to 25 for a team suspension",
+   "validFor": "2005-2013",
+   "sources": [
+    {
+     "citation": "Wu and Weir, Criminal Records and the Labor Market for Professional Athletes: The Case of the National Football League, Journal of Sports Economics 15(6) 617 (DOI 10.1177/1527002513487739), via Hamilton College release on ScienceDaily 2015-04-28 (https://sciencedaily.com/releases/2015/04/150428124725.htm) and Newswise (https://www.newswise.com/articles/criminal-records-and-the-nfl-draft-who-is-the-best-pick)",
+     "locator": "press release; data 1,273 players drafted 2005-2009",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wuweir",
+     "primary": false,
+     "quote": "players charged with a crime are picked about 15 spots (nearly half a round) later than similarly qualified players ... suspended ... roughly 25 spots later"
+    },
+    {
+     "citation": "Daly, Draft Now, Lose Later: Evaluating NFL Prospects' Draft Stock Based on Character Concerns, Southern New Hampshire University undergraduate research, May 2014 (https://academicarchive.snhu.edu/bitstream/handle/10474/2482/ucur2014daly.pdf?sequence=1)",
+     "locator": "results; 1,016 players drafted 2010-2013 (student work, model marked unfinished)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "daly2014",
+     "primary": false,
+     "quote": "Having an arrest accompanied by formal criminal charges increases draft number by roughly 16 spots ... a team suspension drops a player almost 22 spots"
+    }
+   ],
+   "usedBy": [],
+   "notes": "2 of 3, FLAGGED; not wired into the AI board. Disagreeing study: Palmer, Duhan and Soebbing, College deviance and the effects on NFL amateur draft selection, Journal of Sports Analytics 2015 (DOI 10.3233/JSA-150016; 4,061 picks 1999-2013) measure deviance as newspaper articles in the year before the draft and find it improved draft position before 2007 (about 4.4% per article) and had no effect after, except lower picks for defensive skill players. Deadspin 2012 and the Hamilton 2014 news page restate Wu and Weir (Hamilton: 'fell between 16 and 22 spots' for pooled character concerns), so they are the same group. Daly also finds a general 'character concerns' flag costs 10 spots (p 0.057). World prospects carry D5 character facets, not charge or suspension records, so turning picks into a board shift needs a link from facets to these events that no source gives yet.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed from 2 independent source groups."
     }
    ]
   }
