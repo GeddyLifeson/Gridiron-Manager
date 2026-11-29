@@ -1,0 +1,38 @@
+{
+  "$comment": "Staff work week screen text (S3.1.1 week screen, S3.3.1 to S3.4.2 forms, O7.3.1). Screen-local until the shell text table takes screen keys.",
+  "title": "Your work this week",
+  "none": "Your seat has no staff duties this week.",
+  "week": "Season {season}, week {week}",
+  "hours": "Hours on your list: {hours}",
+  "col": { "task": "Task", "due": "Due", "hours": "Hours", "tool": "Screen", "state": "State", "grade": "Grade", "truth": "Film", "boss": "Boss", "used": "Used" },
+  "state": { "in": "handed in", "open": "to do", "observe": "watch only" },
+  "open": "Open",
+  "elsewhere": "Done on the {tool} screen",
+  "last": "Last week's grades",
+  "noLast": "No graded week yet.",
+  "late": "late, a colleague finished it",
+  "pending": { "boss": "waiting on the boss", "outcome": "waiting on the result" },
+  "usedWord": { "yes": "yes", "no": "no", "boss_decides": "boss decides" },
+  "form": {
+    "back": "Back to the list",
+    "handIn": "Hand in",
+    "saved": "Handed in. You can change it and hand it in again until the week ends.",
+    "page": "Rows {from} to {to} of {total}",
+    "prev": "Previous rows",
+    "next": "Next rows",
+    "blank": "-",
+    "row": "Play",
+    "sample": "Plays in the sample: {sample}",
+    "claim": "Claim",
+    "key": "Tendency",
+    "share": "Share %",
+    "n": "Plays",
+    "flag": "Flag",
+    "refused": { "not_yours": "That task is not yours this week.", "wrong_shape": "That form does not fit the task." }
+  },
+  "field": {
+    "down": "Down", "distance": "Distance", "hash": "Hash", "zone": "Zone", "personnel": "Personnel", "formation": "Formation",
+    "motion": "Motion", "runPass": "Run or pass", "concept": "Concept", "protection": "Protection", "result": "Result",
+    "front": "Front", "coveragePost": "Coverage after snap", "pressure": "Pressure"
+  }
+}

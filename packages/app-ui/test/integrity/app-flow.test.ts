@@ -8,8 +8,11 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { afterAll, describe, it, expect } from 'vitest';
-import { generation, loop, turnover } from '@gm/world';
+import * as career from '@gm/career';
+import { generation, loop, season, turnover } from '@gm/world';
 import { newgame, play } from '@gm/app-services';
+import { coachSources } from '../../src/app-root/sources/index.ts';
+import type { ScreenProps } from '../../src/shell/index.ts';
 import { startCareerSeason, type CareerDeskSave, type CareerPort } from '../../src/app-root/index.ts';
 import { resolverFor } from '../../src/app-root/ConsoleHost.tsx';
 import { DEFAULT_KEYMAP } from '../../src/shell/keymap.ts';
@@ -43,6 +46,11 @@ const EXPECTED: Readonly<Record<string, { status: Status; owner?: string }>> = {
   'app.screen.gameplan': { status: 'pass' },
   'app.world-save': { status: 'pass' },
   'app.offseason': { status: 'pass' },
+  'app.user-in-world': { status: 'pass' },
+  'app.screen.coach': { status: 'pass' },
+  'app.first-job.chairs': { status: 'pass' },
+  'app.first-job.named-head': { status: 'pass' },
+  'app.first-job.named-coordinator': { status: 'pass' },
 };
 
 const rows: { id: string; from: string; to: string; status: Status; detail: string }[] = [];
@@ -141,4 +149,59 @@ describe('career integrity: the shipped career root', () => {
     probe('app.offseason', 'season over', 'offseason (draft, free agency, development) and next season', world.date.seasonYear === year + 1 && y.season.options.seasonYear === year + 1,
       `world season ${year} -> ${world.date.seasonYear}; next season ${y.season.options.seasonYear}`);
   }, 900_000);
+
+  // The new game's own start (newgame startCareer, the call App.tsx makes): the created coach must be a person in the
+  // world (world.userPersonId), or every Coach hub screen and the hiring rooms stay unmounted ("package has not been
+  // merged yet") and the staff desk, job security and applications see no user. A trimmed world (4 clubs, 4 schools)
+  // keeps the real history engine to seconds.
+  it('a new career puts the coach in the world: the Coach screens mount, and a named first job seats him', () => {
+    const app = newgame.appWorldContent();
+    const c = app.content;
+    const clubs = c.pro.league.clubs.slice(0, 4), clubIds = new Set(clubs.map((x) => x.id));
+    const conf = c.college.conferences[0]!, schoolIds = new Set(conf.memberIds.slice(0, 4));
+    const trimmed: newgame.AppWorldContent = { ...app, content: { ...c,
+      pro: { league: { ...c.pro.league, clubs }, stadiums: c.pro.stadiums.filter((x) => clubIds.has(x.clubId)), rivalries: c.pro.rivalries.filter((r) => clubIds.has(r.a) && clubIds.has(r.b)) },
+      college: { ...c.college, conferences: [{ ...conf, memberIds: [...schoolIds] }], independents: [], schools: c.college.schools.filter((x) => schoolIds.has(x.id)), rivalries: c.college.rivalries.filter((r) => schoolIds.has(r.a) && schoolIds.has(r.b)) },
+      collegeLevelsBySize: { full: ['college_top'], standard: ['college_top'], small: ['college_top'] } } };
+    const choice: newgame.WorldChoice = { seedHex: '00000000000a11ce', size: 'small', historySeasons: 2, careerStartYear: 2026 };
+    const draft = (historySeasons = 2) => newgame.runDraft({ ...choice, historySeasons }, 0, { binding: { content: trimmed, games: season.historyGamePort({ resolver: 'reference' }) } });
+
+    // An origin start (no team named): he is in the world, unhired, with first-job chairs held for him.
+    const origin = { ...career.coach.choicesFromOrigin('college_player_staying_on', 'college', 7), name: { first: 'Pat', last: 'Doe' } };
+    const a = newgame.startCareer(draft(), origin, 'flow-origin');
+    if (!a.ok) throw new Error(`origin start refused: ${JSON.stringify(a)}`);
+    const me = a.start.coach.personId;
+    probe('app.user-in-world', 'new game: coach created', 'world.userPersonId (a person in the career world)', a.world.userPersonId === me && a.world.people.get(me)?.origin === 'user',
+      `userPersonId ${a.world.userPersonId}, coach ${me}, record origin ${a.world.people.get(me)?.origin ?? 'missing'}`);
+    const held = turnover.userJobsOf(a.world).held;
+    probe('app.first-job.chairs', 'origin start (no team named)', 'first-job chairs held for his application', held.length > 0 && ![...a.world.jobs.values()].some((j) => j.holderPersonId === me),
+      `${held.length} chair(s) held; holds a job: ${[...a.world.jobs.values()].some((j) => j.holderPersonId === me)}`);
+    const src = coachSources({ world: a.world } as unknown as Parameters<typeof coachSources>[0]);
+    const P = {} as ScreenProps;
+    let views = 'not mounted';
+    if (src.career) {
+      const v = [src.career.career(P), src.career.jobMarket(P), src.career.contract(P), src.career.record(P), src.career.finance(P), src.career.life(P)];
+      views = `${Object.keys(src).sort().join(', ')}; ${v.filter((x) => x !== null && x !== undefined).length} of 6 coach views drawn`;
+    }
+    probe('app.screen.coach', 'world with its user', 'Coach hub screens (career, job market, contract, record, money, life)', !!src.career && views.includes('6 of 6'), views);
+
+    // A named first job (E1.6.2): a head coach or coordinator start at a chosen team seats him in that chair now.
+    const preset = (id: string) => career.coach.PRESETS.find((x) => x.id === id)!;
+    const named = (presetId: string, level: 'pro' | 'college', want: (j: { positionId: string; side: string; callsPlays: boolean }) => boolean, id: string) => {
+      const d = draft(); // the short two-season past: written years before it carry no mentors (X10 dating rule)
+      const team = d.built.world.teams.find((t) => turnover.levelOfTeam(d.built.world, t.id) === level)!.id;
+      const before = [...d.built.world.jobs.values()].find((j) => j.teamId === team && want(j))?.holderPersonId ?? null;
+      // Any creation seed: the preset holds in a short history without hunting for one that validates.
+      const r = newgame.startCareer(d, { ...career.coach.choicesFromPreset(preset(presetId), 11, team, false), name: { first: 'Lee', last: 'Roe' } }, `flow-${id}`);
+      if (!r.ok) { probe(`app.first-job.${id}`, `${presetId} start at a chosen team`, 'seated in that chair', false, `start refused: ${JSON.stringify(r).slice(0, 200)}`); return; }
+      const u = r.start.coach.personId;
+      const mine = [...r.world.jobs.values()].filter((j) => j.holderPersonId === u);
+      const ok = r.world.userPersonId === u && mine.length === 1 && mine[0]!.teamId === team && want(mine[0]!) && r.start.seatTeamId === team && (r.start.firstJobChairs ?? []).length === 0;
+      const left = before !== null && before !== u ? ` (${before} left for the coach pool: ${(r.world.pools.get(generation.COACH_POOL) ?? []).includes(before)})` : '';
+      probe(`app.first-job.${id}`, `${presetId} start at a chosen team`, 'seated in that chair', ok,
+        `holds ${mine.map((j) => `${j.positionId}@${j.teamId}${j.callsPlays ? ' calls plays' : ''}`).join(', ') || 'nothing'}; seat team ${r.start.seatTeamId}${left}`);
+    };
+    named('small_college_climber', 'college', (j) => j.positionId === 'pos:head_coach', 'named-head');
+    named('young_offensive_play_caller', 'pro', (j) => j.positionId !== 'pos:head_coach' && j.side === 'offense', 'named-coordinator');
+  }, 600_000);
 });

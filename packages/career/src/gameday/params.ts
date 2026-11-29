@@ -165,8 +165,8 @@ const ROWS: readonly Row[] = [
   ['posttalk.captainWordWin', 0.3, 0, 1, 'probability', 'bible', 'I10.2.1'],
   ['posttalk.captainWordLoss', 0.15, 0, 1, 'probability', 'bible', 'I10.2.1'],
   ['posttalk.composerSec', 60, 10, 300, 'second', 'bible', 'I10.2.1'],
-  ['situation.blowoutMargin', 17, 7, 35, 'point', 'assumption', 'I10.2.1 (what the players saw; blowout cut chosen here)'],
-  ['situation.closeMargin', 8, 1, 14, 'point', 'assumption', 'I10.2.1 (a close loss; one-score cut chosen here)'],
+  ['situation.blowoutMargin', 17, 7, 35, 'point', 'assumption', 'I10.2.1; 2 of 3: three-plus scores = 17+ (Bleacher Report 2017 states it; Awful Announcing 2014 says three-score games), Conflict: Fox Sports and PFT count 21+ (research/locker-room-talk-sources-2026-11-29.md (project research file, 2026-11-29) item 9)'],
+  ['situation.closeMargin', 8, 1, 14, 'point', 'assumption', 'I10.2.1; Verified: one score = 8 (NFL rulebook TD 6 + two-point try 2; Bleacher Report 2017, Football Perspective, Awful Announcing 2014 all say eight points or fewer; research/locker-room-talk-sources-2026-11-29.md (project research file, 2026-11-29) item 9)'],
   ['posttalk.poorFitCredibility', -0.02, -0.2, 0, 'ratio', 'assumption', 'I10.2.1 (a poor fit "lowers credibility"; size chosen here)'],
   // I10.2.2 game balls
   ['ball.max', 3, 0, 5, 'count', 'bible', 'I10.2.2'],
