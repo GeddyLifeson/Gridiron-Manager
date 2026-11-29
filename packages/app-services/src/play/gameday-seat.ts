@@ -250,7 +250,7 @@ type LastDownChoice = (typeof ADVICE_CHOICES)[number];
  * True causes of failure at his position on one play (S5.2.2, J6 contests lost, J4.5.3 mental errors, missed or
  * broken tackles, fouls committed), from the play's truth. Each names the player and a failure kind.
  */
-export function causesOf(rec: PlayRecord, group: ReadonlySet<number>): seats.TrueCause[] {
+export function causesOf(rec: Pick<PlayRecord, 'index' | 'truth'>, group: ReadonlySet<number>): seats.TrueCause[] {
   const out: seats.TrueCause[] = [];
   const add = (playerId: number, kind: string) => { if (group.has(playerId)) out.push({ id: `${rec.index}:${playerId}:${kind}`, playerId, kind, playIds: [rec.index] }); };
   for (const e of rec.truth?.events ?? []) {

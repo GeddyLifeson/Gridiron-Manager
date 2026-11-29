@@ -61,6 +61,7 @@ export const PARAMS: ParamFile = {
     row('correction.repeatGames', 2, 1, 8, 'count', 'bible', 'N1.5.1', 'test film/corrections: games looked back for repeats'),
     row('correction.topPerUnit', 8, 1, 50, 'count', 'assumption', 'N1.5.1', 'test film/corrections: default list length per unit'),
     row('correction.wentRightEp', 2, 0, 7, 'points', 'bible', 'N1.5.1', 'test film/corrections: what-went-right line'),
+    row('correction.effectGames', 4, 1, 17, 'count', 'assumption', 'N1.5.1', 'week-loop/film-room repeatScales: games a carried-out correction stays in force (the acceptance test window; no source on how long a correction lasts)'),
     row('correction.uncorrectedRepeat', 1.5, 1, 5, 'ratio', 'bible', 'N1.5.1', 'repeat multiplier read by D9 and the engine (not applied here)'),
     // N1.6.1 film time
     row('time.freePlays', 60, 0, 1000, 'count', 'bible', 'N1.6.1', 'test film/access: weekly free allowance'),

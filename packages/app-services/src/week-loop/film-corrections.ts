@@ -37,6 +37,8 @@ export interface CorrectionTaught {
   readonly week: number;
   /** The meeting block id, or the practice's id. */
   readonly at: string;
+  /** Games on film when it was carried out (the film room sets it): the correction is in force for the next games. */
+  readonly gamesFiled?: number;
 }
 
 /** What the week asks of the film room: the accepted items still to carry out, and a note when some are carried out. */

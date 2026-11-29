@@ -10,6 +10,8 @@ import { practice as pr } from '@gm/league';
 import type { TrajectoryRecord } from '@gm/schema';
 import { SeasonPlay } from '../../src/play/index.ts';
 import { PracticeDesk } from '../../src/play/practice-desk.ts';
+import { mergeRepeat } from '../../src/commands/game-calling/session.ts';
+import { seats } from '@gm/career';
 import {
   SeatFilmRoom, SeatWeekLoop, meetingItems, walkthroughItems, withCorrections, fixPlace, type WeekCorrection, type CorrectionTaught,
 } from '../../src/week-loop/index.ts';
@@ -91,11 +93,11 @@ describe('accepted film corrections in the week', () => {
     room.correctionFeed().taught([`21:${a.id}`, '21:not-accepted'], t);
     expect(room.version).toBe(v + 1);
     expect(room.pendingCorrections().map((c) => c.key)).toEqual([`21:${b.id}`]);
-    expect(room.taughtOf(21, a.id)).toEqual(t);
+    expect(room.taughtOf(21, a.id)).toEqual({ ...t, gamesFiled: 1 });
     expect(room.taughtOf(21, 'not-accepted')).toBeNull();
 
     const back = SeatFilmRoom.restore(room.save());
-    expect(back.taughtOf(21, a.id)).toEqual(t);
+    expect(back.taughtOf(21, a.id)).toEqual({ ...t, gamesFiled: 1 });
     expect(back.pendingCorrections().map((c) => c.key)).toEqual([`21:${b.id}`]);
     // A save from before the record (no `taught`) loads with nothing carried out.
     const { taught: _drop, ...old } = room.save().work;
@@ -119,5 +121,58 @@ describe('accepted film corrections in the week', () => {
     expect(open.map((c) => c.key)).toEqual(['x']); // the coach's own fix stays on the list
     expect(told.every((x) => x.t.season === 2026 && x.t.week === loop.ctx.week)).toBe(true);
     expect(told.find((x) => x.keys.includes('w'))!.t.how).toBe('practice');
+  });
+
+  it('a carried-out correction scales its players\' film failures in the next games, then lapses', () => {
+    const game = seasons.createRealGameCore('pro_2026');
+    const room = new SeatFilmRoom(3, '00ff00ff00ff00ff');
+    const fileGame = (gameId: number) => {
+      const fixture = { gameId, week: 1, phase: 'regular' as const, home: 3, away: 9, neutralSite: false, conferenceGame: false, dayIndex: null, kickoffMinute: null, postKey: null };
+      const input = seasons.fixtureInput(game, fixture, '00ff00ff00ff00ff');
+      room.file({ records: game.simulate(input).records, geometry: field.fieldGeometry(game.rules), params: game.params, input, trajectory: () => PATH, teams: [3, 9] });
+    };
+    fileGame(31);
+    expect(room.repeatScales()).toBeNull();
+    const list = [...room.corrections(31).shown, ...room.corrections(31).more];
+    for (const c of list) room.send('FilmSetCorrection', { gameId: 31, correctionId: c.id, state: 'accepted' });
+    expect(room.repeatScales()).toBeNull(); // accepted is not yet carried out
+    room.markTaught(room.pendingCorrections().map((c) => c.key), { how: 'practice', season: 2026, week: 2, at: 'p' });
+    const r = room.repeatScales();
+    // The reference resolver's truth names contests lost, mental errors, missed tackles and fouls: some items carry them.
+    expect(r).not.toBeNull();
+    const players = new Set(list.flatMap((c) => c.personIds.map(String)));
+    for (const [id, scales] of Object.entries(r!)) {
+      expect(players.has(id)).toBe(true);
+      for (const x of scales) {
+        expect(x.factor).toBe(seats.sp('corr.avgOddsRatio'));
+        expect(x.kind).toMatch(/^(lost_|mental_|tackle_|foul_)/);
+      }
+      expect(new Set(scales.map((x) => x.kind)).size).toBe(scales.length); // one odds ratio per kind
+    }
+    // The save keeps it; four more games filed and it lapses (film correction.effectGames).
+    expect(SeatFilmRoom.restore(room.save()).repeatScales()).toEqual(r);
+    for (const g of [32, 33, 34]) { fileGame(g); expect(room.repeatScales()).toEqual(r); }
+    fileGame(35);
+    expect(room.repeatScales()).toBeNull();
+  });
+
+  it('the sideline\'s repeat map adds to the film\'s', () => {
+    const a = { '1': [{ kind: 'lost_block', factor: 0.5 }] };
+    const b = { '1': [{ kind: '*', factor: 1.5 }], '2': [{ kind: 'mental_alignment', factor: 0.4 }] };
+    expect(mergeRepeat(a, null)).toBe(a);
+    expect(mergeRepeat(null, b)).toBe(b);
+    expect(mergeRepeat(a, b)).toEqual({ '1': [{ kind: 'lost_block', factor: 0.5 }, { kind: '*', factor: 1.5 }], '2': [{ kind: 'mental_alignment', factor: 0.4 }] });
+  });
+
+  it('a staff-run seat game reads the film\'s repeat scales and is played by the seat\'s staff', () => {
+    const built = seasons.buildSeason(CONTENT, 'pro_2026', { season: 2026, seedHex: SEED });
+    const sp = SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seatTeamKey: built.spec.teams[0]!.key, resolver: 'reference' });
+    sp.advanceToGame();
+    let reads = 0;
+    sp.seatRepeat = () => { reads++; return { '1': [{ kind: 'lost_block', factor: seats.sp('corr.avgOddsRatio') }] }; };
+    expect(sp.stepJobs({ seat: true }).some((j) => j.fixture.gameId === sp.nextSeatGame()!.context.fixture.gameId)).toBe(false);
+    const out = sp.delegateGame();
+    expect(reads).toBeGreaterThan(0);
+    expect(out).toBeTruthy();
   });
 });

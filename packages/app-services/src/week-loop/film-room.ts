@@ -35,6 +35,8 @@ import { liveSlots } from '../presentation/live/index.ts';
 import type { GameCallingSession } from '../commands/game-calling/index.ts';
 import { P } from './params.ts';
 import { encodePlain, decodePlain } from '../play/plain.ts';
+import { causesOf } from '../play/gameday-seat.ts';
+import { seats } from '@gm/career';
 import { correctionKey, type CorrectionFeed, type CorrectionTaught, type WeekCorrection } from './film-corrections.ts';
 
 /** One finished game the user called: its play records, field, params, input and each play's drawn path. */
@@ -72,6 +74,8 @@ export interface FilmWorkSave {
   readonly room: unknown;
   /** Accepted corrections carried out in the week (N1.5.1), by `gameId:id`. Absent in saves before it. */
   readonly taught?: readonly (readonly [string, CorrectionTaught])[];
+  /** The engine failure kinds behind each correction (truth, never shown), by `gameId:id`. Absent in saves before it. */
+  readonly failures?: readonly (readonly [string, readonly { readonly personId: number; readonly kind: string }[]])[];
 }
 
 export interface FilmRoomSave { readonly work: FilmWorkSave; readonly games: readonly FilmGameSave[] }
@@ -106,6 +110,12 @@ export class SeatFilmRoom {
   private readonly opponents = new Map<number, number>();
   /** Accepted corrections the week carried out (N1.5.1 to H4 and H3), by `gameId:id`. */
   private readonly taughtAt = new Map<string, CorrectionTaught>();
+  /**
+   * The engine's failure kinds behind each correction (J6 contests lost, J4.5.3 mental errors, tackles, fouls: the
+   * same kinds as the sideline's corrections, gameday-seat `causesOf`), read from the plays' truth when the game is
+   * filed. Truth: only `repeatScales` reads it, for the engine; no screen does.
+   */
+  private readonly failures = new Map<string, { personId: number; kind: string }[]>();
 
   /** Files every play of a finished game (on the console or staff-run) that has a trajectory; returns the plays filed. */
   file(g: CalledGame): number {
@@ -161,6 +171,7 @@ export class SeatFilmRoom {
       this.seasons.delete(g);
       this.opponents.delete(g);
       for (const k of [...this.taughtAt.keys()]) if (Number(k.split(':')[0]) === g) this.taughtAt.delete(k);
+      for (const k of [...this.failures.keys()]) if (Number(k.split(':')[0]) === g) this.failures.delete(k);
     }
     const playGone = (id: string) => !this.room.library.get(id);
     for (const [id] of this.room.responsibility) if (playGone(id)) this.room.responsibility.delete(id);
@@ -211,6 +222,7 @@ export class SeatFilmRoom {
         cutups: r.cutups, policies: r.policies, watched: r.watched,
       }),
       taught: [...this.taughtAt.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+      failures: [...this.failures.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
     };
   }
 
@@ -244,6 +256,7 @@ export class SeatFilmRoom {
     for (const [k, v] of room.policies) f.room.policies.set(k, v);
     for (const [k, v] of room.watched) f.room.watched.set(k, v);
     for (const [k, v] of w.taught ?? []) f.taughtAt.set(k, v);
+    for (const [k, v] of w.failures ?? []) f.failures.set(k, [...v]);
     return f;
   }
 
@@ -285,7 +298,24 @@ export class SeatFilmRoom {
       const unit = first ? unitOf(first) : 'offense';
       for (const e of minusGradeErrors(sheet, unit, conceptOf, epaOf, sheet.grader)) if (!lined.has(`${e.line.playId}|${e.line.personId}`)) errors.push(e);
     }
-    this.room.corrections.set(gameId, buildCorrections(errors, this.errorsByGame));
+    const list = buildCorrections(errors, this.errorsByGame);
+    this.room.corrections.set(gameId, list);
+    // The engine kinds behind each item: its players' failures on its plays, from the plays' truth.
+    const srcOf = new Map(filed.map((f) => [f.rec.playId, f.src]));
+    for (const c of list) {
+      const who = new Set(c.personIds);
+      const seen = new Set<string>();
+      const out: { personId: number; kind: string }[] = [];
+      for (const playId of c.playIds) {
+        const src = srcOf.get(playId);
+        if (!src) continue;
+        for (const t of causesOf({ index: src.playNumber, truth: src.truth }, who)) {
+          const k = `${t.playerId}|${t.kind}`;
+          if (!seen.has(k)) { seen.add(k); out.push({ personId: t.playerId, kind: t.kind }); }
+        }
+      }
+      if (out.length) this.failures.set(correctionKey(gameId, c.id), out);
+    }
     this.errorsByGame.unshift(errors);
   }
 
@@ -311,8 +341,33 @@ export class SeatFilmRoom {
   markTaught(keys: readonly string[], t: CorrectionTaught): void {
     const open = new Set(this.pendingCorrections().map((c) => c.key));
     let n = 0;
-    for (const k of keys) if (open.has(k)) { this.taughtAt.set(k, t); n++; }
+    for (const k of keys) if (open.has(k)) { this.taughtAt.set(k, { ...t, gamesFiled: this.games.length }); n++; }
     if (n) this.version++;
+  }
+
+  /**
+   * The engine's repeat scales for the seat's next game (N1.5.1 "a corrected error repeats less"; engine
+   * tick/repeat.ts, `PlayInput.repeat`): every player of a carried-out correction gets, on each failure kind the film
+   * showed him make on its plays, the sourced feedback odds ratio (`corr.avgOddsRatio`, MA-95, the same size as a
+   * right sideline correction for the average player). In force for `film.correction.effectGames` games filed after
+   * it was carried out (Assumption). An uncorrected error is left as the engine draws it: N1.5.1's "1.5 times" has no
+   * source (film `correction.uncorrectedRepeat` stays unapplied). Null when nothing is in force.
+   */
+  repeatScales(): Record<string, { kind: string; factor: number }[]> | null {
+    const window = filmParam('correction.effectGames');
+    const odds = seats.sp('corr.avgOddsRatio');
+    const out: Record<string, { kind: string; factor: number }[]> = {};
+    let any = false;
+    for (const [key, t] of [...this.taughtAt.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+      if (this.games.length - (t.gamesFiled ?? this.games.length) >= window) continue;
+      for (const f of this.failures.get(key) ?? []) {
+        const list = (out[String(f.personId)] ??= []);
+        if (list.some((x) => x.kind === f.kind)) continue;
+        list.push({ kind: f.kind, factor: odds });
+        any = true;
+      }
+    }
+    return any ? out : null;
   }
 
   /** The week's view of this room: what to carry out, and the note when it is carried out. */

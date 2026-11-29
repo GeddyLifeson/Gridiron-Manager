@@ -625,7 +625,10 @@ export class GameCallingSession {
   /** The flow options with the seat's corrections in force (S5.2.2): read by the flow at each snap. */
   private flowOptions(): flow.FlowOptions {
     const o = this.o.flowOptions ?? {};
-    return this.seatPort?.repeat ? { ...o, repeat: () => this.seatPort?.repeat?.() ?? null } : o;
+    if (!this.seatPort?.repeat) return o;
+    // The sideline's corrections in this game on top of any the host gave (the film room's carried-out corrections).
+    const own = o.repeat;
+    return { ...o, repeat: () => mergeRepeat(own?.() ?? null, this.seatPort?.repeat?.() ?? null) };
   }
 
   /** Attaches the user's seat below head coach (G-79); null takes it off. From the next request the staff's calls wait on it. */
@@ -925,4 +928,13 @@ export class GameCallingSession {
     this.releaseNow(h);
     this.step();
   }
+}
+
+/** Two repeat maps by player id as one: each player's scales from both, in order (the engine multiplies them). */
+export function mergeRepeat(a: Readonly<Record<string, readonly RepeatScale[]>> | null, b: Readonly<Record<string, readonly RepeatScale[]>> | null): Readonly<Record<string, readonly RepeatScale[]>> | null {
+  if (!a) return b;
+  if (!b) return a;
+  const out: Record<string, RepeatScale[]> = {};
+  for (const m of [a, b]) for (const [id, list] of Object.entries(m)) (out[id] ??= []).push(...list);
+  return out;
 }

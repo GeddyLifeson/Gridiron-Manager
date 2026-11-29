@@ -88,6 +88,8 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // N1.5.1: the film room's accepted corrections flag their players in the week's practices (H3); the week's
   // meetings and walkthroughs get them through the season port's week loop (H4).
   if (s.year) s.year.practice.setCorrectionFeed(film.correctionFeed());
+  // ... and once carried out, the corrected errors repeat less in the seat's next games (engine PlayInput.repeat).
+  sp.seatRepeat = () => film.repeatScales();
   let filmKey = film.version;
   const filmSaved = (): void => {
     if (!onFilmChange || film.version === filmKey) return;
