@@ -77,8 +77,9 @@ export const ASSUMPTIONS = {
   firstYearCallerOffset: assume(-0.5, 'K2.2.1 rule 5'),
   /** K2.2.1 rule 5: wider spread for parameters a person has not yet used (multiplier on SD). */
   unusedParameterSpread: assume(1.2, 'K2.2.1 rule 5 ("wider spread", size not stated)'),
-  /** K2.3.2 rule 5: college behaviour spread is 1.25 times pro until T12 gives a band. */
-  collegeBehaviorSpread: assume(1.25, 'K2.3.2 rule 5'),
+  /** K2.3.2 rule 5: college behaviour spread is 1.25 times pro. Coach effect SD on point margin, college over NFL:
+   *  1.12 (Berry and Fowler 1900/1922-2016) and 1.26 (same method recomputed on 2001-2017), facts/coach-effect.json. */
+  collegeBehaviorSpread: fact(1.25, 'F-coach-effect-0005', '2 of 3', 'K2.3.2 rule 5 (college/NFL coach effect SD 1.12 to 1.26)'),
   /** X1.2.1 rule 2: 75 to 80% of a facet in 40 to 60 implies SD about 8.3 facet points (10 / 1.2). */
   facetPointsPerZ: assume(8.3, 'X1.2.1 rule 2 (neutral band share)'),
   /** K2.5.2 rule 4: tendencies inherit at weight 0.25 from mentors. */
