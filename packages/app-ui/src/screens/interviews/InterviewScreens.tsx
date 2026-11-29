@@ -2,6 +2,7 @@
 // coach.interview: he answers the panel's view questions (no right answer) and does the graded work in the
 // job's own tools. people.hiring: he reads each candidate's record, referees, answers and graded work, marks
 // each answer for how it sits with him, and offers, passes or delegates. No fit score, belief or craft is shown.
+import { useState } from 'react';
 import type { interviewRoom } from '@gm/app-services';
 import { v } from '../../tokens/index.ts';
 import { it } from './text.ts';
@@ -19,10 +20,15 @@ export interface SitSource {
   act(a: SitAction): void;
   /** Take or turn down an offered job (shown once offered). */
   answerOffer?(accept: boolean): void;
+  /** A job tool hands back a finished graded session for one interview task (items right or wrong). */
+  recordTask?(taskId: string, items: readonly { readonly correct: boolean }[]): void;
 }
 export interface HireSource {
-  view(): HireView | null;
-  act(a: HireAction): void;
+  /** The chair picked, else the first still open. */
+  view(seatId?: number): HireView | null;
+  act(a: HireAction, seatId?: number): void;
+  /** Every chair he is hiring for, highest first; the screen shows a picker when there is more than one. */
+  chairs?(): readonly interviewRoom.HiringChair[];
 }
 
 function Tasks({ tasks, onOpen, readOnly }: { tasks: readonly UiTask[]; onOpen?: (tool: string, taskId: string) => void; readOnly: boolean }) {
@@ -83,14 +89,28 @@ export function InterviewScreen({ source, readOnly = false, onOpenTool }: Interv
 export interface HiringScreenProps { source: HireSource; readOnly?: boolean }
 
 export function HiringScreen({ source, readOnly = false }: HiringScreenProps) {
-  const view = source.view();
+  const [picked, setPicked] = useState<number | undefined>(undefined);
+  const chairs = source.chairs?.() ?? [];
+  const seatId = picked !== undefined && chairs.some((c) => c.seatId === picked) ? picked : undefined;
+  const view = source.view(seatId);
   if (!view) return null;
+  const act = (a: HireAction): void => source.act(a, seatId);
   const open = view.stage === 'reviewing' && !readOnly;
   return (
     <section data-screen="people.hiring" data-stage={view.stage}>
+      {chairs.length > 1 ? (
+        <nav aria-label={it('hr.chairs')} role="group">
+          {chairs.map((c) => (
+            <button key={c.seatId} type="button" data-seat={c.seatId} data-status={c.status} aria-pressed={c.seatId === (seatId ?? chairs.find((x) => x.status === 'open')?.seatId)}
+              onClick={() => setPicked(c.seatId)}>
+              {it('hr.chair', { title: c.title, status: it(`hr.chair.${c.status}`) })}{c.waiting ? ` ${it('hr.chair.waiting')}` : ''}
+            </button>
+          ))}
+        </nav>
+      ) : null}
       <h2>{it('hr.title', { title: view.opening.title, team: view.opening.team })}</h2>
       <p className="gm-line">{it(`hr.stage.${view.stage}`, { name: view.delegateTo ?? '' })}</p>
-      {open && view.delegateTo !== null ? <button type="button" onClick={() => source.act({ kind: 'delegate' })}>{it('hr.delegate', { name: view.delegateTo })}</button> : null}
+      {open && view.delegateTo !== null ? <button type="button" onClick={() => act({ kind: 'delegate' })}>{it('hr.delegate', { name: view.delegateTo })}</button> : null}
       {view.candidates.length === 0 ? <p>{it('hr.none')}</p> : null}
       {view.candidates.map((c) => (
         <article key={c.personId} data-candidate={c.personId} data-passed={c.passed ? '1' : undefined} style={box}>
@@ -108,9 +128,9 @@ export function HiringScreen({ source, readOnly = false }: HiringScreenProps) {
                 <em>{a.question}</em><br />{a.said ?? it('hr.said.none')}
                 {open && !c.passed ? (
                   <span role="group">{' '}
-                    <button type="button" aria-pressed={a.mark === 'with'} onClick={() => source.act({ kind: 'mark', personId: c.personId, questionId: a.questionId, mark: 'with' })}>{it('hr.with')}</button>{' '}
-                    <button type="button" aria-pressed={a.mark === 'against'} onClick={() => source.act({ kind: 'mark', personId: c.personId, questionId: a.questionId, mark: 'against' })}>{it('hr.against')}</button>{' '}
-                    {a.mark !== null ? <button type="button" onClick={() => source.act({ kind: 'mark', personId: c.personId, questionId: a.questionId, mark: null })}>{it('hr.clear')}</button> : null}
+                    <button type="button" aria-pressed={a.mark === 'with'} onClick={() => act({ kind: 'mark', personId: c.personId, questionId: a.questionId, mark: 'with' })}>{it('hr.with')}</button>{' '}
+                    <button type="button" aria-pressed={a.mark === 'against'} onClick={() => act({ kind: 'mark', personId: c.personId, questionId: a.questionId, mark: 'against' })}>{it('hr.against')}</button>{' '}
+                    {a.mark !== null ? <button type="button" onClick={() => act({ kind: 'mark', personId: c.personId, questionId: a.questionId, mark: null })}>{it('hr.clear')}</button> : null}
                   </span>
                 ) : null}
               </li>
@@ -121,8 +141,8 @@ export function HiringScreen({ source, readOnly = false }: HiringScreenProps) {
           <Tasks tasks={c.tasks} readOnly />
           {c.passed ? <p className="gm-line">{it('hr.passed')}</p> : c.offered ? <p className="gm-line">{it('hr.offered')}</p> : open ? (
             <div role="group">
-              <button type="button" onClick={() => source.act({ kind: 'offer', personId: c.personId })}>{it('hr.offer')}</button>{' '}
-              <button type="button" onClick={() => source.act({ kind: 'pass', personId: c.personId })}>{it('hr.pass')}</button>
+              <button type="button" onClick={() => act({ kind: 'offer', personId: c.personId })}>{it('hr.offer')}</button>{' '}
+              <button type="button" onClick={() => act({ kind: 'pass', personId: c.personId })}>{it('hr.pass')}</button>
             </div>
           ) : null}
         </article>

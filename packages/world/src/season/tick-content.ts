@@ -282,6 +282,11 @@ const jam = (slot: number): Clause => ({ when: { op: 'test', name: 'timeGt', arg
 const PUNT_LANE_DEPTH_YD = 40;
 /** Where the punt returner stands: this deep from the line, but not behind the yard line inside which he lets a punt go (design values; I4.5 default card "never field a punt inside the 10"). */
 const PUNT_RETURNER_DEPTH_YD = 52, PUNT_LET_GO_INSIDE_YD = 10;
+/**
+ * I4 returner rule: a kickoff caught on the fly in his own end zone is downed. The touchback (35 pro, 25 college) is
+ * worth more than the return from there, which averaged about own 22 when every one was brought out. Design value.
+ */
+const KICKOFF_DOWN_IN_END_ZONE_YD = 0;
 const puntReturnerPx = (input: PlayInput): number => Math.max(15, Math.min(PUNT_RETURNER_DEPTH_YD, 100 - Math.round(ownYard(input)) - PUNT_LET_GO_INSIDE_YD));
 
 /** Spread punt: seven on the line (snapper, guards, tackles, two gunners), two wings, the personal protector, the punter. */
@@ -671,7 +676,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         // kick's own return or block unit: the same men, in the alignment the kick asks of them.
         const u = kickUnitsOf(input, s, o.unit === 'return' ? o : null);
         O = u.O; D = u.D; phase = 'scrimmage_kick';
-        if (o.unit === 'return') carrier = { returnPlan: { side: 'middle', fairCatchAllowed: true, ...(s.kickKind === 'punt' ? { letGoInsideYd: PUNT_LET_GO_INSIDE_YD } : {}) } };
+        if (o.unit === 'return') carrier = { returnPlan: { side: 'middle', fairCatchAllowed: true, ...(s.kickKind === 'punt' ? { letGoInsideYd: PUNT_LET_GO_INSIDE_YD } : s.kickKind === 'kickoff' ? { downInEndZoneYd: KICKOFF_DOWN_IN_END_ZONE_YD } : {}) } };
       }
       const qbSlot = qb === null ? -1 : qb.qbSlot;
       keysFor = { O, qbSlot };

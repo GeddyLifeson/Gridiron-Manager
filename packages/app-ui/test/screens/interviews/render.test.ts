@@ -56,6 +56,21 @@ describe('people.hiring screen', () => {
     const html = renderToStaticMarkup(createElement(HiringScreen, { source: src, readOnly: true }));
     expect(html).not.toContain('<button');
   });
+  it('with more than one chair, a picker lists each chair and its state; the first open one shows', () => {
+    const asked: (number | undefined)[] = [];
+    const chairs: interviewRoom.HiringChair[] = [
+      { seatId: 5, title: 'Offensive coordinator', status: 'filled', waiting: false },
+      { seatId: 9, title: 'Quarterbacks coach', status: 'open', waiting: true },
+    ];
+    const many: HireSource = { view: (seatId) => { asked.push(seatId); return q; }, act: () => {}, chairs: () => chairs };
+    const html = renderToStaticMarkup(createElement(HiringScreen, { source: many }));
+    expect(html).toContain('Offensive coordinator (filled)');
+    expect(html).toContain('Quarterbacks coach (open) - offer out');
+    expect(html).toMatch(/data-seat="9"[^>]*aria-pressed="true"/);
+    expect(asked).toEqual([undefined]);
+    const one = renderToStaticMarkup(createElement(HiringScreen, { source: { ...many, chairs: () => chairs.slice(1) } }));
+    expect(one).not.toContain('data-seat');
+  });
 });
 
 describe('routes and registry', () => {
