@@ -4,7 +4,7 @@
 export { MODULE, PARAMS, TABLES, tableProblems, type DevelopmentTables, p, paramTable, devNumbers, num, interp, bandIndex, type DevNumbers } from './params.ts';
 export {
   DEV_CLASSES, DEV_CLASS, BODY_ATTRIBUTES, STRENGTH_LIKE, MOBILITY, MOVEMENT_TECHNIQUE, TENDENCIES, POSITION_FAMILIES,
-  POSITION_FAMILY, WORKED, CURVE_GROUP, EXIT_GROUP, GROWTH_GROUP, familyOf, type DevClass, type PositionFamily, type BodyAttribute,
+  POSITION_FAMILY, WORKED, COACHED, CURVE_GROUP, EXIT_GROUP, GROWTH_GROUP, familyOf, type DevClass, type PositionFamily, type BodyAttribute,
 } from './classes.ts';
 export { HIDDEN, adultTestKey, peakKey, bodyKey, hiddenNum } from './hidden.ts';
 export { growthShares, collegeStrengthProgress, effectiveAge, drawDevelopmentTraits, growBody, type GrowthShares } from './growth.ts';
@@ -16,5 +16,5 @@ export { ACTIVITIES, WINDOWS, repWeight, creditReps, defaultWeeklyReps, type Act
 export { measuredExitRate, retireShare, retirementChance, midSeasonRetirementChance, comebackChance, type RetireInput } from './exit.ts';
 export { speedTerm, workedMean, wholePlayerValue } from './value.ts';
 export { agingOutlook, type OutlookInput, type OutlookLabel } from './outlook.ts';
-export { rollover, agingMonth, defaultYearPlan, developYear, type PersonForDevelopment, type WindowPlan } from './season.ts';
+export { rollover, agingMonth, defaultYearPlan, teachingYearPlan, developYear, type PersonForDevelopment, type WindowPlan } from './season.ts';
 export { deltaByAge, mean, sd, slope, driftTest, type SeasonRow, type DeltaCell, type DriftResult } from './calibration.ts';

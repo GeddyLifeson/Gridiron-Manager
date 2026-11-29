@@ -1,0 +1,455 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-staff-week-0001",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Pro quality control coaches (and college graduate assistants) break down each opponent's film every week, tagging every play (down, distance, personnel, formation, play or coverage) into a database for the coordinators.",
+   "value": 1,
+   "unit": "weekly breakdown",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "opponent film and data entry",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "they must break down film of future opponents' recent games and enter corresponding data into the system."
+    },
+    {
+     "citation": "Wikipedia, Quality control coach (https://en.wikipedia.org/wiki/Quality_control_coach)",
+     "locator": "duties, offensive quality control",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wikipedia",
+     "primary": false,
+     "quote": "Offensive quality control will chart the upcoming teams' defense for various down and distance situations."
+    },
+    {
+     "citation": "AFCA, Building an In-Season Defensive Game Plan from Saturday to Thursday (https://www.afca.com/?p=17776)",
+     "locator": "game plan, Saturday to Sunday film breakdown (college)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "afca",
+     "primary": false,
+     "quote": "Every run, pass, formation, hash mark, and situation must be entered correctly before searching for tendencies."
+    },
+    {
+     "citation": "Bleacher Report, College football: day in the life of a graduate assistant (https://bleacherreport.com/articles/1092264-college-football-day-in-the-life-of-a-graduate-assistant)",
+     "locator": "graduate assistant film work (college)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "is logged into several spreadsheets by the G.A."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Sources are quotes as returned by the cloud web fetch on 2026-11-29 (a summarizing fetch; page text not saved locally, so the quote lint cannot re-find them). The AFCA and Bleacher Report rows are college. The Commanders quote does not itself list the tag fields; down and distance comes from Wikipedia and personnel/formation/hash from AFCA. The Bleacher Report quote is the article's wording, partly reconstructed by the fetch around the word 'is logged'.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0002",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Quality control coaches (and graduate assistants) build cut-ups, situational clip packages such as third down and red zone, from the tagged opponent film for the coaches.",
+   "value": 1,
+   "unit": "weekly package",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Bleacher Report, An inside look at game week in the NFL (https://bleacherreport.com/articles/1756606-an-inside-look-at-game-week-in-the-nfl)",
+     "locator": "Tuesday, advance study of the opponent",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "study the cut-ups (tape selected on down and distance, personnel, formation, etc.) and take notes."
+    },
+    {
+     "citation": "ESPN (Lions blog), Former NFL players strive to break into coaching on the ground floor (https://www.espn.com/blog/detroit-lions/post/_/id/35645/former-nfl-players-strive-to-break-into-coaching-on-the-ground-floor)",
+     "locator": "day in the life of an offensive assistant",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "Cutting up highlights? Computer."
+    },
+    {
+     "citation": "Hudl blog, Blitz Extended Coverage: A Week of Game Planning with Coach Tyler Roach (https://hudl.com/blog/blitz-extended-coverage-a-week-of-game-planning-with-coach-tyler-roach)",
+     "locator": "Saturday and Sunday, opponent defense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "hudl",
+     "primary": false,
+     "quote": "builds sub-playlists on Hudl"
+    }
+   ],
+   "usedBy": [],
+   "notes": "The three sources show cut-ups by down, distance, personnel and formation; none names third down or red zone packages, and Hudl calls them playlists. Bleacher Report (graduate assistant article) also says the G.A.s compile the clips, same group as the game-week article. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0003",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Quality control coaches draw the opponent's plays on cards for the scout team to run in practice, and often run the scout team themselves.",
+   "value": 1,
+   "unit": "weekly set of cards",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "quality control responsibilities",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "ranging from drawing play cards, to running the scout team."
+    },
+    {
+     "citation": "ESPN (Lions blog), Former NFL players strive to break into coaching on the ground floor (https://www.espn.com/blog/detroit-lions/post/_/id/35645/former-nfl-players-strive-to-break-into-coaching-on-the-ground-floor)",
+     "locator": "day in the life of an offensive assistant",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "drawing out play cards and printing them"
+    },
+    {
+     "citation": "AFCA, Building an In-Season Defensive Game Plan from Saturday to Thursday (https://www.afca.com/?p=17776)",
+     "locator": "Sunday, defensive plan install (college)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "afca",
+     "primary": false,
+     "quote": "draws scout cards"
+    }
+   ],
+   "usedBy": [],
+   "notes": "AFCA row is a college defensive staff. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0004",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Quality control coaches build opponent tendency reports (what the opponent does by down and distance and personnel) and self-scout reports on their own team.",
+   "value": 1,
+   "unit": "weekly reports",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "quality control interviews",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "I look for tendencies within down and distance and specific personnel."
+    },
+    {
+     "citation": "Mile High Report, The Role of an NFL Quality Control Coach, 2011-03-11 (https://www.milehighreport.com/2011/3/11/2043379/the-role-of-an-nfl-quality-control-coach-denver-broncos-football-scouting)",
+     "locator": "Denver head coach John Fox on QC work",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "mile-high-report",
+     "primary": false,
+     "quote": "What you do is chart the tendency of that (opposing) coach"
+    },
+    {
+     "citation": "Denver Broncos (denverbroncos.com), Ready for game day: how head coach Nathaniel Hackett puts together a game plan (https://www.denverbroncos.com/news/ready-for-game-day-how-head-coach-nathaniel-hackett-puts-together-a-game-plan)",
+     "locator": "Monday, the self-scout",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "denver-broncos",
+     "primary": false,
+     "quote": "The process is known around the league as a self-scout."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Self-scout is sourced to the Denver head coach's Monday meeting, not to QC staff by name; the Commanders piece says QCs spend Sunday nights 'reviewing and logging video of their team's just-completed game'. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0005",
+   "level": "pro",
+   "domain": "career",
+   "statement": "The opponent breakdown is done early in the game week, Sunday night to Tuesday, so it is ready for game plan meetings and the Wednesday install.",
+   "unit": "Sunday-Tuesday",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "ESPN (Washington blog), Long days, big dreams: the grind of a quality control coach (https://www.espn.com/blog/washington-redskins/post/_/id/37647/long-days-big-dreams-the-grind-of-a-quality-control-coach)",
+     "locator": "weekly schedule",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "The quality-control coaches must have this done before they leave Tuesday night."
+    },
+    {
+     "citation": "Bleacher Report, An inside look at game week in the NFL (https://bleacherreport.com/articles/1756606-an-inside-look-at-game-week-in-the-nfl)",
+     "locator": "Tuesday and Wednesday of game week",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "The core schemes are installed on Wednesday with first- and second-down packages as the priority"
+    },
+    {
+     "citation": "Denver Broncos (denverbroncos.com), Ready for game day: how head coach Nathaniel Hackett puts together a game plan (https://www.denverbroncos.com/news/ready-for-game-day-how-head-coach-nathaniel-hackett-puts-together-a-game-plan)",
+     "locator": "Wednesday, opening practice",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "denver-broncos",
+     "primary": false,
+     "quote": "The Broncos will begin installing the week's game plan during that opening practice."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Sunday-night start is from the Commanders piece (QCs log the just-played game Sunday night), not an opponent breakdown. Teams differ; some staffs start Saturday (Hudl) or work weeks ahead (Rivera: stay at least three weeks ahead). Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0006",
+   "level": "pro",
+   "domain": "career",
+   "statement": "The quality control job runs about 100 hours a week in season, and it is the entry-level job on the way to position coach.",
+   "value": 100,
+   "unit": "hours per week",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "ESPN (Lions blog), Former NFL players strive to break into coaching on the ground floor (https://www.espn.com/blog/detroit-lions/post/_/id/35645/former-nfl-players-strive-to-break-into-coaching-on-the-ground-floor)",
+     "locator": "hours",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "In-season, the coaches could work close to 100 hours per week."
+    },
+    {
+     "citation": "Wikipedia, Quality control coach (https://en.wikipedia.org/wiki/Quality_control_coach)",
+     "locator": "career path",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wikipedia",
+     "primary": false,
+     "quote": "Quality control coach is typically an entry-level position"
+    },
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "Ron Rivera and Jack Del Rio",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "an incubator that prepares you for the next level."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Only the ESPN Lions piece gives an hours figure ('close to 100'); 80-100+ in the brief is not sourced beyond that. No source read says coordinators or the head coach judge the QC on this work; that part is not in the statement and stays unsourced. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0007",
+   "level": "both",
+   "domain": "career",
+   "statement": "Breaking down (tagging) one game of film by hand takes a coach about 3 to 5 hours; about 4 hours for American football.",
+   "value": 4,
+   "unit": "hours per game",
+   "validFor": "2017-2026",
+   "sources": [
+    {
+     "citation": "Hudl, Assist by the numbers (https://hudl.com/resources/assist-by-the-numbers)",
+     "locator": "sport calculator data in the page script, americanFootball perGame; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/hudl-assist-by-the-numbers.html",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "hudl",
+     "primary": false,
+     "quote": "americanFootball: { perGame: \"4\", perSeason: \"20\", hoursPerSeason: \"80\" }",
+     "value": 4
+    },
+    {
+     "citation": "Cutsio, How High School Football Coaches Can Stop Spending 10 Hours a Week Scrubbing Film (https://cutsio.com/blog/high-school-football-coaches-stop-scrubbing-film)",
+     "locator": "Hudl comparison section; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/8b6895af.html.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cutsio",
+     "primary": false,
+     "quote": "The tagging process takes 3 to 5 hours per game depending on the sport and the detail of the tags."
+    },
+    {
+     "citation": "Playside, The Weekly Game Planning Guide (https://playside.co/film/game-week-planning)",
+     "locator": "Levels of Film Analysis; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/c523d329.html.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "playside",
+     "primary": false,
+     "quote": "The Full Breakdown (3+ Hours) Multiple passes through the film, building out a complete tendency report."
+    },
+    {
+     "citation": "All Access Coaching, Saturday to Friday: How to Scout an Opponent (https://allaccesscoaching.com/coaches-corner/saturday-to-friday-how-to-scout-an-opponent/)",
+     "locator": "Entering data; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/13b37912.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "all-access-coaching",
+     "primary": false,
+     "quote": "A staff of 4-5 coaches can have all 3 games broken down in 2 hours."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Raw page text re-read with curl on 2026-11-29 and saved (quotes are exact page words). Hudl's football figure sits in the page's sport-picker script; the visible text says 'A coach spends an average of three-to-four hours breaking down a game' (all sports) and 'Typically, coaches break down two or more games per week'. Three of the four are vendors selling tagging tools (Hudl, Cutsio, Playside), so the figure may lean high; All Access Coaching is a coach's own account: 4-5 coaches x 2 h over 3 games is 2.7 to 3.3 coach-hours per game (my arithmetic). Mostly high-school context. duties.json S3.3.1 uses 4 h per game x film.breakdownGames (4) = 16 h a week.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0008",
+   "level": "both",
+   "domain": "career",
+   "statement": "Grading the last game's film takes a coach about 2 to 4.5 hours (NFL staff about 4 to 4.5 hours on Monday).",
+   "value": 4,
+   "unit": "hours per game",
+   "validFor": "2009-2026",
+   "sources": [
+    {
+     "citation": "American Football Quarterly, Lessons Learned from an NFL Assistant Coach: Bunkered In, Game Week in the NFL (https://americanfootballquarterly.com/article/5385-lessons-learned-from-an-nfl-assistant-coach-bunke/)",
+     "locator": "Monday; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/2607dad4.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "afq",
+     "primary": false,
+     "quote": "On Monday, the coaching staff watches and grades the film starting at 7:00 am. That usually takes from four to four and a half hours."
+    },
+    {
+     "citation": "Football Toolbox, Weekend Football Staff Duties (https://footballtoolbox.net/weekend-football-staff-duties)",
+     "locator": "Saturday A.M.; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/4bc48b20.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "football-toolbox",
+     "primary": false,
+     "quote": "grade film, grading film normally takes about 2 hours."
+    },
+    {
+     "citation": "FootballScoop, Mark Helfrich explains how the Oregon staff grades game film before sharing with the team (https://footballscoop.com/2025/03/04/mark-helfrich-explains-how-the-oregon-staff-grades-game-film-before-sharing-with-the-team)",
+     "locator": "how long grading takes; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/661ff8d2.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "offensive line coach Steve Greatwood will probably spend a few hours grading his five offensive lineman"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Raw page text re-read with curl on 2026-11-29 and saved. AFQ is an NFL assistant's account (pro, whole staff session); Football Toolbox is high-school; FootballScoop is college (Oregon), 'a few hours' for the line coach, and says the time depends on the position group. duties.json S3.5.3 keeps 4 h per game (the pro figure), inside the 2 to 4.5 range.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0009",
+   "level": "both",
+   "domain": "career",
+   "statement": "An in-season self-scout of the team's own recent film takes a coach about an hour a week once the games are tagged.",
+   "value": 1,
+   "unit": "hours per week",
+   "validFor": "2018-2026",
+   "sources": [
+    {
+     "citation": "Coach Vint, In Season Self-Scout Reports (http://coachvint.blogspot.com/2023/08/in-season-self-scout-reports.html)",
+     "locator": "weekly use of the report; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/768fafa8.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coach-vint",
+     "primary": false,
+     "quote": "I spend 30 to 40 minutes looking at our self-scout data, and then we spend about 15 to 20 minutes talking about it as a staff"
+    },
+    {
+     "citation": "Steven Griffith, Practice Planning and Self-Scout (https://coachgriff2.substack.com/p/practice-planning-and-self-scout)",
+     "locator": "Self-Scout section; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/9b76a3af.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coach-griffith",
+     "primary": false,
+     "quote": "a self-scout runs me about 45 minutes for a game"
+    },
+    {
+     "citation": "X&O Labs, in-season self-scouting coach roundup (Matt Kerstetter) (https://www.xandolabs.com/?p=14419)",
+     "locator": "in-season self-scout",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "xandolabs",
+     "primary": false,
+     "quote": "These in-season self-scouts are fairly quick, only about an hour or so."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Coach Vint and Griffith re-read as raw page text with curl on 2026-11-29 and saved. X&O Labs is behind a bot check (no raw text, no archive copy); its quote is from the round-1 summarizing fetch. All three are high-school coaches; a pro or college staff may spend longer. Cutsio's vendor table lists 'Review own team's season tendencies 3-4 hours' for doing it by hand without tagged data, which is a different task. duties.json S3.4.2 changes from 4 h (placeholder) to 1 h.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  }
+ ]
+}

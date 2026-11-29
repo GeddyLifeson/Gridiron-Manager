@@ -2263,6 +2263,246 @@
    "limitKey": null,
    "whatTheyDo": "Owns the club",
    "leaf": "C10"
+  },
+  {
+   "id": "job:college.head_athletic_trainer",
+   "title": "Head athletic trainer",
+   "rung": null,
+   "levels": [
+    "college"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:head_athletic_trainer",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "sideline",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Runs injury care, rehab and the daily injury report to the head coach; part of the club physician's medical staff (CBA Art. 39; NCAA autonomy: independent of the coaching staff)",
+   "leaf": "D11.3.1"
+  },
+  {
+   "id": "job:pro.head_athletic_trainer",
+   "title": "Head athletic trainer",
+   "rung": null,
+   "levels": [
+    "pro"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:head_athletic_trainer",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "sideline",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Runs injury care, rehab and the daily injury report to the head coach; part of the club physician's medical staff (CBA Art. 39; NCAA autonomy: independent of the coaching staff)",
+   "leaf": "D11.3.1"
+  },
+  {
+   "id": "job:college.team_physician",
+   "title": "Head team physician",
+   "rung": null,
+   "levels": [
+    "college"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:team_physician",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "sideline",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Decides clearance and return to play (CBA Art. 39 Sec. 1; NCAA autonomous medical authority)",
+   "leaf": "D11.3.1"
+  },
+  {
+   "id": "job:pro.team_physician",
+   "title": "Head team physician",
+   "rung": null,
+   "levels": [
+    "pro"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:team_physician",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "sideline",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Decides clearance and return to play (CBA Art. 39 Sec. 1; NCAA autonomous medical authority)",
+   "leaf": "D11.3.1"
+  },
+  {
+   "id": "job:college.sports_science_director",
+   "title": "Sports science director",
+   "rung": null,
+   "levels": [
+    "college"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:sports_science_director",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "none",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Tracks practice load (GPS) and tells the coaches who is in the red",
+   "leaf": "D10"
+  },
+  {
+   "id": "job:pro.sports_science_director",
+   "title": "Sports science director",
+   "rung": null,
+   "levels": [
+    "pro"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:sports_science_director",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "none",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Tracks practice load (GPS) and tells the coaches who is in the red",
+   "leaf": "D10"
+  },
+  {
+   "id": "job:college.analytics_director",
+   "title": "Analytics director",
+   "rung": null,
+   "levels": [
+    "college"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:analytics_director",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "booth",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Win-chance and game-management reads for the head coach",
+   "leaf": "N2"
+  },
+  {
+   "id": "job:pro.analytics_director",
+   "title": "Analytics director",
+   "rung": null,
+   "levels": [
+    "pro"
+   ],
+   "side": "support",
+   "positionGroup": "none",
+   "positionId": "pos:analytics_director",
+   "dutyIds": [],
+   "callsPlaysEligible": false,
+   "recruitsOffCampus": false,
+   "gamedaySeat": "booth",
+   "paid": "salary",
+   "termLimitYears": null,
+   "seats": [
+    1,
+    1
+   ],
+   "pooled": false,
+   "perSide": false,
+   "userHoldable": false,
+   "onStaff": true,
+   "titleOnTop": false,
+   "onLadder": false,
+   "limitKey": null,
+   "whatTheyDo": "Win-chance and game-management reads for the head coach",
+   "leaf": "N2"
   }
  ]
 }

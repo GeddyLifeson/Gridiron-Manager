@@ -10,6 +10,7 @@ import { CareerYear, OffseasonDesk, seatGmPower, seatLiveDraftAct, seatLiveDraft
 import { authorityFor } from '../../src/read-models/draft-room/authority.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,7 +32,7 @@ const setupOf = () => generation.createSetup({
 
 function freshWorld(): loop.LiveWorld {
   const app = appWorldContent();
-  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
 }
 
 /** The app's content cut to 8 pro clubs and 6 schools of one conference (the world tests' `trimmed`). */
@@ -57,7 +58,7 @@ const teamAt = (w: loop.LiveWorld, level: string): number => w.teams.find((t) =>
 
 function windowYear() {
   const app = trimmedApp();
-  const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
   const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
   while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
   loop.runSeasonPoint(world, pre.systems);
@@ -219,7 +220,7 @@ describe('live draft and free agent market in the offseason window', () => {
 
   it('world moves step honours a live draft result, traded picks, kept players and window agreements at their terms', () => {
     const app = trimmedApp();
-    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
     const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
     while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
     loop.runSeasonPoint(world, pre.systems);

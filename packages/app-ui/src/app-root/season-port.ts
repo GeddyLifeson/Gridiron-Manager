@@ -2,7 +2,7 @@
 // on the week loop (`weekLoop.SeatWeekLoop`, H1.1.3): the Today controls step it block by block, a day at a time
 // or to game day, and at kickoff the loop's sheets (the staff's draft, or the user's own) go to the console when
 // the host gives its key bindings. Without them the host's own console setup is used (the quick start's).
-import { presentationLive, TICKS_PER_SECOND, weekLoop, type gameCallingCommands, type play } from '@gm/app-services';
+import { play, presentationLive, TICKS_PER_SECOND, weekLoop, type gameCallingCommands } from '@gm/app-services';
 import { rt } from './text.ts';
 import { resolveColours, tokenValue } from '../tokens/tokens.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
@@ -37,6 +37,27 @@ export interface SeasonPortHost {
    * run in place, which holds the screen for the length of the week.
    */
   readonly pool?: play.WeekPool;
+  /**
+   * The user's game-day role on the head coach's sheet (G-79, S5.1.1), or null as head coach or with no world. A
+   * coordinator keeps only his own unit on the console; any other seat below head coach calls nothing.
+   */
+  seatRole?(): ReturnType<typeof play.seatRoleOf>;
+  /**
+   * The user's own breakdown tags of the coming opponent (S3.3.1 rule 4), by play ref: the career year's
+   * `opponentTagsOf`. The seat's opponent study uses them as he entered them.
+   */
+  userTags?(opponentId: number): ReturnType<play.CareerYear['opponentTagsOf']>;
+  /**
+   * The boss's book gate (user-book.ts): the play ids the user has learned of his head coach's book, read at
+   * kickoff, or null with no gate (head coach, no chair below one, no world). The console refuses the rest.
+   */
+  learned?(): ReadonlySet<string> | null;
+  /** Keeps the football desk on the book the user works in (his head coach's, below the head chair) before the week's sheets are read. */
+  syncBook?(): void;
+  /** Called once when the seat's game week closes at kickoff: what the week's meetings, practice and film taught him. */
+  weekTaught?(loop: weekLoop.SeatWeekLoop): void;
+  /** A live world person's name (players and coaches), or null with no world or no such person. */
+  personName?(personId: number): string | null;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -67,13 +88,15 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   let gameDay = false;
   let field: LiveField | null = null;
   // The desk's game week is the seat's next game: a new game gets the staff's fresh sheets, the same game keeps edits.
-  const syncDesk = () => { if (host.football) { const g = sp.nextSeatGame(); host.football.prepare(g ? String(g.context.fixture.gameId) : null); } };
+  const syncDesk = () => { host.syncBook?.(); if (host.football) { const g = sp.nextSeatGame(); host.football.prepare(g ? String(g.context.fixture.gameId) : null); } };
+  // The user's breakdown tags reach the staff's opponent study (S3.3.1 rule 4).
+  const loopOptions: weekLoop.WeekLoopOptions = host.userTags ? { userTags: (o) => host.userTags!(o) } : {};
   // The seat's week for the coming step, opened when the office first advances into it.
   let loop: weekLoop.SeatWeekLoop | null = null;
   const openLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     sp.advanceToGame();
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, loopOptions);
     return loop;
   };
   /** Runs the week to kickoff and hands the season its record. */
@@ -81,13 +104,13 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     const l = openLoop();
     if (!l) return;
     if (!l.atGameDay) l.toGameDay();
-    if (!l.isFinished) l.finish();
+    if (!l.isFinished) { l.finish(); host.weekTaught?.(l); }
   };
   /** The coming game week for the week screens: opened without playing anything when the seat's game is up. */
   const viewLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     if (sp.nextSeatGame() === null) return null;
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, loopOptions);
     return loop;
   };
   // An away week's trip: the seat's home venue to the home team's (a neutral site counts as the home team's venue).
@@ -195,8 +218,9 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       };
       closeLoop();
       const gameId = String(seat.context.fixture.gameId);
-      const consoleSetup = loop && host.bindings ? loop.consoleConfig(host.bindings) : host.consoleConfig(gameId);
-      const session = sp.openGame({ console: consoleSetup, resolve: host.resolve, keyIntervalMs: 0, startMs: 0, liveMs: shown, tapResolver: tapped });
+      const consoleSetup = play.gatedConsole(loop && host.bindings ? loop.consoleConfig(host.bindings) : host.consoleConfig(gameId), host.learned?.() ?? null);
+      const keep = play.keepForRole(host.seatRole?.() ?? null);
+      const session = sp.openGame({ console: consoleSetup, resolve: host.resolve, keyIntervalMs: 0, startMs: 0, liveMs: shown, tapResolver: tapped, ...(keep ? { keep } : {}) });
       const input = sp.gameInput!;
       const queue = new presentationLive.LivePlayQueue({ tap: tap!, teams: input.teams, ticksPerSecond: TICKS_PER_SECOND, environment: () => input.environment, userSide: seat.side, rules: session.rules });
       const col = (teamId: number, i: 0 | 1) => host.colours?.(sp.keyOf(teamId)) ?? TOKEN_TEAMS[i];
@@ -229,7 +253,17 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
         .then(() => { closeLoop(); return sp.nextSeatGame() ? sp.delegateGameIn(pool, onProgress) : null; })
         .then(done);
     },
-    // PLACEHOLDER rosters have no names yet: a player is his jersey slot until generated people play (G-17).
-    names: () => ({ playerName: (id: number) => `#${id % 100}`, teamName: (side: 0 | 1) => sides[side] }),
+    // A player is his jersey number from the game's rosters, with his name when he is a live world person; a
+    // coach is his name, or his staff number with no world.
+    names: () => {
+      const jersey = new Map<number, number>();
+      for (const t of sp.gameInput?.teams ?? []) for (const p of t.players) jersey.set(p.playerId, p.jersey);
+      const playerName = (id: number) => {
+        const n = jersey.get(id), who = host.personName?.(id) ?? null;
+        const num = n === undefined ? `#${id % 100}` : `#${n}`;
+        return who ? `${num} ${who}` : num;
+      };
+      return { playerName, teamName: (side: 0 | 1) => sides[side], staffName: (id: number) => host.personName?.(id) ?? null };
+    },
   };
 }

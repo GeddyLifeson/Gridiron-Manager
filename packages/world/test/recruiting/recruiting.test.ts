@@ -113,6 +113,12 @@ describe('the user\'s own program (T4 user binding)', () => {
     expect(recruiting.gradeOf(r.state, userTeam, looked!).looks.full_film).toBe(1);
   });
 
+  it('has its head coach\'s default area plan, one area per assistant (gap 3)', () => {
+    const areas = r.state.areas?.[userTeam];
+    expect(areas).toBeDefined();
+    expect(Object.keys(areas!).length).toBeGreaterThan(0);
+  });
+
   it('is not run as an AI program', () => {
     expect(recruiting.boardOf(r.state, userTeam).builtClasses).toEqual([]);
     const other = w.teams.find((t) => t.id !== userTeam && turnover.levelOfTeam(w, t.id) === 'college')!.id;

@@ -1,0 +1,134 @@
+{
+ "domain": "measured-rate",
+ "rows": [
+  {
+   "id": "F-kneel-0001",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Game clock from one kneel snap to the next kneel snap, clock running and no stoppage, another snap still to follow (offense uses the play clock): median 41 s (pro, 2022-2024).",
+   "value": 41,
+   "unit": "s",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular and post seasons 2022 to 2024 (854 games, 1,333 qb_kneel plays), github.com/nflverse/nflverse-data releases (pbp); computed by the project",
+     "locator": "research/kneel_clock.py nflverse; research/kneel-clock-2026-11-29.md section 3 (M2 binding: n 132, IQR 40 to 42, mean 40.2)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 41
+    },
+    {
+     "citation": "ESPN public play-by-play JSON (site.api.espn.com/apis/site/v2/sports/football/nfl/summary?event=...), the 333 nflverse games that hold a measurable kneel sequence (918 kneel plays); computed by the project",
+     "locator": "research/kneel_clock.py espn; research/kneel-clock-2026-11-29.md section 4 (M2 binding: n 134, IQR 39 to 42, mean 39.3; 311 of 344 matched pairs identical to nflverse)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-nfl-feed",
+     "primary": false,
+     "value": 41
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "This is the sum teaching.kneelPlaySeconds + (play clock - teaching.snapMarginSeconds) that kneelOut uses (packages/app-services/src/teaching/drills.ts); the current assumption values 2 + (40 - 1) also give 41. Whole-second clocks: each reading is a difference of two truncated clocks, so single values are good to +/- 1 s and the median is the figure to use. Pairs where the next kneel is the last play before the clock runs out are excluded (the offense can snap at any time then: median 35, n 291). The 40 s play clock itself is F-rule-0007 (pro) and F-rule-0008 (college). nflverse and ESPN may both draw on the NFL game feed; counted as two publishers.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "First load: measured from nflverse and ESPN play-by-play (research/kneel-clock-2026-11-29.md)."
+    }
+   ]
+  },
+  {
+   "id": "F-kneel-0002",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Kneel play, snap to end of play (dead ball): median 0.75 s (pro, 2022-2024).",
+   "value": 0.75,
+   "unit": "s",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular and post seasons 2022 to 2024 (854 games, 1,333 qb_kneel plays), github.com/nflverse/nflverse-data releases (pbp); computed by the project",
+     "locator": "research/kneel_clock.py nflverse; columns time_of_day (snap) and end_clock_time (play end), research/kneel-clock-2026-11-29.md section 3 (W1: n 1,073, IQR 0.63 to 0.93, mean 0.90, p95 1.89)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.75
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Wall-clock timestamps to the millisecond, so no whole-second truncation. The game clock starts on the snap, so this is the game time a kneel uses before the dead ball; at whole seconds it is 1 s. The game-clock method (kneel followed by a timeout, next snap clock minus kneel clock) gives 2 s (nflverse, n 40) and 3 s (ESPN, n 40) but those readings include the time until the timeout is called and whole-second truncation, so they are upper bounds, not the play length. ESPN has no play end time, so no second publisher.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: measured from nflverse timestamps (research/kneel-clock-2026-11-29.md)."
+    }
+   ]
+  },
+  {
+   "id": "F-kneel-0003",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Play clock left at the snap when a team is running the clock with kneels: median 0.13 s, that is 0 s at whole seconds (pro, 2022-2024).",
+   "value": 0.13,
+   "unit": "s",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular and post seasons 2022 to 2024 (854 games, 1,333 qb_kneel plays), github.com/nflverse/nflverse-data releases (pbp); computed by the project",
+     "locator": "research/kneel_clock.py nflverse; 40 minus (next snap time_of_day minus kneel end_clock_time), research/kneel-clock-2026-11-29.md section 3 (W2: n 105, IQR -0.64 to 1.76, mean 1.13)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.13
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "The play clock starts when the play ends (rule 4-6-1, F-rule-0007). Consistency check from the two-publisher gap: 40 + kneel length (0.75) - gap (41) = -0.25 s, within the whole-second truncation of the gap, so the margin is about 0 s. Same notes on truncation and on excluded last-kneel pairs as F-kneel-0001. Single source, so 1 of 3.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: measured from nflverse timestamps (research/kneel-clock-2026-11-29.md)."
+    }
+   ]
+  },
+  {
+   "id": "F-kneel-0004",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Game clock from one kneel snap to the next kneel snap, clock running and no stoppage, another snap still to follow: median 41 s (college, ESPN feed, 2022-2024).",
+   "value": 41,
+   "unit": "s",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "sportsdataverse espn_cfb_pbp release (ESPN college play-by-play, cfbfastR-style), 2022 to 2024, 2,710 games in the file, 2,605 kneel plays; computed by the project",
+     "locator": "research/kneel_clock.py college; research/kneel-clock-2026-11-29.md section 5 (M2 binding: n 69, IQR 37 to 44, mean 38.7; 2024 alone n 54, median 41, IQR 38 to 44.75)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-cfb-feed",
+     "primary": false,
+     "value": 41
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Weak data: ESPN college clocks are often not per play (all consecutive-kneel gaps: median 48 s, up to 120 s; 109 kneel pairs carry an identical clock). Dropping binding gaps above 45 s (impossible with the clock running and no stoppage) leaves n 58, median 40, IQR 35 to 42; the figure above is the raw one fixed before that check. collegefootballdata.com needs an API key and was not used. The live ESPN summary JSON is the same feed as this file, so it would not be a second source. The 40 s college play clock is F-rule-0008.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: measured from the ESPN-based college play-by-play (research/kneel-clock-2026-11-29.md)."
+    }
+   ]
+  }
+ ]
+}

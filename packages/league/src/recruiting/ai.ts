@@ -12,7 +12,8 @@ import { KEY, num } from './keys.ts';
 import { defaultPlan } from './classplan.ts';
 import { boardRoom, gradeOf, takeLook } from './evaluation.ts';
 import { heldIndex, offersByTeam, prospectsOfClass, type HeldIndex } from './indexes.ts';
-import { boardOf } from './interest.ts';
+import { boardOf, secondRecruiterOf } from './interest.ts';
+import { areaRecruiter, ensureAreas } from './areas.ts';
 import { breachesOf, nameRecruiters, periodOn, tieOf } from './limits.ts';
 import { takeAct, type ComplianceHook } from './actions.ts';
 import { activeOffer, makeOffer, withdrawOffer } from './offers.ts';
@@ -271,6 +272,7 @@ export function aiProgramWeek(state: RecruitingState, ctx: RecruitingContext, ho
     return !!st && st.status !== 'signed' && st.status !== 'enrolled' && st.status !== 'not_qualified' && (st.status !== 'committed' || st.teamId === teamId || gradeOf(state, teamId, id).mean >= P('ai.flipGradeLine'));
   }).sort((a, b) => gradeOf(state, teamId, b).mean - gradeOf(state, teamId, a).mean || a - b);
   const recruiters = prog.staffIds.filter((s) => s !== prog.headCoachId);
+  ensureAreas(state, prog, ctx.programs.homeRegionOf ? (s) => ctx.programs.homeRegionOf!(s) : undefined);
   const budget = new Map<number, number>(recruiters.map((s) => [s, P('ai.contactsPerRecruiterWeek')]));
   let hcLeft = P('ai.headCoachContactsWeek');
   let visitsLeft = P('ai.visitsPerWeek');
@@ -278,13 +280,27 @@ export function aiProgramWeek(state: RecruitingState, ctx: RecruitingContext, ho
   targets.forEach((id, i) => {
     const p = state.prospects[id]!;
     const t = tieOf(state, id, teamId);
-    if (t.recruiterId === null && recruiters.length > 0) t.recruiterId = recruiters[i % recruiters.length]!;
+    // The area recruiter is the main recruiter for a prospect from his area (gap 3); round robin only when no area covers him.
+    if (t.recruiterId === null && recruiters.length > 0) {
+      const area = areaRecruiter(state, teamId, p);
+      t.recruiterId = area !== null && recruiters.includes(area) ? area : recruiters[i % recruiters.length]!;
+    }
     const rec = t.recruiterId ?? prog.headCoachId;
     const left = budget.get(rec) ?? 0;
     if (left > 0) {
       const kind: ActionKind = period === 'contact' ? 'contact_off_campus' : 'call';
       if (aiTry(state, ctx, hook, people, kind, teamId, rec, id, day, p.region)) budget.set(rec, left - 1);
       else aiTry(state, ctx, hook, people, 'message', teamId, rec, id, day, p.region);
+    }
+    // The position coach who would coach him recruits him too (fact F-recruiting-area-0002), from his own
+    // weekly hours: the same budget he spends on his area, so a coach's total contacts do not grow.
+    const second = secondRecruiterOf(ctx, teamId, p.position, rec);
+    const secondLeft = second === null ? 0 : budget.get(second) ?? 0;
+    if (second !== null && secondLeft > 0) {
+      const kind: ActionKind = period === 'contact' ? 'contact_off_campus' : 'call';
+      // The school's weekly in-person or call allowance is usually spent by the main recruiter: he writes instead.
+      if (aiTry(state, ctx, hook, people, kind, teamId, second, id, day, p.region)) budget.set(second, secondLeft - 1);
+      else aiTry(state, ctx, hook, people, 'message', teamId, second, id, day, p.region);
     }
     if (hcLeft > 0 && i < P('ai.headCoachTargets')) {
       const kind: ActionKind = period === 'contact' ? 'home_visit' : 'call';

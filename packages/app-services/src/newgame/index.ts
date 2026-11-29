@@ -4,12 +4,13 @@ export { appWorldContent, type AppWorldContent } from './content.ts';
 export { bindDraft, draftSetup, type DraftSetupInput, type DraftParts, type BindingOptions } from './binding.ts';
 export { FALLBACK_BAKED, MEASURED_SECONDS_PER_SEASON_SMALL, bakedFingerprint, type BakedHistory, type LeagueShape } from './baked.ts';
 export {
-  GAME_VERSION, RULE_SET_OF_LEVEL, historyChoices, worldChoiceProblems, estimate, runDraft, reviewOf, creationWorld, coachRules, validateCoach, startCareer, rebuildMismatch, entrySeatTeamId,
+  GAME_VERSION, RULE_SET_OF_LEVEL, historyChoices, worldChoiceProblems, estimate, runDraft, reviewOf, creationWorld, coachRules, validateCoach, startCareer, isSandboxWorld, SANDBOX_WORLD_KEY, rebuildMismatch, entrySeatTeamId,
   type HistoryChoice, type WorldChoice, type Estimate, type Progress, type Draft, type DraftReview, type ReviewTeam, type ReviewSeason, type ReviewCoach,
-  type ReviewHall, type CareerStart, type CareerRecipe, type StartResult, type CreationChoices, type CreationValidation, coachCards,
+  type ReviewHall, type CareerStart, type CareerRecipe, type StartResult, type StartOptions, type CreationChoices, type CreationValidation, coachCards,
 } from './session.ts';
 export { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery, type DraftLink } from './legends.ts';
 export {
   createHandler, workerClient, serveWorker, inlineClient,
   type CoachOptions, type HandlerOptions, type Request, type Message, type StartReply, type WorkerLike, type StartOutcome, type StartedWorld, type NewGameClient,
 } from './client.ts';
+export { WORLD_EVENT_TYPES, worldLogInput } from './event-types.ts';

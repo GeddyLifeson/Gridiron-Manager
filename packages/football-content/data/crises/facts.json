@@ -34,6 +34,14 @@
      "howRead": "secondary summary",
      "independenceGroup": "sdut-database",
      "primary": false
+    },
+    {
+     "citation": "Leal, Gertz and Piquero 2015, Journal of Criminal Justice 43(5) 397-403 (via Sports Illustrated 2015-08-25 and the RePEc abstract; research/locker-room-talk-sources-2026-11-29.md (project research file, 2026-11-29))",
+     "locator": "NFL arrest rate 3,740 per 100,000 in 2013 against 4,889 for the general population; NFL data 'derived from public records and online databases'; one year (2013), so no value is compared with the 2000 to 2014 rate",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sdut-database",
+     "primary": false
     }
    ],
    "status": "2 of 3",
@@ -45,9 +53,14 @@
      "date": "2026-11-26",
      "status": "2 of 3",
      "reason": "First load (G-32)."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Third source found (Leal et al. 2015) but not independent of the newspaper databases."
     }
    ],
-   "notes": "The research file calls this 3 of 3; the register counts independence groups and two sources draw on the same database, so it computes 2 of 3. Arrests are not convictions. Data stop in 2014; recent counts were not found. The Deadspin source value is a derived rate (666 incidents over about 13.5 years and 1,696 spots)."
+   "notes": "The research file calls this 3 of 3; the register counts independence groups and two sources draw on the same database, so it computes 2 of 3. Arrests are not convictions. Data stop in 2014; recent counts were not found. The Deadspin source value is a derived rate (666 incidents over about 13.5 years and 1,696 spots). 2026-11-29: Leal et al. 2015 added (3.74 percent in 2013, one year); it draws on the same public databases, so it joins the sdut-database group and the status stays 2 of 3. Leal finds the general-population rate higher than the NFL's."
   },
   {
    "id": "F-crisis-0002",
@@ -107,10 +120,15 @@
      "date": "2026-11-26",
      "status": "Assumption",
      "reason": "First load (G-32)."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Assumption",
+     "reason": "Searched again; no source exists for the split."
     }
    ],
    "assumption": true,
-   "notes": "Named assumption (L9.2.1: the split of violent into serious and grave is Assumption)."
+   "notes": "Named assumption (L9.2.1: the split of violent into serious and grave is Assumption). 2026-11-29 search (research item 3): no source splits NFL arrests into these tiers; serious and grave are game tiers inside the sourced 27 percent violent share, a design split."
   },
   {
    "id": "F-crisis-0004",
@@ -346,10 +364,15 @@
      "date": "2026-11-26",
      "status": "Assumption",
      "reason": "First load (G-32)."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Assumption",
+     "reason": "Prevalence sources found; weekly rate not derivable."
     }
    ],
    "assumption": true,
-   "notes": "Named assumption (bible L9.2.6: starting values, Assumption)."
+   "notes": "Named assumption (bible L9.2.6: starting values, Assumption). 2026-11-29 (research item 4): Hoover 1999 (Alfred University NCAA survey) finds about 80 percent of athletes met a hazing behaviour and 20 percent unacceptable or illegal hazing, football players most at risk; Allan and Madden 2008 find 74 percent of varsity athletes. Both are per-team lifetime shares concentrated at team entry, so no weekly rate can be derived; the weekly values stay design values. Not run in careers yet (needs the room's hazing tolerance)."
   },
   {
    "id": "F-crisis-0011",
@@ -376,10 +399,15 @@
      "date": "2026-11-26",
      "status": "Assumption",
      "reason": "First load (G-32)."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Assumption",
+     "reason": "Partial evidence (parental death only); no direct count."
     }
    ],
    "assumption": true,
-   "notes": "Named assumption (bible L9.2.8: starting values, Assumption)."
+   "notes": "Named assumption (bible L9.2.8: starting values, Assumption). 2026-11-29 (research item 5): US Census SIPP 2014 (2019 story) gives about 15 to 24 percent of people aged 25 to 34 having lost a parent, about 0.03 to 0.04 percent a week for a parent's death alone (derived); no NFL bereavement or family-leave counts found. Dormant in careers: no world person carries a household object yet, so the guard refuses every family draw."
   },
   {
    "id": "F-crisis-0012",
@@ -506,10 +534,15 @@
      "date": "2026-11-26",
      "status": "Assumption",
      "reason": "First load (G-32)."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Assumption",
+     "reason": "Searched; no per-season or per-day rate exists in the sources found."
     }
    ],
    "assumption": true,
-   "notes": "Named assumption (bible L9.2.9: starting values, Assumption)."
+   "notes": "Named assumption (bible L9.2.9: starting values, Assumption). 2026-11-29 (research item 6): outbreaks on teams are documented (CDC MMWR 2012 youth basketball norovirus, 73 percent of teams had an ill player; NBA norovirus 2011) but no source gives a share of football team-seasons or a daily spread rate. Not run in careers yet."
   },
   {
    "id": "F-crisis-0016",

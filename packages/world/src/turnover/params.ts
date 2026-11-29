@@ -40,7 +40,11 @@ const ROWS: readonly Row[] = [
   ['coach.headMinRung', 6, 0, 9, 'rung', 'assumption', 'K8.4.2', 'Lowest rung on the head coach long list (assistant head coach and up). No source read'],
   ['coach.stepsBelow', 2, 0, 5, 'rungs', 'assumption', 'K7.6.1', 'An assistant opening considers people whose last rung is at most this far below it (market value paths, E2.4.1). No source read'],
   ['coach.followMinRung', 5, 0, 9, 'rung', 'assumption', 'E2.3.4', 'A new head coach offers chairs from this rung up to former colleagues (rule 2). No source read'],
-  ['coach.unitBelowPoints', 3, 0, 14, 'points per game', 'assumption', 'K7.6.1', "A coordinator's unit is below the AI head coach's standard when it is this far worse than the competition's mean (points scored or allowed). No source read"],
+  ['coach.unitLetGoChance', 0.3, 0, 1, 'probability', 'assumption', 'K7.6.1', "Chance a head coach lets a coordinator go after a season his unit finished below the competition's mean and worse than the season before (TO-32): 10 of the 33 NFL units that were both after the 2024 and 2025 seasons, at teams whose head coach stayed (F-assistant-review-0016, 2 of 3)"],
+  ['coach.foundingSameBossShare', 0.75, 0, 1, 'probability', 'assumption', 'S4.5.1', "Share of a founding staff's assistants who worked last season under the same boss (SR-9): 197 of 790 assistant slots at 12 NFL teams whose head coach stayed emptied each offseason (own tally, research/assistant-departures, 1 of 3), so about 75 percent stayed. An upper bound: moves inside a staff and head coach changes also change the boss"],
+  // E4.2.2: the relationship term is read monthly. A month is 30.4 days (365.25 / 12), 4.3 weeks; the weekly loop
+  // reads it every 4th world week (the nearest whole number of weeks).
+  ['coach.relationshipEveryWeeks', 4, 1, 52, 'weeks', 'bible', 'E4.2.2', 'E4.2.2 says monthly; 4 weeks is the whole-week month'],
   ['coach.aliveWinShare', 0.5, 0, 1, 'win share', 'assumption', 'E4.3.3', 'A team that can still finish at this win share is alive for the postseason. No source read'],
   ['coach.formerPlayerMaxAge', 45, 22, 60, 'years', 'assumption', 'E2.1.1', 'Oldest former player who starts at the bottom rungs (pipeline.ts). World pro retirements run 31 to 42 (full-world calibration, 2026-11-26); ex-NFL players start coaching into their late 30s (ESPN 2019, Lions ground-floor piece). No rate source read'],
   ['coach.needsMiddle', 0.5, 0, 1, 'weight', 'assumption', 'L4.2.3', 'X5 need weights of an off-screen candidate until needs are bound (every need at the middle). No source read'],
@@ -91,6 +95,26 @@ const ROWS: readonly Row[] = [
   ['user.reach', 2, 0, 9, 'rungs', 'bible', 'E2.3.3', 'Rungs above his own chair he may apply for: coordinators come mostly from position coaches, head coaches mostly from coordinators (F-user-reach-0001, Verified; the rung mapping is ours)'],
   ['user.holdPasses', 3, 1, 10, 'weekly passes', 'bible', 'E2.3.3', 'A reachable chair waits this long for his application: head coach searches run about two to three weeks (F-user-reach-0002, Verified); assistant chairs use the same hold (F-user-reach-0004, Assumption)'],
   ['user.panelPasses', 2, 1, 10, 'weekly passes', 'assumption', 'K7.6.1', 'A chair whose panel he leads as a coordinator waits this long for his pick before the head coach goes ahead (F-user-reach-0003, Assumption)'],
+  // Permission to interview and the head coach interview staff plan (C11.6.1, L4.2.1, E2.4.3). Facts in facts/coach-exit.json.
+  ['user.lateralRefuseShare', 0.22, 0, 1, 'probability', 'bible', 'L4.2.1', 'Share of lateral interview requests his club refuses where the league lets it: 6 of 27 in the offseason trackers that list grants and refusals alike (2023, 2025, 2026); 15 of 36 over every reported case is an upper bound, refusals being reported more (F-coach-exit-0011, 0006)'],
+  ['coach.headSegments', 6, 1, 6, 'segments', 'bible', 'E2.4.3', 'Segments of a head coach interview (roster plan, staff, system, board work, game management, culture); the staff plan weighs one of them'],
+  // D7.3.1, K2.1.4: an AI coach's hidden teaching z maps onto the 0 to 100 term; this many sds reach the ends (clamped past them).
+  ['teaching.zAtScaleEdge', 2.5, 0.5, 6, 'sd', 'assumption', 'D7.3.1', 'K2 behaviour values are z-scores; D7.3.1 needs a 0 to 100 term. At 2.5 about 1 in 80 coaches sits at either end of the 0.85 to 1.15 range, and one coach SD is 0.06 of a year\'s gain: well under the school-teacher 0.3 (F-coach-effect-0002, Verified, an upper bound) and small enough that most coaches look like noise on a room\'s record, as measured in pro and college sports (F-coach-effect-0003, Verified)'],
+  // Off-ladder turnover (off-ladder.ts, OL-01). Yearly leave rate of a holder for every reason but age (market.retireHazard)
+  // and a new head coach (followHead). Facts in facts/off-ladder-turnover.json; status per row there.
+  ['offLadder.exit.generalManager', 0.13, 0, 1, 'per season', 'bible', 'L5', 'Role share of the 0.14 total yearly GM change rate (F-offladder-0001, Verified); age retirement supplies the rest'],
+  ['offLadder.exit.owner', 0.011, 0, 1, 'per season', 'bible', 'L5', 'Sales share of the 0.026 total controlling-owner change rate (F-offladder-0002, 2 of 3, FLAGGED); deaths and family handovers come through the age hazard'],
+  ['offLadder.exit.athleticDirector', 0.16, 0, 1, 'per season', 'bible', 'T9', 'Role share of the 0.17 total AD change rate (F-offladder-0003, 2 of 3, FLAGGED)'],
+  ['offLadder.exit.president', 0.17, 0, 1, 'per season', 'bible', 'T9', 'Role share of the 0.18 total president change rate (F-offladder-0004, Verified)'],
+  ['offLadder.exit.strengthHead', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.strengthAssistant', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.gameManagement', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.headAthleticTrainer', 0.1, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.teamPhysician', 0.1, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.sportsScienceDirector', 0.15, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.analyticsDirector', 0.15, 0, 1, 'per season', 'assumption', 'N2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.default', 0.15, 0, 1, 'per season', 'assumption', 'S1.1.1', 'An off-ladder chair with no row of its own. No source read'],
+  ['offLadder.followHead', 0.5, 0, 1, 'chance', 'assumption', 'E2.3.4', 'A chair the head coach appoints changes holder when the head coach changes. Placeholder until facts/off-ladder-turnover.json lands'],
 ];
 
 export const PARAMS: ParamFile = {

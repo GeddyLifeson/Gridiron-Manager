@@ -174,6 +174,21 @@ function eligibilityDone(world: LiveWorld, id: number, season: number, seasons: 
 }
 
 /** The college players `endEligibility` moves into the entry pool this cycle, in the order it moves them. */
+/** The clubs of the levels that draft (no seasons-of-competition rule): their staffs work the circuit (TO-40). */
+export function draftingClubs(world: LiveWorld, b: TurnoverBinding): Set<number> {
+  const out = new Set<number>();
+  for (const level of Object.keys(b.content.levels).sort() as Level[]) {
+    if (b.rule(level, RULE_KEY.seasonsOfCompetition) !== undefined) continue;
+    for (const t of teamsOfLevel(world, level)) out.add(t);
+  }
+  return out;
+}
+
+/** This cycle's draft pool: the entry pool plus the college players whose eligibility ends (TO-40 circuit looks). */
+function draftPool(world: LiveWorld, b: TurnoverBinding): number[] {
+  return [...(world.pools.get(POOL.proEntry) ?? []), ...eligibilityEnding(world, b, world.date.seasonYear)].filter((id) => available(world, id));
+}
+
 function eligibilityEnding(world: LiveWorld, b: TurnoverBinding, season: number): number[] {
   const out: number[] = [];
   for (const level of Object.keys(b.content.levels).sort() as Level[]) {
@@ -706,7 +721,7 @@ export function rosterMovesStep(b: TurnoverBinding): StepHandler {
   return (ctx) => {
     const { world } = ctx;
     if (world.week !== 0 || world.seasons.length === 0) return { offseason: false };
-    const c: Cycle = { ctx, world, b, season: world.date.seasonYear, grades: gradeContext(world, rosteredSet(world)), counts: {}, draftedRound: new Map(), rosterCounts: new WeakMap() };
+    const c: Cycle = { ctx, world, b, season: world.date.seasonYear, grades: gradeContext(world, rosteredSet(world), { prospects: draftPool(world, b), circuitTeams: draftingClubs(world, b) }), counts: {}, draftedRound: new Map(), rosterCounts: new WeakMap() };
     const levels = Object.keys(b.content.levels).sort() as Level[];
     for (const level of levels) endEligibility(c, level);
     for (const level of levels) if (b.rule(level, RULE_KEY.seasonsOfCompetition) === undefined) proOffseason(c, level);

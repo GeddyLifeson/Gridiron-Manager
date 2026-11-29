@@ -9,7 +9,7 @@ import { z } from 'zod';
 import { pub, truth } from '../field.ts';
 import { Side, AttackDir, type Tenths } from './primitives.ts';
 import { KickKind, type GameSituation, type PlayCalls } from './situation.ts';
-import type { SimTeam } from './player.ts';
+import type { RepeatScale, SimTeam } from './player.ts';
 import type { Environment } from './environment.ts';
 import type { FieldGeometry } from './frames.ts';
 import type { StreamSource, DeterministicMath } from './random.ts';
@@ -261,6 +261,11 @@ export interface PlayInput extends NumberSources {
   readonly streams: StreamSource;
   readonly math: DeterministicMath;
   readonly options: { readonly detail: RecordDetail; readonly stopAtTick?: number };
+  /**
+   * Sideline corrections each player carries this play, by player id (S5.2.2, MA-92). True values: how much a
+   * correction really changes never travels with a call or a decision. Absent or empty: every chance is the plain one.
+   */
+  readonly repeat?: Readonly<Record<string, readonly RepeatScale[]>>;
 }
 
 /** Opaque here; the tick engine defines the layout (tick.ts `TrajectoryRecord`). Null from the reference resolver. */
@@ -272,6 +277,8 @@ export interface PlayResult {
   readonly trajectory: unknown | null;
   /** J4.6.2 explain record, present only when detail is 'full'. */
   readonly explain: unknown | null;
+  /** The defensive shell shown at the snap (J5.4.1); the tick resolver on scrimmage plays only. Copied to the PlayRecord. */
+  readonly shownShell?: 'zero' | 'one_high' | 'two_high';
 }
 
 /**

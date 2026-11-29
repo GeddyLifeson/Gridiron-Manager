@@ -2,6 +2,7 @@
 // coach (liveCareerTables), opens them to his own observer, registers careerSpecs over CareerSources built from
 // that observed world, and serves each screen's read model. A screen whose model is empty (the save holds no
 // data for it yet, CR-CS-2) gets its empty view, so the screen shows "nothing yet" rather than a made-up value.
+import { userAudiences } from './reputation-feed.ts';
 import { CAREER_SCREEN_SCHEMAS, type JobRecord, type PersonRecord, type TeamRecord } from '@gm/schema';
 import { coach, ladder, positions } from '@gm/career';
 import type { loop } from '@gm/world';
@@ -9,7 +10,7 @@ import { ObservedWorld, ReadModelRegistry, buildReadModel, observerFor } from '.
 import { applyNotebookAction, buildLedgerView, buildNotebook, exportNotebookText, type LedgerView, type NotebookAction, type NotebookFilter, type NotebookNamer, type NotebookView } from '../notebook/index.ts';
 import { careerSourcesOf, type TeamSeasonLine } from './live.ts';
 import { liveCareerTables } from './live-tables.ts';
-import { coachScreenInputs, ensureCoachState } from './coach-state.ts';
+import { answerSettlement, coachScreenInputs, ensureCoachState } from './coach-state.ts';
 import { CAREER_MODELS } from './spec.ts';
 import { careerSpecs } from './spec.ts';
 import type { AssignmentsView, CareerView, ContractView, FinanceView, JobMarketView, LifeView, RecordView } from './types.ts';
@@ -45,6 +46,8 @@ export interface CareerHost {
   notebookAct(a: NotebookAction, real?: string | null): { readonly ok: true } | { readonly ok: false; readonly key: string };
   /** The notebook as a text file (E11.4.1 rule 5); the shell saves it. */
   notebookText(): string;
+  /** His answer to an old employer's lump-sum offer (finance offer id `settlement:<jobId>`, E3.3.5). */
+  answerFinanceOffer(offerId: string, accept: boolean): { readonly ok: true } | { readonly ok: false; readonly key: string };
 }
 
 /** Save keys of the coach's own files, in the world's system state (plain data, saved with the world). */
@@ -103,6 +106,7 @@ export function careerHost(world: LiveWorld, opts: CareerHostOptions = {}): Care
     const coachOpt = file ? { personId, inputs: coachScreenInputs(world, file, opts.catalogue), hoursCulture: file.boss.hoursCulture } : undefined;
     const src = careerSourcesOf(observed, {
       how, week, seasonYear: world.date.seasonYear, catalogue: opts.catalogue, ...(coachOpt ? { coach: coachOpt } : {}),
+      audiences: (id) => (id === personId ? userAudiences(world, id) : []),
       teamSeason: (teamId, y) => { const l = teamSeasonOf(world, teamId, y); return l ? { ...l, finish: opts.finish?.(teamId, y) ?? null } : null; },
     });
     const registry = new ReadModelRegistry();
@@ -161,5 +165,12 @@ export function careerHost(world: LiveWorld, opts: CareerHostOptions = {}): Care
       return { ok: true };
     },
     notebookText: () => { const b = get(); return b ? exportNotebookText(notebookOf(), b.names) : ''; },
+    answerFinanceOffer: (offerId, accept) => {
+      const m = /^settlement:(\d+)$/.exec(offerId);
+      if (personId === null || !m) return { ok: false, key: 'finance.no_offer' };
+      const r = answerSettlement(world, personId, Number(m[1]), accept);
+      if (r.ok) built = null;
+      return r;
+    },
   };
 }

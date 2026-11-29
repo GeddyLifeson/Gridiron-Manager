@@ -10,7 +10,7 @@ import {
   drawImagingFactor, drawRecoveryDays, drawSymptomDays, evaluate, followUpFinds, halfWidthShare, hideChance, imagingDay, imagingRange, isStatus,
   labelFromShare, majorRecoveryLevel, medicalDay, medicalRules, mustList, openCase, physicianState, playRateOf, playThroughPenalties,
   protocolDay, protocolDef, quantile, recommendInjuredReserve, recommendedPractice, recoveryQuantiles, refusalChance, reinjuryMultiplier,
-  reportDays, reportFor, returnSpeedPenalty, severityClassOf, shadingAct, shownCase, shownRange, shutdownOptions, sidelineCorrectChance,
+  reportDays, reportFor, returnSpeedPenalty, severityClassOf, shadingAct, shownCase, shownRange, shutdownOptions, operateCase, sidelineCorrectChance,
   sidelineRead, startProtocol, statusForChance, statusWarning, staffPlayChance, stepPractice, surgeryReturnDay, useAgainstClearance, useBreach,
   worsenRisk, type DayContext, type ListingFacts, type MedicalCase, type OpenContext, type PlannedUse, type UseContext,
 } from '../../src/medical/index.ts';
@@ -345,6 +345,19 @@ describe('concussion (D11.4.1, D11.4.2, H5.4.1)', () => {
       expect(st.mediaAvailable).toBe(true);
     }
   });
+  it('NCAA six stages (F-medrule-0009): 1-3 while symptomatic, held before 4 until symptoms clear, no consultant', () => {
+    const def = protocolDef('graduated_six_stage');
+    expect(def.steps.map((s) => s.practice)).toEqual(['dnp', 'dnp', 'dnp', 'limited', 'full', 'full']);
+    expect(def.consultantConfirms).toBe(false);
+    expect(def.symptomGateStep).toBe(4);
+    const s = streams(7)(['six']);
+    let ncaa = startProtocol('graduated_six_stage', 0, 5);
+    let nfl = startProtocol('league_five_step', 0, 5);
+    for (let d = 1; d <= 5; d++) { ncaa = protocolDay(ncaa, d, false, true, s); nfl = protocolDay(nfl, d, true, true, s); }
+    expect(ncaa.step).toBe(3); // symptom-limited stages done while symptoms last, never stage 4
+    expect(ncaa.symptomDaysLeft).toBe(0);
+    expect(nfl.step).toBe(1); // the pro protocol holds Phase One until symptoms resolve
+  });
   it('calibration: median near 9 days out and about 38 percent play the following week', () => {
     const days: number[] = [];
     let next = 0;
@@ -551,6 +564,17 @@ describe('shutdown and surgery timing (D11.6.3)', () => {
     expect(surgeryReturnDay(330, 7.3) - surgeryReturnDay(300, 7.3)).toBe(30);
     expect(shutdownOptions('hamstring', 300)).toEqual([]);
     for (const s of medicalJson.surgeryOptional) expect(CATALOGUE.has(s.id)).toBe(true);
+  });
+  it('operating moves the case onto the operative timeline once, drops a pending setback, and refuses other rows', () => {
+    const c = open('turf_toe', 3);
+    const today = c.occurredDay + 5;
+    const op = operateCase(c, today)!;
+    expect(op.surgeryDay).toBe(today);
+    expect(op.truth.totalDays - op.truth.progressDays).toBe(surgeryReturnDay(today, medicalJson.surgeryOptional.find((x) => x.id === 'turf_toe')!.operativeMonths) - today);
+    expect(op.truth.setbackAt).toBeNull();
+    expect(op.shown.state).toBe('not_cleared');
+    expect(operateCase(op, today + 1)).toBeNull();
+    expect(operateCase(open('hamstring', 3), today)).toBeNull();
   });
   it('shutdown: contract-year players play through more often than players with guaranteed deals (10 seasons of choices)', () => {
     let cyPlay = 0, gPlay = 0;

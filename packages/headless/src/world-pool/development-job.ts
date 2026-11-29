@@ -23,7 +23,7 @@ export const createJobRunner: CreateJobRunner<DevelopmentChunk, PlayingBlock[]> 
   const n = development.devNumbers();
   return (chunk) => chunk.map((job) => development.developYear(
     n, DMATH, { position: job.position, ageYears: job.ageYears, playing: job.playing, facets: job.facets },
-    development.defaultYearPlan(n, job.role), (k) => stream(job.seed, STREAM_DEVELOPMENT, [job.personId, job.season, k]),
+    development.teachingYearPlan(n, job.role, job.position, job.teaching ?? 1, job.inSeasonReps), (k) => stream(job.seed, STREAM_DEVELOPMENT, [job.personId, job.season, k]),
   ));
 };
 

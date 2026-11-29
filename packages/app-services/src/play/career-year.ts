@@ -11,15 +11,23 @@
 // schedule and the real game. Team ids differ between the two (the season session numbers the content
 // teams, the world its generated teams); both carry the content key, which joins them.
 //
-// Decisions (DECISIONS.md CY-01 to CY-05): pass and run play counts of the injected games are 0 (the
-// season session keeps box scores, not play kinds); the seat team stays the start's team (job moves belong
-// to the coaching market); the season seed is derived from the world seed and the year.
+// Decisions (DECISIONS.md CY-01 to CY-05, CY-17, CY-18): pass and run play counts of the injected games are 0 (the
+// season session keeps box scores, not play kinds); the season seed is derived from the world seed and the
+// year. Job security (E4, CY-17/CY-18): the coaching market can fire him or hire him away. While he holds no
+// job on the seat team its games are the staff's (delegated) and he calls none; at the next season the seat
+// follows the team where he holds his highest chair, or stays where it was when he holds none (a year out).
+import type { SimTeam } from '@gm/schema';
 import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
+import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
+import { seatStaffIdsOf } from './gameday-seat.ts';
 import { appendGameLog } from './decision-store.ts';
+import { ownerRelationship, ownerWeek } from './owner-office.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
+import { coachStateOf, ensureCoachState } from '../read-models/career/coach-state.ts';
+import { worldLogInput } from '../newgame/event-types.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
 import type { WeekPool, WeekProgress, WorldGameJob } from './other-games.ts';
@@ -27,10 +35,19 @@ import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
+import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
+import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks, rosterStandings } from './locker-room.ts';
+import { fileParticipation } from './participation.ts';
+import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, userSeat, type PromiseContext, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+import { attendsRosterMeeting, raiseInRosterMeeting, rosterMeetingState, type RaisedPlayer } from './roster-meeting.ts';
+import { buildMeeting, type MeetingView } from '../read-models/meeting/model.ts';
+import type { bosses as careerBosses, players as careerPlayers } from '@gm/career';
+import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
+import { openCircuit, type CircuitContext } from './draft-circuit.ts';
 
 export interface CareerYearOptions {
   /** The world after the history run (newgame `startCareer`). It is kept and changed in place. */
@@ -52,6 +69,24 @@ export interface CareerYearOptions {
   readonly restoreSeason?: SeasonPlaySave;
 }
 
+/** Where the user's job hunt stands (`CareerYear.huntState`). */
+export interface JobHuntState {
+  readonly hired: boolean;
+  /** The team the season is built for: his provisional seat until hired, then his team. */
+  readonly seatTeamId: number;
+  /** Chairs held for him to apply for. */
+  readonly held: number;
+  /** Applications the panels have not finished with. */
+  readonly live: number;
+  readonly offered: boolean;
+  /** Every application he has made, finished ones too. */
+  readonly tried: number;
+  /** No game played yet: a job taken now moves the season to that team. */
+  readonly canMoveSeat: boolean;
+}
+
+const HUNT_LIVE: ReadonlySet<turnover.ApplicationStage> = new Set(['applied', 'interview', 'submitted', 'offered', 'accepted']);
+
 export interface CareerYearSave {
   readonly version: 1;
   readonly seatTeamId: number;
@@ -70,6 +105,13 @@ export interface CareerYearSave {
   readonly offseason?: OffseasonDeskSave;
   /** The league's roster engine state (G-15) for the seat's competition, once built (absent in older saves). */
   readonly rosters?: roster.LeagueRosters;
+  /**
+   * Who called for each world team when the season began (world turnover `callersOf`): every team's games use its
+   * callers' own books all season (F14.1.1). Absent in saves from before coach books: those seasons use the starter book.
+   */
+  readonly bookCallers?: readonly turnover.TeamCallers[];
+  /** The user's cutdown requests on his club and the last cut's report (absent in saves from before the desk). */
+  readonly cutdown?: CutdownDeskSave;
 }
 
 /** What the office shows for the year: where the world and the season stand. */
@@ -87,6 +129,12 @@ export interface CareerYearView {
 /** The level of the seat team's competition, and its rule set (newgame RULE_SET_OF_LEVEL). */
 const RULE_SET: Readonly<Record<string, string>> = { pro: 'pro_2026', college: 'college_2026' };
 
+function competitionOf(world: loop.LiveWorld, teamId: number): number {
+  const comp = world.competitions.find((c) => c.teamIds.includes(teamId));
+  if (!comp) throw new Error(`career year: team ${teamId} is in no competition`);
+  return comp.id;
+}
+
 /** Season seed of a year: derived from the world seed only, so a replayed world plays the same season. */
 export function seasonSeedHex(world: loop.LiveWorld, year: number): string {
   return seedToHex(deriveSeed(world.seed, 'career.season', [year]));
@@ -94,8 +142,9 @@ export function seasonSeedHex(world: loop.LiveWorld, year: number): string {
 
 export class CareerYear {
   readonly world: loop.LiveWorld;
-  readonly seatTeamId: number;
-  readonly seatCompetitionId: number;
+  /** The team the season session plays: the user's team (CY-18: it follows his job at a new season). */
+  seatTeamId: number;
+  seatCompetitionId: number;
   season: SeasonPlay;
   private readonly content: seasons.LeagueContent;
   private readonly resolver: seasons.RealResolver | undefined;
@@ -109,6 +158,8 @@ export class CareerYear {
   scouting: ScoutingDesk = new ScoutingDesk();
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
+  /** The user's cutdown requests on his club (M6.4). */
+  cutdown: CutdownDesk = new CutdownDesk();
   /** The user's draft board and signing list (C7, C8), read by the world's front office for the seat club. */
   offseason: OffseasonDesk = new OffseasonDesk();
   /** The user's person id (the app sets it from the career); null reads as the seat's head coach (`userHeadsClub`). */
@@ -116,29 +167,36 @@ export class CareerYear {
   /** The seat competition's roster engine state (G-15), built from the world on first use and each new league year. */
   private rosterState: roster.LeagueRosters | null = null;
   /** Practices and seat games folded into the scouting desk by the last pass. */
-  private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number } = { practices: [], gamesSeen: 0 };
+  private lastTalks: TalksWeek | null = null;
+  private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number; locker: LockerWeek | null } = { practices: [], gamesSeen: 0, locker: null };
+  /** The user's staff week graded at the last pass (S3.1.1), or null when he holds no seat with duties. */
+  lastStaffWeek: UserWeek | null = null;
 
   private constructor(o: CareerYearOptions, season: SeasonPlay | null) {
     this.world = o.world;
     this.content = o.content;
     this.resolver = o.resolver;
     this.seatTeamId = o.seatTeamId;
-    const comp = o.world.competitions.find((c) => c.teamIds.includes(o.seatTeamId));
-    if (!comp) throw new Error(`career year: team ${o.seatTeamId} is in no competition`);
-    this.seatCompetitionId = comp.id;
-    const seatComp = comp.id;
+    this.seatCompetitionId = competitionOf(o.world, o.seatTeamId);
     this.practice = new PracticeDesk(() => this.level, () => this.practiceRules());
     this.bound = bindSystems(o.world, {
       games: this.gamePort(o.games),
       recruiting: true,
+      livingWorld: true,
+      // E4.2.2 monthly relationship term: the boss's L1.1.1 record of the coach (owner meetings, L5.1.2).
+      relationship: ownerRelationship,
+      // Bosses review each assistant's graded staff work at the offseason (S4.3.2, S4.5.1; CY-21).
+      workRecord: (w, personId) => staffWorkState(w).record[String(personId)] ?? null,
       // A college career's own program recruits through the user's desk, not as an AI program.
-      recruitingUser: (w) => (turnover.levelOfTeam(w, o.seatTeamId) === 'college' ? this.recruiting.binding(o.seatTeamId) : undefined),
-      rosterUser: (w) => this.offseason.boards(w, o.seatTeamId, this.userPersonId),
+      recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
+      // His cutdown requests on his own club, laid over the general manager's board (M6.4, L5.2.1).
+      cutdownUser: (w) => this.cutdown.binding(w, this.seatTeamId, this.onSeatStaff()),
+      rosterUser: (w) => this.offseason.boards(w, this.seatTeamId, this.userPersonId),
       ...(o.worldContent ? { content: o.worldContent } : {}),
       // The seat's competition is played by the season session; its games are written in, not scheduled.
       // The base schedule reads a view of the world without it (its brackets read results it never scheduled).
       schedule: (base) => {
-        const without = (w: loop.LiveWorld): loop.LiveWorld => ({ ...w, competitions: w.competitions.filter((c) => c.id !== seatComp) });
+        const without = (w: loop.LiveWorld): loop.LiveWorld => ({ ...w, competitions: w.competitions.filter((c) => c.id !== this.seatCompetitionId) });
         return {
           weeksInSeason: (w) => base.weeksInSeason(without(w)),
           gamesOn: (w, week) => base.gamesOn(without(w), week),
@@ -147,7 +205,9 @@ export class CareerYear {
     });
     this.season = season ?? (o.restoreSeason ? SeasonPlay.restore(o.content, o.restoreSeason) : this.newSeason());
     this.hook();
+    this.bindRoom();
     this.mapTeams();
+    if (!season) this.bindBooks();
   }
 
   /** Every step of the season, however it is driven (the app's worker pool included), runs the world's pass. */
@@ -160,17 +220,25 @@ export class CareerYear {
    * Games of the coming world week already played in a worker pool, by `season:gameId:seed`. Only the default
    * port (the real game) is played ahead: a test's own port plays in place.
    */
-  private readonly ahead = new Map<string, loop.GamePlayed>();
+  private readonly ahead = new Map<string, { readonly played: loop.GamePlayed; readonly sig: string }>();
+  /**
+   * The world's own games field each club's people and report their injuries (D11), like the seat's games
+   * (world/season/gameday). One feed for the games step and for games played ahead, so both build the same teams.
+   */
+  private readonly worldTeams = seasons.gameday.worldTeamsOf();
   private canPlayAhead = false;
 
   private gamePort(own: loop.GamePort | undefined): loop.GamePort {
     if (own) return own;
     this.canPlayAhead = true;
-    const real = seasons.historyGamePort();
+    const real = seasons.historyGamePort({ teamsOf: this.worldTeams });
     return (req) => {
       const key = `${req.seasonYear}:${req.game.gameId}:${req.seedHex}`;
       const hit = this.ahead.get(key);
-      if (hit) { this.ahead.delete(key); return hit; }
+      this.ahead.delete(key);
+      // A game played ahead stands only if the clubs would field the same men now (a step before the games step
+      // may have moved someone); otherwise it is played again in place.
+      if (hit && hit.sig === teamSig(this.worldTeams(req))) return hit.played;
       return real(req);
     };
   }
@@ -186,18 +254,107 @@ export class CareerYear {
     if (w.week >= this.schedule.weeksInSeason(w)) return 0;
     const jobs: WorldGameJob[] = [];
     const keys: string[] = [];
+    const sigs: string[] = [];
     for (const g of [...this.schedule.gamesOn(w, w.week)].sort((a, b) => a.gameId - b.gameId)) {
       const comp = w.competitions.find((c) => c.id === g.competitionId);
       if (!comp) continue;
       const seedHex = seedToHex(deriveSeed(w.seed, 'game', [w.date.seasonYear, g.gameId]));
       const key = `${w.date.seasonYear}:${g.gameId}:${seedHex}`;
       if (this.ahead.has(key)) continue;
-      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex });
+      const teams = this.worldTeams({ game: g, seasonYear: w.date.seasonYear, week: w.week, seedHex, ruleSetId: comp.ruleSetId, tier: 1, world: w } as loop.GameRequest);
+      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const } : {}) });
       keys.push(key);
+      sigs.push(teamSig(teams));
     }
     const played = await pool.runWorld(jobs, onProgress);
-    played.forEach((p, i) => this.ahead.set(keys[i]!, p));
+    played.forEach((p, i) => this.ahead.set(keys[i]!, { played: p, sig: sigs[i]! }));
     return played.length;
+  }
+
+  /**
+   * Whether the user holds a job on the seat team (E4, CY-17). False after a firing or a move to another
+   * team; the seat's games are then the staff's and the console calls none of them.
+   */
+  onSeatStaff(): boolean {
+    const u = this.world.userPersonId;
+    if (u === null) return true; // a career world always has him; a bare test world plays as before
+    for (const j of this.world.jobs.values()) if (j.holderPersonId === u && j.teamId === this.seatTeamId) return true;
+    return false;
+  }
+
+  /** Whether the console may call the seat's games: only while he works for the seat team. */
+  get canCallGames(): boolean { return this.onSeatStaff(); }
+
+  /** The team of his highest chair (head coach first, then rung), or null with no job. */
+  private jobTeam(): number | null {
+    const u = this.world.userPersonId;
+    if (u === null) return null;
+    let best: { teamId: number; rung: number; id: number } | null = null;
+    for (const j of this.world.jobs.values()) {
+      if (j.holderPersonId !== u) continue;
+      const rung = j.positionId === 'pos:head_coach' ? Number.MAX_SAFE_INTEGER : j.rung;
+      if (!best || rung > best.rung || (rung === best.rung && j.id < best.id)) best = { teamId: j.teamId, rung, id: j.id };
+    }
+    return best?.teamId ?? null;
+  }
+
+  /**
+   * CY-18: at a new season the seat moves to the team where he now works. A team the season content has no
+   * row for (no season-session league) keeps the old seat, delegated.
+   */
+  private followJob(): void {
+    const to = this.jobTeam();
+    if (to === null || to === this.seatTeamId) return;
+    try { contentKeyOfWorldTeam(this.content, this.world, to); } catch { return; }
+    this.seatTeamId = to;
+    this.seatCompetitionId = competitionOf(this.world, to);
+    this.scouting = new ScoutingDesk(); // the staff's eye on a new roster starts empty (D6)
+  }
+
+  /** No weekly pass has run this season: a first job can still move the seat before a game is played (S2). */
+  private notStarted(): boolean { return this.world.week === 0 && this.injected.size === 0; }
+
+  /** Where his job hunt stands (S2, S6): the chairs held for him, his live applications, and whether he is hired. */
+  huntState(): JobHuntState {
+    const jobs = turnover.userJobsOf(this.world);
+    const live = jobs.applications.filter((a) => HUNT_LIVE.has(a.stage));
+    return {
+      hired: this.jobTeam() !== null, seatTeamId: this.seatTeamId, held: jobs.held.length, live: live.length,
+      offered: live.some((a) => a.stage === 'offered'), tried: jobs.applications.length, canMoveSeat: this.notStarted(),
+    };
+  }
+
+  /**
+   * One turn of the hiring winter while he holds no job (S2, S6; Marlon 2026-11-29: hired on real fit). The panels
+   * answer his applications (world turnover `runJobHuntPass`). When every chair held for him has been tried and none
+   * is left, the next chairs up the first-job list open (`openFirstJobs` with the ones he tried left out). Once he
+   * holds a job and the season has not started, the seat moves to that team and the season is rebuilt there.
+   */
+  jobHuntPass(): JobHuntState & { readonly seatMoved: boolean; readonly reopened: number } {
+    let reopened = 0;
+    if (this.jobTeam() === null && this.world.userPersonId !== null) {
+      turnover.runJobHuntPass(this.world, this.bound.binding);
+      const st = this.huntState();
+      if (st.held === 0 && st.live === 0 && !st.hired) {
+        const tried = new Set(turnover.userJobsOf(this.world).applications.map((a) => a.seatId));
+        reopened = turnover.openFirstJobs(this.world, turnover.FIRST_JOB_MIN_CHAIRS, tried).length;
+      }
+    }
+    const seatMoved = this.takeFirstSeat();
+    return { ...this.huntState(), seatMoved, reopened };
+  }
+
+  /** Before the first pass of a season: the seat follows the job he now holds, and the season is built at that team. */
+  private takeFirstSeat(): boolean {
+    if (!this.notStarted()) return false;
+    const before = this.seatTeamId;
+    this.followJob();
+    if (this.seatTeamId === before) return false;
+    this.season = this.newSeason();
+    this.hook();
+    this.mapTeams();
+    this.bindBooks();
+    return true;
   }
 
   /** The career's first year, on the world the new game built. */
@@ -206,7 +363,7 @@ export class CareerYear {
   /** A saved career year. The world comes back with the same world hash it was saved with. */
   static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave): CareerYear {
     if (save.version !== 1) throw new Error(`career year: save version ${String(save.version)} is not supported`);
-    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, { eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, worldLogInput());
     const y = new CareerYear({ ...o, world, seatTeamId: save.seatTeamId }, SeasonPlay.restore(o.content, save.season));
     for (const id of save.injected) y.injected.add(id);
     const s = save.practice;
@@ -215,6 +372,8 @@ export class CareerYear {
     if (save.recruiting) y.recruiting = RecruitingDesk.restore(save.recruiting);
     if (save.offseason) y.offseason = OffseasonDesk.restore(save.offseason);
     if (save.rosters) y.rosterState = save.rosters;
+    if (save.bookCallers) y.bindBooks(save.bookCallers);
+    if (save.cutdown) y.cutdown = CutdownDesk.restore(save.cutdown);
     return y;
   }
 
@@ -225,7 +384,25 @@ export class CareerYear {
   /** Practice rule lookup at the seat's level (league rules, week and practice key rows). */
   practiceRules(): (key: string) => number | undefined { return practiceRules((k) => this.bound.binding.rule(this.level, k), this.level); }
   /** What the last weekly pass fed the staff's eye: practices run and seat games seen. */
-  get lastWeek(): { readonly practices: readonly PracticeRecord[]; readonly gamesSeen: number } { return this.lastPass; }
+  /** The promises judged and demotion prompts raised by the last weekly pass (L1.3.1, L1.2.3). */
+  get lastTalksWeek(): TalksWeek | null { return this.lastTalks; }
+  get lastWeek(): { readonly practices: readonly PracticeRecord[]; readonly gamesSeen: number; readonly locker: LockerWeek | null } { return this.lastPass; }
+  /** Queue the pregame theme and postgame tone for the next seat game (I1.6.1, I10.2.1). */
+  queueTalks(q: Partial<QueuedTalks>): QueuedTalks { return queueTalks(this.world, q); }
+  /** The talks given, open crises and their history on the user's team. */
+  lockerRoom(): LockerRoomView { return lockerRoomView(this.world, this.seatTeamId); }
+  /** This season's captains, elected by the players at the first pass of the season (L2.2.1). */
+  captains(): CaptainsView { return captainsView(this.world, this.seatTeamId); }
+  /** Appoint captains or veto one, once a season, at the bible's trust cost (L2.2.1). */
+  changeCaptains(change: CaptainChange): CaptainsView { changeCaptains(this.world, this.seatTeamId, change); return this.captains(); }
+
+  /**
+   * The room reaches the seat's games (L3.4.1, I1.6.1): the team discipline multipliers and the queued pregame talk
+   * are read when each seat game is built, for the user's team only. Every other team plays neutral.
+   */
+  private bindRoom(): void {
+    this.season.seatMods = (g) => roomGameMods(this.world, this.seatTeamId, disciplineModelOf(this.level), g.postseason);
+  }
 
   private newSeason(): SeasonPlay {
     const year = this.world.date.seasonYear;
@@ -248,7 +425,10 @@ export class CareerYear {
     for (const t of this.season.built.spec.teams) {
       const w = byKey.get(this.season.keyOf(t.id));
       if (w !== undefined) this.teamMap.set(t.id, w);
-    }
+    }    // The seat's games field the world's own people from here on (draft, signings, development and injuries reach them).
+    this.season.useWorldRosters(this.world, (id) => this.worldTeamOf(id));
+    // The seat's game-day staff are the club's own coaches (read at each kickoff: hires and firings reach the next game).
+    this.season.seatStaffIds = () => seatStaffIdsOf(this.world, this.seatTeamId, this.world.userPersonId);
   }
 
   /** The roster rules of the seat's level, from the league rules file the season is built on (C5). */
@@ -284,6 +464,9 @@ export class CareerYear {
     return r;
   }
 
+  /** The draft circuit's view of this career year (draft-circuit.ts): the live world, the moves binding and the seat club. */
+  circuitContext(): CircuitContext { return { world: this.world, binding: this.bound.binding, teamId: this.seatTeamId }; }
+
   /** The turnover binding the world's moves step runs with (the draft room reads the coming draft through it). */
   get turnoverBinding(): turnover.TurnoverBinding { return this.bound.binding; }
 
@@ -298,6 +481,27 @@ export class CareerYear {
   get offseasonOpen(): boolean {
     return this.level === 'pro' && this.world.week === 0 && this.world.seasons.length > 0 && this.season.state.games.length === 0
       && turnover.draftPreview(this.world, this.bound.binding, 'pro') !== null;
+  }
+
+  /** Who called for each world team at the season's start (saved, so the season's games replay the same). */
+  private bookCallers: readonly turnover.TeamCallers[] | null = null;
+
+  /**
+   * Every team of the season calls from its own staff's book (F14.1.1, K2.1.2; world turnover/books.ts): its
+   * offensive caller's book on offense, its defensive caller's on defense, both in the head coach's system. The
+   * callers are read once when the season begins (or come back from the save) and kept for the season.
+   */
+  private bindBooks(saved?: readonly turnover.TeamCallers[]): void {
+    const worldIds = [...new Set(this.teamMap.values())].sort((a, b) => a - b);
+    const callers = saved ?? worldIds.map((id) => turnover.callersOf(this.world, id));
+    this.bookCallers = callers;
+    const byWorld = new Map(callers.map((c) => [c.teamId, c] as const));
+    const books = new Map<number, ReturnType<typeof turnover.teamBookOf>>();
+    for (const [seasonId, worldId] of this.teamMap) {
+      const c = byWorld.get(worldId);
+      books.set(seasonId, c ? turnover.teamBookOf(this.world, c) : null);
+    }
+    this.season.setBooks((seasonTeamId) => books.get(seasonTeamId) ?? null);
   }
 
   /** World team id of a season-session team, or null when the world has no such team. */
@@ -329,7 +533,25 @@ export class CareerYear {
       });
       if (home === this.seatTeamId || away === this.seatTeamId) seat.push(g.fixture.gameId);
     }
+    this.reportInjuries();
     return seat;
+  }
+
+  /**
+   * The season session's injuries of world people go to the world's health step (D11) as this week's game reports,
+   * ahead of the scheduled games' (the games step adds its own to the same week's list).
+   */
+  private reportInjuries(): void {
+    const taken = this.season.takeInjuries();
+    const inj = taken.injuries.filter((i) => i.teamId >= 0 && this.world.people.has(i.personId));
+    if (taken.games === 0) return;
+    const key = loop.GAME_INJURIES_KEY;
+    const w = this.world;
+    const prev = w.systemState.get(key) as loop.WeekInjuries | undefined;
+    const same = prev && prev.seasonYear === w.date.seasonYear && prev.week === w.week ? prev : null;
+    // Game ids of the season session are its own numbering; the health step reads only person, team and the injury.
+    const rows = inj.map((i) => ({ ...i, gameId: -1 }));
+    w.systemState.set(key, { seasonYear: w.date.seasonYear, week: w.week, reportedGames: (same?.reportedGames ?? 0) + taken.games, injuries: [...(same?.injuries ?? []), ...rows] } satisfies loop.WeekInjuries);
   }
 
   private over(): boolean { return this.season.stage === 'final'; }
@@ -348,6 +570,24 @@ export class CareerYear {
     }
   }
 
+  /** The staff work week's view of this career year: the season's film and fixtures, and the team id join. */
+  staffWorkContext(): StaffWeekContext {
+    const sp = this.season;
+    const spec = sp.built.spec;
+    return {
+      world: this.world, level: this.level, worldTeamOf: (id) => this.worldTeamOf(id),
+      season: { film: sp.film, season: spec.season, week: sp.state.week, over: this.over(), teams: spec.teams.map((t) => t.id), fixtures: spec.fixtures },
+    };
+  }
+
+  /**
+   * The user's handed-in breakdown of the coming opponent, by play ref, for the seat's week loop (`userTags`): the
+   * staff's opponent study uses his tags as he entered them (S3.3.1 rule 4).
+   */
+  opponentTagsOf(opponentSeasonId: number): ReturnType<typeof opponentTagsOf> {
+    return opponentTagsOf(this.staffWorkContext(), opponentSeasonId);
+  }
+
   /** The world's weekly pass, after the season session's step, while the world's season has weeks left. */
   private worldPass(): void {
     // The week's practice (the user's plans or the staff week), then the staff's eye on it and on the seat's game.
@@ -355,9 +595,33 @@ export class CareerYear {
     practices.forEach((r, i) => this.scouting.observePractice(this.world, this.seatTeamId, r, i));
     this.recordJudgments();
     const seen = this.inject();
+    // What each of his players did in the seat's games (snaps, touches, targets, spots), for the usage promises.
+    fileParticipation(this.world, this.season.takeParticipation(), (id) => this.worldTeamOf(id));
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
-    this.lastPass = { practices, gamesSeen: seen.length };
+    // The locker room (audit item 8): the talks queued for each seat game are given and scored, then the
+    // room's week (losing the room, L2.5.2) and the crisis engine's week (L9.1) run on the user's team.
+    const coachId = this.world.userPersonId;
+    if (coachId !== null) for (const id of seen) giveTalks(this.world, this.seatTeamId, coachId, id);
+    const locker = lockerRoomWeek(this.world, this.seatTeamId, this.level);
+    // One-on-one talks and promises (L1.2, L1.3): due promises are judged on this week's roles.
+    this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId), this.promiseContext());
+    this.lastPass = { practices, gamesSeen: seen.length, locker };
+    // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
+    ownerWeek(this.world);
+    // The staff work week (S3.1.1): the week just worked is graded against the film, and the coming week opens.
+    this.lastStaffWeek = runStaffWorkWeek(this.staffWorkContext());
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
+    this.noteCoachFile();
+  }
+
+  /**
+   * E3.3: once his coach file exists, look at it after every world pass, so a job he lost or left this week is
+   * settled in the week it ended (exit-money.ts), not when his screens next open. A world nobody opened his
+   * screens in (tests, the bare new game) is left as it is.
+   */
+  private noteCoachFile(): void {
+    const u = this.world.userPersonId;
+    if (u !== null && coachStateOf(this.world, u)) ensureCoachState(this.world, u);
   }
 
   /**
@@ -366,12 +630,55 @@ export class CareerYear {
    */
   advanceWeek(): boolean {
     if (this.over()) return false;
-    this.season.advance(); // its step runs the world's pass
+    // Out of work at the seat team (fired, or gone to another job): the staff plays its games (CY-17). The step runs the world's pass.
+    if (!this.onSeatStaff() && this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance();
     return !this.over();
+  }
+
+  /**
+   * I8.2.2: the head coach's halftime talk in the seat game on the console (open it with `halftimeStop` to have the
+   * game wait at halftime). Scored by the I1.6.1 rules; the second half's opening focus carries it.
+   */
+  halftimeTalk(theme: gameday.PregameTheme): { readonly z: number; readonly untilGameMin: number } {
+    const session = this.season.openSession;
+    if (!session) throw new Error('career year: no game is open on the console');
+    if (!session.atHalftime && !session.halftime) throw new Error('career year: the game is not at halftime');
+    const t = halftimeTalk(this.world, this.seatTeamId, theme, session.game.gameType === 'postseason', session.rules.num('clock.period_length_s'));
+    session.halftimeTalk(t.z, t.untilGameMin);
+    return t;
+  }
+
+  /** Hold a one-on-one talk with a player, optionally with a promise (L1.2.1, L1.3.1). */
+  talkTo(req: TalkRequest): TalkOutcome { return talkTo(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), req, this.promiseContext()); }
+  /** What the promise tests read beyond the world (player-talks PromiseContext): practices, the seat's rules, the season's stage. */
+  promiseContext(): PromiseContext {
+    return { practices: this.practice.history, rule: (k) => this.bound.binding.rule(this.level, k), regularSeasonOver: this.season.stage !== 'regular' };
+  }
+  /** Whether the user sits in the weekly roster meeting (L5.2.3: pro, head coach or coordinator). */
+  get inRosterMeeting(): boolean { return attendsRosterMeeting(this.level, userSeat(this.world, this.seatTeamId).rung); }
+  /** Raise a player in the roster meeting with the role predicted for him (L5.2.3); keeps a speak-to-GM promise. */
+  raiseInRosterMeeting(playerId: number, predicted: careerBosses.PredictedRole): RaisedPlayer {
+    return raiseInRosterMeeting(this.world, this.level, userSeat(this.world, this.seatTeamId).rung, rosterStandings(this.world, this.seatTeamId), playerId, predicted);
+  }
+  /** Players raised in roster meetings so far (L5.2.3). */
+  rosterMeetingLog(): readonly RaisedPlayer[] { return rosterMeetingState(this.world).raised; }
+  /** The meeting screen (O4.4.2) about one player, or the promise tracker alone. */
+  meeting(subjectId: number | null = null): MeetingView { return buildMeeting(meetingInputs(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), subjectId)); }
+  /** Demotion prompts waiting for an answer (L1.2.3). */
+  demotions(): readonly careerPlayers.DemotionPrompt[] { return playerTalksState(this.world).demotions; }
+  answerDemotion(playerId: number, choice: careerPlayers.DemotionChoice): void { answerDemotion(this.world, playerId, choice); }
+
+  /** The acts each open crisis on the user's team offers him (L9.3.1). */
+  crisisOptions(): ReturnType<typeof crisisOptions> { return crisisOptions(this.world, this.seatTeamId, this.level); }
+
+  /** The user takes one act on an open crisis (L9.3.1); its relationship orders apply at once. */
+  takeCrisisAct(crisisId: number, input: crisis.ActInput): ReturnType<typeof takeCrisisAct> {
+    return takeCrisisAct(this.world, this.seatTeamId, this.level, crisisId, input);
   }
 
   /** Closes the seat's game played on the console (`season.openGame`): its step, then the world's pass. */
   finishGame(): seasons.GameOutcome {
+    if (!this.onSeatStaff()) throw new Error('career year: he holds no job on the seat team; its games are the staff\'s');
     return this.season.finishGame(); // its step runs the world's pass
   }
 
@@ -397,9 +704,14 @@ export class CareerYear {
     this.practice.newSeason();
     this.season.onStep = null;
     this.season.onPrepare = null;
+    this.followJob();
     this.season = this.newSeason();
     this.hook();
+    this.bindRoom();
     this.mapTeams();
+    this.bindBooks();
+    // The spring before the draft: the club's assistants go out on the pro days (draft-circuit.ts, DC-02).
+    openCircuit(this.circuitContext());
     return summary;
   }
 
@@ -426,6 +738,13 @@ export class CareerYear {
     return { version: 1, seatTeamId: this.seatTeamId, world: encodePlain(loop.packWorld(this.world)), season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(), offseason: this.offseason.save(),
       ...(this.rosterState ? { rosters: this.rosterState } : {}),
+      ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
+      cutdown: this.cutdown.save(),
     };
   }
+}
+
+/** Who stands where for both clubs of a world game (null: placeholder rosters), to check a game played ahead. */
+function teamSig(teams: readonly [SimTeam, SimTeam] | null): string {
+  return teams ? JSON.stringify(teams.map((t) => [t.depth, t.players.map((p) => [p.playerId, p.attributes, p.gameDay])])) : 'placeholder';
 }

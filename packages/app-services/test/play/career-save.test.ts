@@ -9,6 +9,7 @@ import { generation, loop, season as seasons, turnover } from '@gm/world';
 import { WorldService, type Platform } from '../../src/index.ts';
 import { CareerYear, LIVE_WORLD_BLOB_TABLE, LIVE_WORLD_TABLE } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -47,7 +48,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee02', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 describe('live world in the save file', () => {
@@ -85,6 +86,9 @@ describe('live world in the save file', () => {
     const db = new SQL.Database(p.files.get('c'));
     const plainWorld = db.exec(`SELECT COUNT(*) FROM ${LIVE_WORLD_TABLE} WHERE part LIKE 'world:%'`)[0]!.values[0]![0];
     expect(plainWorld).toBe(0);
+    // The season's book callers are in the file: without them a reloaded season calls from the starter book and drifts.
+    const callerRows = db.exec(`SELECT COUNT(*) FROM ${LIVE_WORLD_TABLE} WHERE part = 'bookCallers'`)[0]!.values[0]![0];
+    expect(callerRows).toBe(1);
     const [stored, raw] = db.exec(`SELECT SUM(length(blob)), SUM(raw_len) FROM ${LIVE_WORLD_BLOB_TABLE}`)[0]!.values[0]! as number[];
     expect(stored! * 3).toBeLessThan(raw!);
 
@@ -116,5 +120,30 @@ describe('live world in the save file', () => {
     const svc3 = await WorldService.load(p, 'c');
     await expect(svc3.loadCareerYear({ content: CONTENT, games: doubleGames })).rejects.toThrow(/hashes/);
     await svc3.close();
+  }, 600_000);
+
+  it('keeps the user\'s draft board and signing list, and every part the career year saves, across a save and reload', async () => {
+    const world = freshWorld();
+    const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames });
+    const yr = world.date.seasonYear;
+    const ids = [...world.people.keys()].slice(0, 5);
+    y.offseason.setList('draft', yr, [ids[0]!, ids[1]!, ids[2]!]);
+    y.offseason.setList('signings', yr, [ids[3]!, ids[4]!]);
+
+    const p = new MemoryPlatform();
+    const svc = await WorldService.newCareer(p, { saveName: 'o', masterSeedHex: '00000000c0ffee02', startSeasonYear: 2026 });
+    await svc.saveCareerYear(y);
+    await svc.close();
+
+    const svc2 = await WorldService.load(p, 'o');
+    const back = (await svc2.loadCareerYear({ content: CONTENT, games: doubleGames }))!;
+    await svc2.close();
+    expect(back.offseason.list('draft', yr)).toEqual([ids[0], ids[1], ids[2]]);
+    expect(back.offseason.list('signings', yr)).toEqual([ids[3], ids[4]]);
+    expect(back.save().offseason).toEqual(y.save().offseason);
+    // Any part CareerYear.save() returns must come back: a part the save file leaves out is lost on reload.
+    const keys = (s: object): string[] => Object.entries(s).filter(([, v]) => v !== undefined).map(([k]) => k).sort();
+    expect(keys(back.save())).toEqual(keys(y.save()));
   }, 600_000);
 });

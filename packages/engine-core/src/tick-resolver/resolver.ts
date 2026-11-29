@@ -26,6 +26,7 @@ import { createCatchPointStage } from './catch-point.ts';
 import { createFinish } from './finish.ts';
 import { createKeyEvidence } from './key-evidence.ts';
 import { createRouteCuts } from './route-cuts.ts';
+import { fieldedUnit } from './fielded.ts';
 import { createInteract } from './interact.ts';
 import { createKickOp, isFreeKick } from './kick-op.ts';
 import { tickResolverParams } from './params.ts';
@@ -179,7 +180,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
   };
 
   function simulatePlay(input: PlayInput): PlayResult {
-    const params = input.params, sit = input.situation, calls = input.calls;
+    const params = input.params, sit = input.situation;
     const q = tickResolverParams(params);
     if (langOf !== params) {
       langOf = params; compiler = lang.createFootballLang({ params, math: input.math });
@@ -189,11 +190,22 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
     let s0 = content(input);
     setup = s0; current = input;
 
-    // Slots 0 to 10 are the snapping or kicking team, 11 to 21 the other (J1.2.2).
-    // NOT BUILT: a unit of fewer or more than eleven. The contract allows it (J4.6.1); until the
-    // short-handed path exists the resolver says so instead of inventing a player.
+    // Slots 0 to 10 are the snapping or kicking team, 11 to 21 the other (J1.2.2). A unit of more or fewer than
+    // eleven (J4.6.1) is laid on the slots by role: an empty slot is a man who never came on, a man left over is a
+    // twelfth man the pre-snap phase flags (fielded.ts). Scrimmage units only: kick units have no role match yet.
+    let calls = input.calls;
     if (calls.snapping.players.length !== SLOTS_PER_TEAM || calls.opposing.players.length !== SLOTS_PER_TEAM) {
-      throw new Error(`tick resolver: units of exactly ${SLOTS_PER_TEAM} only (got ${calls.snapping.players.length} and ${calls.opposing.players.length}); the short-handed path is not built`);
+      const scrimmage = calls.snapping.unit === 'offense' && calls.opposing.unit === 'defense' && s0.kickLook == null;
+      if (!scrimmage) throw new Error(`tick resolver: kick units of exactly ${SLOTS_PER_TEAM} only (got ${calls.snapping.players.length} and ${calls.opposing.players.length})`);
+      const o = fieldedUnit(calls.snapping.players, s0.presnap.offense.assignments.map((a) => a.role), input.teams[sit.offense]);
+      const d = fieldedUnit(calls.opposing.players, s0.presnap.defense.assignments.map((a) => a.role), input.teams[(1 - sit.offense) as 0 | 1]);
+      calls = { ...calls, snapping: { ...calls.snapping, players: [...o.players] }, opposing: { ...calls.opposing, players: [...d.players] } } as typeof calls;
+      s0 = { ...s0, presnap: {
+        ...s0.presnap,
+        offense: { ...s0.presnap.offense, fielded: { missing: o.missing, extra: o.extra } },
+        defense: { ...s0.presnap.defense, fielded: { missing: d.missing, extra: d.extra } },
+      } };
+      setup = s0;
     }
     const kp = kinParams(params), fp = fieldParams(params);
     const slots: SlotInfo[] = [];
@@ -203,7 +215,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       const player = playerOf(input.teams[side], fielded.playerId);
       let mv = movementBy.get(player);
       if (mv === undefined) { mv = movementParams(player, kp, fp).movement; movementBy.set(player, mv); }
-      slots.push({ slot: s, playerId: player.playerId, side, role: fielded.role, player, movement: mv });
+      slots.push({ slot: s, playerId: player.playerId, side, role: fielded.role, player, movement: mv, ...(input.repeat?.[String(player.playerId)]?.length ? { repeat: input.repeat[String(player.playerId)]! } : {}) });
     }
     // I4.6.1 a fake called with its trigger: the designated player reads the look before the alignment
     // is walked, and the unit runs the fake or the kick. Its draw is keyed apart from every stream the
@@ -268,6 +280,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
     // the same game in one process.
     for (let s = 0; s < SLOT_COUNT; s++) { perception.configure(s, PERCEPTION_RESET); const cfg = s0.perception[s]; if (cfg !== undefined) perception.configure(s, cfg); }
     let loop = freeKickLoop;
+    let shownShell: PlayResult['shownShell'];
     if (free) {
       playerAi.setPlay(slotPlays, s0.context, null);
       plan = null; presnap = null; perceptionFrom = 0;
@@ -275,6 +288,8 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       for (let s = 0; s < SLOT_COUNT; s++) blockers[s]?.setBlockTarget(null);
     } else {
       const thePlan = planPresnap(world, presnapInput), pp = presnapParams(params);
+      // The shell shown at the snap, on offense-versus-defense plays only (absent on punts and kicks).
+      if (input.calls.snapping.unit === 'offense') shownShell = thePlan.shownShell;
       // G2.5.1: a completed check puts the defenders it reached on their new assignment for the play, with the
       // perception settings that go with it. The others play the call as it was (the plan logs their missed check).
       for (const c of thePlan.checks) {
@@ -301,7 +316,8 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       playerAi.setMissedCalls(missed);
       plan = thePlan; presnap = createPresnapStages(thePlan, presnapInput);
       perceptionFrom = -q['setup.perceptionLeadTicks']!;
-      interact.setPlay(contests!, (blocker, defender) => startingAdvantage(thePlan.startS[blocker]!, thePlan.startS[defender]!, pp));
+      const sc = input.calls.snapping;
+      interact.setPlay(contests!, (blocker, defender) => startingAdvantage(thePlan.startS[blocker]!, thePlan.startS[defender]!, pp), sc.unit === 'kick' && sc.kickKind === 'punt');
       // F5, J5.4.2: the called protection as the identifier set it. Each blocker in it blocks his own man, gap or
       // scan list, and football-lang aims him there; a blocker outside it (or any play with none) takes the nearest.
       const bound = thePlan.protection.binding;
@@ -370,7 +386,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       playerAi: playerAi.explain().slice(), deviations: playerAi.deviations().slice(),
       modules: built.map((b, i) => ({ id: plugs[i]!.id, rows: b.explain ? b.explain().slice() : [] })),
     } : null;
-    const result: PlayResult = { truth, deltas, liveDurationTenths, trajectory: full && recorder !== null ? recorder.finish() : null, explain };
+    const result: PlayResult = { truth, deltas, liveDurationTenths, trajectory: full && recorder !== null ? recorder.finish() : null, explain, ...(shownShell ? { shownShell } : {}) };
     setup = null; current = null;
     return result;
   }
