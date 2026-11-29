@@ -195,3 +195,23 @@ console.log(`${levelId} world ${seedHex}: ${T} clubs, ${games.length} games (${(
 console.log(`  home edge ${beta[0]!.toFixed(2)}; one-game noise ${Math.sqrt(sigma2).toFixed(2)}; rating sd raw ${Math.sqrt(varR).toFixed(2)}, sampling ${Math.sqrt(seVar).toFixed(2)}, TRUE team sd ${trueSd.toFixed(2)} (real pro 4.0 to 4.7)`);
 if (process.env.PROBE_CLUBS) for (let k = 0; k < T; k++) appendFileSync(process.env.PROBE_CLUBS, JSON.stringify({ k, rating: r[k], iss: clubData[k]!.starterIss, unit: clubData[k]!.unit }) + '\n');
 console.log(`  starter primary technique: mean ${im.toFixed(2)} sd ${issSd.toFixed(2)}; rating per ISS ${(cov / (issSd * issSd)).toFixed(2)}, correlation ${(cov / (issSd * Math.sqrt(varR))).toFixed(2)}`);
+// ---- offense and defense ratings: points scored = mu + home + off_o - def_d (sums zero), compared with the real
+// split-half team-season spreads (nflverse 2018-24: points for 3.60, points against 2.25; margins.md section 19) ----
+{
+  const P2 = 2 + 2 * T, M2 = Array.from({ length: P2 }, () => new Array(P2).fill(0)), y3 = new Array(P2).fill(0);
+  const obs: [number[], number][] = [];
+  for (const g of games) for (const [o, d, sc, hm] of [[g.h, g.a, g.sh, 1], [g.a, g.h, g.sa, 0]] as const) {
+    const x = new Array(P2).fill(0); x[0] = 1; x[1] = hm; x[2 + o] = 1; x[2 + T + d] = -1; obs.push([x, sc]);
+  }
+  for (const [x, y] of obs) for (let r2 = 0; r2 < P2; r2++) { y3[r2] += x[r2]! * y; for (let c = 0; c < P2; c++) M2[r2]![c] += x[r2]! * x[c]!; }
+  for (const lo of [2, 2 + T]) for (let r2 = lo; r2 < lo + T; r2++) for (let c = lo; c < lo + T; c++) M2[r2]![c] += 1;
+  const Mi2 = inv(M2), b2 = Mi2.map((row) => row.reduce((s2, v, j) => s2 + v * y3[j]!, 0));
+  let rss2 = 0; for (const [x, y] of obs) rss2 += (y - x.reduce((s2, v, j) => s2 + v * b2[j]!, 0)) ** 2;
+  const s22 = rss2 / Math.max(1, obs.length - P2);
+  const part = (lo: number): string => {
+    const v = b2.slice(lo, lo + T), m = v.reduce((a2, b3) => a2 + b3, 0) / T, raw = v.reduce((a2, b3) => a2 + (b3 - m) ** 2, 0) / (T - 1);
+    let se = 0; for (let k = lo; k < lo + T; k++) se += s22 * Mi2[k]![k]!; se /= T;
+    return `${Math.sqrt(Math.max(0, raw - se)).toFixed(2)} (raw ${Math.sqrt(raw).toFixed(2)})`;
+  };
+  console.log(`  TRUE offense sd ${part(2)} (real points for 3.60), TRUE defense sd ${part(2 + T)} (real points against 2.25)`);
+}
