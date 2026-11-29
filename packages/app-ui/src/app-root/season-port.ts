@@ -56,6 +56,8 @@ export interface SeasonPortHost {
   syncBook?(): void;
   /** Called once when the seat's game week closes at kickoff: what the week's meetings, practice and film taught him. */
   weekTaught?(loop: weekLoop.SeatWeekLoop): void;
+  /** A live world person's name (players and coaches), or null with no world or no such person. */
+  personName?(personId: number): string | null;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -251,7 +253,17 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
         .then(() => { closeLoop(); return sp.nextSeatGame() ? sp.delegateGameIn(pool, onProgress) : null; })
         .then(done);
     },
-    // PLACEHOLDER rosters have no names yet: a player is his jersey slot until generated people play (G-17).
-    names: () => ({ playerName: (id: number) => `#${id % 100}`, teamName: (side: 0 | 1) => sides[side] }),
+    // A player is his jersey number from the game's rosters, with his name when he is a live world person; a
+    // coach is his name, or his staff number with no world.
+    names: () => {
+      const jersey = new Map<number, number>();
+      for (const t of sp.gameInput?.teams ?? []) for (const p of t.players) jersey.set(p.playerId, p.jersey);
+      const playerName = (id: number) => {
+        const n = jersey.get(id), who = host.personName?.(id) ?? null;
+        const num = n === undefined ? `#${id % 100}` : `#${n}`;
+        return who ? `${num} ${who}` : num;
+      };
+      return { playerName, teamName: (side: 0 | 1) => sides[side], staffName: (id: number) => host.personName?.(id) ?? null };
+    },
   };
 }

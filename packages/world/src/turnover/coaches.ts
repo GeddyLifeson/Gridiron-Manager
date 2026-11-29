@@ -2,8 +2,8 @@
 // step. Every week each AI head coach's decider updates his confidence from the games the public saw
 // (K8.3.1, `stakeholders.updateConfidence`); a game that leaves it below 30 brings an emergency review
 // (E4.3.1). On the first pass of a season, before the roster cycle (C4: coaching changes come before free
-// agency and the draft), the main review runs, coordinators whose units fell below the head coach's
-// standard for two seasons are let go (K7.6.1 rule 5), coaches retire or leave (E2.3.4 rule 4), owners and
+// agency and the draft), the main review runs, coordinators whose units fell below the competition
+// and below their own last season may be let go (K7.6.1 rule 5, TO-32), coaches retire or leave (E2.3.4 rule 4), owners and
 // athletic directors search for head coaches (K8.4.2), each new head coach brings former colleagues
 // (E2.3.4 rule 2) and reviews the staff he inherits (X8.4.1), and every open chair is filled inside first
 // or from the pool by the head coach's own search (X8.4.2, K7.6.1). Nobody reads a hidden coach value:
@@ -25,9 +25,9 @@ import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
 import { offLadderStep, type OffLadderOptions } from './off-ladder.ts';
-import { userPermission } from './permission.ts';
+import { permissionFor, userPermission } from './permission.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
-import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, type StandardEntry, type WorkTotals } from './staff-review.ts';
+import { bossJobOf, driftedAreas, foundingLastOverall, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, UNIT_JUDGED, type StandardEntry, type WorkTotals } from './staff-review.ts';
 import { userTies, userWorkedSeasons } from './user-ties.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
@@ -83,8 +83,10 @@ interface CareerNote {
 export interface CoachState {
   readonly heads: Map<number, HeadState>;
   readonly careers: Map<number, CareerNote>;
-  /** Team id to seasons in a row its offense and its defense were below the head coach's standard. */
+  /** Old states only: seasons in a row a unit was below the standard (the rule before TO-32). Not read. */
   readonly units: Map<number, { offense: number; defense: number }>;
+  /** TO-32: each team's offense and defense last season, points per game against the competition mean (positive is better). Absent in older states. */
+  unitDev?: Map<number, { offense: number; defense: number }>;
   /** N2.6.1 public strength terms per team after last season, and the preseason total for this one. */
   readonly terms: Map<number, strength.StrengthTerms>;
   readonly total: Map<number, number>;
@@ -587,7 +589,15 @@ function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | unde
   });
 }
 
-/** K7.6.1 rule 5: a coordinator whose unit was below the head coach's standard for the starting seasons is let go. */
+/**
+ * K7.6.1 rule 5: a coordinator whose unit fell below the head coach's standard may be let go. TO-32: the standard
+ * is the unit's place against the competition and against its own last season. A unit that ended below the
+ * competition's mean (points scored per game for the offense, allowed for the defense) and worse than it did the
+ * season before puts its coordinator out with chance `coach.unitLetGoChance`. Read from real seasons (F-assistant-review-0016):
+ * every one of the 11 NFL offensive and defensive coordinators fired by head coaches who stayed after the 2024
+ * and 2025 seasons had a unit that did worse than the year before, 10 of them below the league mean, and 10 of
+ * the 33 units that were both were let go. The old rule (3 points under the mean two seasons running) matched 1 of the 11.
+ */
 function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
   const compMean = new Map<number, { pf: number; pa: number }>();
   for (const comp of c.world.competitions) {
@@ -595,16 +605,19 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     for (const id of comp.teamIds) { const l = lines.get(id); if (l) { pf += l.pf; pa += l.pa; g += l.games; } }
     if (g > 0) compMean.set(comp.id, { pf: pf / g, pa: pa / g });
   }
+  const dev = (c.st.unitDev ??= new Map());
   for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
     const l = lines.get(t.id), m = compMean.get(t.competitionId);
     const head = headJob(c, t.id);
-    if (!l || !m || l.games === 0 || !head || head.holderPersonId === null || head.holderPersonId === c.world.userPersonId) continue;
-    const u = c.st.units.get(t.id) ?? { offense: 0, defense: 0 };
-    u.offense = l.pf / l.games < m.pf - param('coach.unitBelowPoints') ? u.offense + 1 : 0;
-    u.defense = l.pa / l.games > m.pa + param('coach.unitBelowPoints') ? u.defense + 1 : 0;
-    c.st.units.set(t.id, u);
+    if (!l || !m || l.games === 0) continue;
+    // Points per game against the competition's mean, positive when better (more scored, fewer allowed).
+    const now = { offense: l.pf / l.games - m.pf, defense: m.pa - l.pa / l.games };
+    const before = dev.get(t.id);
+    dev.set(t.id, now);
+    if (!before || !head || head.holderPersonId === null || head.holderPersonId === c.world.userPersonId) continue;
     for (const side of ['offense', 'defense'] as const) {
-      if (!staffSearch.aiFiresAssistant(u[side], false)) continue;
+      if (!(now[side] < 0 && now[side] < before[side])) continue;
+      if (!stream(c.world.seed, STREAM_COACHES, ['unit_review', t.id, side, c.season]).chance(param('coach.unitLetGoChance'))) continue;
       const coord = jobsOf(c, t.id).find((j) => j.positionId === (side === 'offense' ? 'pos:offensive_coordinator' : 'pos:defensive_coordinator'));
       // A user coordinator answers to the head coach's standard like any other (K7.6.1 rule 5, K6.5.2).
       if (!coord || coord.holderPersonId === null || coord.holderPersonId === head.holderPersonId) continue;
@@ -613,22 +626,18 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       if (id === c.world.userPersonId) noteExit(c.world, { teamId: t.id, seatId: coord.id, rung: coord.rung, midSeason: false, role: 'coordinator' });
       else toPool(c, id);
       record(c, staffSearch.EVENT.fired, t.id, id, { seatId: coord.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
-      u[side] = 0;
       bump(c, 'coordinator_fired');
+      bump(c, `coordinator_fired_${levelOfTeam(c.world, t.id)}`);
     }
   }
 }
 
-/**
- * S4.3.2 and S4.5.1 (K6.5.2): every assistant whose work was graded this season (the career staff work week,
- * through `b.workRecord`) is reviewed by his boss, the holder of the seat above. Two seasons under the same boss
- * below his standards floor and he is not renewed; one season below and his role is reduced. A head coach who is
- * the user decides his own staff on his screens, so his assistants are not reviewed here. See staff-review.ts.
- */
 function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
   const read = c.b.workRecord;
   if (!read) return;
   const seen = (c.st.workSeen ??= new Map());
+  // SR-9: the world's first review meets staffs with a past (founding history).
+  const founding = c.st.reviewLast === undefined;
   const last = (c.st.reviewLast ??= new Map());
   const u = c.world.userPersonId;
   // Pass 1: every assistant's season, so the job's standard (SR-6) reads the whole competition before anyone is judged.
@@ -667,7 +676,15 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     const bossId = bossJob.holderPersonId;
     const prev = last.get(id);
     const boss = reviewingBoss(c.world, s.level, bossJob, bossId);
-    const r = reviewAssistant(boss, id, s.areas, s.losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
+    let lastOverall = prev && prev.bossId === bossId ? prev.overall : null;
+    // The user starts his career this season, so he has no past season under this boss.
+    if (founding && !prev && id !== u) {
+      const h = stream(c.world.seed, STREAM_COACHES, ['staff_review_history', id]);
+      if (h.chance(param('coach.foundingSameBossShare'))) lastOverall = foundingLastOverall(standards.get(s.level)!, h);
+    }
+    const r0 = reviewAssistant(boss, id, s.areas, s.losing, lastOverall, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
+    // SR-8: an offensive or defensive coordinator answers to his unit (unitReviews); a low review only reduces his role.
+    const r = r0.decision.kind === 'not_renewed' && r0.decision.reason === 'standards' && UNIT_JUDGED.has(job.positionId) ? { ...r0, decision: { kind: 'role_reduced' as const } } : r0;
     last.set(id, { bossId, overall: r.overall });
     if (id === u) noteReview(c.world, { season: c.season - 1, teamId: s.teamId, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
     bump(c, `staff_review_${r.decision.kind}`);
@@ -1459,6 +1476,8 @@ export interface UserApplication {
   readonly staffPlan?: readonly number[];
   /** His club's answer to the interview request (L4.2.1), once asked. */
   readonly permission?: { readonly needed: boolean; readonly granted: boolean; readonly ruleText: string };
+  /** Head chairs he took: what became of each coach he named (absent when he named none). */
+  readonly staffHires?: readonly StaffHire[];
 }
 
 export interface HeldChair { readonly seatId: number; readonly teamId: number; readonly untilTick: number }
@@ -1505,9 +1524,37 @@ export function nameStaffPlan(world: LiveWorld, seatId: number, personIds: reado
   const job = world.jobs.get(seatId);
   if (!a || !job || job.positionId !== HEAD) return { ok: false, key: 'apply.no_head_interview' };
   if (a.stage !== 'applied' && a.stage !== 'interview') return { ok: false, key: 'apply.no_interview' };
-  const ids = [...new Set(personIds)].filter((id) => id !== world.userPersonId && world.people.has(id)).sort((x, y) => x - y);
+  // Order is chair order (the first name goes to the highest follow chair, as staffPlanOptions lists them).
+  const ids = [...new Set(personIds)].filter((id) => id !== world.userPersonId && world.people.has(id));
   setApp(world, seatId, (x) => ({ ...x, staffPlan: ids }));
   return { ok: true };
+}
+
+/** One chair a staff plan names a coach for, highest first (the chairs `newStaff` fills, E2.3.4 rule 2). */
+export interface PlanChair { readonly seatId: number; readonly catalogueId: string; readonly rung: number; readonly holderPersonId: number | null }
+/** A coach he could name: one he has worked with (shared staff seasons, strongest tie first). */
+export interface PlanChoice { readonly personId: number; readonly tie: number; readonly rung: number; readonly teamId: number | null }
+
+/**
+ * What the staff plan form shows for a head chair he applied for: the chairs in the order names fill them, and
+ * the coaches he can name. Only colleagues count (a name he never worked with is found out in the room,
+ * staffPlanScore), so only they are offered; head coaches elsewhere are left out (they cannot follow).
+ */
+export function staffPlanOptions(world: LiveWorld, seatId: number): { readonly chairs: readonly PlanChair[]; readonly choices: readonly PlanChoice[] } | null {
+  const user = world.userPersonId;
+  const head = world.jobs.get(seatId);
+  if (user === null || !head || head.positionId !== HEAD) return null;
+  const chairs: PlanChair[] = [...world.jobs.values()]
+    .filter((j) => j.teamId === head.teamId && j.positionId !== HEAD && j.rung >= param('coach.followMinRung') && !positions.CATALOGUE.job(j.catalogueId).titleOnTop)
+    .sort((a, b) => b.rung - a.rung || a.id - b.id)
+    .map((j) => ({ seatId: j.id, catalogueId: j.catalogueId, rung: j.rung, holderPersonId: j.holderPersonId }));
+  const v = views(world);
+  const held = new Map<number, JobRecord>();
+  for (const j of world.jobs.values()) if (j.holderPersonId !== null && (!held.has(j.holderPersonId) || j.rung > held.get(j.holderPersonId)!.rung)) held.set(j.holderPersonId, j);
+  const choices: PlanChoice[] = v.colleagues(user)
+    .filter((id) => world.status.get(id) === 'active' && world.people.get(id) && coachRole(world.people.get(id)!) && held.get(id)?.positionId !== HEAD)
+    .map((id) => ({ personId: id, tie: v.tie(user, id), rung: held.get(id)?.rung ?? 0, teamId: held.get(id)?.teamId ?? null }));
+  return { chairs, choices };
 }
 
 /** Accept or decline an offer; the move happens on the next pass. */
@@ -1605,7 +1652,52 @@ function settleHead(c: Cycle, teamId: number, v: Views, bid?: HeadBid): boolean 
  * usual. His new staff is his to hire (userStaffPass stages each open chair from the next pass); the inherited
  * staff stays until he decides otherwise (X8.4.1 review is his, not the world's).
  */
-function takeHead(c: Cycle, teamId: number, user: number, v: Views): void {
+/** What became of one coach he named for his staff once he took the head chair (E2.4.3, X8.4.1, L4.2.1). */
+export type StaffHireOutcome = 'hired' | 'already_on_staff' | 'would_not_come' | 'permission_refused' | 'no_chair';
+export interface StaffHire { readonly personId: number; readonly seatId: number | null; readonly outcome: StaffHireOutcome; readonly ruleText?: string }
+
+/**
+ * He took a head chair: the coaches he named come to the chairs they were named for, in chair order, as an AI
+ * head coach's colleagues do (`newStaff`). A name is hired only if he would truly come, on the same keyed
+ * follow draw his interview's staff segment read (so what the panel judged is what happens), and his club
+ * lets him talk (`permissionFor`: a promotion or head job cannot be blocked, a lateral move can, at the
+ * sourced share). A chair's incumbent goes to the open market (X8.4.1 release); the chair a hire leaves is
+ * filled by its own team on this pass.
+ */
+function bringNamedStaff(c: Cycle, teamId: number, user: number, plan: readonly number[], v: Views): StaffHire[] {
+  const s0 = staffOf(c, teamId);
+  const chairs = followChairs(s0);
+  const out: StaffHire[] = [];
+  const refill = new Map<number, Set<number>>();
+  plan.forEach((id, i) => {
+    const chair = chairs[i];
+    if (chair === undefined) { out.push({ personId: id, seatId: null, outcome: 'no_chair' }); return; }
+    if (onStaff(staffOf(c, teamId), id)) { out.push({ personId: id, seatId: chair.seatId, outcome: 'already_on_staff' }); return; }
+    const comes = v.tie(user, id) > 0 && c.world.status.get(id) === 'active' && !isHeadAnywhere(c, id)
+      && positions.decideFollow(id, currentRung(c, id), chair.rung, stream(c.world.seed, STREAM_COACHES, ['follow', teamId, chair.seatId, id, c.season]));
+    if (!comes) { out.push({ personId: id, seatId: chair.seatId, outcome: 'would_not_come' }); return; }
+    const job = c.world.jobs.get(chair.seatId)!;
+    const p = permissionFor(c.world, id, job);
+    if (!p.granted) { out.push({ personId: id, seatId: chair.seatId, outcome: 'permission_refused', ruleText: p.ruleText }); bump(c, 'user_plan_refused'); return; }
+    const incumbent = job.holderPersonId;
+    if (incumbent !== null && incumbent !== id) {
+      c.ix.set({ ...job, holderPersonId: null, holderSince: null, vacantSince: c.world.date, holding: 'permanent' });
+      c.st.careers.set(incumbent, { lastRung: job.rung, side: sideOf(job), outSince: null });
+      toPool(c, incumbent);
+      open(c, teamId, job.rung, 'released');
+      record(c, positions.EVENT.released, teamId, incumbent, { seatId: job.id }, { kind: 'job', id: job.id });
+    }
+    for (const j of c.ix.heldBy(id)) if (j.teamId !== teamId && j.positionId !== HEAD) refill.set(j.teamId, (refill.get(j.teamId) ?? new Set()).add(j.id));
+    hire(c, teamId, c.world.jobs.get(job.id)!, id, stream(c.world.seed, STREAM_COACHES, ['years', job.id, id, c.season]).int(1, genParam('contract.staffMaxYears')));
+    record(c, positions.EVENT.followed, teamId, id, { fromTeamId: teamId, rung: job.rung }, { kind: 'person', id });
+    bump(c, 'user_plan_hired');
+    out.push({ personId: id, seatId: job.id, outcome: 'hired' });
+  });
+  for (const [t, seats] of [...refill].sort((a, b) => a[0] - b[0])) fillStaff(c, t, v, seats);
+  return out;
+}
+
+function takeHead(c: Cycle, teamId: number, user: number, v: Views, plan: readonly number[] = []): StaffHire[] {
   const job = headJob(c, teamId)!;
   const interim = job.holding === 'interim' ? job.holderPersonId : null;
   const left = c.ix.heldBy(user).filter((j) => j.id !== job.id);
@@ -1621,6 +1713,7 @@ function takeHead(c: Cycle, teamId: number, user: number, v: Views): void {
     if (j.teamId === teamId) continue;
     if (j.positionId === HEAD) { c.st.heads.delete(j.teamId); settleHead(c, j.teamId, v); } else fillStaff(c, j.teamId, v, new Set([j.id]));
   }
+  return plan.length > 0 ? bringNamedStaff(c, teamId, user, plan, v) : [];
 }
 
 /** The chairs he could step into now: open, a ladder chair a user may hold, on another team, his rung up to USER_REACH above. */
@@ -1767,7 +1860,11 @@ function headApplication(c: Cycle, v: Views, user: number, a: UserApplication, t
     setApp(c.world, a.seatId, (x) => ({ ...x, stage: offered ? 'offered' : 'not_offered' }));
     return;
   }
-  if (a.stage === 'accepted') { takeHead(c, a.teamId, user, v); setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); return; }
+  if (a.stage === 'accepted') {
+    const hires = takeHead(c, a.teamId, user, v, a.staffPlan ?? []);
+    setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed', ...(hires.length > 0 ? { staffHires: hires } : {}) }));
+    return;
+  }
   if (a.stage === 'declined') { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); headReleases.add(a.teamId); }
 }
 

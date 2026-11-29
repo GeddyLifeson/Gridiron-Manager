@@ -103,8 +103,13 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const sheets = football.sheets();
     play.learnFromWeek(liveWorld, play.weekBookLearning(sheets, l.installFor(sheets), l.selfScout !== null));
   };
+  // Names of the live world's people for the console (players in the play log, coaches on the staff strip).
+  const personName = (id: number): string | null => {
+    const n = s.live?.world.people.get(id)?.name;
+    return n ? [n.first, n.last].filter((x) => !!x).join(' ') || null : null;
+  };
   const base0 = careerPortFromSeason(sp, {
-    seatRole, learned, weekTaught, syncBook,
+    seatRole, learned, weekTaught, syncBook, personName,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
@@ -212,6 +217,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const role = seatRole();
     if ((role !== null && role !== 'head_coach') || live.userPersonId === null) return;
     play.frameTalksToRoom(live.world, record);
+    if (record.effects.dayAfter) play.dayAfterToRoom(live.world, record.effects.dayAfter);
     play.applyGameDayPeople(live.world, record, { coachId: live.userPersonId, teamId: seat.teamId });
   };
   const frameTalk: NonNullable<CareerPort['frameTalk']> = (session, when, theme) => {
@@ -224,7 +230,21 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const t = when === 'pregame' ? play.pregameTalkFocus(live.world, seat.teamId, th, post) : play.halftimeTalk(live.world, seat.teamId, th, post, periodMin * 60);
     session.addTalkFocus({ z: t.z, fromGameMin: when === 'pregame' ? 0 : 2 * periodMin, untilGameMin: t.untilGameMin });
   };
-  return { ...hub, finishGame, keepFrame, frameTalk, seatWorld: () => seat, liveSeat, seatSeasonLine };
+  // The frame's talks and day after read the room as the locker room will score them after the game. Stakes (C3):
+  // a postseason game is an elimination game (high). Rivalry stakes wait on team rivalries in the live world (the
+  // X7.1.1 rivalry step is not run in careers yet), and a late-season must-win waits on the elimination math.
+  const frameContext: NonNullable<CareerPort['frameContext']> = (session) => {
+    const role = seatRole();
+    if ((role !== null && role !== 'head_coach') || live.userPersonId === null) return null;
+    const g = sp.nextSeatGame();
+    const gameId = session.situation().gameId;
+    if (!g || g.context.fixture.gameId !== gameId) return null;
+    return {
+      stakes: session.game.gameType === 'postseason' ? 'high' : 'normal',
+      context: play.frameContextOf(live.world, { teamId: seat.teamId, coachId: live.userPersonId, opponentId: g.opponentId, gameId }),
+    };
+  };
+  return { ...hub, finishGame, keepFrame, frameTalk, frameContext, seatWorld: () => seat, liveSeat, seatSeasonLine };
 }
 
 /** The new-game picker's seat world is the whole generated world; a bare team list is not. */

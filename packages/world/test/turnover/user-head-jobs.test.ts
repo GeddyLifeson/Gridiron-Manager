@@ -150,6 +150,32 @@ describe('the user applies for head coach jobs', () => {
     expect(turnover.userStaffOf(s.w).seats.every((x) => x.teamId === s.targetTeam)).toBe(true);
   });
 
+  it('the coaches he named come with him once he takes the chair, each by the follow draw and his club\'s permission', () => {
+    for (let from = 0; ;) {
+      const s = shortlisted(from);
+      const opts = turnover.staffPlanOptions(s.w, s.target)!;
+      expect(opts.chairs.length).toBeGreaterThan(0);
+      expect(opts.chairs.every((c, i) => i === 0 || opts.chairs[i - 1]!.rung >= c.rung)).toBe(true);
+      const named = opts.choices.slice(0, opts.chairs.length).map((c) => c.personId);
+      if (named.length === 0) { from = s.at + 1; continue; }
+      expect(turnover.nameStaffPlan(s.w, s.target, named)).toEqual({ ok: true });
+      expect(appOf(s.w, s.target)!.staffPlan).toEqual(named);
+      const a = appOf(s.w, s.target)!;
+      turnover.submitInterview(s.w, s.target, fittingAnswers(s.w, a), { board_work: 1, game_management: 1 });
+      loop.runWeek(s.w, s.sys);
+      if (appOf(s.w, s.target)?.stage !== 'offered') { from = s.at + 1; continue; }
+      turnover.answerJobOffer(s.w, s.target, true);
+      loop.runWeek(s.w, s.sys);
+      const done = turnover.userJobsOf(s.w).applications.find((x) => x.seatId === s.target && x.stage === 'closed')!;
+      expect(done.staffHires!.map((h) => h.personId)).toEqual(named);
+      for (const h of done.staffHires!) {
+        if (h.outcome === 'hired') expect(s.w.jobs.get(h.seatId!)!.holderPersonId).toBe(h.personId);
+        if (h.outcome === 'permission_refused') expect(h.ruleText).toBeTruthy();
+      }
+      return;
+    }
+  });
+
   it('turning the offer down sends the chair back to the usual search', () => {
     const s = offered();
     turnover.answerJobOffer(s.w, s.target, false);

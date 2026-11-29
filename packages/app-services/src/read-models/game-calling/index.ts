@@ -96,7 +96,12 @@ export function buildConsoleView(i: ConsoleViewInput): ConsoleView {
   const unit = c.open?.unit ?? null;
   const sheet = unit ? c.cfg.sheets[unit] ?? null : null;
   const keys = unit ? c.cfg.keys[unit] ?? null : null;
-  const m = markers(c);
+  // The latest-call markers and the Late flag belong to a call on the play clock: the user's own snap or front call,
+  // the fourth-down choice, or a last-down prompt. A challenge, penalty, toss or try prompt is not a call, and a
+  // snap his staff calls never passes through the console's send, so neither may read as Late.
+  const callStep = c.step === 'select' || c.step === 'sent' || c.step === 'fourth'
+    || (c.step === 'prompt' && (c.open?.request.type === 'snapping_call' || c.open?.request.type === 'opposing_call'));
+  const m = callStep ? markers(c) : null;
   const clock = playClockAt(c, i.atMs);
   const sel = c.selected;
   const boxes: BoxView[] = sheet && keys ? gridOrder(sheet.boxes).map((b) => {

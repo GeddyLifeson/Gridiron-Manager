@@ -10,6 +10,7 @@
 import { stream, type WorldSeed } from '@gm/engine-core';
 import type { CompetitionRecord, TeamRecord } from '@gm/schema';
 import type { PersonNameSource, WorldContent } from '../generation/content.ts';
+import type { HometownSource } from '../generation/default-content.ts';
 import { foundPeople, foundingProblems } from '../generation/founding.ts';
 import type { BuiltStructures } from '../generation/structures.ts';
 import { TEAM_FOLDED, TEAM_FOUNDED } from './events.ts';
@@ -99,6 +100,8 @@ export function awaitingFounding(world: LiveWorld): number[] {
 export interface LifecycleBinding {
   readonly content: WorldContent;
   readonly names: PersonNameSource;
+  /** Town a founding person grew up in (generation `makeHometownSource`). Absent: none. */
+  readonly hometown?: HometownSource;
   readonly built: Pick<BuiltStructures, 'competitions' | 'conferences' | 'places' | 'venues' | 'teams' | 'placeOfTeam'>;
   /** Pool names a folded team's people go to. */
   readonly playerPool?: string;
@@ -118,7 +121,7 @@ export function lifecycleStep(b: LifecycleBinding): StepHandler {
     const founded = awaitingFounding(world);
     if (founded.length > 0) {
       const ids = new Set(founded);
-      const opts = { teamIds: ids, year, firstIds: { person: world.nextIds.person!, job: world.nextIds.job! } };
+      const opts = { teamIds: ids, year, firstIds: { person: world.nextIds.person!, job: world.nextIds.job! }, ...(b.hometown ? { hometown: b.hometown } : {}) };
       const f = foundPeople(world.setup, world.seed, b.content, b.built as BuiltStructures, b.names, opts);
       const problems = foundingProblems(world.setup, b.content, b.built as BuiltStructures, f, opts);
       if (problems.length > 0) throw new Error(`founding in ${year} is not legal: ${problems.slice(0, 5).join('; ')}`);

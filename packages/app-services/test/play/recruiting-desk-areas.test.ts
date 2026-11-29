@@ -37,7 +37,7 @@ describe('head coach inbox for suggested area moves', () => {
 
     day(desk, w, ctx, D('2026-05-13'));
     const byId = new Map(desk.areaRequests.map((r) => [r.id, r]));
-    expect(byId.get(yes.id)).toMatchObject({ answer: 'accepted', reason: 'home_ties', answeredDay: D('2026-05-13'), answeredBy: HEAD_COACH });
+    expect(byId.get(yes.id)).toMatchObject({ answer: 'accepted', reason: 'has_ties', ties: ['home'], answeredDay: D('2026-05-13'), answeredBy: HEAD_COACH });
     expect(byId.get(no.id)).toMatchObject({ answer: 'declined', reason: 'no_ties' });
     expect(byId.get(gone.id)).toMatchObject({ answer: 'declined', reason: 'not_on_staff' });
     expect(w.state.areas![USER_TEAM]![USER_STAFF]).toContain(homePiece);
@@ -56,6 +56,33 @@ describe('head coach inbox for suggested area moves', () => {
     const v = buildRecruitingAreasView({ state: w.state, ctx, teamId: USER_TEAM, staffId: USER_STAFF, classYear: 2027, rights: { plan: 'suggest' }, names: NAMES, requests: desk.areaRequests });
     expect(v.requests.map((r) => r.id)).toEqual([gone.id, no.id, yes.id]);
     expect(v.requests[2]).toMatchObject({ askedBy: `Person ${USER_STAFF}`, toStaff: `Person ${USER_STAFF}`, answer: 'accepted', answeredBy: `Person ${HEAD_COACH}` });
+  });
+
+  it('counts where the coach played and coached as ties too (fact 0007), and names the ties used', () => {
+    const base = world();
+    recruiting.ensureAreas(base.state, base.programs[USER_TEAM - 1]!);
+    const map = base.state.areas![USER_TEAM]!;
+    const others = Object.keys(map).map(Number).filter((s) => s !== USER_STAFF).flatMap((s) => map[s]!);
+    const [a, b] = [...new Set(others.map((k) => recruiting.parsePiece(k).region))];
+    const pa = others.find((k) => recruiting.parsePiece(k).region === a)!;
+    const pb = others.find((k) => recruiting.parsePiece(k).region === b)!;
+    const ties = [{ region: 'ZZ', kind: 'home' as const }, { region: a!, kind: 'played' as const }, { region: b!, kind: 'coached' as const }];
+    const w = world();
+    recruiting.ensureAreas(w.state, w.programs[USER_TEAM - 1]!);
+    const ctx: recruiting.RecruitingContext = { ...w.ctx, programs: Object.assign(Object.create(w.ctx.programs), { homeRegionOf: () => 'ZZ', tieRegionsOf: (s: number) => (s === USER_STAFF ? ties : []) }) };
+    const desk = new RecruitingDesk();
+    desk.fileAreaRequest({ teamId: USER_TEAM, askedBy: USER_STAFF, toStaffId: USER_STAFF, pieces: [pa, pb], day: D('2026-05-07') });
+    desk.fileAreaRequest({ teamId: USER_TEAM, askedBy: USER_STAFF, toStaffId: USER_STAFF, pieces: [pa], day: D('2026-05-07') });
+    const far = recruiting.AREA_REGIONS.find((r) => r !== a && r !== b)!;
+    desk.fileAreaRequest({ teamId: USER_TEAM, askedBy: USER_STAFF, toStaffId: USER_STAFF, pieces: [pa, far], day: D('2026-05-07') });
+    day(desk, w, ctx, D('2026-05-13'));
+    expect(desk.areaRequests.map((r) => [r.answer, r.reason, r.ties ?? null])).toEqual([
+      ['accepted', 'has_ties', ['played', 'coached']],
+      ['accepted', 'has_ties', ['played']],
+      ['declined', 'no_ties', null],
+    ]);
+    expect(w.state.areas![USER_TEAM]![USER_STAFF]).toEqual(expect.arrayContaining([pa, pb]));
+    expect(w.state.areas![USER_TEAM]![USER_STAFF]).not.toContain(far);
   });
 
   it('declines when the world knows no home region for the coach', () => {

@@ -39,10 +39,13 @@ import {
   type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
 } from '../commands/game-calling/index.ts';
 import { sheetCaller, type SheetCallerOptions } from '../commands/game-calling/sheet-caller.ts';
+import type { StaffIds } from '../commands/game-calling/staff-seat.ts';
 import { seatAdviserConfig } from '../commands/game-calling/adviser.ts';
 import { gameRecord, gameWitnesses, type GameRecord, type GameRecordOptions } from '../commands/game-calling/decision-record.ts';
 import type { Witness } from '../relationships/index.ts';
 import { seatTeamFromDepth, simPlayerFromPerson, type SeatDepth } from './seat-depth.ts';
+import { sideParticipation, type SideParticipation } from './participation.ts';
+import { SLOT_OF_POSITION } from './captains.ts';
 import { FilmArchive, packFilm, type PackedGame } from '../week-loop/film.ts';
 import { createGameKit, filmOf, jobOfContext, playWithKit, type GameKit, type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress } from './other-games.ts';
 
@@ -481,6 +484,24 @@ export class SeasonPlay {
   }
 
   /** Notes the world sides' injuries of a game played here. */
+  /** The seat side's participation in its games since the last `takeParticipation` (participation.ts). */
+  private pendingParticipation: SideParticipation[] = [];
+
+  /** The seat's games finished since the last call, each with its world side's snaps, touches and spots. Taking them clears the list. */
+  takeParticipation(): SideParticipation[] {
+    const r = this.pendingParticipation;
+    this.pendingParticipation = [];
+    return r;
+  }
+
+  private noteParticipation(f: { readonly gameId: number; readonly home: number; readonly away: number; readonly phase?: 'regular' | 'postseason' }, input: GameInput, records: readonly PlayRecord[]): void {
+    const side = f.home === this.seatTeamId ? 0 : f.away === this.seatTeamId ? 1 : null;
+    if (side === null || !this.worldSidesOf.get(input)?.[side]) return;
+    const pos = new Map(input.teams[side].players.map((p) => [p.playerId, SLOT_OF_POSITION[p.position] ?? null] as const));
+    const r = sideParticipation(records, side, (rec) => this.statsModule.credits(rec), (id) => pos.get(id) ?? null);
+    this.pendingParticipation.push({ gameId: f.gameId, seasonTeamId: this.seatTeamId, teamSnaps: r.teamSnaps, players: r.players, ...(f.phase === 'postseason' ? { postseason: true as const } : {}) });
+  }
+
   private noteInjuries(f: { readonly home: number; readonly away: number }, input: GameInput, records: readonly PlayRecord[]): void {
     const sides = this.worldSidesOf.get(input);
     if (!sides || (!sides[0] && !sides[1]) || !this.worldTeamOf) return;
@@ -512,6 +533,8 @@ export class SeasonPlay {
    * scrimmage snaps from those sheets, on the console and in a staff-run game. Null: they call from the level's chart.
    */
   seatConsole: ((gameId: string) => GameSessionOptions['console']) | null = null;
+  /** The seat team's staff from the live world (career year, `seatStaffIdsOf`); null keeps the placeholder staff. */
+  seatStaffIds: (() => Partial<StaffIds>) | null = null;
 
   /** The seat's game on the console, or null between games. */
   get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
@@ -658,7 +681,8 @@ export class SeasonPlay {
   }
 
   /**
-   * The seat's staff for a game: PLACEHOLDER coordinators generated from the season seed, each calling through the
+   * The seat's staff for a game: the live world's coaches in their slots when the career gives them, else PLACEHOLDER
+   * coordinators; profiles generated from the season seed, each calling through the
    * level's chart caller until the staff's K3 week reaches the game. The user is the head coach.
    */
   private seatStaff(seat: SeatGame, input: GameInput, deps: GameDeps, lineup: LineupFor, sheets: SheetCallerOptions['sheets'] | null = null): SeatStaff {
@@ -672,7 +696,7 @@ export class SeasonPlay {
     // The analyst's fourth-down line (I5.1.2): the chart adviser, the engine's own chances as the truth (engine-chances.ts).
     const adviser = seatAdviserConfig({ side: seat.side, deps, home: seat.home, input });
     return {
-      chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed }),
+      chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed, ...(this.seatStaffIds ? { ids: this.seatStaffIds() } : {}) }),
       ...chartCallerStaff(decider, lineup, adviser),
       adviser,
       draws: (scope) => stream(seed, 'coachAI', ['seat_staff', seat.context.fixture.gameId, ...scope]),
@@ -706,6 +730,7 @@ export class SeasonPlay {
     }
     this.fileFilm(context, records);
     this.noteInjuries(context.fixture, input, records);
+    this.noteParticipation(context.fixture, input, records);
     return seasons.outcomeOf(this.port.game, context.fixture, input, { final: session.game, events: session.events, records, drives }, this.statsModule, this.worldSidesOf.get(input));
   }
 
@@ -729,6 +754,7 @@ export class SeasonPlay {
       const res = this.port.game.simulate(given, this.booksOf(ctx.fixture));
       this.fileFilm(ctx, res.records);
       this.noteInjuries(ctx.fixture, given, res.records);
+      this.noteParticipation(ctx.fixture, given, res.records);
       return seasons.outcomeOf(this.port.game, ctx.fixture, given, res, this.statsModule, this.worldSidesOf.get(given));
     }
     const r = this.ready.get(ctx.fixture.gameId) ?? playWithKit(this.kit, this.jobOf(ctx));
