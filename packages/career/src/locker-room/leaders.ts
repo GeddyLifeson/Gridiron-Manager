@@ -37,17 +37,22 @@ export function defaultSeats(total: number = lp('captains.countDefault')): UnitS
 }
 
 /**
- * Player vote (L2.2.1): each player votes for the highest `tie + influence` teammates on his unit, as many as
- * the unit has seats. Ties in score break by lower id; result ties break by higher influence, then lower id.
- * Reproducible for a given roster and tie graph.
+ * Player vote (L2.2.1, MA-97): the whole roster votes for every seat. Each player votes, in each unit, for the
+ * highest `tie + influence` teammates standing for that unit, as many as the unit has seats. Every club
+ * announcement that says how captains were picked describes one vote of the players that names the offense,
+ * defense and special-teams captains together, and none restricts a unit's seat to that unit's players
+ * (research/captain-roles-sources-2026-11-29.md). Ties in score break by lower id; result ties break by higher
+ * influence, then lower id. Reproducible for a given roster and tie graph.
  */
 export function captainVote(players: readonly CaptainCandidate[], ties: TieLookup, seats: UnitSeats): { readonly winners: readonly number[]; readonly votes: ReadonlyMap<number, number> } {
   const votes = new Map<number, number>();
   const sorted = [...players].sort((a, b) => a.id - b.id);
   for (const voter of sorted) {
-    const mates = sorted.filter((p) => p.unit === voter.unit && p.id !== voter.id);
-    const ranked = mates.map((m) => ({ id: m.id, s: ties.get(voter.id, m.id) + m.influence })).sort((a, b) => b.s - a.s || a.id - b.id);
-    for (const r of ranked.slice(0, seats[voter.unit])) votes.set(r.id, (votes.get(r.id) ?? 0) + 1);
+    for (const unit of ['offense', 'defense', 'special_teams'] as const) {
+      const mates = sorted.filter((p) => p.unit === unit && p.id !== voter.id);
+      const ranked = mates.map((m) => ({ id: m.id, s: ties.get(voter.id, m.id) + m.influence })).sort((a, b) => b.s - a.s || a.id - b.id);
+      for (const r of ranked.slice(0, seats[unit])) votes.set(r.id, (votes.get(r.id) ?? 0) + 1);
+    }
   }
   const winners: number[] = [];
   for (const unit of ['offense', 'defense', 'special_teams'] as const) {

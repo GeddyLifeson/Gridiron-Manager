@@ -132,10 +132,12 @@ describe('captains (L2.2.1)', () => {
   const players = [cand(1, 'offense', 90, 30), cand(2, 'offense', 70), cand(3, 'offense', 20), cand(4, 'defense', 80), cand(5, 'defense', 60), cand(6, 'defense', 10), cand(7, 'special_teams', 50), cand(8, 'special_teams', 40)];
   const seats = { offense: 1, defense: 1, special_teams: 1 };
   it('the vote is reproducible and follows tie + influence', () => {
-    const t = ties([[3, 2, 90]]);
+    const t = ties([[3, 2, 90], [4, 2, 90], [5, 2, 90], [6, 2, 90]]);
     const a = captainVote(players, t, seats); const b = captainVote(players, t, seats);
     expect(a.winners).toEqual(b.winners);
-    expect(a.winners).toEqual([2, 4, 7]); // the tie pulls player 3's vote to 2
+    expect(a.winners).toEqual([2, 4, 7]); // ties from teammates on both sides pull the offense seat to 2
+    // MA-97: the whole roster votes for every seat, so the special-teams captain gets votes from every unit.
+    expect(a.votes.get(7)).toBe(7);
     expect(captainVote(players, ties(), seats).winners).toEqual([1, 4, 7]);
     expect(defaultSeats().offense + defaultSeats().defense + defaultSeats().special_teams).toBe(6);
     expect(defaultSeats()).toEqual({ offense: 3, defense: 2, special_teams: 1 }); // real unit shares 45.5 / 41 / 13.5 percent

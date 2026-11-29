@@ -13,13 +13,22 @@
 //   same agent, same home region; fit 0 because X7.2.1 fit is not kept for world people). Weekly drift is not
 //   kept in the world yet.
 //
-// What this file decides itself (ASSUMPTIONS, A5.2.1; none is a number the bible or a source gives):
+// Who is a starter and who stands for which seat (sourced, research/captain-roles-sources-2026-11-29.md):
 // - Role: a player is a starter when his skill (mean true attribute) ranks inside his position's count in the
-//   base practice shapes (one QB, one RB, three WR, one TE, two T, two G, one C, two DE, two DT, three LB,
-//   two CB, two S, one K, one P, one LS); rotation for the next as many; reserve otherwise.
-// - Captain unit: specialists (K, P, LS) and non-starters at the special-teams core positions (RB, WR, TE, LB,
-//   CB, S) vote and stand for the special-teams seats; everyone else for his side.
-// - A person with no leadership facet reads the facet middle (50).
+//   lineups teams play most: 11 personnel on offense (one RB, one TE, three WR: 0.6173 of pro snaps 2022-2024,
+//   F-personnel-0001, Verified) and nickel on defense (five defensive backs: 0.6431 of snaps, F-personnel-0005,
+//   Verified), whose standard form is four down linemen and two linebackers (4-2-5: Wikipedia "Nickel defense",
+//   Wikipedia "Nickelback", Bleacher Report "The Nickel Front"). So one QB, one RB, three WR, one TE, two T, two
+//   G, one C, two DE, two DT, two LB, three CB, two S, one K, one P, one LS; rotation for the next as many;
+//   reserve otherwise.
+// - Captain seat: specialists (K, P, LS) and non-starters at the coverage positions (RB, WR, TE, LB, CB, S)
+//   stand for the special-teams seats; everyone else for his side. Of the 20 special-teams captains the tally
+//   gives a unit and position for (Minnesota's four D/ST captains left out), 15 are specialists (5 K, 7 LS, 3 P)
+//   and 5 are coverage players (2 LB, 2 S, 1 WR), none a lineman or quarterback; the one whose games started
+//   are known (Franklin, CAR) started none.
+// - Voters: the whole roster votes for every seat (MA-97, career locker-room leaders.ts).
+// What this file still decides itself (ASSUMPTION, A5.2.1): a person with no leadership facet reads the facet
+// middle (50).
 import { lockerRoom as locker } from '@gm/career';
 import { relationships } from '@gm/people';
 import type { loop } from '@gm/world';
@@ -33,8 +42,8 @@ export const SLOT_OF_POSITION: Readonly<Record<string, string>> = {
   K: 'K', P: 'P', LS: 'LS',
 };
 
-/** Starters per slot in the base practice shapes (ASSUMPTION, see the header). */
-const STARTERS: Readonly<Record<string, number>> = { QB: 1, RB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, DE: 2, DT: 2, LB: 3, CB: 2, S: 2, K: 1, P: 1, LS: 1 };
+/** Starters per slot: the 11 personnel offense and the 4-2-5 nickel defense (sourced, see the header). */
+const STARTERS: Readonly<Record<string, number>> = { QB: 1, RB: 1, WR: 3, TE: 1, T: 2, G: 2, C: 1, DE: 2, DT: 2, LB: 2, CB: 3, S: 2, K: 1, P: 1, LS: 1 };
 const OFFENSE = new Set(['QB', 'RB', 'WR', 'TE', 'T', 'G', 'C']);
 const SPECIALISTS = new Set(['K', 'P', 'LS']);
 const ST_CORE = new Set(['RB', 'WR', 'TE', 'LB', 'CB', 'S']);
