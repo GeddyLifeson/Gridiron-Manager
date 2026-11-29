@@ -204,8 +204,25 @@ export interface GameInjury {
 
 /** `LiveWorld.systemState` key where the games step leaves the week's injury reports for the health step. */
 export const GAME_INJURIES_KEY = 'games.injuries';
+/**
+ * Game reports that missed their week's health pass (a career's season session playing on after the world's season
+ * weeks, D11): moved here by `stashLateInjuries` and opened by the next health pass on the day after its last one.
+ */
+export const LATE_INJURIES_KEY = 'games.injuries.late';
 /** The week's reports: games whose port reported injuries, and the injuries, in game id order. */
 export interface WeekInjuries { readonly seasonYear: number; readonly week: number; readonly reportedGames: number; readonly injuries: readonly (GameInjury & { readonly gameId: number })[] }
+
+/**
+ * Moves a `GAME_INJURIES_KEY` report left for another week than the world's current one onto `LATE_INJURIES_KEY`
+ * (appended), so a writer for this week never overwrites it and the health step still opens its cases.
+ */
+export function stashLateInjuries(world: { readonly date: { readonly seasonYear: number }; readonly week: number; readonly systemState: Map<string, unknown> }): void {
+  const rep = world.systemState.get(GAME_INJURIES_KEY) as WeekInjuries | undefined;
+  if (!rep || (rep.seasonYear === world.date.seasonYear && rep.week === world.week)) return;
+  const late = (world.systemState.get(LATE_INJURIES_KEY) as readonly WeekInjuries[] | undefined) ?? [];
+  world.systemState.set(LATE_INJURIES_KEY, [...late, rep]);
+  world.systemState.delete(GAME_INJURIES_KEY);
+}
 export type GamePort = (req: GameRequest) => GamePlayed;
 /**
  * A week's games at once (G-97). One result per request, in request order. The port may play them in any

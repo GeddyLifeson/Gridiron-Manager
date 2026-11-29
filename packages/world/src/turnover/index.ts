@@ -11,24 +11,24 @@ export { CIRCUIT_GROUP_OF, circuitGroupsOf, proDayOf, circuitCalendar, clubCircu
 export { metroOfTeam, metroOfPerson, isLocalTo } from './metro.ts';
 export {
   INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, PRESENTED_FACETS, PRESENTATION_SD, FACET_SD, AI_KEYS,
-  schoolsOf, clubVisits, aiInterview, mentalPart, partUpdate,
+  schoolsOf, clubVisits, clubVisitCount, REPORTED_VISITS_PER_CLUB, aiInterview, mentalPart, partUpdate,
   type InterviewLine, type InterviewKey, type InterviewLook, type ClubVisits,
 } from './visits.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
 export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, draftingClubs, freeAgentPreview, pendingFreeAgents, type DraftPreview } from './moves.ts';
-export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice, type DraftedSlot, type AgreedTerms, type KeptPlayer } from './front-office.ts';
+export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice, type DraftedSlot, type AgreedTerms, type KeptPlayer, type KeepProbe, type GmPolicyOptions, type TenderedRfa, type OfferSheetBid } from './front-office.ts';
 export {
   COACH_STATE, STREAM_COACHES, STREAM_INTERVIEWS, coachViews, coachCraft, ENTRY_POOL, COACH_EVENT_TYPES, coachState, coachEntrants, coachOpenings, coachMovesStep, movesStep, runJobHuntPass,
   USER_STAFF_KEY, userStaffOf, actOnStaffSeat,
-  USER_JOBS_KEY, USER_HOLD_PASSES, USER_REACH, userJobsOf, applyForJob, submitInterview, nameStaffPlan, answerJobOffer,
+  USER_JOBS_KEY, USER_HOLD_PASSES, USER_REACH, userJobsOf, applyForJob, submitInterview, nameStaffPlan, staffPlanOptions, answerJobOffer,
   type CoachState, type StaffAct, type StaffSearchSeat, type UserStaffState, type StaffActResult,
-  type ApplicationStage, type UserApplication, type HeldChair, type UserJobsState,
+  type ApplicationStage, type UserApplication, type HeldChair, type UserJobsState, type StaffHire, type StaffHireOutcome, type PlanChair, type PlanChoice,
 } from './coaches.ts';
 export {
   USER_SECURITY_KEY, NEUTRAL_MEDIA_MOOD, userSecurityOf, seatStateOf, noteSigns, noteExit, noteReview, noteSeason,
   type UserSign, type UserExit, type UserReview, type UserSeason, type UserSecurityState, type SeatRead,
 } from './user-security.ts';
-export { hiringRulesOf, userPermission, type PermissionRead } from './permission.ts';
+export { hiringRulesOf, permissionFor, userPermission, type PermissionRead } from './permission.ts';
 export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, jobStandard, driftedAreas, spreadOf, placed, STANDARD_MIN_GROUP, STANDARD_MIN_TEAMS, UNIT_JUDGED, foundingLastOverall, type WorkTotals, type WorkRecordPort, type StaffReview, type Spread, type StandardEntry, type JobStandard } from './staff-review.ts';
 export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,

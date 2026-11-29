@@ -44,4 +44,19 @@ describe('health screen', () => {
     expect(sent).toEqual([{ kind: 'press', caseId: 4, pressure: 'ask_player' }]);
     expect(went).toEqual(['/team/player/70']);
   });
+  it('a surgery row shows the options, three ask buttons for the head coach, and sends the ask to the host', () => {
+    const surgery = { operativeReturnInDays: 222, worsenPerGame: 0.04, factId: 'F-injury-cat-0030', surgeryDay: null, decided: null, canAsk: true };
+    const view: UiHealth = { ...VIEW, rows: [{ ...ROW, typeId: 'turf_toe', surgery }], lastSurgery: { caseId: 4, personId: 70, ask: 'play', surgery: false } };
+    const h = html(view);
+    expect(h).toContain(ht('health.surgery.options', { days: 222, pct: 4 }));
+    expect(h.match(/data-surgery-ask=/g)).toHaveLength(3);
+    expect(h).toContain(ht('health.surgery.chose_play', { name: 'Test Player' }));
+    expect(html({ ...view, rows: [{ ...ROW, surgery: { ...surgery, canAsk: false } }] })).toContain(ht('health.surgery.not_yours'));
+    expect(html({ ...view, rows: [{ ...ROW, surgery: { ...surgery, canAsk: false, surgeryDay: 12 } }] })).toContain(ht('health.surgery.done'));
+    const sent: HealthUiIntent[] = [];
+    const entry = healthRoute({ view: () => view, lastRefusal: () => null, dispatch: (i) => sent.push(i) });
+    const el = entry.render({ readOnly: false, navigate: () => {} } as never) as { props: { onIntent(i: HealthUiIntent): void } };
+    el.props.onIntent({ kind: 'surgery', caseId: 4, ask: null });
+    expect(sent).toEqual([{ kind: 'surgery', caseId: 4, ask: null }]);
+  });
 });

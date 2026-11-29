@@ -41,6 +41,16 @@
     "health.answer.agrees": "The trainer agreed.",
     "health.answer.disagrees": "The trainer disagreed.",
     "health.answer.objects_in_writing": "The trainer objected in writing.",
-    "health.refused": "Not done: {reason}"
+    "health.refused": "Not done: {reason}",
+    "health.surgery.options": "Surgery option: back in about {days} days if he has it today; playing on risks a {pct} percent chance per game that it gets worse.",
+    "health.surgery.unsourced": "(surgery time not yet sourced)",
+    "health.surgery.done": "He has had surgery.",
+    "health.surgery.playing": "He chose to play on for now.",
+    "health.surgery.ask.surgery": "Ask him to have surgery now",
+    "health.surgery.ask.play": "Ask him to play on",
+    "health.surgery.ask.his_call": "Leave it to him and the doctor",
+    "health.surgery.not_yours": "The head coach and the player decide on surgery.",
+    "health.surgery.chose_surgery": "{name} chose surgery.",
+    "health.surgery.chose_play": "{name} chose to play on."
   }
 }

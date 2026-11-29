@@ -82,13 +82,34 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
   const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
   const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
+  // The boss's book gate (F14.1.1): below the head coach he calls only what he has learned of his head coach's book.
+  // The week's install meetings, practice reps and self-scout film on the desk's sheets (the ones he calls from) teach it.
+  const liveWorld = s.live?.world ?? null;
+  const learned = () => play.learnedOf(liveWorld);
+  // Below the head coach the desk's sheets are drafted from the head coach's own book, not the generic starter: a
+  // new head coach (or a new job) brings a new book. As head coach he keeps the book he has built.
+  let bookKey: string | null = null;
+  const syncBook = (): void => {
+    const b = play.bossBookOf(liveWorld);
+    const key = b ? `${b.teamId}:${b.headId}` : 'own';
+    if (key === bookKey) return;
+    bookKey = key;
+    if (b) football.adoptBook(b.ids);
+  };
+  syncBook();
+  const weekTaught = (l: weekLoop.SeatWeekLoop): void => {
+    if (!liveWorld) return;
+    syncBook();
+    const sheets = football.sheets();
+    play.learnFromWeek(liveWorld, play.weekBookLearning(sheets, l.installFor(sheets), l.selfScout !== null));
+  };
   // Names of the live world's people for the console (players in the play log, coaches on the staff strip).
   const personName = (id: number): string | null => {
     const n = s.live?.world.people.get(id)?.name;
     return n ? [n.first, n.last].filter((x) => !!x).join(' ') || null : null;
   };
   const base0 = careerPortFromSeason(sp, {
-    seatRole, personName,
+    seatRole, learned, weekTaught, syncBook, personName,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),

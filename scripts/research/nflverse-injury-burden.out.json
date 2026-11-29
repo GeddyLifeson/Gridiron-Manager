@@ -1,0 +1,217 @@
+{
+ "years": {
+  "2021": {
+   "teams": 32,
+   "meanGamesLost": 176.0,
+   "sd": 58.6,
+   "cv": 0.333,
+   "min": 62,
+   "max": 308,
+   "rAgeLost": -0.06
+  },
+  "2022": {
+   "teams": 32,
+   "meanGamesLost": 168.7,
+   "sd": 52.4,
+   "cv": 0.311,
+   "min": 77,
+   "max": 294,
+   "rAgeLost": 0.048
+  },
+  "2023": {
+   "teams": 32,
+   "meanGamesLost": 157.0,
+   "sd": 46.8,
+   "cv": 0.298,
+   "min": 74,
+   "max": 275,
+   "rAgeLost": 0.328
+  },
+  "2024": {
+   "teams": 32,
+   "meanGamesLost": 175.8,
+   "sd": 43.2,
+   "cv": 0.246,
+   "min": 95,
+   "max": 280,
+   "rAgeLost": 0.239
+  }
+ },
+ "yearToYearR": {
+  "2021-2022": 0.541,
+  "2022-2023": 0.182,
+  "2023-2024": 0.146
+ },
+ "episodes": {
+  "perTeamSeason": 33.8,
+  "inSeasonStartsPerTeamSeason": 27.3,
+  "inSeasonPerTeamGame": 1.7,
+  "inSeasonMeanWeeks": 3.9,
+  "inSeasonCv": 1.0,
+  "inSeasonDistPct": {
+   "1": 36.7,
+   "2": 16.3,
+   "3": 10.6,
+   "4": 8.5,
+   "5": 5.6,
+   "6": 3.4,
+   "7": 3.1,
+   "8": 2.8,
+   "9": 2.1,
+   "10": 11.1
+  }
+ },
+ "long10": {
+  "episodesStartWeeks2to8": 1508,
+  "shareAll": 0.225,
+  "shareListed": 0.1283,
+  "scale": 1.7571,
+  "byRegion": {
+   "all_other": {
+    "n": 378,
+    "share": 0.516,
+    "scaled": 0.906
+   },
+   "hamstring": {
+    "n": 183,
+    "share": 0.077,
+    "scaled": 0.134
+   },
+   "knee": {
+    "n": 182,
+    "share": 0.176,
+    "scaled": 0.309
+   },
+   "ankle": {
+    "n": 166,
+    "share": 0.096,
+    "scaled": 0.169
+   },
+   "concussion": {
+    "n": 115,
+    "share": 0.052,
+    "scaled": 0.092
+   },
+   "shoulder": {
+    "n": 72,
+    "share": 0.292,
+    "scaled": 0.512
+   },
+   "calf": {
+    "n": 61,
+    "share": 0.164,
+    "scaled": 0.288
+   },
+   "groin": {
+    "n": 51,
+    "share": 0.176,
+    "scaled": 0.31
+   },
+   "ribs": {
+    "n": 47,
+    "share": 0.064,
+    "scaled": 0.112
+   },
+   "hand": {
+    "n": 46,
+    "share": 0.043,
+    "scaled": 0.076
+   },
+   "foot": {
+    "n": 38,
+    "share": 0.132,
+    "scaled": 0.231
+   },
+   "hip": {
+    "n": 35,
+    "share": 0.086,
+    "scaled": 0.151
+   },
+   "quadriceps": {
+    "n": 31,
+    "share": 0.065,
+    "scaled": 0.113
+   },
+   "elbow": {
+    "n": 26,
+    "share": 0.308,
+    "scaled": 0.541
+   },
+   "neck": {
+    "n": 22,
+    "share": 0.273,
+    "scaled": 0.479
+   },
+   "back": {
+    "n": 20,
+    "share": 0.2,
+    "scaled": 0.351
+   },
+   "illness": {
+    "n": 19,
+    "share": 0.105,
+    "scaled": 0.185
+   },
+   "toe": {
+    "n": 16,
+    "share": 0.125,
+    "scaled": 0.22
+   }
+  },
+  "ranToSeasonEndShare_start2to4": 0.787
+ },
+ "age": {
+  "22": {
+   "exposure": 9254,
+   "episodesPer100": 3.87
+  },
+  "23": {
+   "exposure": 12730,
+   "episodesPer100": 4.52
+  },
+  "24": {
+   "exposure": 14680,
+   "episodesPer100": 4.59
+  },
+  "25": {
+   "exposure": 14235,
+   "episodesPer100": 4.05
+  },
+  "26": {
+   "exposure": 12537,
+   "episodesPer100": 3.94
+  },
+  "27": {
+   "exposure": 10287,
+   "episodesPer100": 4.24
+  },
+  "28": {
+   "exposure": 8522,
+   "episodesPer100": 3.97
+  },
+  "29": {
+   "exposure": 6668,
+   "episodesPer100": 4.2
+  },
+  "30": {
+   "exposure": 4957,
+   "episodesPer100": 3.67
+  },
+  "31": {
+   "exposure": 3388,
+   "episodesPer100": 4.69
+  },
+  "32": {
+   "exposure": 2421,
+   "episodesPer100": 4.34
+  },
+  "33": {
+   "exposure": 1717,
+   "episodesPer100": 3.84
+  },
+  "34": {
+   "exposure": 3027,
+   "episodesPer100": 2.48
+  }
+ }
+}

@@ -37,7 +37,7 @@ import {
   CONTACT_FORMS, LIVE_FOULS, OPTIONAL_RULE_KEYS, foulsInjuriesParams, type FoulsInjuriesParams, type LiveFoulId,
 } from './params.ts';
 import {
-  MECHANISMS, REGION_TABLE, avoidIllegalBlockChance, conductChance, concussionDetectChance, contactFormChance,
+  MECHANISMS, REGION_TABLE, ageRegionTable, avoidIllegalBlockChance, conductChance, concussionDetectChance, contactFormChance,
   coverageHoldChance, handsToFaceChance, holdingChance, injuryChance, interferenceChance, kickCatchInterferenceChance,
   kickerContactChance, lateHitChance, pickChance, pickRegion, pushOffChance, severityOf, teamMultiplier, zOf,
   type Mechanism,
@@ -70,6 +70,8 @@ export interface FoulsInjuriesOptions {
   readonly blockItCall?: ((side: 0 | 1) => boolean) | null;
   /** D10 load beyond tolerance for a player, 0 when unknown. */
   readonly loadExcess?: ((playerId: number) => number) | null;
+  /** Club injury-load multiplier for a side (SimTeam.injuryLoad), 1 = neutral. */
+  readonly clubLoad?: ((side: 0 | 1) => number) | null;
   /** J12 surface factor for the play (J10.6.1 `a7` starts at 0). */
   readonly surface?: ((world: TickWorld) => number) | null;
   /** L8.2.5: true when a coach ordered this act (rule-breaking by instruction). */
@@ -254,6 +256,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
       chances[i] = injuryChance(m, {
         energy, fatigue: w.players.fatigueNow[s]!, loadExcess: options.loadExcess?.(pl.playerId) ?? 0, priorSameRegion: prior || m === 'overuse',
         playingHurt: hurt.length > 0, zDurability: z(w, s, 'durability'), surface: options.surface?.(w) ?? 0, ageYears: pl.ageYears, group: groupOf(w, s, q),
+        club: options.clubLoad?.(w.slots[s]!.side as 0 | 1) ?? 1,
       }, q);
       total += chances[i]!;
     }
@@ -264,7 +267,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     }
     let acc = 0, m: Mechanism = mechs[0]!;
     for (let i = 0; i < mechs.length; i++) { acc += chances[i]!; if (u < acc) { m = mechs[i]!; break; } }
-    const region = m === 'overuse' ? hurt[0]!.region : pickRegion(REGION_TABLE[m], st.uniform());
+    const region = m === 'overuse' ? hurt[0]!.region : pickRegion(ageRegionTable(REGION_TABLE[m], pl.ageYears, q), st.uniform());
     const seed = st.uniform(), finishes = seed < q['injury.finishSeed'];
     injured[s] = 1;
     w.emit({ type: 'injury', t: roundSimS(t), playerId: pl.playerId, mechanism: m, region, severitySeed: seed, finishesPlay: finishes, headImpact: m === 'head_impact' });

@@ -4,14 +4,14 @@
 // changeCaptains), so a press changes the world the next week reads; nothing here keeps state of its own.
 // Hidden truth stays hidden (K9, MA-48): no trust, influence or score numbers reach a screen, only words,
 // the captains' vote counts (public in a real vote) and the promise ledger.
-import { crisis, gameday, players } from '@gm/career';
+import { bosses, crisis, gameday, players } from '@gm/career';
 import { world as worldContent } from '@gm/football-content';
 import type { loop } from '@gm/world';
 import ROOM_TEXT from './room-text.json' with { type: 'json' };
 import type { CareerYear } from './career-year.ts';
 import type { MeetingView } from '../read-models/meeting/model.ts';
 import { lockerRoomState, rosterStandings } from './locker-room.ts';
-import { CAREER_PROMISE_TYPES, PROMISE_POSITIONS, roleOf, userSeat, type TalkOutcome, type TalkRequest } from './player-talks.ts';
+import { CAREER_PROMISE_TYPES, PROMISE_LEVEL, PROMISE_POSITIONS, roleOf, userSeat, type TalkOutcome, type TalkRequest } from './player-talks.ts';
 import { playerGamesSince } from './participation.ts';
 
 type LiveWorld = loop.LiveWorld;
@@ -64,7 +64,7 @@ export function talkablePlayers(y: CareerYear): TalkablePlayer[] {
  * The meeting view a career offers: the read model with only the responses the career can hold (no delegated talks
  * yet, and promises only of the types the career judges, `CAREER_PROMISE_TYPES`). Null with no user in the world.
  */
-export function careerMeeting(y: CareerYear, subjectId: number | null): (MeetingView & { readonly promiseStart: PromiseStart | null }) | null {
+export function careerMeeting(y: CareerYear, subjectId: number | null): (MeetingView & { readonly promiseStart: PromiseStart | null; readonly rosterRoles: readonly string[] }) | null {
   if (y.world.userPersonId === null) return null;
   const roster = new Set(y.world.rosters.get(y.seatTeamId) ?? []);
   const id = subjectId !== null && roster.has(subjectId) ? subjectId : null;
@@ -72,10 +72,17 @@ export function careerMeeting(y: CareerYear, subjectId: number | null): (Meeting
   return {
     ...v,
     promiseStart: id === null ? null : promiseStart(y, id),
+    rosterRoles: id !== null && y.inRosterMeeting ? bosses.PREDICTED_ROLES : [],
     subjects: v.subjects.map((s) => ({
-      ...s, responses: s.responses.filter((r) => r.approach !== 'delegate' && (r.promiseType === null || CAREER_PROMISE_TYPES.includes(r.promiseType as players.PromiseType))),
+      ...s, responses: s.responses.filter((r) => r.approach !== 'delegate' && (r.promiseType === null || promiseOffered(y, r.promiseType as players.PromiseType))),
     })),
   };
+}
+
+/** A promise type the career judges at this seat's level (speak-to-GM pro only, redshirts college only). */
+function promiseOffered(y: CareerYear, t: players.PromiseType): boolean {
+  const only = PROMISE_LEVEL[t];
+  return CAREER_PROMISE_TYPES.includes(t) && (!only || only === y.level);
 }
 
 /**
@@ -141,6 +148,11 @@ export function promiseWords(p: players.LedgerPromise): string {
     case 'touches': return `${m.threshold} touches a game (carries and catches) ${over}`;
     case 'targets': return `${m.threshold} targets a game ${over}`;
     case 'position': return `he lines up at ${roomText(`position.${m.position}`)} on at least half his snaps ${over}`;
+    case 'compete': return 'a chance to compete: first-team reps in at least two practices of his next practice week';
+    case 'speak_to_gm': return `you raise him with the general manager in the roster meeting by ${p.due.seasonYear} day ${p.due.dayIndex}`;
+    case 'redshirt': return `he keeps his redshirt: no more regular-season games this season than the redshirt line`;
+    case 'no_redshirt': return `he plays past the redshirt line this regular season`;
+    case 'hear_first': return 'he hears any role change from you first, before the depth chart posts';
     default: return roomText(`promise.${p.type}`);
   }
 }

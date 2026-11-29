@@ -138,3 +138,13 @@ Season 2 now 5.1% (was 8.2%); seasons 1-2 still run about 1.4x later seasons (fo
 season's mark, a one-off). Pro OC/DC unit firings 29 of 320 slot-seasons = 9.1% (data rule predicts ~10%; world
 games here are the tool's fixed-points test double). Real OC/DC 11.7% (11 of 94), so boss reviews of special
 teams coordinators and unit firings together sit a little under the real coordinator rate.
+
+## Refit to 7.3% (2026-11-29, special teams rule TO-33 in)
+Target moved to F-assistant-review-0020 (all retained-coach NFL staffs 2022-2025, 7.3%; the 12-team 4.3% is a low
+estimate, see other-teams-2025/README.md). With TO-33 (special teams coordinators off the floor, let go 0.132 after
+a losing season, 0.056 otherwise):
+- floor 61 run: not renewed seasons 3-6 3.6, 4.3, 2.9, 2.6%; pro coordinators let go 5-11 a season (about 8.5% of
+  96 coordinator chairs, special teams about 8%, real 8.2%); total 4.1%.
+- Steady replay (sd 20): floor 66 6.98%, risk ratio after losing 1.86. Real runs sit about 0.8x the replay.
+- floor 68 (floor_base 53) run: total (not renewed + pro coordinators) by season 10.2, 9.3, 7.5, 8.5, 6.9, 6.4%;
+  seasons 3-6 7.3% (target 7.3%). Season 1 still about 1.4x (founding draw, SR-9).

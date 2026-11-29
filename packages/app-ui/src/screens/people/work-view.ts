@@ -72,6 +72,8 @@ export interface UiMeeting {
   readonly mayPromise: boolean;
   /** Where the usage promise controls start for the subject (his last game's numbers); absent outside a career. */
   readonly promiseStart?: UiPromiseStart | null;
+  /** The roles the user may predict when he raises this player in the weekly roster meeting (L5.2.3); absent when he does not sit in it. */
+  readonly rosterRoles?: readonly string[];
 }
 
 /** L1.3.1 usage promises: what the meeting screen's size controls start at. */
@@ -106,6 +108,7 @@ export type MeetingIntent =
   | { readonly kind: 'pickStaff'; readonly staffId: number }
   | { readonly kind: 'pickPlayer'; readonly personId: number }
   | { readonly kind: 'answerDemotion'; readonly playerId: number; readonly choice: DemotionChoice }
+  | { readonly kind: 'raiseInMeeting'; readonly personId: number; readonly predicted: string }
   | { readonly kind: 'open'; readonly to: string };
 
 /** A player the user's seat may talk to one on one (L1.5.2), for the meeting screen's picker. */
