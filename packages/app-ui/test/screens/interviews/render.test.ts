@@ -36,6 +36,19 @@ describe('coach.interview screen', () => {
     expect(html).not.toContain('Finish the interview');
     expect(html).toContain('You declined to answer.');
   });
+  it('shows an in-room game-management sheet in place of the tool link', () => {
+    const head = { ...opening, title: 'Head coach', group: 'head' as const };
+    const sheet: interviewRoom.WorkSheet = { taskId: 'game_management', items: [{ id: 'kneel.1', kind: 'kneel', clockS: 98, down: 2, opponentTimeouts: 1, pastTwoMinute: true }] };
+    const src: SitSource = {
+      view: () => interviewRoom.buildSitView({ opening: head, panel: ['Earl Mason'], slate, grades: {}, state: interviewRoom.NEW_SIT, outcome: null }),
+      act: () => {}, work: (id) => (id === 'game_management' ? sheet : null), handIn: () => {},
+    };
+    const html = renderToStaticMarkup(createElement(InterviewScreen, { source: src, onOpenTool: () => {} }));
+    expect(html).toContain('data-sheet="game_management"');
+    expect(html).toContain('1:38 left, 2nd down, their timeouts left: 1.');
+    expect(html).toContain('Hand it in');
+    expect(html.match(/Open the tool|data-tool="school.drills"/g)?.length).toBeGreaterThan(0);
+  });
 });
 
 describe('people.hiring screen', () => {

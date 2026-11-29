@@ -62,6 +62,15 @@
     "hr.stage.offer_out": "Offer out. Waiting on his answer.",
     "hr.stage.accepted": "He accepted.",
     "hr.stage.declined": "He turned it down.",
-    "hr.stage.delegated": "{name} is running this search."
+    "hr.stage.delegated": "{name} is running this search.",
+    "iv.sheet.kneel.note": "Your side leads and has the ball; the clock starts on the snap. Can you kneel it out before they get it back?",
+    "iv.sheet.kneel.item": "{clock} left, {down}, their timeouts left: {timeouts}.",
+    "iv.sheet.yes": "Yes",
+    "iv.sheet.no": "No",
+    "iv.sheet.hand_in": "Hand it in",
+    "iv.down.1": "1st down",
+    "iv.down.2": "2nd down",
+    "iv.down.3": "3rd down",
+    "iv.down.4": "4th down"
   }
 }
