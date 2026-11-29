@@ -23,6 +23,7 @@ import { perception as perceptionModule, playerAi as playerAiModule, presnap as 
 import { full, starter } from '@gm/football-content';
 import { lang } from '@gm/football-lang';
 import { createPresnapCalls } from './presnap-calls.ts';
+import { chartParams, PASS_DOWN_NAMES, PASS_TOGO_NAMES, PASS_TOGO_UPPER } from './chart/params.ts';
 import { environment } from '@gm/engine-game';
 
 type PlaySetup = tickResolver.PlaySetup;
@@ -708,11 +709,12 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       // Eyes (J3.4.1): a zone defender plays with his on the ball, a man defender with his on his man (his first key):
       // with his eyes on his hips he lost the man the moment he turned to run with him. Receivers turn to look when the ball is thrown
       // (the quarterback plug does that), not before: looking back all route long costs them speed.
+      const prior = s.unit === 'offense' ? situationPrior(sit, input) : 0;
       const perception: PlaySetup['perception'] = Array.from({ length: SLOT_COUNT }, (_, w) => {
         if (s.unit !== 'offense') return {};
         if (w < SLOTS_PER_TEAM) return {};
         const a = D[w - SLOTS_PER_TEAM]!;
-        return { readsKeys: true, boxDefender: w < SLOTS_PER_TEAM + 7, keys: defenderKeys(a, O, qbSlot), ...(ZONE_EYES.has(a.behavior.type) ? { gaze: 'ball' as const } : a.behavior.type === 'manCover' ? { gaze: 'key' as const } : {}) };
+        return { readsKeys: true, prior, boxDefender: w < SLOTS_PER_TEAM + 7, keys: defenderKeys(a, O, qbSlot), ...(ZONE_EYES.has(a.behavior.type) ? { gaze: 'ball' as const } : a.behavior.type === 'manCover' ? { gaze: 'key' as const } : {}) };
       });
       // The crowd on this play (J12.6.1, J12.8.1): noise each unit hears, the J5.7.1 venue, the road silent count,
       // the D9.4.1 noise factor and the residual familiarity term, all from the snapshot and the scoreboard.
@@ -752,4 +754,28 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       };
     },
   };
+}
+
+/** League run-pass table (chart defaults): what any defense knows of a down and distance, not this offense's habits. */
+const LEAGUE_CHART = chartParams();
+/**
+ * J3.3.1 situation prior: a defender's starting run-pass evidence (+ leans run) from the league run share of the down,
+ * distance and field zone, never from this offense's run rate or success (R28). Scale is an Assumption.
+ */
+function situationPrior(sit: PlayInput['situation'], input: PlayInput): number {
+  const scale = input.params.num('perception.situationPriorScale');
+  if (scale === 0) return 0;
+  const toGoal = 100 - ownYard(input);
+  let pass: number;
+  if (sit.playKind === 'try') pass = LEAGUE_CHART('chart.passShare.twoPoint');
+  else if (toGoal <= 1.5) pass = LEAGUE_CHART('chart.passShare.goalLine1');
+  else if (toGoal <= 2.5) pass = LEAGUE_CHART('chart.passShare.goalLine2');
+  else {
+    const togo = Math.max(1, Math.round(sit.distanceYd ?? 10));
+    let t = 0; while (t < PASS_TOGO_UPPER.length && togo > PASS_TOGO_UPPER[t]!) t++;
+    const d = Math.min(Math.max(sit.down ?? 1, 1), PASS_DOWN_NAMES.length) - 1;
+    const split = t === 0 && d >= 2 ? LEAGUE_CHART(togo <= 1 ? 'chart.passShare.late.togo1Ratio' : 'chart.passShare.late.togo2Ratio') : 1;
+    pass = Math.min(1, LEAGUE_CHART(`chart.passShare.${PASS_DOWN_NAMES[d]!}.${PASS_TOGO_NAMES[t]!}`) * split);
+  }
+  return scale * input.params.num('perception.readThresholdBase') * (1 - 2 * pass);
 }
