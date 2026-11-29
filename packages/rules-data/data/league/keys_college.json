@@ -952,6 +952,104 @@
    "readBy": [
     "league/postseason"
    ]
+  },
+  {
+   "key": "medical.independent_authority",
+   "type": "boolean",
+   "meaning": "The club physician alone clears a player; no coach control changes a clearance (NEW: H5.6.1 rule 1, D11.3.1 `medical_authority`; true at both levels; CBA Art. 39 sec. 1(d), Verified).",
+   "ownerLeaf": "D11.3.1",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ]
+  },
+  {
+   "key": "medical.concussion_protocol",
+   "type": "option",
+   "meaning": "Return-to-participation procedure",
+   "ownerLeaf": "D11.4.2",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ],
+   "options": [
+    "league_five_step",
+    "graduated_six_stage"
+   ]
+  },
+  {
+   "key": "medical.concussion_consultant_confirms",
+   "type": "boolean",
+   "meaning": "An independent neurological consultant must confirm a concussion clearance (NEW: D11.4.2, Verified for pro; college false until researched).",
+   "ownerLeaf": "D11.4.2",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ]
+  },
+  {
+   "key": "medical.injury_report_rule",
+   "type": "option",
+   "meaning": "Which injury report the league requires (NEW: D11.5.1 `injury_report_rule`; pro weekly practice and status report, college none).",
+   "ownerLeaf": "D11.5.1",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ],
+   "options": [
+    "weekly_practice_and_status",
+    "none"
+   ]
+  },
+  {
+   "key": "work.preseason_practices_max",
+   "type": "number",
+   "meaning": "Preseason practice opportunities where the level counts them (NEW: M6.1.1 edge case, college 29, 2 of 3).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "count"
+  },
+  {
+   "key": "work.camp_acclimation_days",
+   "type": "number",
+   "meaning": "Days from report day with no pads: day 1 physicals plus the acclimation days (NEW: M6.1.1 rule 4, 5, Verified: CBA plus PFT 2020).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.acclimation_full_pads_day",
+   "type": "number",
+   "meaning": "Day of the acclimation period from which full pads are allowed, where the level allows them before acclimation ends (NEW: M6.1.1 edge case; college day 6 of 7, F-camp-0021, NCAA Proposal 2021-5).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.live_contact_days_max",
+   "type": "number",
+   "meaning": "Full-pad (live-contact) days allowed in the window, counted from the first day full pads are allowed (NEW: M6.1.1 edge case; college 9 across the preseason, F-camp-0019, Verified).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "work.live_contact_window_days",
+   "type": "number",
+   "meaning": "The window for the live-contact limit (NEW: M6.1.1 edge case, college 7, 1 of 3).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
   }
  ]
 }

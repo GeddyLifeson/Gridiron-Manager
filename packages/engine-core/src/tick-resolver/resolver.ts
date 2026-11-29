@@ -280,6 +280,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
     // the same game in one process.
     for (let s = 0; s < SLOT_COUNT; s++) { perception.configure(s, PERCEPTION_RESET); const cfg = s0.perception[s]; if (cfg !== undefined) perception.configure(s, cfg); }
     let loop = freeKickLoop;
+    let shownShell: PlayResult['shownShell'];
     if (free) {
       playerAi.setPlay(slotPlays, s0.context, null);
       plan = null; presnap = null; perceptionFrom = 0;
@@ -287,6 +288,8 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       for (let s = 0; s < SLOT_COUNT; s++) blockers[s]?.setBlockTarget(null);
     } else {
       const thePlan = planPresnap(world, presnapInput), pp = presnapParams(params);
+      // The shell shown at the snap, on offense-versus-defense plays only (absent on punts and kicks).
+      if (input.calls.snapping.unit === 'offense') shownShell = thePlan.shownShell;
       // G2.5.1: a completed check puts the defenders it reached on their new assignment for the play, with the
       // perception settings that go with it. The others play the call as it was (the plan logs their missed check).
       for (const c of thePlan.checks) {
@@ -313,7 +316,8 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       playerAi.setMissedCalls(missed);
       plan = thePlan; presnap = createPresnapStages(thePlan, presnapInput);
       perceptionFrom = -q['setup.perceptionLeadTicks']!;
-      interact.setPlay(contests!, (blocker, defender) => startingAdvantage(thePlan.startS[blocker]!, thePlan.startS[defender]!, pp));
+      const sc = input.calls.snapping;
+      interact.setPlay(contests!, (blocker, defender) => startingAdvantage(thePlan.startS[blocker]!, thePlan.startS[defender]!, pp), sc.unit === 'kick' && sc.kickKind === 'punt');
       // F5, J5.4.2: the called protection as the identifier set it. Each blocker in it blocks his own man, gap or
       // scan list, and football-lang aims him there; a blocker outside it (or any play with none) takes the nearest.
       const bound = thePlan.protection.binding;
@@ -382,7 +386,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       playerAi: playerAi.explain().slice(), deviations: playerAi.deviations().slice(),
       modules: built.map((b, i) => ({ id: plugs[i]!.id, rows: b.explain ? b.explain().slice() : [] })),
     } : null;
-    const result: PlayResult = { truth, deltas, liveDurationTenths, trajectory: full && recorder !== null ? recorder.finish() : null, explain };
+    const result: PlayResult = { truth, deltas, liveDurationTenths, trajectory: full && recorder !== null ? recorder.finish() : null, explain, ...(shownShell ? { shownShell } : {}) };
     setup = null; current = null;
     return result;
   }

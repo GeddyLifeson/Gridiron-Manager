@@ -13,3 +13,4 @@ export {
   createHandler, workerClient, serveWorker, inlineClient,
   type CoachOptions, type HandlerOptions, type Request, type Message, type StartReply, type WorkerLike, type StartOutcome, type StartedWorld, type NewGameClient,
 } from './client.ts';
+export { WORLD_EVENT_TYPES, worldLogInput } from './event-types.ts';

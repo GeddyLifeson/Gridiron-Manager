@@ -4,6 +4,7 @@
 // The step keeps its state in `LiveWorld.systemState` and decides nothing medical itself: the numbers are
 // league.medical's and the catalogue's. Nothing here invents an injury: a week whose games report none
 // opens none, and the step counts the games that did not report so a run can say so.
+import { stream } from '@gm/engine-core';
 import { calendar, medical } from '@gm/league';
 import type { PersonRecord, RuleSet, WorldDate } from '@gm/schema';
 import { GAME_INJURIES_KEY, type GameInjury, type LiveWorld, type StepContext, type StepHandler, type WeekInjuries } from '../loop/types.ts';
@@ -39,6 +40,8 @@ export interface HealthState {
   readonly unreportedGames: number;
   readonly reportedGames: number;
   readonly opened: number;
+  /** Physician id to his clinical record (clearances, days out against need, early returns), sorted. Absent until one is credited. */
+  readonly clinical?: readonly (readonly [number, medical.ClinicalRecord])[];
 }
 
 export function emptyHealth(): HealthState {
@@ -87,6 +90,11 @@ export function medicalRulesFrom(level: 'pro' | 'college', read: (key: string) =
     const v = read(k);
     if (v === undefined) { values[k] = fb[k]!; used.push(k); } else values[k] = v;
   }
+  // Report days: read only where a report is required (a level with rule `none` holds no such key).
+  if (values['medical.injury_report_rule'] !== 'none' && values['medical.report_practice_days'] === undefined) {
+    const days = read('medical.report_practice_days');
+    if (days !== undefined) values['medical.report_practice_days'] = days;
+  }
   // Injured reserve: held only where the league's rules hold the key (league.medical reads its absence as no list).
   const ir = read('roster.ir_min_games');
   if (ir !== undefined) values['roster.ir_min_games'] = ir;
@@ -115,8 +123,8 @@ export const FALLBACK_RULES: Readonly<Record<'pro' | 'college', Readonly<Record<
     'medical.injury_report_rule': 'weekly_practice_and_status', 'medical.report_practice_days': 3,
   },
   college: {
-    'medical.independent_authority': true, 'medical.concussion_protocol': 'league_five_step', 'medical.concussion_consultant_confirms': false,
-    'medical.injury_report_rule': 'none', 'medical.report_practice_days': 3,
+    'medical.independent_authority': true, 'medical.concussion_protocol': 'graduated_six_stage', 'medical.concussion_consultant_confirms': false,
+    'medical.injury_report_rule': 'none',
   },
 };
 
@@ -138,9 +146,33 @@ export function dayOf(d: WorldDate): number {
   return calendar.fromWorldDate(d);
 }
 
-function staff(): medical.MedicalStaff {
-  // No generated medical staff yet (world.health params): ids 0, middle skill.
-  return { physicianId: 0, trainerId: 0, consultantIds: [], diagnosticAccuracy: param('staff.diagnosticAccuracy'), caution: param('staff.caution') };
+/** Stream of a clinician's hidden profile, keyed by person id (drawn the same however often it is read). */
+export const STREAM_CLINICIAN = 'world.health.clinician';
+
+/** The person in one of a team's medical or performance chairs (off-ladder seats), or null when empty. */
+export function chairHolder(world: LiveWorld, teamId: number, role: medical.ClinicalRole): number | null {
+  const pos = medical.positionOfRole(role);
+  for (const s of [...world.offLadder.values()].sort((a, b) => a.seatId - b.seatId)) if (s.teamId === teamId && s.positionId === pos && s.holderPersonId !== null) return s.holderPersonId;
+  return null;
+}
+
+/** Hidden profile of the person in a chair (truth-class), or null when the chair is empty. */
+export function clinicianOf(world: LiveWorld, teamId: number, role: medical.ClinicalRole): medical.ClinicianProfile | null {
+  const id = chairHolder(world, teamId, role);
+  if (id === null) return null;
+  return medical.clinicianProfile(id, role, world.people.get(id)?.traitBlock ?? null, stream(world.seed, STREAM_CLINICIAN, [id]));
+}
+
+/** The team's medical people (D11.3, L4): its head athletic trainer and head team physician. Empty chairs read as the old middle staff. */
+function staff(world: LiveWorld, teamId: number): medical.MedicalStaff {
+  return medical.medicalStaffOf({ trainer: clinicianOf(world, teamId, 'head_athletic_trainer'), physician: clinicianOf(world, teamId, 'team_physician'), consultantIds: [] });
+}
+
+/** Credits a finished case to the physician who cleared it (his demonstrated record, X1.3.1). */
+function credit(records: Map<number, medical.ClinicalRecord>, physicianId: number, c: medical.MedicalCase): void {
+  if (physicianId === 0 || c.clearedDay === null) return;
+  const r = records.get(physicianId) ?? medical.emptyRecord(physicianId, 'team_physician');
+  records.set(physicianId, medical.recordClearance(r, c.clearedDay - c.occurredDay, c.truth.totalDays, c.earlyReturn));
 }
 
 function toughness(p: PersonRecord): number {
@@ -181,17 +213,21 @@ export function healthStep(b: HealthBinding): StepHandler {
     // pass of a season catches up the days since the last one (cases heal over the offseason).
     const from = prev.lastDay === null ? today : prev.lastDay + 1;
     const through = today + loopParam('week.days') - 1;
+    const records = new Map(prev.clinical ?? []);
+    const staffs = new Map<number, medical.MedicalStaff>();
+    const staffFor = (teamId: number): medical.MedicalStaff => { let x = staffs.get(teamId); if (!x) { x = staff(world, teamId); staffs.set(teamId, x); } return x; };
     const dayCtx: medical.DayContext = {
-      staff: staff(), rules: b.rules('pro'), namedInReport: new Set(), consultantAvailable: param('consultant.availableDaily') !== 0,
+      staff: staffFor(0), rules: b.rules('pro'), namedInReport: new Set(), consultantAvailable: param('consultant.availableDaily') !== 0,
     };
     let open = cases.sort((a, c) => a.id - c.id);
     let recovered = 0;
     for (let d = from; d <= through; d++) {
       const next: medical.MedicalCase[] = [];
       for (const c of open) {
-        const r = medical.caseDay(c, d, { ...dayCtx, rules: b.rules(b.levelOfTeam(world, c.teamId)) }, streams);
+        const st = staffFor(c.teamId);
+        const r = medical.caseDay(c, d, { ...dayCtx, staff: st, rules: b.rules(b.levelOfTeam(world, c.teamId)) }, streams);
         if (r.case.status === 'active') next.push(r.case);
-        else { recovered++; remember(history, r.case, world.date.seasonYear); }
+        else { recovered++; remember(history, r.case, world.date.seasonYear); credit(records, st.physicianId, r.case); }
       }
       open = next;
     }
@@ -200,6 +236,7 @@ export function healthStep(b: HealthBinding): StepHandler {
     const state: HealthState = {
       cases: open, history: [...history].sort((x, y) => x[0] - y[0]), lastDay: Math.max(through, prev.lastDay ?? through), nextCaseId,
       unreportedGames: prev.unreportedGames + (thisWeek - reported), reportedGames: prev.reportedGames + reported, opened: prev.opened + opened,
+      ...(records.size > 0 ? { clinical: [...records].sort((x, y) => x[0] - y[0]) } : {}),
     };
     world.systemState.set(HEALTH_KEY, state);
     return { opened, emitted, recovered, open: open.length, unreported: thisWeek - reported };
@@ -218,7 +255,7 @@ function openFrom(
     hideable: !medical.isConcussion(typeId),
   };
   return medical.openCase(ev, {
-    catalogue: b.catalogue, staff: staff(), rules: b.rules(b.levelOfTeam(world, inj.teamId)), toughness: toughness(person),
+    catalogue: b.catalogue, staff: staff(world, inj.teamId), rules: b.rules(b.levelOfTeam(world, inj.teamId)), toughness: toughness(person),
     priorConcussionDays: history.get(inj.personId)?.concussionDays ?? [], evaluationMissed: inj.evaluationMissed,
   }, streams);
 }
