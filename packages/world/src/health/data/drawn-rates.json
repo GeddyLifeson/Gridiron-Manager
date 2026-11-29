@@ -1,5 +1,5 @@
 {
- "$comment": "Measured game injury rates for games whose port makes no injuries (history seasons on the reference resolver, MA-99). Read by world/health drawn.ts. Every number cites facts/measured-rate.json rows; status comes from the register. Derivations: perTeamGame = musculoskeletal missed-game injuries per team game (Angileri 2023 counts, concussions excluded there) plus game concussions per team game (Mack 2021). Region shares: concussion = its part of that total; the rest split by the Lawrence 2015 listing shares without concussion (foot and quadriceps from the lower-extremity split of Mack 2020: foot 9.1% and thigh 17.2% of lower-extremity injuries, thigh less hamstring); all_other is the remainder of the listing. Position shares: Lawrence 2015 Table 3. College: perTeamSeason = NCAA ISP competition injuries per team-season (Kerr 2016: 7,020 over about 60 programs x 5 seasons) times the share with 7 or more days lost (Kerr 2016: 34.2% + 20.9%), the analogue of the pro at-least-one-missed-game definition; the binding divides it by the world's own college regular-season games. Regions: Kerr 2016/2018 Table 4 (hip/thigh/upper leg is read as the hamstring row, trunk as back: row mapping, not a measured split). Position shares: no college source found (0 of 3), the pro shares are used and flagged.",
+ "$comment": "Measured game injury rates for games whose port makes no injuries (history seasons on the reference resolver, MA-99). Read by world/health drawn.ts. Every number cites facts/measured-rate.json rows; status comes from the register. Derivations: perTeamGame = musculoskeletal missed-game injuries per team game (Angileri 2023 counts, concussions excluded there) plus game concussions per team game (Mack 2021). Region shares: concussion = its part of that total; the rest split by body region of NFL Out/Doubtful episodes 2015-2024 computed from the nflverse injury reports (hip/groin read as the groin row, hand/wrist as hand, thigh/quad as quadriceps, ribs/chest with pectoral as ribs; illness and non-injury dropped), which agrees with Lawrence 2015 for knee and ankle. Position shares: the same nflverse episodes, within 2.1 points of Lawrence 2015 Table 3. perTeamGame cross-check: nflverse Out/Doubtful plus IR starts including week-1 IR, 2021-2024, gives 1.97 to 2.11. College: perTeamSeason = NCAA ISP competition injuries per team-season (Kerr 2016: 7,020 over about 60 programs x 5 seasons) times the share with 7 or more days lost (Kerr 2016: 34.2% + 20.9%), the analogue of the pro at-least-one-missed-game definition; the binding divides it by the world's own college regular-season games. Regions: Kerr 2016/2018 Table 4 (hip/thigh/upper leg is read as the hamstring row, trunk as back: row mapping, not a measured split). Position shares: no college source found (0 of 3), the pro shares are used and flagged.",
  "positionGroup": {
   "QB": "QB",
   "RB": "RB",
@@ -26,31 +26,39 @@
   "pro": {
    "perTeamGame": 2.0254,
    "groups": {
-    "DB": 21.7,
-    "LB": 14.8,
-    "OL": 14.8,
-    "DL": 14.6,
-    "WR": 13.9,
-    "RB": 10.1,
-    "TE": 6.3,
-    "QB": 2.8,
-    "KP": 1.1
+    "DB": 23.7,
+    "OL": 16.9,
+    "LB": 14.3,
+    "WR": 13.0,
+    "DL": 13.0,
+    "RB": 8.6,
+    "TE": 6.9,
+    "QB": 2.6,
+    "KP": 1.0
    },
    "regions": {
-    "knee": 0.1622,
-    "ankle": 0.113,
-    "hamstring": 0.0793,
-    "shoulder": 0.0766,
-    "foot": 0.051,
-    "quadriceps": 0.0173,
-    "all_other": 0.3482,
+    "knee": 0.1693,
+    "ankle": 0.1441,
+    "hamstring": 0.128,
+    "shoulder": 0.0645,
+    "groin": 0.0645,
+    "foot": 0.0524,
+    "calf": 0.0393,
+    "hand": 0.0292,
+    "quadriceps": 0.0292,
+    "back": 0.0262,
+    "ribs": 0.0323,
+    "neck": 0.0232,
+    "elbow": 0.0121,
+    "all_other": 0.0333,
     "concussion": 0.1523
    },
    "factIds": [
     "F-measured-rate-0506",
     "F-measured-rate-0507",
+    "F-measured-rate-0514",
+    "F-measured-rate-0515",
     "F-measured-rate-0508",
-    "F-measured-rate-0509",
     "F-measured-rate-0510"
    ]
   },
