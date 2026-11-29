@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { interviews } from '@gm/career';
 import { turnover, type loop } from '@gm/world';
-import { sitHost, SIT_KEY } from '../../../src/read-models/interviews/sit.ts';
+import { gradeFromItems, savedGrades, sitHost, SIT_KEY } from '../../../src/read-models/interviews/sit.ts';
 
 // A stub save with one application the world shortlisted (the world's own flow is tested in world/test/turnover/user-jobs).
 const SEAT = 40;
@@ -46,5 +46,28 @@ describe('his job interview (coach.interview over the world application)', () =>
     expect(h.apply(41).ok).toBe(false);
     expect(h.answerOffer(true)).toEqual({ ok: true });
     expect(turnover.userJobsOf(w).applications.find((a) => a.seatId === SEAT)!.stage).toBe('accepted');
+  });
+
+  it('keeps graded work from the job tools in the save and sends it in with the interview', () => {
+    const w = stubWorld('interview');
+    const h = sitHost(w);
+    const [teach, grade] = interviews.PRACTICAL_TASKS.position.map((t) => t.id);
+    const ok = { correct: true }; const miss = { correct: false };
+    expect(h.recordTask('board_work', [ok, ok, ok])).toEqual({ ok: false, key: 'interview.no_task' });
+    expect(h.recordTask(teach!, [ok, miss])).toEqual({ ok: false, key: 'interview.too_few' });
+    expect(h.recordTask(teach!, [ok, ok, ok, miss])).toEqual({ ok: true, grade: 0.75 });
+    expect(h.recordTask(teach!, [ok, ok, ok, ok]).ok).toBe(false);
+    expect(savedGrades(w, SEAT)).toEqual({ [teach!]: 0.75 });
+    expect(h.view()!.tasks.find((t) => t.id === teach)!.grade).toBe('excellent');
+    expect(h.view()!.tasks.find((t) => t.id === grade)!.grade).toBeNull();
+    for (const q of h.view()!.questions) h.act({ kind: 'decline', questionId: q.id });
+    expect(h.act({ kind: 'submit' }).ok).toBe(true);
+    expect(turnover.userJobsOf(w).applications[0]!.practical).toEqual({ [teach!]: 0.75 });
+    expect(h.recordTask(grade!, [ok, ok, ok])).toEqual({ ok: false, key: 'interview.none' });
+  });
+
+  it('grades a session as the share right, and only with enough items', () => {
+    expect(gradeFromItems([{ correct: true }, { correct: false }, { correct: true }, { correct: true }])).toBe(0.75);
+    expect(gradeFromItems([{ correct: true }])).toBeNull();
   });
 });

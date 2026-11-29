@@ -752,8 +752,18 @@ function hire(c: Cycle, teamId: number, job: JobRecord, personId: number, years:
   record(c, staffSearch.EVENT.hired, teamId, personId, { seatId: job.id, years }, { kind: 'job', id: job.id });
 }
 
-/** K8.4.2: the owner (or athletic director) fills an open or interim head chair. Teams whose chairs a hire empties are returned. */
-function headSearch(c: Cycle, teamId: number, v: Views): number[] {
+/** The user's bid for a head chair he was shortlisted for: what he said and his graded work. */
+interface HeadBid { readonly user: number; readonly answers: interviews.Answers; readonly practical: Readonly<Record<string, number>> }
+
+interface HeadField {
+  readonly job: JobRecord;
+  readonly interim: number | null;
+  readonly prefs: stakeholders.SearchPreferences;
+  readonly cands: stakeholders.CandidateView[];
+}
+
+/** K8.4.2 long list for one head chair: open-market coaches at the head rung floor below the chair, the team's own staff, the interim; the user only when he applied. */
+function headField(c: Cycle, teamId: number, v: Views, user: number | null): HeadField {
   const job = headJob(c, teamId)!;
   const interim = job.holding === 'interim' ? job.holderPersonId : null;
   const held = holderSeats(c);
@@ -765,6 +775,7 @@ function headSearch(c: Cycle, teamId: number, v: Views): number[] {
     if (top.teamId === teamId && top.positionId !== HEAD) pool.add(id);
   }
   if (interim !== null) pool.add(interim);
+  if (user !== null) pool.add(user);
   const prefs: stakeholders.SearchPreferences = {
     labelWeights: {}, minRung: param('coach.headMinRung'), sides: ['head_coach', 'offense', 'defense', 'special_teams'], minPublicRecord: -1, firedCoachFaults: [], opposites: {},
   };
@@ -779,6 +790,27 @@ function headSearch(c: Cycle, teamId: number, v: Views): number[] {
       fromTopStaff: v.fromTopStaff(id), underContractElsewhere: false,
     };
   });
+  return { job, interim, prefs, cands };
+}
+
+/** Whether the appointer's interview list (K8.4.2) takes the user in, and the room he would sit: opening, panel, questions. */
+function headShortlist(c: Cycle, teamId: number, v: Views, user: number): { listed: boolean; opening: interviews.Opening; panel: interviews.PanelMember[] } {
+  const f = headField(c, teamId, v, user);
+  const staff = staffOf(c, teamId);
+  return { listed: stakeholders.interviewList(f.prefs, f.cands).includes(user), opening: openingOf(staff, positions.seat(staff, f.job.id)), panel: panelOf(c, staff, f.job.id) };
+}
+
+function expShareOf(c: Cycle, teamId: number): number {
+  return c.st.total.has(teamId) ? DMATH.logistic(PHI_LOGISTIC * (c.st.total.get(teamId) ?? 0) / Math.max(1, c.st.fit.get(c.world.teams.find((x) => x.id === teamId)!.competitionId)?.sd ?? 10)) : 0.5;
+}
+
+/**
+ * K8.4.2: the owner (or athletic director) fills an open or interim head chair. Teams whose chairs a hire
+ * empties are returned. With a bid the user sits in the room on his own answers and graded work; when the
+ * offer goes to him the search stops there with no hire (he answers on his screen).
+ */
+function headSearch(c: Cycle, teamId: number, v: Views, bid?: HeadBid): { emptied: number[]; offeredUser: boolean } {
+  const { job, interim, prefs, cands } = headField(c, teamId, v, bid?.user ?? null);
   const prospects = prospectsOf(c, teamId);
   const s = stream(c.world.seed, STREAM_COACHES, ['head_search', teamId, c.season]);
   // K8.4.2 interview list, then the fit-based interview: the appointer (and GM) score each answer by their own views.
@@ -788,31 +820,42 @@ function headSearch(c: Cycle, teamId: number, v: Views): number[] {
   const qs = interviews.slate(opening, panel);
   const listed = new Set(stakeholders.interviewList(prefs, cands));
   if (interim !== null) listed.add(interim);
+  // He was shortlisted when he applied: he stays in the room even if the field has changed since.
+  if (bid) listed.add(bid.user);
   const reads = new Map<number, number>();
+  const wp = interviews.param('hire.practicalWeight'); const wf = interviews.param('hire.fitWeight');
   const interviewed = cands.filter((x) => listed.has(x.personId)).map((x) => {
+    if (bid && x.personId === bid.user) {
+      // His graded work from the job's own tools (missing work scores 0, no draw) and his answers judged on fit only.
+      const work = interviews.practicalScore(opening.group, bid.practical, null, s).score;
+      const fit = interviews.fitScaled(interviews.scoreInterview(qs, bid.answers, panel).fit);
+      return { ...x, interview: (wp * work + wf * fit) / (wp + wf) };
+    }
     const b = beliefsOf(c, x.personId);
     if (b === null) return x;
     reads.set(x.personId, interviews.candidateRead(opening, panel, b));
     // Graded work (board work, game management) and fit with the panel's views, blended by the hire weights.
     const work = interviews.practicalScore(opening.group, undefined, coachCraft(c.world, x.personId), s).score;
     const fit = interviews.fitScaled(interviews.scoreInterview(qs, interviews.answerAll(qs, b), panel).fit);
-    const wp = interviews.param('hire.practicalWeight'); const wf = interviews.param('hire.fitWeight');
     return { ...x, interview: (wp * work + wf * fit) / (wp + wf) };
   });
   bump(c, 'head_interviews', interviewed.length);
   let years = 1;
+  let offeredUser = false;
   const out = stakeholders.runSearch(prefs, interviewed, (id) => {
+    if (bid && id === bid.user) { offeredUser = true; return true; }
     if (id === interim) { years = s.int(1, genParam('contract.staffMaxYears')); return true; }
     const o = offerTo(c, job, id, prospects);
     years = o.offer.years;
     return s.chance(possible(interviews.acceptWithFit(staffSearch.acceptChance(o.offer, o.view), reads.get(id) ?? interviews.param('accept.fitNeutral'))));
   });
+  if (offeredUser) { bump(c, 'user_head_offered'); return { emptied: [], offeredUser: true }; }
   let chosen = out.hired;
   if (chosen === null) {
     // Nobody took it: keep the interim, else the senior assistant, else whoever ranks first (K7.6.1 edge case).
     chosen = interim ?? jobsOf(c, teamId).filter((j) => j.positionId !== HEAD && j.holderPersonId !== null && j.holderPersonId !== c.world.userPersonId).sort((a, b) => b.rung - a.rung || a.id - b.id)[0]?.holderPersonId
-      ?? stakeholders.rankCandidates(prefs, cands)[0]?.personId ?? poolIds(c)[0] ?? null;
-    if (chosen === null) { bump(c, 'head_unfilled'); return []; }
+      ?? stakeholders.rankCandidates(prefs, cands.filter((x) => x.personId !== bid?.user))[0]?.personId ?? poolIds(c)[0] ?? null;
+    if (chosen === null) { bump(c, 'head_unfilled'); return { emptied: [], offeredUser: false }; }
     years = s.int(1, genParam('contract.staffMaxYears'));
   }
   const emptied = c.ix.heldBy(chosen).filter((j) => j.id !== job.id && j.teamId !== teamId && j.positionId === HEAD).map((j) => j.teamId);
@@ -823,11 +866,10 @@ function headSearch(c: Cycle, teamId: number, v: Views): number[] {
   }
   hire(c, teamId, job, chosen, years);
   for (const t of emptied) c.st.heads.delete(t);
-  const expShare = c.st.total.has(teamId) ? DMATH.logistic(PHI_LOGISTIC * (c.st.total.get(teamId) ?? 0) / Math.max(1, c.st.fit.get(c.world.teams.find((x) => x.id === teamId)!.competitionId)?.sd ?? 10)) : 0.5;
-  c.st.heads.set(teamId, newHead(chosen, chosen === interim ? 'interim_promoted' : 'hired', stakeholders.situationAtHiring(expShare, false, false, false), prior));
+  c.st.heads.set(teamId, newHead(chosen, chosen === interim ? 'interim_promoted' : 'hired', stakeholders.situationAtHiring(expShareOf(c, teamId), false, false, false), prior));
   bump(c, chosen === interim ? 'interim_kept' : 'head_hired');
   newStaff(c, teamId, chosen, v);
-  return emptied;
+  return { emptied, offeredUser: false };
 }
 
 /** E2.3.4 rule 2 and X8.4.1: the new head coach offers chairs to former colleagues, then reviews the staff he inherits. */
@@ -1138,9 +1180,17 @@ function userStaffPass(c: Cycle): void {
 // did not apply for fills as usual once the hold ends. All of it is user-only: a world with no user, or a
 // user who never applies, runs as before apart from the held chairs' later fill.
 
-/** Assumption (no source for a user hold): weekly passes a reachable chair waits for his application. */
+/**
+ * Weekly passes a reachable chair waits for his application. Research 2026-11-29 (research/coach-hiring-reach-hold-2026-11-29.md):
+ * NFL head searches after the January 2026 vacancies took 8 to 27 days, median 16; college about 17 days. Not yet a
+ * fact row (sources read through a summarizer; re-check quotes first). Assistant chairs: no source.
+ */
 export const USER_HOLD_PASSES = 3;
-/** Assumption: rungs above his own he may apply for (S1 ladder: coaches step up one or two rungs at a time). */
+/**
+ * Rungs above his own he may apply for. Research 2026-11-29 (same file): coordinators mostly come from position
+ * coaches and head coaches mostly from coordinators; position coach straight to head coach is rare. Not yet a fact row.
+ * Head chairs use the K8.4.2 long-list rule instead (holdHeadsForUser).
+ */
 export const USER_REACH = 2;
 /** `LiveWorld.systemState` key of his applications and the held chairs. */
 export const USER_JOBS_KEY = 'world.turnover.userJobs';
@@ -1186,7 +1236,7 @@ export function applyForJob(world: LiveWorld, seatId: number): StaffActResult {
   const s = userJobsOf(world);
   const held = s.held.find((h) => h.seatId === seatId);
   if (world.userPersonId === null) return { ok: false, key: 'apply.no_coach' };
-  if (!held || world.jobs.get(seatId)?.holderPersonId !== null) return { ok: false, key: 'apply.not_open' };
+  if (!held || !openToUser(world, world.jobs.get(seatId))) return { ok: false, key: 'apply.not_open' };
   if (liveApp(s, seatId)) return { ok: false, key: 'apply.already' };
   const app: UserApplication = { seatId, teamId: held.teamId, season: world.date.seasonYear, stage: 'applied', opening: null, panel: [], slate: [], answers: {}, practical: {}, dueTick: s.tick + 2 * USER_HOLD_PASSES };
   writeUserJobs(world, { ...s, applications: [...s.applications, app] });
@@ -1210,6 +1260,108 @@ export function answerJobOffer(world: LiveWorld, seatId: number, accept: boolean
   return { ok: true };
 }
 
+
+/** A chair he can still apply for or be hired into: vacant, or a head chair someone holds as interim (K8.4.2). */
+function openToUser(world: LiveWorld, j: JobRecord | undefined): boolean {
+  if (!j) return false;
+  if (j.holderPersonId === null) return true;
+  return j.positionId === HEAD && j.holding === 'interim' && j.holderPersonId !== world.userPersonId;
+}
+
+/**
+ * Head chairs he could step into now (K8.4.2 long list, the same rule an AI coach meets): open or interim,
+ * a ladder chair a user may hold, and either on his own team's staff or his rung at least coach.headMinRung
+ * and below the chair's (a lower head chair counts, so a head coach can move up).
+ */
+function reachableHeads(c: Cycle, user: number): JobRecord[] {
+  const seats = c.ix.heldBy(user);
+  const mine = currentRung(c, user);
+  const ownStaff = new Set(seats.filter((j) => j.positionId !== HEAD).map((j) => j.teamId));
+  const out: JobRecord[] = [];
+  for (const t of c.world.teams) {
+    if (!needsHead(c, t.id)) continue;
+    const j = headJob(c, t.id)!;
+    if (!openToUser(c.world, j)) continue;
+    if (!ownStaff.has(t.id) && !(mine >= param('coach.headMinRung') && mine < j.rung)) continue;
+    const row = positions.CATALOGUE.jobs.find((r) => r.id === j.catalogueId);
+    if (!row || !row.userHoldable || !row.onLadder) continue;
+    out.push(j);
+  }
+  return out.sort((a, b) => a.id - b.id);
+}
+
+/** Offseason, before the head searches: hold the head chairs he could apply for. Returns their teams. */
+function holdHeadsForUser(c: Cycle): Set<number> {
+  const user = c.world.userPersonId;
+  if (user === null) return new Set();
+  const s = userJobsOf(c.world);
+  const held = new Map(s.held.map((h) => [h.seatId, h]));
+  for (const j of reachableHeads(c, user)) if (!held.has(j.id)) held.set(j.id, { seatId: j.id, teamId: j.teamId, untilTick: s.tick + USER_HOLD_PASSES });
+  writeUserJobs(c.world, { ...s, held: [...held.values()] });
+  return heldHeadTeams(c);
+}
+
+/** Teams whose head chair is held for him now. */
+function heldHeadTeams(c: Cycle): Set<number> {
+  return new Set(userJobsOf(c.world).held.filter((h) => c.world.jobs.get(h.seatId)?.positionId === HEAD).map((h) => h.teamId));
+}
+
+/** Head searches in order, each hire's emptied head chairs joining the back of the queue; held chairs wait. Returns the teams searched. */
+function runHeadQueue(c: Cycle, queue: number[], v: Views, held: ReadonlySet<number>): Set<number> {
+  const searched = new Map<number, number>();
+  while (queue.length > 0) {
+    const teamId = queue.shift()!;
+    if (!needsHead(c, teamId) || held.has(teamId)) continue;
+    const n = (searched.get(teamId) ?? 0) + 1;
+    searched.set(teamId, n);
+    if (n > 3) { bump(c, 'head_search_capped'); continue; }
+    for (const t of headSearch(c, teamId, v).emptied) queue.push(t);
+  }
+  return new Set(searched.keys());
+}
+
+const vacantStaffSeats = (c: Cycle): Set<number> => new Set([...c.world.jobs.values()].filter((j) => j.holderPersonId === null && j.positionId !== HEAD).map((j) => j.id));
+
+/**
+ * After the offseason: run the head search for one held chair (with his bid when he sat the interview), then
+ * the searches its hire set off, then fill the staff chairs those moves opened. True when the offer is his.
+ */
+function settleHead(c: Cycle, teamId: number, v: Views, bid?: HeadBid): boolean {
+  if (!needsHead(c, teamId)) return false;
+  const before = vacantStaffSeats(c);
+  const r = headSearch(c, teamId, v, bid);
+  if (r.offeredUser) return true;
+  const held = heldHeadTeams(c);
+  held.delete(teamId);
+  const touched = runHeadQueue(c, [...r.emptied], v, held);
+  touched.add(teamId);
+  for (const id of vacantStaffSeats(c)) if (!before.has(id)) touched.add(c.world.jobs.get(id)!.teamId);
+  for (const t of [...touched].sort((a, b) => a - b)) fillStaff(c, t, v);
+  return false;
+}
+
+/**
+ * He takes a head chair: the interim (if any) goes to the pool, he is hired, and the chairs he left fill as
+ * usual. His new staff is his to hire (userStaffPass stages each open chair from the next pass); the inherited
+ * staff stays until he decides otherwise (X8.4.1 review is his, not the world's).
+ */
+function takeHead(c: Cycle, teamId: number, user: number, v: Views): void {
+  const job = headJob(c, teamId)!;
+  const interim = job.holding === 'interim' ? job.holderPersonId : null;
+  const left = c.ix.heldBy(user).filter((j) => j.id !== job.id);
+  if (interim !== null && interim !== user) {
+    c.ix.set({ ...c.world.jobs.get(job.id)!, holderPersonId: null, holderSince: null, vacantSince: c.world.date, holding: 'permanent' });
+    toPool(c, interim);
+  }
+  const prior = c.st.heads.get(teamId);
+  hire(c, teamId, c.world.jobs.get(job.id)!, user, offerTo(c, job, user, prospectsOf(c, teamId)).offer.years);
+  c.st.heads.set(teamId, newHead(user, 'hired', stakeholders.situationAtHiring(expShareOf(c, teamId), false, false, false), prior));
+  bump(c, 'user_head_hired');
+  for (const j of left) {
+    if (j.teamId === teamId) continue;
+    if (j.positionId === HEAD) { c.st.heads.delete(j.teamId); settleHead(c, j.teamId, v); } else fillStaff(c, j.teamId, v, new Set([j.id]));
+  }
+}
 
 /** The chairs he could step into now: open, a ladder chair a user may hold, on another team, his rung up to USER_REACH above. */
 function reachable(c: Cycle, user: number): JobRecord[] {
@@ -1252,12 +1404,16 @@ function userJobsPass(c: Cycle): void {
   if (user === null || (s0.held.length === 0 && s0.applications.length === 0)) return;
   const tick = s0.tick + 1;
   writeUserJobs(c.world, { ...s0, tick });
+  // Staff chairs still held wait for him in any fill this pass sets off.
+  HELD.set(c, new Set(s0.held.map((h) => h.seatId)));
   const v = views(c.world);
   const releases = new Map<number, Set<number>>();
   const release = (teamId: number, seatId: number): void => { const m = releases.get(teamId) ?? new Set(); m.add(seatId); releases.set(teamId, m); };
+  const headReleases = new Set<number>();
   for (const a of userJobsOf(c.world).applications.filter((x) => LIVE.has(x.stage))) {
     const job = c.world.jobs.get(a.seatId);
-    if (!job || job.holderPersonId !== null) { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); continue; }
+    if (!job || !openToUser(c.world, job)) { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); continue; }
+    if (job.positionId === HEAD) { headApplication(c, v, user, a, tick, headReleases); continue; }
     const staff = staffOf(c, a.teamId);
     const headId = headJob(c, a.teamId)?.holderPersonId ?? null;
     if (headId === null) continue;
@@ -1312,14 +1468,36 @@ function userJobsPass(c: Cycle): void {
   const st = userJobsOf(c.world);
   const keep: HeldChair[] = [];
   for (const h of st.held) {
-    const open = c.world.jobs.get(h.seatId)?.holderPersonId === null;
-    if (!open) continue;
+    const job = c.world.jobs.get(h.seatId);
+    if (!openToUser(c.world, job) || (job!.positionId === HEAD && !needsHead(c, h.teamId))) continue;
     const app = liveApp(st, h.seatId);
     if (app || tick < h.untilTick) { keep.push(h); continue; }
-    release(h.teamId, h.seatId);
+    if (job!.positionId === HEAD) headReleases.add(h.teamId); else release(h.teamId, h.seatId);
   }
-  writeUserJobs(c.world, { ...st, held: keep.filter((h) => !releases.get(h.teamId)?.has(h.seatId)) });
+  const headSeats = new Set([...headReleases].map((t) => headJob(c, t)!.id));
+  writeUserJobs(c.world, { ...st, held: keep.filter((h) => !releases.get(h.teamId)?.has(h.seatId) && !headSeats.has(h.seatId)) });
+  HELD.set(c, new Set(userJobsOf(c.world).held.map((h) => h.seatId)));
   for (const [teamId, seats] of [...releases].sort((a, b) => a[0] - b[0])) fillStaff(c, teamId, v, seats);
+  for (const teamId of [...headReleases].sort((a, b) => a - b)) settleHead(c, teamId, v);
+}
+
+/** One head-chair application through its stages (E2.4.3): the appointer's list, his interview, the search with him in the room, his answer. */
+function headApplication(c: Cycle, v: Views, user: number, a: UserApplication, tick: number, headReleases: Set<number>): void {
+  if (a.stage === 'applied') {
+    const r = headShortlist(c, a.teamId, v, user);
+    if (!r.listed) { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'not_shortlisted' })); return; }
+    setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'interview', opening: r.opening, panel: r.panel.map((m) => m.personId), slate: interviews.slate(r.opening, r.panel).map((q) => q.id), dueTick: tick + USER_HOLD_PASSES }));
+    return;
+  }
+  if (a.stage === 'interview' && tick < a.dueTick) return;
+  if (a.stage === 'interview' || a.stage === 'submitted') {
+    // The search runs now, with him in the room; when the offer is not his the chair is filled in the same pass.
+    const offered = settleHead(c, a.teamId, v, { user, answers: a.answers, practical: a.practical });
+    setApp(c.world, a.seatId, (x) => ({ ...x, stage: offered ? 'offered' : 'not_offered' }));
+    return;
+  }
+  if (a.stage === 'accepted') { takeHead(c, a.teamId, user, v); setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); return; }
+  if (a.stage === 'declined') { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); headReleases.add(a.teamId); }
 }
 
 function offseason(c: Cycle, last: readonly GameResult[]): void {
@@ -1334,16 +1512,10 @@ function offseason(c: Cycle, last: readonly GameResult[]): void {
   // Worst record first, as every other offseason choice (C7.2.1), ties by id.
   const order = c.world.teams.filter((t) => isActive(c.world, t.id)).map((t) => t.id)
     .sort((a, b) => lastShare(c, a) - lastShare(c, b) || a - b);
-  const queue = order.filter((id) => needsHead(c, id));
-  const searched = new Map<number, number>();
-  while (queue.length > 0) {
-    const teamId = queue.shift()!;
-    if (!needsHead(c, teamId)) continue;
-    const n = (searched.get(teamId) ?? 0) + 1;
-    searched.set(teamId, n);
-    if (n > 3) { bump(c, 'head_search_capped'); continue; }
-    for (const t of headSearch(c, teamId, v)) queue.push(t);
-  }
+  // Head chairs he could step into wait for his application (userJobsPass searches them later).
+  const heldHeads = holdHeadsForUser(c);
+  const queue = order.filter((id) => needsHead(c, id) && !heldHeads.has(id));
+  runHeadQueue(c, queue, v, heldHeads);
   for (const teamId of order) if (!c.st.heads.has(teamId)) {
     const job = headJob(c, teamId);
     if (job?.holderPersonId != null) c.st.heads.set(teamId, newHead(job.holderPersonId, 'hired', 'steady', undefined));

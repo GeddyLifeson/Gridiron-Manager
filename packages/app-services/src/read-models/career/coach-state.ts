@@ -197,7 +197,9 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
     jobMarket: (rights) => {
       const openings: market.Opening[] = [];
       for (const j of world.jobs.values()) {
-        if (j.holderPersonId !== null || !known(j.catalogueId)) continue;
+        // A head chair someone holds as interim is open to applicants too (K8.4.2).
+        const interimHead = j.positionId === HEAD_COACH && j.holding === 'interim' && j.holderPersonId !== state.personId;
+        if ((j.holderPersonId !== null && !interimHead) || !known(j.catalogueId)) continue;
         const row = cat.job(j.catalogueId);
         if (!row.userHoldable || !row.onLadder) continue;
         const level = levelOf(world, j.teamId);
