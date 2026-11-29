@@ -31,6 +31,10 @@ CARL13 = 'Russell A. Carleton, "Baseball Therapy: What is a Good Pitching Coach 
 PITTS = 'Pitts and Evans, "Manager impacts on worker performance in American football: Do offensive coordinators impact quarterback performance in the National Football League?," Managerial and Decision Economics 40(1), 2019, 105-118, doi 10.1002/mde.2985 (abstract: https://ideas.repec.org/a/wly/mgtdec/v40y2019i1p105-118.html)'
 BF = 'Berry and Fowler, "How Much Do Coaches Matter?," MIT Sloan Sports Analytics Conference 2019 research paper (https://cdn.prod.website-files.com/68d6be744d7efccc2207f571/68d6be744d7efccc2207faa9_Do-Coaches-Matter.pdf)'
 MSSW = 'Muehlheusser, Schneemann, Sliwka and Wallmeier, "The Contribution of Managers to Organizational Success: Evidence from German Soccer," Journal of Sports Economics 19(6), 2018, 786-819 (working paper: https://www.wiso.uni-hamburg.de/fachbereich-vwl/professuren/muehlheusser/archiv/footballmanagersmuehlheusser2411.pdf)'
+KOSCH = 'Koschmann, "How Coaching Ability Moderates Player Incentives to Perform: A Hierarchical Bayesian Approach of the NFL," Journal of Sport Management 33(4), 2019, 331-342, doi 10.1123/jsm.2018-0117 (abstract via OpenAlex API: https://api.openalex.org/works/doi:10.1123/jsm.2018-0117)'
+BRAD = 'J.C. Bradbury, "The Mazzone Effect Revisited," The Baseball Analysts, 2005-03-17 (https://baseballanalysts.com/archives/2005/03/the_mazzone_eff_1.php)'
+BUZZ = 'Buzzacchi, Caviggioli, Milone and Scotti, "Impact and Efficiency Ranking of Football Managers in the Italian Serie A: Sport and Financial Performance," Journal of Sports Economics 22(7), 2021, 744-776, doi 10.1177/15270025211012053 (accepted manuscript: https://iris.polito.it/bitstream/11583/2897632/1/ItalianFootballManagers_accepted_share.pdf)'
+BELL = 'Bell, Brooks and Markham, "The performance of football club managers: skill or luck?," Economics & Finance Research 1(1), 2013, 19-30, doi 10.1080/21649480.2013.768829 (open copy: https://centaur.reading.ac.uk/30997/1/21649480%252E2013%252E768829.pdf)'
 MIT = 'MIT Sloan, "Coaching matters," Ideas Made to Matter (https://mitsloan.mit.edu/ideas-made-to-matter/coaching-matters)'
 
 rows = [
@@ -65,11 +69,14 @@ rows = [
   'usedBy': [],
   'notes': 'Berri 2009 and Croft 2023 share Berri and Mondello as authors but are separate data sets (NBA, NCAA). Carleton adds of pitching coaches: "found roughly the same thing". Carleton warns this does not mean coaches do not matter: big-league players have done most of their development already.'},
  {'id': 'F-coach-effect-0004', 'level': 'pro', 'domain': 'measured-rate',
-  'statement': 'Individual NFL offensive coordinators measurably change quarterback development; elite and poor coordinators differ significantly, though coordinator characteristics (experience, background) predict little.',
+  'statement': 'NFL coaches measurably change the performance of the individual players they coach: better coaching ability goes with higher player performance, and individual offensive coordinators change quarterback development (elite and poor coordinators differ significantly), though coordinator characteristics (experience, background) predict little.',
   'validFor': 'NFL',
-  'sources': [src(PITTS, 'abstract', 'pitts-evans', 'individual offensive coordinators do seem to play a role in quarterback development', how='secondary summary')],
+  'sources': [
+   src(PITTS, 'abstract', 'pitts-evans', 'individual offensive coordinators do seem to play a role in quarterback development', how='secondary summary'),
+   src(KOSCH, 'abstract (hierarchical linear model, NFL player performance data)', 'koschmann', 'on average, an increase in coaching ability is associated with higher player performance', how='secondary summary'),
+  ],
   'usedBy': [],
-  'notes': 'Full text was blocked to the cloud fetch (Wiley bot wall); effect sizes not read. Next step: read the PDF through the PC browser.'},
+  'notes': 'Two independent groups agree that NFL coaching changes individual player performance. The quarterback and offensive coordinator part rests on Pitts and Evans alone; their 2020 defensive coordinator paper (Journal of Sports Economics 21(5), doi 10.1177/1527002520916220) agrees but is the same group, and Evans et al. 2024 (American Economist, doi 10.1177/05694345241292611) studies other QB development factors. Searched OpenAlex, Consensus and the web on 2026-11-29: no other NFL coordinator or position coach study found. Berry and Fowler 2019 name coordinator and quarterback effects as untested future work. Pitts and Evans full text is behind the Wiley bot wall; effect sizes not read.'},
  {'id': 'F-coach-effect-0005', 'level': 'both', 'domain': 'measured-rate',
   'statement': 'Head coaches explain about 20 to 30 percent of variation in team results; the share is larger in college football (point margin 0.292) than in the NFL (0.231).',
   'value': 1.12, 'unit': 'college/NFL ratio of coach effect SD (sqrt of 0.292/0.231)', 'validFor': 'NFL 1922-2016, college football 1900-2016',
@@ -77,21 +84,32 @@ rows = [
    src(BF, 'Tables 2 and 3, point margin prop: NFL .231, college football .292', 'berry-fowler', 'the estimated effects are larger for college football than for professional football'),
   ],
   'usedBy': [],
-  'notes': 'One study (MIT Sloan Ideas Made to Matter, Coaching matters, reports the same paper, so it is not a second source). Team results, not player development; kept for the bible open question whether college coaches should have a wider range.'},
+  'notes': 'One study (MIT Sloan Ideas Made to Matter, Coaching matters, reports the same paper, so it is not a second source; Berry and Fowler 2021, Science Advances, doi 10.1126/sciadv.abe3404, is the same authors). Searched OpenAlex, Consensus and the web on 2026-11-29 for an independent college versus pro comparison: none found (Adler, Berry and Doherty 2012 and Maxcy 2013 study college coaching changes and efficiency only, with no pro comparison). Team results, not player development; kept for the bible open question whether college coaches should have a wider range.'},
  {'id': 'F-coach-effect-0006', 'level': 'pro', 'domain': 'measured-rate',
-  'statement': 'The best and worst MLB pitching coaches 1993-2012 sat about 0.15 to 0.45 runs of FIP per nine innings from average (a team FIP near 4.0, so roughly 4 to 11 percent).',
-  'validFor': 'MLB 1993-2012, coaches with 10+ pitcher-seasons',
-  'sources': [src(CARL13, 'best and worst pitching coach effects on FIP table', 'carleton-bp', "Mazzone's pitchers, on the whole, performed about a third of a run better (as measured by FIP) than we might have expected them to.")],
-  'usedBy': [], 'notes': 'Performance levels, not yearly gain; Carleton\'s 2014 follow-up (F-coach-effect-0003) found these coach rankings unreliable.'},
+  'statement': 'The best and worst MLB pitching coaches sit a few tenths of a run per nine innings from average: about 0.15 to 0.45 runs of FIP for the best and worst coaches 1993-2012, and about 0.4 (starters) to 0.6 (all pitchers) earned runs for the best-known one, Leo Mazzone (against league ERA and FIP near 4 to 4.4, so roughly 4 to 15 percent).',
+  'validFor': 'MLB 1991-2012',
+  'sources': [
+   src(CARL13, 'best and worst pitching coach effects on FIP table (coaches with 10+ pitcher-seasons, 1993-2012)', 'carleton-bp', "Mazzone's pitchers, on the whole, performed about a third of a run better (as measured by FIP) than we might have expected them to."),
+   src(BRAD, 'regression table of Mazzone impact on park-adjusted ERA: all -0.625 (98 pitchers, 694 seasons), starters -0.412, relievers -0.676; controls for age, run environment, career quality and defense', 'bradbury', "having Leo Mazzone as a pitching coach lowered a pitcher's ERA by a little more than half a run"),
+  ],
+  'usedBy': [], 'notes': 'Performance levels, not yearly gain; Carleton\'s 2014 follow-up (F-coach-effect-0003) found these coach rankings unreliable. Bradbury measured one coach (the top tail), Carleton every coach; both are independent of each other. Bradbury reports Baseball Think Factory follow-ups that "largely confirmed" his result, not read here. Searched for a third independent pitching coach estimate on 2026-11-29 (OpenAlex, web): only fan polls and single-coach blog posts found.'},
  {'id': 'F-coach-effect-0007', 'level': 'pro', 'domain': 'measured-rate',
-  'statement': 'Bundesliga teams with a manager at the 80th ability percentile win about 0.30 more points per game than with one at the 20th, against an average of 1.41 points per game (about plus or minus 10 percent around the middle).',
-  'value': 0.3, 'unit': 'points per game (80th vs 20th percentile)', 'validFor': 'Bundesliga 1993/94-2013/14',
-  'sources': [src(MSSW, 'introduction; Table 2 note on average points', 'muehlheusser-et-al', 'teams employing a manager at the 80% ability percentile gain on average')],
-  'usedBy': [], 'notes': 'Team results under head managers, not development.'},
+  'statement': 'In top European soccer leagues, a manager at the 80th ability percentile wins about 0.3 to 0.5 more points per game than one at the 20th, against averages of 1.26 to 1.41 points per game: 0.30 in the Bundesliga (18 percent of the average, the authors\' figure), 0.46 in Serie A and 0.38 to 0.55 in the Premier League (the last two computed here from raw manager estimates, which include noise). The very best managers sit about 0.5 to 0.7 points per game above the median or expected.',
+  'value': 0.3, 'unit': 'points per game (80th vs 20th percentile, Bundesliga)', 'validFor': 'Bundesliga 1993/94-2013/14, Serie A 2010/11 to first half of 2019/20 (19 half seasons, sample 6), Premier League 2004/05-2008/09',
+  'sources': [
+   src(MSSW, 'introduction; section on manager fixed effects, cumulative distribution (80th vs 20th percentile, average 1.41 points per game)', 'muehlheusser-et-al', 'teams employing a manager at the 80% ability percentile gain on average'),
+   src(BUZZ, 'Table 10 column II, OLS manager-dummy coefficients on points per match vs the median manager (37 managers); 20th and 80th percentiles computed here: -0.255 and 0.208, gap 0.46; Table 2 average 1.258 points per match (full sample 1998/99-2019/20)', 'buzzacchi-et-al', '0.473 points per match more than a team guided by a manager of median ability', how='dataset computed'),
+   src(BELL, 'Table 2, actual minus bootstrap-expected points per game for 59 managers; 20th and 80th percentiles computed here: unweighted -0.21 and 0.34 (gap 0.55), weighted by games 0.07 and 0.54 (gap 0.47), managers with 38+ games 0.04 and 0.41 (gap 0.38)', 'bell-brooks-markham', 'Alex Ferguson and Guus Hiddink, equal on 0.72 more points on average per match than would have been expected', how='dataset computed'),
+  ],
+  'usedBy': [], 'notes': 'Team results under head managers, not development. Three independent author groups and leagues. The raw Serie A and Premier League estimates carry sampling noise that widens the spread, so the Bundesliga 0.30 is kept as the value; Buzzacchi et al. say their result is in line with Muehlheusser et al.'},
 ]
+FIRST = {'F-coach-effect-0004': '1 of 3', 'F-coach-effect-0005': '1 of 3', 'F-coach-effect-0006': '1 of 3', 'F-coach-effect-0007': '1 of 3'}
 for r in rows:
     r['status'] = status(r)
-    r['statusHistory'] = [{'date': D, 'status': r['status'], 'reason': 'First entry: sources read in the open-network cloud environment.'}]
+    first = FIRST.get(r['id'], r['status'])
+    r['statusHistory'] = [{'date': D, 'status': first, 'reason': 'First entry: sources read in the open-network cloud environment.'}]
+    if first != r['status']:
+        r['statusHistory'].append({'date': D, 'status': r['status'], 'reason': 'Independent sources added (second sourcing pass).'})
 out = os.path.join(os.path.dirname(__file__), '..', 'coach-effect.json')
 json.dump({'domain': 'measured-rate', 'rows': rows}, open(out, 'w'), indent=2, ensure_ascii=False)
 open(out, 'a').write('\n')
