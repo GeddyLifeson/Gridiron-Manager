@@ -2738,7 +2738,7 @@
         }
       ],
       "usedBy": [],
-      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). SUPERSEDED SOURCE (resolved 2026-11-29): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents), read 2026-11-29, says \"Second-round tender: $5.811 million, or 110% of the prior-year base salary.\" (value 5811000). This matches the pre-announcement projection made before the 2026 cap was set; the league's own 2026 free agency Q&A (primary) and four independent outlets give the final CBA figure, so the explainer figure is out of date and no longer counted as a source (Q6 edge case: the newer source governs). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $5.811M, which matches the Spotrac pre-cap-announcement projection; the league's 2026 Q&A, OTC, CBS, Yahoo and club trackers all say $5,767,000. Treat 5,767,000 as correct, the operations page as stale. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Superseded source (removed 2026-11-29 on the newest-official-figure rule): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) gave 5811000, a pre-release projection matching Spotrac's estimate; the NFL.com 2026 free agency Q&A (league office, published with the final 2026 cap) and OTC, Yahoo, CBS give the row value.",
       "status": "Verified",
       "statusHistory": [
         {
@@ -2754,7 +2754,7 @@
         {
           "date": "2026-11-29",
           "status": "Verified",
-          "reason": "Conflict resolved: stale NFL Operations explainer figure marked superseded by the league's 2026 Q&A and four independent cross-checks; moved to notes."
+          "reason": "Conflict resolved: stale operations.nfl.com projection superseded by the newest official 2026 figure."
         }
       ]
     },
@@ -2819,7 +2819,7 @@
         }
       ],
       "usedBy": [],
-      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). SUPERSEDED SOURCE (resolved 2026-11-29): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents), read 2026-11-29, says \"First-round tender: $8.107 million, or 110% of the prior-year base salary.\" (value 8107000). This matches the pre-announcement projection made before the 2026 cap was set; the league's own 2026 free agency Q&A (primary) and four independent outlets give the final CBA figure, so the explainer figure is out of date and no longer counted as a source (Q6 edge case: the newer source governs). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $8.107M (stale estimate); the league's 2026 Q&A, OTC, Yahoo, SI and club trackers say $8,046,000. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Superseded source (removed 2026-11-29 on the newest-official-figure rule): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) gave 8107000, a pre-release projection matching Spotrac's estimate; the NFL.com 2026 free agency Q&A (league office, published with the final 2026 cap) and OTC, Yahoo, CBS give the row value.",
       "status": "Verified",
       "statusHistory": [
         {
@@ -2835,7 +2835,7 @@
         {
           "date": "2026-11-29",
           "status": "Verified",
-          "reason": "Conflict resolved: stale NFL Operations explainer figure marked superseded by the league's 2026 Q&A and four independent cross-checks; moved to notes."
+          "reason": "Conflict resolved: stale operations.nfl.com projection superseded by the newest official 2026 figure."
         }
       ]
     },
