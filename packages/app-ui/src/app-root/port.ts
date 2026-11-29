@@ -141,6 +141,8 @@ export interface SeatWorld {
   readonly ruleSetId?: string;
   /** Hands the user's depth chart to the season session, which plays the seat's games from it (M2, I6.1). */
   setDepthChart?(d: play.SeatDepth | null): void;
+  /** The user's offense call sheet as the console reads it (the football desk's), for the school's call-speed drill. */
+  callSheet?(): play.CallSheet | null;
   /**
    * The career year running the world (absent on a quick start): its practice, scouting and recruiting desks, the
    * world's week, and the season's stage. The team screens read and command these desks; the office runs the year.

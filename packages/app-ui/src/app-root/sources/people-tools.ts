@@ -5,7 +5,8 @@
 // - people.player_designer: the designer over the seat world; a running career shows it closed by D13.1.1.
 // - school.lessons / school.drills: the curriculum map; opening a lesson records it and the terms it shows, then
 //   opens the glossary on the lesson's first term. The kneel-down card (N5.3.3) is graded against the exact answer
-//   from the save's rule set and recorded in the school store.
+//   from the save's rule set and recorded in the school store. The call-speed drill (N5.3.1) calls from the football
+//   desk's offense sheet (`seat.callSheet`); its reps are graded and recorded there too.
 import { play } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { HealthHost, UiHealth } from '../../screens/health/index.ts';
@@ -47,12 +48,19 @@ export function schoolSourceFor(seat: SeatWorld, onChange?: () => void): NonNull
       const rules = kneelRules();
       if (!rules) return data;
       const last = play.schoolStoreOf(seat.world).lastClock ?? null;
-      return { ...data, kneel: { card: play.seatKneelProblem(seat.world, seat.level, rules), last } } as unknown as SchoolData;
+      const call = seat.ruleSetId ? { card: play.seatCallCard(seat.world, seat.ruleSetId, rules, seat.callSheet?.() ?? null), last: play.callStoreOf(seat.world).last } : undefined;
+      return { ...data, kneel: { card: play.seatKneelProblem(seat.world, seat.level, rules), last }, ...(call ? { call } : {}) } as unknown as SchoolData;
     },
     answerKneel: (_p, a) => {
       const rules = kneelRules();
       if (!rules) return;
       play.answerSeatKneel(seat.world, seat.level, rules, a);
+      onChange?.();
+    },
+    answerCall: (_p, a) => {
+      const rules = kneelRules();
+      if (!rules || !seat.ruleSetId) return;
+      play.answerSeatCall(seat.world, seat.ruleSetId, rules, seat.callSheet?.() ?? null, a);
       onChange?.();
     },
     openLesson: (p, lessonId) => {

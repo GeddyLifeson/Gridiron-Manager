@@ -50,6 +50,25 @@
     "school.kneel.step.none": "Down {down}: snap at {at}, dead at {after}; clock runs, next snap at {next}.",
     "school.kneel.step.timeout": "Down {down}: snap at {at}, dead at {after}; opponent timeout, next snap at {next}.",
     "school.kneel.step.two_minute": "Down {down}: snap at {at}; the two-minute stop holds the clock, next snap at {next}.",
-    "school.kneel.step.expired": "Down {down}: snap at {at}; the clock runs out."
+    "school.kneel.step.expired": "Down {down}: snap at {at}; the clock runs out.",
+    "school.call.card": "Rep {rep} of {reps}. Q{q} {clock}. {down} and {dist}, {where}. Score {score}.",
+    "school.call.own": "own {yd}",
+    "school.call.opp": "their {yd}",
+    "school.call.window_radio": "Make the call before the radio cuts off: {s} s, less the time to say it.",
+    "school.call.window_signal": "Make the call in time to signal it in: {s} s, less the time to signal it.",
+    "school.call.elapsed": "{s} s",
+    "school.call.no_sheet": "Your offense call sheet has no calls on it yet. Put plays on it in the game plan, then drill here.",
+    "school.call.on_time": "{label}: {s} s, in time (cut-off at {d} s).",
+    "school.call.late": "{label}: {s} s, late (cut-off at {d} s). In a game this is a delay of game or a burned timeout.",
+    "school.call.section_right": "Right section ({section}).",
+    "school.call.section_wrong": "Your sheet sends this situation to {section}.",
+    "school.call.section_none": "No box on your sheet covers this situation.",
+    "school.call.result.gain": "Result: {yd} yards.",
+    "school.call.result.incomplete": "Result: incomplete.",
+    "school.call.result.touchdown": "Result: touchdown ({yd} yards). New drive.",
+    "school.call.result.turnover": "Result: turnover. New drive.",
+    "school.call.result.fourth_down": "Result: {yd} yards, short on third down. Fourth down goes to the kicking game; new drive.",
+    "school.call.session": "Session done: median {median} s, worst {worst} s, {late} late, {share}% from the right section.",
+    "school.call.note": "Plays are run with league-average players against a four-man Cover 3, for the drive only. Nothing here changes your career."
   }
 }

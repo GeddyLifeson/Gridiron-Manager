@@ -19,6 +19,7 @@ export {
   seatSchoolView, openSeatLesson, lessonOpens, schoolStoreOf, seatTeachingRules, seatKneelProblem, answerSeatKneel, SCHOOL_KEY, KNEEL_TYPE,
   type SchoolStore, type KneelProblem, type KneelAnswer, type ClockReview,
 } from './team-school.ts';
+export { seatCallCard, answerSeatCall, drillSheetOf, type CallSheet, callStoreOf, callSessionsOf, type CallCard, type CallAnswer, type CallReview, type CallStore, type CallDrive } from './school-call.ts';
 export {
   seatHealthView, pressSeatCase, decideSeatSurgery, healthViewerOf, HEALTH_PRESSURE_KEY, SEAT_PRESSURE_KINDS,
   type SeatHealthView, type SeatHealthRow, type SeatPressureKind, type SeatPressureOutcome, type SeatSurgery, type SeatSurgeryOutcome, type SurgeryAsk,

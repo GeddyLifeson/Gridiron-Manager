@@ -80,3 +80,30 @@ describe('kneel-down card (N5.3.3)', () => {
     expect(got).toEqual([{ canKneelOut: true, kneels: 1 }, { canKneelOut: true, kneels: 2 }, { canKneelOut: true, kneels: 3 }, { canKneelOut: false, kneels: 0 }]);
   });
 });
+
+describe('call-speed rep (N5.3.1)', () => {
+  const situation = { drive: 1, play: 3, quarter: 2, clockS: 95, down: 3 as const, distance: 8, toGoal: 62, scoreDiff: -3, newDrive: false };
+  const card = {
+    id: 'call.4', situation, windowS: 25, rep: 4, reps: 20, radio: true,
+    boxes: [{ id: 'third_long', title: '3rd and long', entries: [{ id: 'dagger', label: 'Dagger', spokenTenths: 20 }] }, { id: 'base', title: 'Base', entries: [{ id: 'iz', label: 'Inside zone', spokenTenths: 15 }] }],
+  };
+  const last = {
+    card: { ...card, id: 'call.3' }, label: 'Inside zone', seconds: 24.4, deadline: 23.5, late: true, correctSection: false, sectionTitle: '3rd and long',
+    gainedYd: 4, result: 'gain' as const, session: { median: 6.2, worst: 24.4, late: 1, correctShare: 0.85 },
+  };
+
+  it('shows the situation, the window, every box with its calls and the last rep graded', () => {
+    const h = renderToStaticMarkup(createElement(SchoolScreen, { tab: 'drills', data: { ...data, call: { card, last } }, onTab: () => {} }));
+    expect(h).toContain('Rep 4 of 20. Q2 1:35. 3 and 8, own 38. Score -3.');
+    expect(h).toContain('data-call-entry="third_long/dagger"');
+    expect(h).toContain('data-call-entry="base/iz"');
+    expect(h).toContain('late (cut-off at 23.5 s)');
+    expect(h).toContain('Your sheet sends this situation to 3rd and long.');
+    expect(h).toContain('median 6.2 s, worst 24.4 s, 1 late, 85% from the right section');
+  });
+
+  it('an empty sheet says so', () => {
+    const h = renderToStaticMarkup(createElement(SchoolScreen, { tab: 'drills', data: { ...data, call: { card: null, last: null } }, onTab: () => {} }));
+    expect(h).toContain('data-call-empty');
+  });
+});

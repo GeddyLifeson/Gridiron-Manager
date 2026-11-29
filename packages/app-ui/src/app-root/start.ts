@@ -151,7 +151,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const seat: SeatWorld = {
     world: live.world, teamId: s.seat.teamId, userPersonId: live.userPersonId, level: s.level,
     leagueRules: s.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules,
-    ruleSetId: s.ruleSetId, setDepthChart: (d) => sp.setDepthChart(d),
+    ruleSetId: s.ruleSetId, setDepthChart: (d) => sp.setDepthChart(d), callSheet: () => play.drillSheetOf(football),
     ...(s.year ? { year: s.year } : {}),
   };
   // The world's front office reads the user's offseason lists as his (draft room, free agency; OD-02 by his job).

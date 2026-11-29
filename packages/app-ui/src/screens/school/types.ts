@@ -44,7 +44,23 @@ export interface KneelReview {
 /** The kneel drill: the next card and the last review. */
 export interface KneelDrill { card: KneelCard; last: KneelReview | null }
 
-export interface SchoolData { map: CurriculumMap; drills: DrillsData; development: DevelopmentPage; current: WorkOnCard | null; kneel?: KneelDrill }
+/** A call-speed rep (N5.3.1), the same shape as app-services play `CallCard`. */
+export interface CallSituation { drive: number; play: number; quarter: number; clockS: number; down: 1 | 2 | 3 | 4; distance: number; toGoal: number; scoreDiff: number; newDrive: boolean }
+export interface CallCard {
+  id: string; situation: CallSituation; windowS: number; rep: number; reps: number; radio: boolean;
+  boxes: { id: string; title: string; entries: { id: string; label: string; spokenTenths: number }[] }[];
+}
+export interface CallAnswer { boxId: string; entryId: string; seconds: number }
+/** The last graded rep (play `CallReview`). */
+export interface CallReview {
+  card: CallCard; label: string; seconds: number; deadline: number; late: boolean; correctSection: boolean; sectionTitle: string | null;
+  gainedYd: number; result: 'gain' | 'incomplete' | 'touchdown' | 'turnover' | 'fourth_down';
+  session: { median: number; worst: number; late: number; correctShare: number } | null;
+}
+/** The call-speed drill: the next rep (null when the call sheet has no offense calls) and the last review. */
+export interface CallDrill { card: CallCard | null; last: CallReview | null }
+
+export interface SchoolData { map: CurriculumMap; drills: DrillsData; development: DevelopmentPage; current: WorkOnCard | null; kneel?: KneelDrill; call?: CallDrill }
 
 export const SCHOOL_TABS = ['lessons', 'drills', 'development'] as const;
 export type SchoolTab = (typeof SCHOOL_TABS)[number];

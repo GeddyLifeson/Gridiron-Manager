@@ -1,8 +1,9 @@
 // Coaching school screen (G-94: N5.1, N5.3 to N5.6). The curriculum map with lesson states, the drill
 // records, and "My development" (the current work-on card, patterns over the career, duty offers).
 // Draws read-model data only; holds no football logic. Prerequisites are shown, never enforced.
+import { useEffect, useRef, useState } from 'react';
 import TEXT from './text.json';
-import { SCHOOL_TABS, type Accuracy, type DrillsData, type DevelopmentPage, type KneelAnswer, type KneelDrill, type MapCourse, type SchoolData, type SchoolTab, type WorkOnCard } from './types.ts';
+import { SCHOOL_TABS, type Accuracy, type CallAnswer, type CallDrill, type DrillsData, type DevelopmentPage, type KneelAnswer, type KneelDrill, type MapCourse, type SchoolData, type SchoolTab, type WorkOnCard } from './types.ts';
 
 const STRINGS: Record<string, string> = (TEXT as { strings: Record<string, string> }).strings;
 
@@ -73,11 +74,67 @@ export function KneelCardView({ drill, onAnswer }: { drill: KneelDrill; onAnswer
   );
 }
 
-function Drills({ d, kneel, onKneel }: { d: DrillsData; kneel?: KneelDrill; onKneel?: (a: KneelAnswer) => void }) {
+/** Seconds since the card was shown, from the screen's own clock (the drill's only clock; the host never reads one). */
+function useRepTimer(cardId: string | null, now: () => number): { readonly shown: number; readonly since: () => number } {
+  const start = useRef(now());
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    start.current = now();
+    setT(0);
+    if (cardId === null) return undefined;
+    const h = setInterval(() => setT((now() - start.current) / 1000), 100);
+    return () => clearInterval(h);
+  }, [cardId, now]);
+  return { shown: t, since: () => (now() - start.current) / 1000 };
+}
+
+const PERF_NOW = (): number => performance.now();
+
+/** The call-speed rep (N5.3.1): the situation, a running count, the sheet's boxes; the last rep's grade below. */
+export function CallCardView({ drill, onCall, now = PERF_NOW }: { drill: CallDrill; onCall?: (a: CallAnswer) => void; now?: () => number }) {
+  const c = drill.card;
+  const timer = useRepTimer(c?.id ?? null, now);
+  const elapsed = timer.shown;
+  const last = drill.last;
+  return (
+    <div className="gm-school-call">
+      {c === null ? <p data-call-empty>{st('school.call.no_sheet')}</p> : (
+        <div data-call={c.id}>
+          <p>{st('school.call.card', {
+            rep: c.rep, reps: c.reps, q: c.situation.quarter, clock: clock(c.situation.clockS), down: c.situation.down, dist: c.situation.distance,
+            where: c.situation.toGoal > 50 ? st('school.call.own', { yd: 100 - c.situation.toGoal }) : st('school.call.opp', { yd: c.situation.toGoal }),
+            score: c.situation.scoreDiff > 0 ? `+${c.situation.scoreDiff}` : String(c.situation.scoreDiff),
+          })}</p>
+          <p>{st(c.radio ? 'school.call.window_radio' : 'school.call.window_signal', { s: c.windowS })}</p>
+          <p className="gm-school-call-elapsed" data-late={elapsed > c.windowS}>{st('school.call.elapsed', { s: elapsed.toFixed(1) })}</p>
+          <div className="gm-school-call-boxes">
+            {c.boxes.map((b) => (
+              <section key={b.id} data-box={b.id}><h4>{b.title}</h4>
+                {b.entries.map((e) => <button key={e.id} type="button" data-call-entry={`${b.id}/${e.id}`} onClick={() => onCall?.({ boxId: b.id, entryId: e.id, seconds: timer.since() })}>{e.label}</button>)}
+              </section>
+            ))}
+          </div>
+        </div>
+      )}
+      {last && (
+        <section className="gm-school-call-review" data-late={last.late} data-section={last.correctSection}>
+          <p>{st(last.late ? 'school.call.late' : 'school.call.on_time', { label: last.label, s: last.seconds.toFixed(1), d: last.deadline.toFixed(1) })}</p>
+          <p>{last.correctSection ? st('school.call.section_right', { section: last.sectionTitle ?? '' }) : last.sectionTitle ? st('school.call.section_wrong', { section: last.sectionTitle }) : st('school.call.section_none')}</p>
+          <p>{st(`school.call.result.${last.result}`, { yd: last.gainedYd })}</p>
+          {last.session && <p data-call-session>{st('school.call.session', { median: last.session.median.toFixed(1), worst: last.session.worst.toFixed(1), late: last.session.late, share: Math.round(last.session.correctShare * 100) })}</p>}
+        </section>
+      )}
+      <p className="gm-school-note">{st('school.call.note')}</p>
+    </div>
+  );
+}
+
+function Drills({ d, kneel, onKneel, call, onCall }: { d: DrillsData; kneel?: KneelDrill; onKneel?: (a: KneelAnswer) => void; call?: CallDrill; onCall?: (a: CallAnswer) => void }) {
   return (
     <div className="gm-school-drills">
       <section data-drill="call_speed"><h3>{st('school.drill.call_speed')}</h3>
         {d.callSpeed.length === 0 ? <p>{st('school.drill.none')}</p> : <ul>{d.callSpeed.map((s) => <li key={s.session}>{st('school.drill.session', { n: s.session, median: s.median.toFixed(1), worst: s.worst.toFixed(1) })}</li>)}</ul>}
+        {call && <CallCardView drill={call} onCall={onCall} />}
       </section>
       <section data-drill="recognition"><h3>{st('school.drill.recognition')}</h3>
         <AccuracyList rows={d.recognition.byFamily} />
@@ -125,9 +182,11 @@ export interface SchoolScreenProps {
   onOpenLesson?: (lessonId: string) => void;
   /** Answers the kneel-down card (N5.3.3); the host grades and records it. */
   onKneel?: (a: KneelAnswer) => void;
+  /** Makes the call-speed rep's call (N5.3.1); the host grades and records it. */
+  onCall?: (a: CallAnswer) => void;
 }
 
-export function SchoolScreen({ tab, data, onTab, onOpenLesson, onKneel }: SchoolScreenProps) {
+export function SchoolScreen({ tab, data, onTab, onOpenLesson, onKneel, onCall }: SchoolScreenProps) {
   return (
     <div className="gm-school">
       <div role="tablist" aria-label={st('school.tabs')}>
@@ -135,7 +194,7 @@ export function SchoolScreen({ tab, data, onTab, onOpenLesson, onKneel }: School
       </div>
       <p className="gm-school-progress">{st('school.progress', { passed: data.map.passed, total: data.map.total, mastered: data.map.mastered })}</p>
       {tab === 'lessons' && data.map.courses.map((c) => <Course key={c.id} course={c} onOpenLesson={onOpenLesson} />)}
-      {tab === 'drills' && <Drills d={data.drills} kneel={data.kneel} onKneel={onKneel} />}
+      {tab === 'drills' && <Drills d={data.drills} kneel={data.kneel} onKneel={onKneel} call={data.call} onCall={onCall} />}
       {tab === 'development' && <Development dev={data.development} current={data.current} onOpenLesson={onOpenLesson} />}
       <p className="gm-school-note">{st('school.no_benefit')}</p>
     </div>

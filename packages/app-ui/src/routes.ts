@@ -55,7 +55,7 @@ export interface RouteSources {
   readonly career?: Args<typeof careerRoutes>[0];
   /** O7.2.1: the assignment list is the Office screen on every rung below head coach. */
   readonly assignments?: { readonly load: Args<typeof assignmentsRoute>[0]; readonly onOpen?: Args<typeof assignmentsRoute>[1]; readonly onCommand?: Args<typeof assignmentsRoute>[2] };
-  readonly school?: { readonly load: Args<typeof schoolRoute>[0]; readonly openLesson?: Args<typeof schoolRoute>[2]; readonly answerKneel?: Args<typeof schoolRoute>[3] };
+  readonly school?: { readonly load: Args<typeof schoolRoute>[0]; readonly openLesson?: Args<typeof schoolRoute>[2]; readonly answerKneel?: Args<typeof schoolRoute>[3]; readonly answerCall?: Args<typeof schoolRoute>[4] };
   /** G-60 console. The G-61 game management panel is drawn inside it through `sideline` (O2.1.2). */
   readonly gameCalling?: Args<typeof gameCallingRoutes>[0];
   readonly defenseDesigner?: { readonly load: Args<typeof defenseDesignerRoute>[0]; readonly handTo?: Args<typeof defenseDesignerRoute>[1] };
@@ -144,8 +144,8 @@ export function buildRoutes(s: RouteSources): RouteTable {
   if (s.home) putAll(homeRoutes(s.home));
   if (s.assignments) put(ASSIGNMENTS_SCREEN_ID, assignmentsRoute(s.assignments.load, s.assignments.onOpen, s.assignments.onCommand));
   if (s.school) {
-    put(SCHOOL_SCREEN_IDS.lessons, schoolRoute(s.school.load, 'lessons', s.school.openLesson, s.school.answerKneel));
-    put(SCHOOL_SCREEN_IDS.drills, schoolRoute(s.school.load, 'drills', s.school.openLesson, s.school.answerKneel));
+    put(SCHOOL_SCREEN_IDS.lessons, schoolRoute(s.school.load, 'lessons', s.school.openLesson, s.school.answerKneel, s.school.answerCall));
+    put(SCHOOL_SCREEN_IDS.drills, schoolRoute(s.school.load, 'drills', s.school.openLesson, s.school.answerKneel, s.school.answerCall));
   }
   if (s.gameCalling) putAll(gameCallingRoutes(s.gameCalling));
   if (s.defenseDesigner) put(DEFENSE_DESIGNER_SCREEN_ID, defenseDesignerRoute(s.defenseDesigner.load, s.defenseDesigner.handTo));

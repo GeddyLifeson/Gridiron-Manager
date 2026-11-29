@@ -3,10 +3,10 @@
 import { createElement } from 'react';
 import type { RouteEntry, ScreenProps } from '../../shell/index.ts';
 import { SchoolScreen, parseTab } from './SchoolScreen.tsx';
-import type { KneelAnswer, SchoolData, SchoolTab } from './types.ts';
+import type { CallAnswer, KneelAnswer, SchoolData, SchoolTab } from './types.ts';
 
 export * from './types.ts';
-export { SchoolScreen, KneelCardView, WorkOn, st, schoolTextIds, parseTab, type SchoolScreenProps } from './SchoolScreen.tsx';
+export { SchoolScreen, KneelCardView, CallCardView, WorkOn, st, schoolTextIds, parseTab, type SchoolScreenProps } from './SchoolScreen.tsx';
 
 /** Registry screens this package fills (screens.json `school.lessons`, `school.drills`, bible N5). */
 export const SCHOOL_SCREEN_IDS = { lessons: 'school.lessons', drills: 'school.drills' } as const;
@@ -19,6 +19,7 @@ export const SCHOOL_SCREEN_IDS = { lessons: 'school.lessons', drills: 'school.dr
 export function schoolRoute(
   load: (p: ScreenProps) => SchoolData, defaultTab: SchoolTab = 'lessons', openLesson?: (p: ScreenProps, lessonId: string) => void,
   answerKneel?: (p: ScreenProps, a: KneelAnswer) => void,
+  answerCall?: (p: ScreenProps, a: CallAnswer) => void,
 ): RouteEntry {
   return {
     render: (p) => createElement(SchoolScreen, {
@@ -27,6 +28,7 @@ export function schoolRoute(
       onTab: (tab) => p.setView({ ...p.location.view, tab }),
       onOpenLesson: openLesson ? (id: string) => openLesson(p, id) : undefined,
       onKneel: answerKneel ? (a: KneelAnswer) => answerKneel(p, a) : undefined,
+      onCall: answerCall ? (a: CallAnswer) => answerCall(p, a) : undefined,
     }),
   };
 }

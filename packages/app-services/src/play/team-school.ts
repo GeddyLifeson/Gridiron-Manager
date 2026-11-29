@@ -14,6 +14,7 @@ import { buildSchoolView, emptySchoolInput, type ClockResult, type SchoolView } 
 import { kneelOut, teachingRulesFrom, type KneelPlan, type KneelState, type TeachingRules } from '../teaching/index.ts';
 import { CURRICULUM, lessonById } from '../teaching/index.ts';
 import { param } from '../teaching/params.ts';
+import type { CallStore } from './school-call.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -28,6 +29,8 @@ export interface SchoolStore {
   readonly clock?: readonly ClockResult[];
   /** The last answered kneel problem with its worked answer, for the review card. */
   readonly lastClock?: ClockReview;
+  /** Call-speed drill records (N5.3.1, school-call.ts). Absent in saves made before the drill. */
+  readonly call?: CallStore;
 }
 
 export function schoolStoreOf(w: LiveWorld): SchoolStore {
@@ -41,7 +44,8 @@ const bump = (rows: readonly (readonly [string, number])[], ids: readonly string
 };
 
 export function seatSchoolView(w: LiveWorld, personId: number, level: 'pro' | 'college'): SchoolView {
-  return buildSchoolView({ ...emptySchoolInput(personId, level), clock: schoolStoreOf(w).clock ?? [] });
+  const st = schoolStoreOf(w);
+  return buildSchoolView({ ...emptySchoolInput(personId, level), clock: st.clock ?? [], callSessions: st.call?.sessions ?? [] });
 }
 
 // ---------------------------------------------------------------- N5.3.3 kneel-down drill
