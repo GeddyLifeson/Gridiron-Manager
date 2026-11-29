@@ -2,6 +2,7 @@
 // coach (liveCareerTables), opens them to his own observer, registers careerSpecs over CareerSources built from
 // that observed world, and serves each screen's read model. A screen whose model is empty (the save holds no
 // data for it yet, CR-CS-2) gets its empty view, so the screen shows "nothing yet" rather than a made-up value.
+import { userAudiences } from './reputation-feed.ts';
 import { CAREER_SCREEN_SCHEMAS, type JobRecord, type PersonRecord, type TeamRecord } from '@gm/schema';
 import { coach, ladder, positions } from '@gm/career';
 import type { loop } from '@gm/world';
@@ -103,6 +104,7 @@ export function careerHost(world: LiveWorld, opts: CareerHostOptions = {}): Care
     const coachOpt = file ? { personId, inputs: coachScreenInputs(world, file, opts.catalogue), hoursCulture: file.boss.hoursCulture } : undefined;
     const src = careerSourcesOf(observed, {
       how, week, seasonYear: world.date.seasonYear, catalogue: opts.catalogue, ...(coachOpt ? { coach: coachOpt } : {}),
+      audiences: (id) => (id === personId ? userAudiences(world, id) : []),
       teamSeason: (teamId, y) => { const l = teamSeasonOf(world, teamId, y); return l ? { ...l, finish: opts.finish?.(teamId, y) ?? null } : null; },
     });
     const registry = new ReadModelRegistry();
