@@ -5,10 +5,11 @@ export { MODULE, PARAMS, param, RULE_KEY } from './params.ts';
 export { DRAFT_PICK_TRADED, PLAYER_TERMS, PLAYER_RETIRED, ELIGIBILITY_ENDED, PLAYER_DRAFTED, PLAYER_SIGNED, LEFT_UNSIGNED, TURNOVER_EVENT_TYPES } from './events.ts';
 export {
   levelOfTeam, specOf, positionTargets, gradeContext, rosteredSet, ageIn,
-  type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type GradeContext, type Phase, type PolicyContext,
+  type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type RelationshipPort, type GradeContext, type GradeContextOptions, type Phase, type PolicyContext,
 } from './binding.ts';
+export { CIRCUIT_GROUP_OF, circuitGroupsOf, proDayOf, circuitCalendar, clubCircuitLooks, userClub, type CircuitCalendar } from './circuit.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
-export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, freeAgentPreview, pendingFreeAgents, type DraftPreview } from './moves.ts';
+export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, draftingClubs, freeAgentPreview, pendingFreeAgents, type DraftPreview } from './moves.ts';
 export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice, type DraftedSlot, type AgreedTerms, type KeptPlayer } from './front-office.ts';
 export {
   COACH_STATE, STREAM_COACHES, STREAM_INTERVIEWS, coachViews, coachCraft, ENTRY_POOL, COACH_EVENT_TYPES, coachState, coachEntrants, coachOpenings, coachMovesStep, movesStep, runJobHuntPass,
@@ -22,7 +23,7 @@ export {
   type UserSign, type UserExit, type UserReview, type UserSeason, type UserSecurityState, type SeatRead,
 } from './user-security.ts';
 export { hiringRulesOf, userPermission, type PermissionRead } from './permission.ts';
-export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, type WorkTotals, type WorkRecordPort, type StaffReview } from './staff-review.ts';
+export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, jobStandard, driftedAreas, spreadOf, placed, STANDARD_MIN_GROUP, STANDARD_MIN_TEAMS, type WorkTotals, type WorkRecordPort, type StaffReview, type Spread, type StandardEntry, type JobStandard } from './staff-review.ts';
 export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
