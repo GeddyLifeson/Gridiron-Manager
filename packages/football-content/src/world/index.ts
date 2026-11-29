@@ -43,8 +43,19 @@ export function metroOfTown(town: string): string | null {
 export function metroPlaceKey(latitude: number, longitude: number): string {
   return `${latitude.toFixed(4)},${longitude.toFixed(4)}`;
 }
+
+// The G-32 crisis catalogue and act set (L9.1.1, L9.2, L9.3.1): data rows with fact ids, read by the
+// career crisis engine (`@gm/career` crisis) in a live career.
+import crisisCatalogue from '../../data/crises/catalogue.json' with { type: 'json' };
+import crisisActs from '../../data/crises/acts.json' with { type: 'json' };
+export const CRISIS_CONTENT = { catalogue: crisisCatalogue, acts: crisisActs } as const;
 /**
  * D11.2.1 injury catalogue rows (data/injuries/catalogue.json, each row citing its fact rows): the world's
  * health step reads them through league `medical.catalogueFrom` (written structurally: no league import here).
  */
 export const INJURY_CATALOGUE_ROWS: readonly unknown[] = injuryCatalogue.rows;
+// The English templates for the crisis catalogue and its acts (titles, stage lines, act labels): the room panels
+// show a crisis and the acts it offers in these words.
+import crisisTextEn from '../../data/templates/en/crisis.json' with { type: 'json' };
+import actsTextEn from '../../data/templates/en/acts.json' with { type: 'json' };
+export const CRISIS_TEXT_EN = { crisis: crisisTextEn, acts: actsTextEn } as const;

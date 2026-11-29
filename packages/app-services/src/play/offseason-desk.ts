@@ -17,13 +17,19 @@ import { buildDraftRoomView, type DraftProspect } from '../read-models/draft-roo
 import type { DraftRoomView } from '../read-models/draft-room/types.ts';
 import { clubPower, userHeadsClub } from './team-roster-moves.ts';
 import { circuitGradeCell, staffDraftVoice } from './draft-circuit.ts';
+import { FreeAgentMarket, type FaMarketSave } from './fa-market.ts';
+import { LiveDraftRoom, type LiveDraftSave } from './live-draft.ts';
 
 export interface OffseasonDeskSave {
-  readonly version: 1;
+  readonly version: 1 | 2;
   readonly season: number;
   readonly draftBoard: readonly number[];
   readonly signings: readonly number[];
   readonly delegated: readonly gm.PowerField[];
+  /** Version 2: the free agent market of the window (tags, tenders, talks). */
+  readonly market?: FaMarketSave;
+  /** Version 2: the draft run live in the draft room this league year. */
+  readonly liveDraft?: LiveDraftSave | null;
 }
 
 export type OffseasonList = 'draft' | 'signings';
@@ -50,19 +56,50 @@ export class OffseasonDesk {
   private draftBoard: number[] = [];
   private signings: number[] = [];
   private delegatedFields = new Set<gm.PowerField>();
+  /** The free agent market of the window (C8): tags, tenders, re-signings and talks with agents. */
+  market = new FreeAgentMarket();
+  private live: LiveDraftRoom | null = null;
+  private liveSave: LiveDraftSave | null = null;
 
   static restore(save: OffseasonDeskSave): OffseasonDesk {
-    if (save.version !== 1) throw new Error(`offseason desk: save version ${String(save.version)} is not supported`);
+    if (save.version !== 1 && save.version !== 2) throw new Error(`offseason desk: save version ${String(save.version)} is not supported`);
     const d = new OffseasonDesk();
     d.season = save.season;
     d.draftBoard = [...save.draftBoard];
     d.signings = [...save.signings];
     d.delegatedFields = new Set(save.delegated);
+    if (save.market) d.market = FreeAgentMarket.restore(save.market);
+    d.liveSave = save.liveDraft ?? null;
     return d;
   }
 
   save(): OffseasonDeskSave {
-    return { version: 1, season: this.season, draftBoard: [...this.draftBoard], signings: [...this.signings], delegated: [...this.delegatedFields].sort() };
+    return {
+      version: 2, season: this.season, draftBoard: [...this.draftBoard], signings: [...this.signings], delegated: [...this.delegatedFields].sort(),
+      market: this.market.save(), liveDraft: this.live?.save() ?? this.liveSave,
+    };
+  }
+
+  /**
+   * C7.3.1: the live draft room of this league year, opened on first use (the draft starts with pick 1 on the
+   * clock). Null when no draft is coming at the seat's level.
+   */
+  /** The live draft room only once the draft has started this league year (opened in the room or restored from a save). */
+  liveDraftIfStarted(w: loop.LiveWorld, binding: turnover.TurnoverBinding, teamId: number): LiveDraftRoom | null {
+    if (this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId) return this.live;
+    if (this.liveSave && this.liveSave.season === w.date.seasonYear && this.liveSave.teamId === teamId) return this.liveDraft(w, binding, teamId);
+    return null;
+  }
+
+  liveDraft(w: loop.LiveWorld, binding: turnover.TurnoverBinding, teamId: number): LiveDraftRoom | null {
+    if (this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId) return this.live;
+    if (this.liveSave && this.liveSave.season === w.date.seasonYear && this.liveSave.teamId === teamId) {
+      this.live = LiveDraftRoom.restore(this.liveSave, w, binding);
+      this.liveSave = null;
+      if (this.live) return this.live;
+    }
+    this.live = LiveDraftRoom.open(w, binding, teamId);
+    return this.live;
   }
 
   private forYear(season: number): void {
@@ -110,30 +147,36 @@ export class OffseasonDesk {
    * below head coach, whose views reach the holder through his head coach, M3.6.2 rule 4). Delegated: none.
    */
   boards(w: loop.LiveWorld, teamId: number, userPersonId: number | null): turnover.UserBoards | null {
-    if (this.season !== w.date.seasonYear) {
-      const staff = staffDraftVoice(w, teamId);
-      return staff ? { teamId, staffDraft: staff } : null;
-    }
+    const thisYear = this.season === w.date.seasonYear;
     const voice = (order: readonly number[], field: gm.PowerField): turnover.UserVoice | undefined => {
       const a = this.authority(w, teamId, userPersonId, field);
-      if (order.length === 0 || a === 'delegated') return undefined;
+      if (!thisYear || order.length === 0 || a === 'delegated') return undefined;
       return { order, mode: a === 'decide' ? 'decide' : 'advise' };
     };
     const d = voice(this.draftBoard, 'final_say_draft');
     const s = voice(this.signings, 'final_say_roster');
     // The coaching staff's circuit grades (draft-circuit.ts): its board, by the club's draft arrangement.
     const staff = staffDraftVoice(w, teamId);
-    if (!d && !s && !staff) return null;
-    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...(staff ? { staffDraft: staff } : {}) };
+    // C7.3.1: a draft run live to its end is the draft; the picks that changed hands go with it (C7.2.3).
+    const live = this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId ? this.live : null;
+    const ran = live?.complete ? { draftResult: live.result() } : {};
+    const owners = live ? live.pickOwners() : {};
+    const traded = Object.keys(owners).length > 0 ? { pickOwners: owners } : {};
+    // C8, L5.2.1: tags, tenders and agreements bind the club only when the user holds the contracts field.
+    const fa = this.authority(w, teamId, userPersonId, 'final_say_contracts') === 'decide' ? this.market.boards(w.date.seasonYear) : {};
+    // TM-01: contacts the user made before the window are his own acts, whatever his say on contracts.
+    const early = thisYear && this.market.earlyContacts.length > 0 ? { earlyContacts: [...this.market.earlyContacts].sort((a, b) => a - b) } : {};
+    if (!d && !s && !staff && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0 && Object.keys(early).length === 0) return null;
+    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...(staff ? { staffDraft: staff } : {}), ...ran, ...traded, ...fa, ...early };
   }
 }
 
-function nameOf(w: loop.LiveWorld, id: number): string {
+export function nameOfPerson(w: loop.LiveWorld, id: number): string {
   const p = w.people.get(id) as { name?: { first?: string; last?: string; suffix?: string | null } } | undefined;
   return [p?.name?.first, p?.name?.last, p?.name?.suffix].filter((x) => !!x).join(' ') || `#${id}`;
 }
 
-function clubNames(w: loop.LiveWorld): Record<string, string> {
+export function clubNamesOf(w: loop.LiveWorld): Record<string, string> {
   const out: Record<string, string> = {};
   for (const t of w.teams as readonly { id: number; name?: string; city?: string }[]) out[String(t.id)] = [t.city, t.name].filter((x) => !!x).join(' ') || `Team ${t.id}`;
   return out;
@@ -169,12 +212,12 @@ export function seatDraftRoomView(a: SeatDraftArgs): DraftRoomView | null {
   const mine = a.desk.list('draft', pre.season).filter((id) => pre.pool.includes(id));
   const onBoard = new Set(mine);
   const prospects: DraftProspect[] = pre.pool.map((id) => ({
-    personId: id, name: nameOf(w, id), position: w.people.get(id)?.playing?.position ?? '', school: null,
+    personId: id, name: nameOfPerson(w, id), position: w.people.get(id)?.playing?.position ?? '', school: null,
     // MA-48: the staff's observed grade from its pro days and workouts (draft circuit); "not watched" otherwise.
     grade: circuitGradeCell(w, a.teamId, id, (x) => grades.publicGrade(x)), potential: null, consensusRank: consensusRank.get(id) ?? pre.pool.length,
   }));
   return buildDraftRoomView({
-    clubId: a.teamId, state, rules: pre.rules, power: seatGmPower(w, a.teamId, a.userPersonId, a.desk.delegated), clubNames: clubNames(w),
+    clubId: a.teamId, state, rules: pre.rules, power: seatGmPower(w, a.teamId, a.userPersonId, a.desk.delegated), clubNames: clubNamesOf(w),
     prospects, board: [...mine, ...staff.filter((id) => !onBoard.has(id))], needs: [], offers: [], chart: { values: [] }, insistsMade: 0, stance: null,
   });
 }
@@ -206,14 +249,14 @@ export function seatSigningsView(a: SeatDraftArgs): SeatSigningsView | null {
   const fa = turnover.freeAgentPreview(w);
   // Pending free agents of other clubs: listed now, signed only if their club lets them walk when the pass runs.
   const pending = new Map(turnover.pendingFreeAgents(w, a.binding).filter((p) => p.teamId !== a.teamId).map((p) => [p.personId, p.teamId]));
-  const names = clubNames(w);
+  const names = clubNamesOf(w);
   const mine = a.desk.list('signings', season);
   const at = new Map(mine.map((id, i) => [id, i + 1]));
   const line = (id: number): SigningLine => {
     const p = w.people.get(id);
     const from = pending.get(id);
     return {
-      personId: id, name: nameOf(w, id), position: p?.playing?.position ?? '', age: p ? turnover.ageIn(p, season) : 0, listed: at.get(id) ?? null,
+      personId: id, name: nameOfPerson(w, id), position: p?.playing?.position ?? '', age: p ? turnover.ageIn(p, season) : 0, listed: at.get(id) ?? null,
       pendingFrom: from === undefined ? null : names[String(from)] ?? `Team ${from}`,
     };
   };

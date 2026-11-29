@@ -17,6 +17,19 @@
 //        come from the staff fills, term limits from the seat rows. The review keeps, reduces or lets go.
 //   SR-5 an assistant with no held seat above him at the review (his bosses were let go that offseason) is not
 //        reviewed; his work is still counted as seen, so the new boss judges him on the seasons under him only.
+//   SR-6 the job's standard: the boss judges an assistant against what the competition's holders of the same job
+//        turned in that season, not against one fixed mark for every job. Each area is placed against the
+//        season's spread of that duty family and the overall against the spread of the same job title, both
+//        put back on the competition's pooled grade scale (`jobStandard`). Without it the families graded only
+//        by the boss (plan slice, coordinator public, staff management) sit at his neutral mark 60 (SR-1)
+//        while truth-graded families sit at 80 to 90, so one floor cut the plan-slice-only seats every year
+//        and almost never a coordinator or a film tagger.
+//   SR-7 the boss's read of the season: the overall he acts on is the mark plus a normal read error (coach-ai
+//        boss `season_read_sd`, 20 points), drawn on the review's stream. Without it grades follow a fixed
+//        accuracy trait, so the first two-strike review let go every low grader at once (9.6%) and then almost
+//        nobody (about 1% a year). Real firings are far less predictable: 24 of 34 in the tally came after a
+//        winning year. The read error and the floor are fitted together to the tally's 4.3% and to its let-go
+//        rate after a losing year being about twice that after a winning one (research/assistant-departures).
 import { stream } from '@gm/engine-core';
 import { boss as bossAi, profile } from '@gm/coach-ai';
 import type { JobRecord } from '@gm/schema';
@@ -68,6 +81,67 @@ export function bossJobOf(job: JobRecord, byId: ReadonlyMap<number, JobRecord>):
   return null;
 }
 
+/** A spread of grades: mean, population standard deviation, count and how many staffs it spans. */
+export interface Spread { readonly mean: number; readonly sd: number; readonly n: number; readonly teams: number }
+
+/**
+ * Smallest group a boss reads as the job's standard (SR-6): at least this many holders on at least
+ * STANDARD_MIN_TEAMS staffs (one staff's own people are not the competition's norm). Smaller groups are taken as
+ * graded. Design values, no source.
+ */
+export const STANDARD_MIN_GROUP = 5;
+export const STANDARD_MIN_TEAMS = 3;
+
+export function spreadOf(xs: readonly number[], teams = 0): Spread {
+  const n = xs.length;
+  if (n === 0) return { mean: 0, sd: 0, n: 0, teams };
+  const mean = xs.reduce((s, x) => s + x, 0) / n;
+  return { mean, sd: Math.sqrt(xs.reduce((s, x) => s + (x - mean) * (x - mean), 0) / n), n, teams };
+}
+
+/** Places x against its group's spread, back on the pooled scale; unchanged when the group is too small or flat. */
+export function placed(x: number, own: Spread | undefined, pooled: Spread): number {
+  if (!own || own.n < STANDARD_MIN_GROUP || own.teams < STANDARD_MIN_TEAMS || own.sd <= 0 || pooled.sd <= 0) return x;
+  return bossAi.clamp(pooled.mean + pooled.sd * (x - own.mean) / own.sd, 0, 100);
+}
+
+/** One reviewed assistant's season as the standard reads it: his job title and his areas after blame drift. */
+export interface StandardEntry { readonly teamId: number; readonly job: string; readonly areas: Readonly<Record<string, number>> }
+
+/** SR-6: how the competition's season turns an assistant's areas and overall into marks against his job's standard. */
+export interface JobStandard {
+  area(family: string, x: number): number;
+  overall(job: string, x: number): number;
+}
+
+const meanOf = (a: Readonly<Record<string, number>>): number => { const v = Object.values(a); return v.reduce((s, x) => s + x, 0) / v.length; };
+
+/** The job's standard from every assistant's season in one competition (SR-6). */
+export function jobStandard(entries: readonly StandardEntry[]): JobStandard {
+  type G = { xs: number[]; teams: Set<number> };
+  const add = (m: Map<string, G>, k: string, x: number, t: number): void => { const g = m.get(k) ?? m.set(k, { xs: [], teams: new Set() }).get(k)!; g.xs.push(x); g.teams.add(t); };
+  const fam = new Map<string, G>(), job = new Map<string, G>(), allAreas: number[] = [], allOverall: number[] = [];
+  for (const e of entries) {
+    const fs = Object.keys(e.areas);
+    if (fs.length === 0) continue;
+    for (const f of fs) { add(fam, f, e.areas[f]!, e.teamId); allAreas.push(e.areas[f]!); }
+    const o = meanOf(e.areas);
+    add(job, e.job, o, e.teamId); allOverall.push(o);
+  }
+  const spreads = (m: Map<string, G>): Map<string, Spread> => new Map([...m].map(([k, g]) => [k, spreadOf(g.xs, g.teams.size)] as const));
+  const famS = spreads(fam), jobS = spreads(job);
+  const pa = spreadOf(allAreas), po = spreadOf(allOverall);
+  return { area: (f, x) => placed(x, famS.get(f), pa), overall: (j, x) => placed(x, jobS.get(j), po) };
+}
+
+/** S4.3.2 area ratings after the blame drift of a losing season (stranger trust, SR-2). */
+export function driftedAreas(areasRaw: Readonly<Record<string, number>>, losingSeason: boolean): Record<string, number> {
+  const drift = bossAi.blameDrift(bossAi.B('trust_start_stranger'), losingSeason);
+  const areas: Record<string, number> = {};
+  for (const f of Object.keys(areasRaw).sort()) areas[f] = bossAi.clamp(areasRaw[f]! - drift, 0, 100);
+  return areas;
+}
+
 export interface StaffReview {
   readonly areas: Readonly<Record<string, number>>;
   readonly overall: number;
@@ -76,15 +150,16 @@ export interface StaffReview {
 
 /**
  * One assistant's season under his boss: S4.3.2 area ratings with the blame drift of a losing season, equal
- * family weights (SR-3), then the S4.5.1 decision with last season's overall when it was the same boss.
+ * family weights (SR-3), each area and the overall marked against the job's standard when one is given (SR-6),
+ * the boss's read error on the overall (SR-7), then the S4.5.1 decision with last season's overall when it was the same boss.
  */
-export function reviewAssistant(b: bossAi.Boss, workerId: number, areasRaw: Readonly<Record<string, number>>, losingSeason: boolean, lastOverall: number | null, draws: bossAi.Draws): StaffReview {
+export function reviewAssistant(b: bossAi.Boss, workerId: number, areasRaw: Readonly<Record<string, number>>, losingSeason: boolean, lastOverall: number | null, draws: bossAi.Draws, standard?: { readonly job: string; readonly of: JobStandard }): StaffReview {
   const trust = bossAi.B('trust_start_stranger');
-  const drift = bossAi.blameDrift(trust, losingSeason);
+  const drifted = driftedAreas(areasRaw, losingSeason);
+  const raw = meanOf(drifted);
   const areas: Record<string, number> = {};
-  for (const f of Object.keys(areasRaw).sort()) areas[f] = bossAi.clamp(areasRaw[f]! - drift, 0, 100);
-  const fams = Object.keys(areas);
-  const overall = fams.reduce((s, f) => s + areas[f]!, 0) / fams.length;
+  for (const f of Object.keys(drifted)) areas[f] = standard ? standard.of.area(f, drifted[f]!) : drifted[f]!;
+  const overall = (standard ? standard.of.overall(standard.job, raw) : raw) + draws.normal() * bossAi.B('season_read_sd');
   const decision = bossAi.offseasonDecision(b, {
     workerId, overall, lastOverall, trust, openSeatUp: null, bestOutsideScore: null, outsideOffer: false,
     seriousBreach: false, atTermLimit: false, raiseBudget: false, bossLeavingSeat: undefined,

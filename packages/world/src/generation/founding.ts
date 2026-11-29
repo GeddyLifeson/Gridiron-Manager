@@ -15,11 +15,11 @@ export const STREAM_FOUNDING = 'world.founding';
 export const STREAM_CULTURE = 'team.culture';
 
 const CULTURE_BAND: Readonly<Record<TeamRecord['resourceBand'], culture.ResourceBand>> = { low: 'low', middle: 'mid', top: 'high' };
-const GROUP_OF_CASCADE: Readonly<Record<positions.CascadeKind, generator.PopulationGroup>> = {
+export const GROUP_OF_CASCADE: Readonly<Record<positions.CascadeKind, generator.PopulationGroup>> = {
   head_coach: 'head_coach', coordinator: 'coordinator', special_teams_coordinator: 'coordinator', position_coach: 'position_coach',
   strength_head: 'position_coach', analyst_qc: 'entry_coach', graduate_assistant: 'entry_coach', none: 'entry_coach',
 };
-const BOSS_ROLE: Readonly<Record<LevelSpec['bossChairs'][number], { role: PersonRecord['roles'][number]; group: generator.PopulationGroup; field: 'ownerPersonId' | 'athleticDirectorPersonId' | 'presidentPersonId' }>> = {
+export const BOSS_ROLE: Readonly<Record<LevelSpec['bossChairs'][number], { role: PersonRecord['roles'][number]; group: generator.PopulationGroup; field: 'ownerPersonId' | 'athleticDirectorPersonId' | 'presidentPersonId' }>> = {
   owner: { role: 'owner', group: 'owner', field: 'ownerPersonId' },
   athletic_director: { role: 'administrator', group: 'athletic_director', field: 'athleticDirectorPersonId' },
   president: { role: 'administrator', group: 'athletic_director', field: 'presidentPersonId' },
@@ -92,7 +92,7 @@ export function triangularAge(s: RandomStream, min: number, mode: number, max: n
   return Math.min(max, Math.max(min, Math.floor(x + 0.5)));
 }
 
-function seatAge(s: RandomStream, kind: positions.CascadeKind, rung: number | null): number {
+export function seatAge(s: RandomStream, kind: positions.CascadeKind, rung: number | null): number {
   if (GROUP_OF_CASCADE[kind] === 'head_coach') return triangularAge(s, param('age.headCoachMin'), param('age.headCoachMode'), param('age.headCoachMax'));
   if (rung !== null && rung <= param('age.entryRungMax')) return s.int(param('age.staffMin'), param('age.entryMax'));
   const min = Math.min(param('age.staffMax'), param('age.staffMin') + param('age.yearsPerRung') * (rung ?? 0));

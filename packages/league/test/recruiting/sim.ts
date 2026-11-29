@@ -7,10 +7,11 @@ export interface SimResult {
   metrics: Record<string, number>;
 }
 
-export function runCycle(opts: { programs?: number; seed?: number; fire?: { teamId: number; day: number } } = {}): SimResult {
+export function runCycle(opts: { programs?: number; seed?: number; fire?: { teamId: number; day: number }; positionCoaches?: boolean } = {}): SimResult {
   const n = opts.programs ?? 30;
   const programs = makePrograms(n);
   const { ctx, facts } = context(programs, opts.seed ?? 7);
+  facts.positionCoaches = opts.positionCoaches ?? true;
   const state = freshState();
   const h = hook();
   const ids = circleIds();

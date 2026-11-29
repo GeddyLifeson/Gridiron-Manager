@@ -24,6 +24,8 @@ import { dCos, dSin, dSqrt } from '../dmath.ts';
 import type { Contests } from '../contest/index.ts';
 import type { EngagementLimit } from '../kinematics/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
+import { repeatOdds } from '../tick/repeat.ts';
+import { normalCdf } from '../ball/kicks.ts';
 import { tickResolverParams, type TickResolverParams } from './params.ts';
 import { NOT_IN_PROTECTION, type ProtectionBinding } from '../protection/bind.ts';
 
@@ -77,7 +79,7 @@ export interface Interact {
    * Call before the loop's `begin`. `startAdvantage(blockerSlot, defenderSlot)` gives the J5.6.1
    * get-off term for the first contest of a defender; null when the play has no snap count.
    */
-  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null): void;
+  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null, puntShield?: boolean): void;
   /** True while contest `index` of `world.contests` is still being fought. */
   isOpen(index: number): boolean;
   /**
@@ -102,6 +104,10 @@ export function createInteract(): Interact {
   const freeNoted = new Uint8Array(SLOT_COUNT);
   /** `beaten[blocker * SLOT_COUNT + coverMan]`: this blocker's hold-up of this cover man is over for the play. */
   const beaten = new Uint8Array(SLOT_COUNT * SLOT_COUNT);
+  /** J9.4.3: this rusher has already slipped past a punt-shield protector this play (he is in space, at speed). */
+  const slipped = new Uint8Array(SLOT_COUNT);
+  /** The play is a punt: the shield's protectors can whiff on their man (J9.4.3 protection breakdown). */
+  let puntShield = false;
 
   const isDown = (w: TickWorld, s: number): boolean => w.players.moveMode[s] === DOWN || w.tick < w.players.onGroundUntilTick[s]!;
   const meanZ = (w: TickWorld, s: number, mixes: TechniqueMixes): number => {
@@ -139,6 +145,31 @@ export function createInteract(): Interact {
     close(w, i);
   };
 
+  /**
+   * S5.2.2 (MA-95, MA-96): a block contest has no single chance to scale, so a correction acts on the walk's chance of
+   * reaching the corrected man's losing edge, tick by tick (a hazard; for a per-tick chance this small the odds ratio
+   * and the hazard ratio agree). With odds ratio F = `repeatOdds(lost_<type>)` below 1, a step that reaches his edge
+   * keeps the loss with chance F and otherwise he holds on: the block ends level, nobody beaten. With F above 1 (a
+   * hesitant man), a step that did not reach his edge loses anyway with chance h = p (F - 1) / (1 + p (F - 1)), where p
+   * is the step's own chance of reaching it, so the tick's odds of the loss are F times the plain odds. Draws come from
+   * the contest stream on their own key, only for a man who carries such a correction.
+   */
+  const repeatStream = (w: TickWorld, s: number, type: string) => w.streams('contest', [w.situation.gameId, w.situation.playNumber, w.slots[s]!.playerId, w.tick, `${type}.repeat`]);
+  const heldOn = (w: TickWorld, i: number, loser: number): boolean => {
+    const keep = repeatOdds(w.slots[loser]!, `lost_${w.contests[i]!.type}`);
+    return keep < 1 && repeatStream(w, loser, w.contests[i]!.type).uniform() >= keep;
+  };
+  /** True when the hesitant man `s` loses this tick although the walk did not reach his edge (`edge` -1 offense, +1 defense). */
+  const extraLoss = (w: TickWorld, i: number, s: number, edge: number, before: number, dz: number, ep: EngagementParams): boolean => {
+    const f = repeatOdds(w.slots[s]!, `lost_${w.contests[i]!.type}`);
+    if (f <= 1) return false;
+    const mean = before + ep.kappa * dz * TICK_S - ep.lambda * before * TICK_S, sd = ep.sigma * dSqrt(TICK_S);
+    if (!(sd > 0)) return false;
+    const pReach = edge < 0 ? normalCdf((-1 - mean) / sd) : 1 - normalCdf((1 - mean) / sd);
+    const x = pReach * (f - 1), h = x / (1 + x);
+    return h > 0 && repeatStream(w, s, `${w.contests[i]!.type}.extra`).uniform() < h;
+  };
+
   const step = (w: TickWorld, i: number, q: TickResolverParams): void => {
     const c = w.contests[i]!, o = c.offenseSlot, d = c.defenseSlot, pl = w.players, lib = contests!;
     // A protector on a kicking unit who has gone to cover the kick has let go of his man: the block is over.
@@ -153,7 +184,8 @@ export function createInteract(): Interact {
     let dz = (pass ? lib.passRush.skillGain() : lib.runBlock.skillGain()) * (zEff(w, o, pass ? PASS_BLOCK_ATTRS : RUN_BLOCK_ATTRS) - zEff(w, d, pass ? PASS_RUSH_ATTRS : RUN_DEFENSE_ATTRS));
     if (c.helperSlots.length > 0) dz += pass ? lib.passRush.helpZ('double', (w.tick - c.startedTick) * TICK_S) : lib.runBlock.comboZ();
     // Exactly one normal per open contest per tick, whatever happens next.
-    let a = lib.math.stepEngagement(c.advantage, dz, paramsOf(i, c), c.stream.normal());
+    const before = c.advantage, ep = paramsOf(i, c);
+    let a = lib.math.stepEngagement(before, dz, ep, c.stream.normal());
     if (pass && !countered[i]) {
       held[i] = lib.passRush.counterClock(a, held[i]!);
       if (lib.passRush.counterReady(held[i]!)) {
@@ -174,6 +206,8 @@ export function createInteract(): Interact {
       close(w, i);
       return;
     }
+    if (a > -1 && a < 1) { if (extraLoss(w, i, o, -1, before, dz, ep)) a = -1; else if (extraLoss(w, i, d, 1, before, dz, ep)) a = 1; }
+    if ((a <= -1 && heldOn(w, i, o)) || (a >= 1 && heldOn(w, i, d))) { close(w, i); return; }
     if (a <= -1) { freeUntil[d] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S); won(w, i, d, o); return; }
     if (a >= 1) { pl.onGroundUntilTick[d] = w.tick + 1 + Math.round(q['interact.wonRecoveryS']! / TICK_S); won(w, i, o, d); return; }
     if (!pass && a > 0) {
@@ -304,6 +338,21 @@ export function createInteract(): Interact {
     }
     if (best < 0) return;
     const existing = pl.engagement[best]!;
+    // J9.4.3 punt protection breakdown: the first time a shield protector meets a given rusher before the kick, he
+    // can miss him (wrong man, late step, lunge), and that rusher is past him for the play. Its own keyed draw, once
+    // per pair, so no other stream moves. Rate fitted to blocks by rush count (research/tuning/kick-blocks).
+    if (puntShield && pass && existing < 0 && beaten[b * SLOT_COUNT + best] === 0 && w.ball.kind === 'held') {
+      const ib = w.slots[b]!.playerId, id = w.slots[best]!.playerId, sit = w.situation;
+      const u = w.streams('contest', [sit.gameId, sit.playNumber, ib < id ? ib : id, ib < id ? id : ib, 'puntWhiff']).uniform();
+      if (u < q[slipped[best] === 1 ? 'interact.puntWhiffPastRate' : 'interact.puntWhiffRate']!) {
+        beaten[b * SLOT_COUNT + best] = 1; slipped[best] = 1;
+        // Past him as after a shed: he slips by the protector's body and no one can pick him up again at once.
+        freeUntil[best] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S);
+        w.emit({ type: 'detail', t: roundSimS((w.tick + 1) * TICK_S), code: 'protection.punt_whiff', playerIds: [ib, id], spot: null, value: null });
+        return;
+      }
+      beaten[b * SLOT_COUNT + best] = 2;
+    }
     if (existing >= 0) { w.contests[existing]!.helperSlots.push(b); pl.engagement[b] = existing; return; }
     const type: ContestType = pass ? 'passBlock' : 'runBlock';
     const idB = w.slots[b]!.playerId, idD = w.slots[best]!.playerId, sit = w.situation;
@@ -342,7 +391,7 @@ export function createInteract(): Interact {
     begin(w: TickWorld): void {
       p = tickResolverParams(w.params);
       open.length = 0; interior.length = 0; held.length = 0; countered.length = 0;
-      freeUntil.fill(-2147483648); everEngaged.fill(0); freeNoted.fill(0); beaten.fill(0);
+      freeUntil.fill(-2147483648); everEngaged.fill(0); freeNoted.fill(0); beaten.fill(0); slipped.fill(0);
     },
     run(w: TickWorld): void {
       if (w.tick < 0 || w.deadAtTick !== null || contests === null) return;
@@ -367,7 +416,7 @@ export function createInteract(): Interact {
   return {
     stage, limit,
     slipping: (w, slot) => w.tick >= 0 && w.tick < freeUntil[slot]!,
-    setPlay(c, start) { contests = c; startAdvantage = start; binding = null; passer = null; },
+    setPlay(c, start, punt = false) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; },
     setProtection(b, who) { binding = b; passer = who; },
     blockTarget: (w, slot) => { const t = assigned(w, slot, p ?? (p = tickResolverParams(w.params))); return t === NOT_IN_PROTECTION ? -1 : t; },
     isOpen: (index) => open[index] === true,

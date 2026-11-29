@@ -340,7 +340,8 @@
     "world.health"
    ],
    "options": [
-    "league_five_step"
+    "league_five_step",
+    "graduated_six_stage"
    ]
   },
   {

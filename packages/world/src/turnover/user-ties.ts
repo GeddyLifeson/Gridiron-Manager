@@ -54,3 +54,26 @@ export function userTies(world: LiveWorld, lastSeason: number): ReadonlyMap<numb
   CACHE.set(world, { key, ties });
   return ties;
 }
+
+/**
+ * The team-seasons he worked on a staff, from his logged background, that fall inside the world's history up to
+ * `lastSeason` (any seat: student or graduate assistant, quality control, position coach). The hiring views count
+ * these toward his public record exactly as a staff season counts for anyone else (coaches.ts `views().record`):
+ * a season on a staff is a season served, whether the world played it before or after he was placed.
+ */
+export function userWorkedSeasons(world: LiveWorld, lastSeason: number): readonly { season: number; team: number }[] {
+  const user = world.userPersonId;
+  if (user === null) return [];
+  const out: { season: number; team: number }[] = [];
+  const seen = new Set<string>();
+  for (const e of world.log.ofType(USER_BACKGROUND)) {
+    if (!e.actors.some((a) => a.personId === user) || e.payload.in_world !== true || e.where.teamId === null) continue;
+    if (String(e.payload.kind) !== BACKGROUND_WORKED) continue;
+    const season = Number(e.payload.season);
+    const key = `${season}:${e.where.teamId}`;
+    if (season > lastSeason || seen.has(key)) continue;
+    seen.add(key);
+    out.push({ season, team: e.where.teamId });
+  }
+  return out.sort((a, b) => a.season - b.season || a.team - b.team);
+}

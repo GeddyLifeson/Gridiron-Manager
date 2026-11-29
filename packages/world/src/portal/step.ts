@@ -95,7 +95,7 @@ function grades(p: Pass): GradeContext {
   // count as rostered for the look even after they leave their roster.
   const seen = rosteredSet(p.world);
   for (const e of p.s.cycle?.entries ?? []) if (e.status !== 'pending') seen.add(e.personId);
-  p.grades = gradeContext(p.world, seen, { share: p.share });
+  p.grades = gradeContext(p.world, seen, {}, p.share);
   return p.grades;
 }
 
