@@ -42,7 +42,7 @@ export interface BenchBlockView {
   readonly samples: readonly number[];
 }
 export interface BenchReportView {
-  readonly refusedBecause: string | null; readonly runsRequested: number; readonly runsDone: number; readonly partial: boolean; readonly seed: number;
+  readonly refusedBecause: string | null; readonly problems?: readonly string[]; readonly runsRequested: number; readonly runsDone: number; readonly partial: boolean; readonly seed: number;
   readonly overall: BenchBlockView | null; readonly byOpponent: readonly BenchBlockView[];
   readonly hourCharge: { readonly actionClass: string; readonly hours: number };
 }
