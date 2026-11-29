@@ -2,7 +2,7 @@
 // All drawn to the right (G1.4.2). Sources: research/scheme-sources/pass-concepts-and-reads.md (Y-cross, spacing,
 // levels) and play-action-screens-rpo.md (now screen, stick RPO); ids in sources.ts and sources-book.ts.
 import type { PlayDef, Slot } from '../starter/types.ts';
-import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, RIGHT_OF, ROUTE_DEPTH, ZONE_RULE, act, clause, cut, not, protect, route, settle, slot, test, through, type Basis, type OLRole } from './kit.ts';
+import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, RIGHT_OF, ROUTE_DEPTH, ZONE_RULE, act, clause, cut, not, protect, route, settle, slot, test, through, type Basis, type OLRole, checkRelease } from './kit.ts';
 
 const G2 = 'gun_2x2_11';
 const TR = 'gun_trips_right_11';
@@ -10,7 +10,6 @@ const TR = 'gun_trips_right_11';
 const mk = (id: string, name: string, kind: PlayDef['kind'], F: string, runDirection: PlayDef['runDirection'], intent: PlayDef['intent'], slots: Slot[], coachingPoints: string[], basis: Basis[]): PlayDef =>
   ({ id, name, kind, personnel: '11', formationId: F, shotgun: true, runDirection, intent, slots, coachingPoints, basis, drawnTo: 'right' });
 const lineProtect = (F: string, c: string): Slot[] => OL.map((r) => slot(F, r, protect(c)));
-const backPickup = (F: string, c: string): Slot => slot(F, 'R', { behavior: 'passSet', params: { type: 'back', job: 'blitzPickup' }, concept: c, rules: [clause('Block the first rusher who shows outside the tackles', test('rushersVsBlockers', { side: 'mine' }), [act('block', { target: 'nearestRusher', type: 'base' })])] });
 const qb = (F: string, c: string, drop: string, read: string, keys: string[], load = 1.5): Slot =>
   slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop, read }, concept: c, load, keys, gaze: 'key' });
 const blockMan = (text: string) => clause(text, test('defenderOn', { where: 'me' }), [act('block', { target: 'nearestDefender', type: 'base' })]);
@@ -57,7 +56,7 @@ export const BOOK_PLAYS: readonly PlayDef[] = [
     slot(G2, 'Y', route('levels', [through(5, 7.5), cut(5, 4), through(5, -2)], { params: { route: 'in' } })),
     slot(G2, 'X', route('levels', [through(12, -17), through(28, -17)], { params: { route: 'go' } })),
     slot(G2, 'H', route('levels', [through(10, -7.5), through(25, -6)], { params: { route: 'seam' } })),
-    backPickup(G2, 'levels'),
+    checkRelease(G2, 'levels'),
   ], ['A short in-breaker under a deeper dig from the same side puts the hook defender in a high-low.'], [
     { claim: 'Levels: a short in-breaker under a deeper dig, high-low on the hook defender', status: '1 of 3', sources: ['bowen-combos'] },
     { claim: 'The dig depth (12 yd) and the in depth (5 yd); dig 10 to 12 yd is sourced for the shallow-cross family only', status: 'Assumption', sources: [] },

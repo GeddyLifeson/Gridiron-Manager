@@ -34,7 +34,9 @@ describe('film archive', () => {
       }
       expect(packed.stateHash).toBe(res.records[res.records.length - 1]!.stateHash);
       const bytes = JSON.stringify(packed).length;
-      expect(bytes).toBeLessThan(8000);
+      // The budget is per snap (about 50 bytes): a whole-game cap of 8000 failed on a 164-snap college game, a
+      // normal length there, when only the play count changed.
+      expect(bytes / packed.snaps).toBeLessThan(60);
       expect(bytes * 200).toBeLessThan(JSON.stringify(res.records).length);
       const archive = FilmArchive.load([packed]);
       expect(archive.teamRows(9).length).toBe(packed.snaps);

@@ -9,7 +9,7 @@
 // equals the book on the same state.
 //
 // Sources (facts/measured-rate.json, 1 of 3 each: one nflverse collection, 2022 to 2024; college cfbfastR 2022 to 2025):
-// F-measured-rate-0051 fourth and 1 to 2 converted 0.65; F-measured-rate-0052 fourth downs converted, pooled 0.532;
+// F-measured-rate-0490 to 0496 fourth downs converted by yards to go; F-measured-rate-0052 pooled 0.532 (2 of 3);
 // F-measured-rate-0147 to 0152 field goal percentage by kick distance; F-measured-rate-0162 extra points 0.951;
 // F-measured-rate-0164 two-point tries 0.475; F-measured-rate-0169 gross punt 47.3 yd; F-measured-rate-0332 college
 // fourth downs converted 0.5382; F-measured-rate-0335 college field goals made 0.7619; F-measured-rate-0153,0156,0159
@@ -28,16 +28,13 @@ const KICK_ADD_YD = 17;
 /** Assumption: no try past this kick distance is made in the stand-in (the longest pro make is 66 yd; tries past 64 are rare). */
 const FG_MAX_KICK_YD = 64;
 
-/** Fourth and 1 to 2 converted (F-measured-rate-0051). */
-const CONVERT_SHORT = 0.65;
 /**
- * Assumption: the share falls in a straight line from 2 to 10 yards to go and more slowly after. The two ends are
- * chosen so the pro mix of distances lands near the pooled 0.532 (F-measured-rate-0052); no by-distance table is
- * in the fact register yet.
+ * Fourth-down conversion by yards to go, pro 2022 to 2024 (F-measured-rate-0490 to 0496, 1 of 3 each; the pooled
+ * share over these counts is the 0.532 of F-measured-rate-0052). Upper bound of each band in whole yards (inches
+ * count as 1, the public convention). Same-distance third downs (F-measured-rate-0497 to 0503) agree within sampling
+ * error. College uses the pro curve (Assumption: no college by-distance rows; college pooled 0.5382, 0332).
  */
-const CONVERT_AT_10 = 0.36;
-const CONVERT_FLOOR = 0.2;
-const CONVERT_PER_YD_AFTER_10 = 0.012;
+const CONVERT_BANDS: readonly (readonly [number, number])[] = [[1, 0.6847], [2, 0.5591], [3, 0.5311], [5, 0.4864], [7, 0.381], [10, 0.2841], [Infinity, 0.1469]];
 
 /** Gross punt (F-measured-rate-0169). Assumption: 6 yd of return on average, so a net of 41.3 yd. */
 const PUNT_GROSS_YD = 47.3;
@@ -58,9 +55,9 @@ function proFieldGoal(kickYd: number): number {
 }
 
 export function convertChance(distanceYd: number): number {
-  if (distanceYd <= 2) return CONVERT_SHORT;
-  if (distanceYd <= 10) return CONVERT_SHORT + ((CONVERT_AT_10 - CONVERT_SHORT) * (distanceYd - 2)) / 8;
-  return Math.max(CONVERT_FLOOR, CONVERT_AT_10 - CONVERT_PER_YD_AFTER_10 * (distanceYd - 10));
+  const whole = Math.max(1, Math.ceil(distanceYd - 1e-9));
+  for (const [upTo, share] of CONVERT_BANDS) if (whole <= upTo) return share;
+  return CONVERT_BANDS[CONVERT_BANDS.length - 1]![1];
 }
 
 /** League last-down chances for a rule set (see the header: a stand-in for the engine's own chances). */

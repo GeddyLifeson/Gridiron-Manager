@@ -1,7 +1,7 @@
 // Authoring helpers for the full content set. Same shapes and conventions as the starter set (WP-15): authored
 // lateral values are right-positive, depth is yards past the line, backs are negative, `toAssignment` flips once.
 import { FORMATIONS as STARTER_FORMATIONS } from '../starter/index.ts';
-import { act, clause, cut, not, settle, test, through } from '../starter/build.ts';
+import { act, all, clause, cut, not, settle, test, through } from '../starter/build.ts';
 import type { Basis, FormationDef, Slot } from '../starter/types.ts';
 import { FULL_FORMATIONS } from './formations.ts';
 
@@ -38,3 +38,28 @@ export const protect = (concept: string): Rest => ({ behavior: 'passSet', params
 
 /** A route slot: path from the formation spot, read by the quarterback. */
 export const route = (concept: string, path: Slot['path'], extra: Partial<Rest> = {}): Rest => ({ behavior: 'route', path, concept, keys: ['qb'], gaze: 'quarterback', ...extra });
+
+/** F5 check release: the back's check count and release window, seconds after the snap (design values, Assumption). */
+export const CHECK_RELEASE_S = 1.0;
+export const CHECK_RELEASE_UNTIL_S = 1.8;
+export const CHECK_RELEASE: Basis = { claim: 'If none of the back\'s reads comes he releases into a route', status: 'Verified', sources: ['coachj-half-slide', 'haddad-protections', 'byrne-jet'] };
+export const CHECK_RELEASE_TIMING: Basis = { claim: 'The back checks for a rusher for about a second and releases to the flat on his own side, caught at or just behind the line; the count and the landmark are design values', status: 'Assumption', sources: [] };
+
+/**
+ * A back on a check release (F5): he sets and blocks the first rusher who shows on his side; when none has come by
+ * the check count he releases to the flat on his own side as the quarterback's checkdown. A man still needed in
+ * protection after the window stays in.
+ */
+export function checkRelease(fid: string, concept: string): Slot {
+  const back = FORMATION_BY_ID.get(fid)?.players.find((x) => x.role === 'R');
+  const s = back !== undefined && back.py < 0 ? -1 : 1;
+  return slot(fid, 'R', {
+    behavior: 'passSet', params: { type: 'back', job: 'checkRelease' }, concept,
+    path: [through(-3.5, s * 4.5), settle(-1, s * 8.5)],
+    rules: [
+      clause('Block the first rusher who shows outside the tackles', test('rushersVsBlockers', { side: 'mine' }), [act('block', { target: 'nearestRusher', type: 'base' })]),
+      clause('Nobody came by the check count: release to the flat', all(test('timeGt', { s: CHECK_RELEASE_S }), not(test('timeGt', { s: CHECK_RELEASE_UNTIL_S })), not(test('rushersVsBlockers', { side: 'mine' })), not(test('ballThrown'))),
+        [act('switchBehavior', { to: 'route' }), act('runPath')]),
+    ],
+  });
+}

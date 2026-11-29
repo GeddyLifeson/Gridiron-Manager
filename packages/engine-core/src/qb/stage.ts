@@ -21,7 +21,7 @@ import { pickOutcome, type Contests } from '../contest/index.ts';
 import { PI, dAtan2, dCos, dSqrt } from '../dmath.ts';
 import { cutMultiplier, kinParams } from '../kinematics/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
-import { COVERING, READING, RUSHING, opposingElevenZ, opposingZ } from '../tick/opposition.ts';
+import { BLOCKING, COVERING, READING, RUSHING, opposingElevenZ, opposingZ } from '../tick/opposition.ts';
 import {
   accuracySdYd, anticipationEarlyS, blindsideFeelChance, clip, depthBand, dropDepthYd, eyesDownfieldChance, falsePressureChance, freePlaySeenChance,
   hotSeenChance, interceptionCeiling, keyReadChance, knowsGroundingChance, maxBallSpeedYps, meshFumbleChance, meshReadChance, platformMultiplier, pumpFakeChance, readTimeS, releaseTimeS,
@@ -758,8 +758,11 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
 
   /** Judges read `i` into `out` and returns his threshold for it, or NaN when he cannot judge it yet. */
   function judgeRead(w: TickWorld, v: PerceivedView, i: number, t: number, out: Estimate): number {
-    const p = P!, r = seq[i]!;
-    judgeTarget(v, targetOf(w, v, i), ctx!, noiseOf(i), r.alert === true, out);
+    const p = P!, r = seq[i]!, tg = targetOf(w, v, i);
+    // A back on a check-release who is still in protection (he picked up a rusher, or has not released yet) is not a
+    // receiver: the quarterback comes off him at once, as off a man out of reach (F5 check release, J7.3.3).
+    if ((BLOCKING & (1 << w.players.behavior[tg.slot]!)) !== 0) { out.ok = false; out.outOfRange = true; return NaN; }
+    judgeTarget(v, tg, ctx!, noiseOf(i), r.alert === true, out);
     if (!out.ok) return NaN;
     // J7.1.2: he throws once the receiver has broken, or up to `earlyS` before it if he trusts the timing.
     if (!(out.broken || out.toBreakS <= earlyS)) return NaN;

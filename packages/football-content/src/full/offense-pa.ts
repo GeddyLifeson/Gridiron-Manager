@@ -86,7 +86,7 @@ function tunnel(): PlayDef {
   return mk('screen_tunnel', 'Tunnel Screen Right', 'screen', F, true, '11', null, 'constraint', [
     sell('LT', false), sell('LG', false), sell('C', false), sell('RG', true), sell('RT', true),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop: 'threeStepFromGun', sell: 'verticalLook', read: 'tunnel' }, concept: 'tunnelScreen', load: 1.5, keys: ['role:Z'], gaze: 'key' }),
-    slot(F, 'Z', { behavior: 'route', params: { route: 'tunnel', sell: 'vertical' }, path: [through(3, 16), through(-0.5, 13)], concept: 'tunnelScreen', load: 1.5, keys: ['qb'], gaze: 'quarterback', rules: [clause('Sell the vertical three steps, then pivot back to the ball', test('timeGt', { s: 0.7 }), [act('runPath')])] }),
+    slot(F, 'Z', { behavior: 'route', params: { route: 'tunnel', sell: 'vertical' }, path: [cut(3, 16), settle(-1, 13.5)], concept: 'tunnelScreen', load: 1.5, keys: ['qb'], gaze: 'quarterback', rules: [clause('Sell the vertical three steps, then pivot back to the ball', test('timeGt', { s: 0.7 }), [act('runPath')])] }),
     slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'tunnelScreen', rules: [clause('Block the corner', test('cushion', { target: 'nearestDefender', lt: 8 }), [act('block', { target: 'nearestDefender', type: 'base' })])] }),
     slot(F, 'X', route('tunnelScreen', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
     slot(F, 'H', route('tunnelScreen', [through(5, -7.5), settle(6, -7)], { params: { route: 'check' } })),
@@ -98,13 +98,19 @@ function tunnel(): PlayDef {
     SCREEN_CLASS, DESIGN_VALUES]);
 }
 
+/** The bubble's start after the snap (design value, Assumption): the quarterback's catch and set on a one-step throw. */
+const BUBBLE_START_S = 0.5;
+
 // ---- Bubble screen -------------------------------------------------------------------------------
 function bubble(): PlayDef {
   const F = G2;
   return mk('screen_bubble', 'Bubble Screen Right', 'screen', F, true, '11', null, 'constraint', [
-    ...OL.map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'screenStep', side: 'right' }, concept: 'bubbleScreen', technique: { runBlock: 'zoneStep' }, gaze: 'key', rules: [blockMan('Block the man on me as in zone'), comboClimb(r)] })),
+    // A pure bubble is a pass: the line quick-sets and stays within a yard of the line (8-3-1, ineligible downfield).
+    // Run-blocking it with zone climbs put linemen downfield on two bubbles in twenty.
+    ...OL.map((r) => slot(F, r, { behavior: 'passSet', params: { type: 'quick' }, concept: 'bubbleScreen', gaze: 'key', rules: [blockMan('Quick set: block the man on me')] })),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop: 'oneStepFromGun', read: 'countOutside', throw: 'bubble' }, concept: 'bubbleScreen', load: 1, keys: ['role:Y'], gaze: 'key' }),
-    slot(F, 'Y', { behavior: 'route', params: { route: 'bubble' }, path: [through(-1.5, 9.5), through(-1.5, 12.5)], concept: 'bubbleScreen', load: 1, keys: ['qb'], gaze: 'quarterback' }),
+    slot(F, 'Y', { behavior: 'route', params: { route: 'bubble' }, path: [through(-2.5, 9.5), through(-3, 13), through(-2, 16), through(2, 18)], concept: 'bubbleScreen', load: 1, keys: ['qb'], gaze: 'quarterback',
+      rules: [clause('Bounce at the snap until the quarterback has the ball', test('timeGt', { s: 0 }), [act('stop')]), clause('Bow back and out for the ball', test('timeGt', { s: BUBBLE_START_S }), [act('runPath')])] }),
     slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'bubbleScreen', rules: [clause('Block the corner', test('cushion', { target: 'nearestDefender', lt: 8 }), [act('block', { target: 'nearestDefender', type: 'base' })])] }),
     slot(F, 'R', { behavior: 'runBlock', params: { scheme: 'lead' }, path: [through(-2, 5), through(0, 10)], concept: 'bubbleScreen', rules: [clause('Lead to the force defender', test('timeGt', { s: 0.3 }), [act('block', { target: 'nearestDefender', type: 'lead' })])] }),
     slot(F, 'X', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'bubbleScreen' }),

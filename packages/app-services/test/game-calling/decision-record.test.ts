@@ -78,7 +78,7 @@ function setup() {
   });
   const lineup: LineupFor = (unit, personnel, detail) => roster(0)(unit, personnel, detail);
   const seat = (d: GameDeps): SeatStaff => {
-    const adviser = seatAdviserConfig({ side: 0, deps: d, home: true });
+    const adviser = seatAdviserConfig({ side: 0, deps: d, home: true, input });
     return {
       chart: placeholderStaffChart({ teamId: 1, level: 'pro', seed: seedFromHex(SEED_HEX) }),
       ...chartCallerStaff(d.deciders[0], lineup, adviser), adviser,
@@ -102,9 +102,12 @@ const OPTS = { worldDate: '2026-10-04', rung: 'head_coach', teamId: 1, coachId: 
 describe('league chances (stand-in truth, facts/measured-rate.json)', () => {
   it('reads the fact rows it cites', () => {
     const c = leagueChances(RULES);
-    expect(convertChance(1)).toBe(0.65); // F-measured-rate-0051
-    expect(convertChance(2)).toBe(0.65);
-    expect(convertChance(10)).toBeLessThan(convertChance(5));
+    expect(convertChance(1)).toBe(0.6847); // F-measured-rate-0490
+    expect(convertChance(0.4)).toBe(0.6847); // inches count as 1
+    expect(convertChance(2)).toBe(0.5591); // F-measured-rate-0491
+    expect(convertChance(4.5)).toBe(0.4864); // 5 yd, F-measured-rate-0493
+    expect(convertChance(10)).toBe(0.2841); // F-measured-rate-0495
+    expect(convertChance(18)).toBe(0.1469); // F-measured-rate-0496
     expect(c.fieldGoal(10)).toBe(0.977); // 27-yard kick, F-measured-rate-0147
     expect(c.fieldGoal(30)).toBe(0.743); // 47-yard kick, F-measured-rate-0150
     expect(c.fieldGoal(50)).toBe(0); // 67 yd: past the stand-in's longest try
