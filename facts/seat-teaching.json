@@ -70,16 +70,277 @@
      "primary": true,
      "quote": "there is no adequate evidence base to justify incorporating learning-styles assessments into general educational practice.",
      "value": 0
+    },
+    {
+     "citation": "Aslaksen K, Lorås H. The Modality-Specific Learning Style Hypothesis: A Mini-Review. Front Psychol 2018;9:1538 (https://doi.org/10.3389/fpsyg.2018.01538)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "aslaksen-loras-2018",
+     "primary": true,
+     "quote": "Across studies that have applied these methodological criteria, the overall effect sizes were very low and non-significant, indicating that there is still no replicable statistical evidence for enhanced learning outcome by aligning instruction to modality-specific learning styles.",
+     "value": 0
+    },
+    {
+     "citation": "Rogowsky BA, Calhoun BM, Tallal P. Providing Instruction Based on Students' Learning Style Preferences Does Not Improve Learning. Front Psychol 2020;11:164 (https://doi.org/10.3389/fpsyg.2020.00164)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "rogowsky-2020",
+     "primary": true,
+     "quote": "Consistent with earlier findings with adults, results failed to find a significant relationship between auditory or visual learning style preference and comprehension.",
+     "value": 0
+    },
+    {
+     "citation": "Husmann PR, O'Loughlin VD. Another Nail in the Coffin for Learning Styles? Disparities among Undergraduate Anatomy Students' Study Strategies, Class Performance, and Reported VARK Learning Styles. Anat Sci Educ 2019;12(1):6-19 (https://doi.org/10.1002/ase.1777)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "husmann-oloughlin-2019",
+     "primary": true,
+     "quote": "However, the alignment of these study strategies with VARK results had no correlation with anatomy course outcomes.",
+     "value": 0
     }
    ],
    "usedBy": [],
-   "notes": "Read 2026-11-29 through the cloud web fetch. One primary review read; a second (Rogowsky et al. 2015 or Husmann & O'Loughlin 2019) is still to read for Verified.",
-   "status": "Rulebook only",
+   "notes": "Read 2026-11-29: Pashler through cloud web fetch; Aslaksen & Loras, Rogowsky et al. and Husmann & O'Loughlin abstracts through PubMed (E-utilities). Four independent groups: two reviews, one matched/mismatched experiment (Pashler's design), one course-outcome study.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "Rulebook only",
      "reason": "First load by the below-HC seat thread from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Three more independent sources read (Aslaksen & Loras 2018, Rogowsky et al. 2020, Husmann & O'Loughlin 2019)."
+    }
+   ]
+  },
+  {
+   "id": "F-seat-0003",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "Feedback that tells a learner what was wrong and how to fix it improves performance by a standardized mean difference of about d = 0.45 on average (meta-analyses: 0.41 all feedback interventions, 0.46 corrective feedback, 0.47 motor-skill learning in physical education), with large spread between studies.",
+   "value": 0.45,
+   "unit": "ratio",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Kluger AN, DeNisi A. The effects of feedback interventions on performance: A historical review, a meta-analysis, and a preliminary feedback intervention theory. Psychol Bull 1996;119(2):254-284 (https://doi.org/10.1037/0033-2909.119.2.254)",
+     "locator": "Abstract (OpenAlex record)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "kluger-denisi-1996",
+     "primary": true,
+     "quote": "A meta-analysis (607 effect sizes; 23,663 observations) suggests that FIs improved performance on average (d =.41) but that over 1/3 of the FIs decreased performance."
+    },
+    {
+     "citation": "Wisniewski B, Zierer K, Hattie J. The Power of Feedback Revisited: A Meta-Analysis of Educational Feedback Research. Front Psychol 2020;10:3087 (https://doi.org/10.3389/fpsyg.2019.03087)",
+     "locator": "Table 3, type of feedback: corrective feedback (k = 238); outcome measure: physical (k = 19)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "wisniewski-zierer-hattie-2020",
+     "primary": true,
+     "quote": "Corrective feedback 238 0.46 [0.39 - 0.55] ... Physical 19 0.63 [0.34- 0.92]"
+    },
+    {
+     "citation": "Han Y et al. Feedback for Promoting Motor Skill Learning in Physical Education: A Trial Sequential Meta-Analysis. Int J Environ Res Public Health 2022 (Consensus record https://consensus.app/papers/details/w:3610fa81-5116-4ced-a516-e47f5855c06a/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "han-2022",
+     "primary": true,
+     "quote": "Feedback significantly improved students' motor skill learning in PE (SMD 0.47; 95% CI 0.01, 0.93; Z = 2.02; p = 0.04)."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Row value is the mean of the three meta-analytic estimates (0.41, 0.46, 0.47), computed. These are learning and performance effects measured over sessions, not within one game; a sideline correction is taken to act the same way (MA-95). Wisniewski et al. also report d = 0.63 for physical outcomes on only 19 effects; not used.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: three independent meta-analyses read (Kluger & DeNisi via OpenAlex abstract, Wisniewski et al. full text via PMC, Han et al. abstract)."
+    }
+   ]
+  },
+  {
+   "id": "F-seat-0004",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "A standardized mean difference d converts to a log odds ratio by ln(OR) = 1.81 d (pi / sqrt 3, the logistic distribution's standard deviation), the standard conversion between continuous and dichotomous effect sizes in meta-analysis.",
+   "value": 1.81,
+   "unit": "ratio",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Chinn S. A simple method for converting an odds ratio to effect size for use in meta-analysis. Stat Med 2000;19(22):3127-31 (https://pubmed.ncbi.nlm.nih.gov/11113947/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "chinn-2000",
+     "primary": true,
+     "quote": "It is shown that a ln(odds ratio) can be converted to effect size by dividing by 1.81.",
+     "value": 1.81
+    },
+    {
+     "citation": "Hasselblad V, Hedges LV. Meta-analysis of screening and diagnostic tests. Psychol Bull 1995;117(1):167-178 (https://doi.org/10.1037/0033-2909.117.1.167)",
+     "locator": "Abstract (OpenAlex record)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "hasselblad-hedges-1995",
+     "primary": true,
+     "quote": "For dichotomous measures, it is proportional to the logarithm of the odds of the sensitivity plus the logarithm of the odds of the specificity."
+    },
+    {
+     "citation": "Sanchez-Meca J, Marin-Martinez F, Chacon-Moscoso S. Effect-Size Indices for Dichotomized Outcomes in Meta-Analysis. Psychol Methods 2003;8(4):448-467 (https://doi.org/10.1037/1082-989X.8.4.448)",
+     "locator": "Abstract (OpenAlex record)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "sanchez-meca-2003",
+     "primary": true,
+     "quote": "The results show good performance for 2 indices, one based on the probit transformation and the other based on the logistic distribution."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Only Chinn states the constant in the abstract; Hasselblad & Hedges (the logistic method) and Sanchez-Meca et al. (simulation showing the logistic index performs well) support the method. Full texts not read (APA paywall).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: Chinn 2000 primary plus two independent method papers."
+    }
+   ]
+  },
+  {
+   "id": "F-seat-0005",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "Being directed to attend to one's own body movements (internal focus), the overthinking a wrong or mechanical correction invites, lowers immediate motor performance against an external focus by about g = 0.25.",
+   "value": 0.25,
+   "unit": "ratio",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Chua LK, Jimenez-Diaz J, Lewthwaite R, Kim T, Wulf G. Superiority of external attentional focus for motor performance and learning: Systematic reviews and meta-analyses. Psychol Bull 2021;147(6):618-645 (https://consensus.app/papers/details/w:98f49309-ebdc-4a4c-968d-8d93af2be0ea/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "chua-wulf-2021",
+     "primary": true,
+     "quote": "The EF condition was more effective than the IF condition for performance, Hedges' g value = 0.264 (95% CI [0.217, 0.310])"
+    },
+    {
+     "citation": "Nicklas A, Rein R, Noel B, Klatt S. A meta-analysis on immediate effects of attentional focus on motor tasks performance. Int Rev Sport Exerc Psychol 2022 (https://consensus.app/papers/details/w:5a20727a-f34b-4c32-ae90-754663be0822/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nicklas-2022",
+     "primary": true,
+     "quote": "an external attentional focus instruction enhanced the immediate performance compared to an internal attentional focus instruction (SMDadapted = 0.24)"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Row value 0.25 is the mean of the two meta-analytic estimates (0.264, 0.24), computed. Gray 2004 supports the direction (skill-focused attention raises errors in skilled batters) with no pooled size in the abstract. Not yet used by a param: the model's hesitant add is an absolute chance, and this is an effect size; converting it needs hesitancy as an odds ratio above 1 (handoff). Direction-only support (no comparable number, so not counted as sources): Gray R. Attending to the execution of a complex sensorimotor skill: expertise differences, choking, and slumps. J Exp Psychol Appl 2004;10(1):42-54 (https://consensus.app/papers/details/w:a122104d-9c7e-45fe-965f-888e7e7010ba/): \"The skill-focused dual task increased batting errors and movement variability for experts but had no significant effect on novices.\".",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: two independent meta-analyses read in abstract."
+    }
+   ]
+  },
+  {
+   "id": "F-seat-0006",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "When two error signals arrive together, each is used at about 40% of the weight it gets alone (visuomotor reaching); with three, less again.",
+   "value": 0.4,
+   "unit": "ratio",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Kasuga S, Hirashima M, Nozaki D. Simultaneous processing of information on multiple errors in visuomotor learning. PLoS One 2013;8(8):e72741 (https://consensus.app/papers/details/w:62d02c6b-6d83-4a8f-a5c0-988ebb2a7556/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "kasuga-2013",
+     "primary": true,
+     "quote": "the value was reduced to approximately 40% of the corresponding error sensitivity in the single-cursor trials. We also found a further reduction of the coefficients when three distinct cursors were presented"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Only Kasuga gives a number (0.4 per error with two). Shingane 2025 and Buszard 2017 support the direction (several at once lower each one's effect; five instructions hurt low working-memory learners) without a comparable number. Against: Ivers et al. 2012 Cochrane audit-and-feedback review found no significant effect of the number of indicators (professional practice, not motor). With the model's crowd = 1 / (1 + c (n - 1)), 0.4 at n = 2 gives c = 1.5. Direction-only support (no comparable number, so not counted as sources): Shingane SN et al. Task relevance selectively modulates sensorimotor adaptation in the presence of multiple prediction errors. J Neurophysiol 2025 (https://consensus.app/papers/details/w:df8d59eb-7564-4b5f-84da-f42508b7aa77/): \"rotation adaptation was strongly attenuated when it was presented simultaneously with a task-relevant gain perturbation\"; Buszard T, Farrow D, Verswijveren SJJM, et al. Working memory capacity limits motor learning when implementing multiple instructions. Front Psychol 2017;8:1350 (https://consensus.app/papers/details/w:8d6ab864-49dd-4978-b13c-a5bdf41ee901/): \"the explicit instructions had a negative influence on learning by the lower WM capacity children\".",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load: one primary study gives the number; others listed in notes give direction only."
+    }
+   ]
+  },
+  {
+   "id": "F-seat-0007",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "Over a third of feedback interventions lower performance; feedback that turns attention to the self rather than the task works worse.",
+   "value": 0.33,
+   "unit": "probability",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Kluger AN, DeNisi A. The effects of feedback interventions on performance: A historical review, a meta-analysis, and a preliminary feedback intervention theory. Psychol Bull 1996;119(2):254-284 (https://consensus.app/papers/details/w:8e6ce7d4-2ab4-426c-a088-abb96237f605/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "kluger-denisi-1996",
+     "primary": true,
+     "quote": "FIs improved performance on average (d =.41) but that over 1/3 of the FIs decreased performance"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Only Kluger & DeNisi gives the share (over a third, all feedback, not wrong feedback). Bugnon 2023 and Buekers 1995 show wrong feedback lowers performance in complex tasks and misleads learners, without a share of learners affected. Candidate source for corr.hesitantChance once a share for wrong feedback is found. Direction-only support (no comparable number, so not counted as sources): Bugnon M, Wälchli M, Taube W. How to benefit from augmented feedback? The influence of motivational and informational content of augmented feedback and the influence of task complexity. Eur J Sport Sci 2023 (https://consensus.app/papers/details/w:ab72ac6b-3a4b-4f37-8362-0b7c5a1822aa/): \"while correct aF positively impacted MEC performance, incorrect aF had a negative influence\"; Buekers MJ, Magill RA, Sneyers KM. The role of task experience and prior knowledge for detecting invalid augmented feedback while learning a motor skill. Q J Exp Psychol A 1995 (https://consensus.app/papers/details/w:78bef598-d6fd-42b5-9852-a7f7c397d9a2/): \"Results indicated that the erroneous KR influenced both groups during acquisition and on a retention test one minute later.\".",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load: one primary study gives the number; others listed in notes give direction only."
+    }
+   ]
+  },
+  {
+   "id": "F-seat-0008",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "Trait anxiety did not change how much learners gained from feedback (no anxiety by feedback interaction on acquisition or transfer).",
+   "value": 1,
+   "unit": "ratio",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Bokums RM, Meira CM Jr, Neiva JFO, et al. Self-controlled feedback and trait anxiety in motor skill acquisition. Psychology 2012;3(4) (https://consensus.app/papers/details/w:09054225-88d8-4a18-b43c-0c81eb6ac73a/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "bokums-2012",
+     "primary": true,
+     "quote": "Although no interactions were found on either acquisition or transfer, the high-anxious girls requested more feedback than the low-anxious ones."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Value 1 means composure (anxiety) does not scale the feedback benefit, i.e. corr.composureFloor = 1. One small study (48 adolescent girls); Woodman & Hardy 2003 (k 48) relate anxiety and confidence to performance itself (r -0.10, 0.24), not to the size of a correction's effect. Needs two more moderator studies before the param moves.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load: one primary study gives the number; others listed in notes give direction only."
     }
    ]
   }

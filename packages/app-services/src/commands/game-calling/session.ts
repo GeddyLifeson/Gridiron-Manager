@@ -22,7 +22,7 @@
 import { flow } from '@gm/engine-game';
 import { staff as staffAi } from '@gm/coach-ai';
 import { gameday as careerGameday } from '@gm/career';
-import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type Side } from '@gm/schema';
+import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type RepeatScale, type Side } from '@gm/schema';
 import { openRequest, playClockAt, type ConsoleConfig, type ConsoleCommand, type OpenInput, type SentCall } from './console.ts';
 import { callDecision, defaultDecision, optionDecision, type LineupFor } from './decision.ts';
 import { ConsoleKeyDriver, type ConsoleKeyDriverOptions } from './driver.ts';
@@ -163,6 +163,11 @@ export interface SeatGamePort {
    * it; null leaves the call as it is.
    */
   call(decision: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null;
+  /**
+   * The sideline corrections in force, by player id (S5.2.2): true values the engine reads at each snap
+   * (`PlayInput.repeat`), never put on a call. Null or absent: none.
+   */
+  repeat?(): Readonly<Record<string, readonly RepeatScale[]>> | null;
 }
 
 export class GameCallingSession {
@@ -403,7 +408,7 @@ export class GameCallingSession {
   /** Steps the flow until it waits on the user's team or the game is final. */
   private step(): void {
     for (let guard = 0; guard < 100_000; guard++) {
-      const r = flow.advance(this.game, this.liveInput, this.deps, this.o.flowOptions ?? {}, this.resume);
+      const r = flow.advance(this.game, this.liveInput, this.deps, this.flowOptions(), this.resume);
       this.events.push(...r.events);
       this.game = r.state;
       this.resume = r.resume;
@@ -594,6 +599,12 @@ export class GameCallingSession {
     }
     this.pending = null;
     return true;
+  }
+
+  /** The flow options with the seat's corrections in force (S5.2.2): read by the flow at each snap. */
+  private flowOptions(): flow.FlowOptions {
+    const o = this.o.flowOptions ?? {};
+    return this.seatPort?.repeat ? { ...o, repeat: () => this.seatPort?.repeat?.() ?? null } : o;
   }
 
   /** Attaches the user's seat below head coach (G-79); null takes it off. From the next request the staff's calls wait on it. */
