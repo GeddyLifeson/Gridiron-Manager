@@ -237,6 +237,31 @@ export interface LiveSeatOptions {
   readonly rules?: seats.SeatRules;
   /** A player's own position group (PositionGroup), when the host knows it; role labels decide otherwise. */
   readonly groupOf?: (playerId: number) => string | undefined;
+  /** A player's composure and learning style for corrections (S5.2.2); absent: the career seats defaults. */
+  readonly playerOf?: (playerId: number) => seats.PlayerState | undefined;
+}
+
+/**
+ * True causes of failure at his position on one play (S5.2.2, J6 contests lost, J4.5.3 mental errors, missed or
+ * broken tackles, fouls committed), from the play's truth. Each names the player and a failure kind.
+ */
+export function causesOf(rec: PlayRecord, group: ReadonlySet<number>): seats.TrueCause[] {
+  const out: seats.TrueCause[] = [];
+  const add = (playerId: number, kind: string) => { if (group.has(playerId)) out.push({ id: `${rec.index}:${playerId}:${kind}`, playerId, kind, playIds: [rec.index] }); };
+  for (const e of rec.truth?.events ?? []) {
+    if (e.type === 'contest') add(e.loserId, `lost_${e.contest}`);
+    else if (e.type === 'mental_error') add(e.playerId, `mental_${e.cause}`);
+    else if (e.type === 'tackle_attempt' && e.outcome !== 'made') for (const t of e.tacklerIds) add(t, `tackle_${e.outcome}`);
+    else if (e.type === 'foul_committed' && e.playerId !== null && !e.borderline) add(e.playerId, `foul_${e.foulId}`);
+  }
+  return out;
+}
+
+interface CorrWindow {
+  readonly unit: 'offense' | 'defense';
+  readonly opensS: number;
+  readonly options: readonly seats.CorrectionOption[];
+  readonly given: (seats.CorrectionGiven & { atS: number })[];
 }
 
 interface OpenSub {
@@ -287,6 +312,17 @@ export class LiveSeat {
   private readonly groupSeen = new Set<number>();
   private sub: OpenSub | null = null;
   private timeoutsLeft = 0;
+  /** Corrections (S5.2.2): causes this series per unit, every cause this game, kinds seen, the open window. */
+  private readonly seriesCauses: Record<'offense' | 'defense', seats.TrueCause[]> = { offense: [], defense: [] };
+  private readonly gameCauses: seats.TrueCause[] = [];
+  private readonly corrPlayers = new Set<number>();
+  private readonly corrKinds = new Set<string>();
+  private corr: CorrWindow | null = null;
+  /** Corrections given and graded, waiting for the game's end to see whether the failure came back. */
+  private readonly corrAwaiting: { at: number; playerId: number; kind: string; afterPlay: number }[] = [];
+  private lastPlayIndex = 0;
+  /** Repeat-chance effects of the corrections given (career seats `applyCorrections`), for the engine hook. */
+  readonly corrEffects: seats.RepeatEffect[] = [];
   /** Consequences of graded substitutions (12 men, 10 men, wrong player), in order, for the role report. */
   readonly subResults: seats.SubResult[] = [];
 
@@ -309,10 +345,74 @@ export class LiveSeat {
       const e = s.events[this.seen]!;
       if (e.type === 'decision_made') this.onDecision(e.decision, s.userSide, nowS);
       else if (e.type === 'play_resolved') this.onPlay(e.record, s.userSide, nowS, s.geometry);
+      else if (e.type === 'drive_ended') this.onDriveEnded(e.drive.side === s.userSide ? 'offense' : 'defense', nowS);
     }
     if (this.sub && nowS - this.sub.task.calledAtS > seats.sp('sub.windowS')) this.closeSub();
     this.hearMoments(s, nowS);
     this.settleAdvice(s);
+  }
+
+  // ---------- S5.2.2 corrections between series ----------
+
+  private get corrects(): boolean { return this.day.line.rights.includes('correct'); }
+  private coversUnit(unit: 'offense' | 'defense'): boolean { const side = this.day.line.side; return side === 'whole_team' || side === unit; }
+
+  /** One play of his side: the true causes at his position, and every failure kind seen for the decoys. */
+  private collectCauses(rec: PlayRecord, userSide: 0 | 1): void {
+    this.lastPlayIndex = rec.index;
+    if (!this.corrects || !rec.truth) return;
+    const userSnaps = rec.situation.offense === userSide;
+    const unit = userSnaps ? (rec.calls.snapping.unit === 'offense' ? 'offense' : null) : (rec.calls.opposing.unit === 'defense' ? 'defense' : null);
+    if (unit === null || !this.coversUnit(unit)) return;
+    const players = unit === 'offense' ? rec.calls.snapping.players : rec.calls.opposing.players;
+    const group = new Set(groupPlayers(players, this.day.group ?? 'none', this.opts.groupOf));
+    const found = causesOf(rec, group);
+    this.seriesCauses[unit].push(...found);
+    this.gameCauses.push(...found);
+    for (const p of group) this.corrPlayers.add(p);
+    for (const c of found) this.corrKinds.add(c.kind);
+  }
+
+  /**
+   * His unit comes off the field: the correction window opens with the list (S5.2.2): every true cause of the series
+   * plus as many decoys: failure kinds seen this game paired with players of his group it did not happen to (ASSUMPTION: one decoy per real cause, so the list
+   * does not give the answer away; the leaf names decoys but no count). No window when nothing failed.
+   */
+  private onDriveEnded(unit: 'offense' | 'defense', nowS: number): void {
+    if (!this.corrects || !this.coversUnit(unit)) return;
+    if (this.corr) this.closeCorr(nowS);
+    const causes = this.seriesCauses[unit];
+    this.seriesCauses[unit] = [];
+    if (!causes.length) return;
+    const st = stream(seedFromNumber(this.opts.seed ?? this.gameId), 'seat.corr', [this.lastPlayIndex, unit]);
+    const catalogue = [...this.corrPlayers].sort((a, b) => a - b).flatMap((playerId) => [...this.corrKinds].sort().map((kind) => ({ playerId, kind })));
+    const options = seats.correctionList(causes, catalogue, causes.length, () => st.uniform());
+    this.corr = { unit, opensS: nowS, options, given: [] };
+  }
+
+  /** The unit goes back out: the corrections given in the window apply and are graded (right = names a real cause). */
+  private closeCorr(nowS: number): void {
+    const w = this.corr;
+    this.corr = null;
+    if (!w) return;
+    const players = [...new Set(w.options.map((o) => o.playerId))].flatMap((id) => { const p = this.opts.playerOf?.(id); return p ? [p] : []; });
+    const st = stream(seedFromNumber(this.opts.seed ?? this.gameId), 'seat.corr.apply', [this.lastPlayIndex, w.unit]);
+    const effects = seats.applyCorrections(w.options, w.given, players, { kind: 'user' }, { opensS: w.opensS, closesS: nowS }, () => st.uniform());
+    this.corrEffects.push(...effects);
+    for (const e of effects) {
+      const o = w.options.find((x) => x.id === e.correctionId)!;
+      const g = w.given.find((x) => x.optionId === e.correctionId)!;
+      this.note('correction', this.lastPlayIndex, `${o.playerId} ${o.kind} (${g.way})`, w.options.filter((x) => x.causeId !== null).map((x) => `${x.playerId} ${x.kind}`).join('; '), e.right ? 1 : 0, g.atS - w.opensS, nowS - w.opensS, o.kind);
+      if (e.right) this.corrAwaiting.push({ at: this.records.length - 1, playerId: o.playerId, kind: o.kind, afterPlay: this.lastPlayIndex });
+    }
+  }
+
+  /** At the final: a right correction worked out when that failure did not come back for that player. */
+  private settleCorrections(): void {
+    for (const w of this.corrAwaiting.splice(0)) {
+      const back = this.gameCauses.some((c) => c.playerId === w.playerId && c.kind === w.kind && c.playIds[0]! > w.afterPlay);
+      this.records[w.at] = { ...this.records[w.at]!, workedOut: !back };
+    }
   }
 
   // ---------- S5.2.1 substitution ----------
@@ -409,6 +509,7 @@ export class LiveSeat {
     if (d.side !== userSide) return;
     const call = d.type === 'snapping_call' ? d.snappingCall : d.type === 'opposing_call' ? d.opposingCall : null;
     if (!call) return;
+    if (this.corr && call.unit === this.corr.unit) this.closeCorr(nowS);
     if (this.substitutes) this.openSub(d.requestId, call as Parameters<LiveSeat['openSub']>[1], nowS);
     const channel = CHANNEL_OF_UNIT[call.unit]!;
     const from = this.day.sheet.find((r) => r.role === CALLER_ROLE[channel]) ?? this.day.sheet.find((r) => r.role === 'head_coach') ?? null;
@@ -419,6 +520,7 @@ export class LiveSeat {
   private onPlay(rec: PlayRecord, userSide: 0 | 1, nowS: number, g?: FieldGeometry): void {
     const look = lookOf(this.role, rec, userSide);
     if (rec.situation.timeoutsLeft) this.timeoutsLeft = rec.situation.timeoutsLeft[userSide];
+    this.collectCauses(rec, userSide);
     // The post-snap answer and the chart row of the play before close when the next snap comes.
     this.closeLast(nowS);
     this.closeChart();
@@ -506,6 +608,11 @@ export class LiveSeat {
         }
         this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { choice: cmd.choice, reason: cmd.reason })); break;
       case 'seat.warn': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { warning: cmd.text })); break;
+      case 'seat.correct':
+        if (this.corr && this.corr.given.length < seats.sp('corr.maxPerSeries') && this.corr.options.some((o) => o.id === cmd.optionId) && !this.corr.given.some((g) => g.optionId === cmd.optionId)) {
+          this.corr.given.push({ optionId: cmd.optionId, way: cmd.way, atS: nowS });
+        }
+        break;
       case 'seat.substitute':
         if (this.sub && this.sub.entry === null) this.sub.entry = { sendIn: [...cmd.sendIn], takeOut: [...cmd.takeOut], atS: nowS };
         break;
@@ -525,7 +632,9 @@ export class LiveSeat {
       : null;
     return buildSeatView({
       role: this.day.line, layout: this.day.layout, selectedChannel: this.listener.selected, listenable: seats.listenable(this.day.line),
-      line, open, pad: padFor(this.role), corrections: [], correctionsLeft: 0, simulated: this.standing,
+      line, open, pad: padFor(this.role), simulated: this.standing,
+      corrections: this.corr ? this.corr.options.filter((o) => !this.corr!.given.some((g) => g.optionId === o.id)).map((o) => ({ id: o.id, playerId: o.playerId, kind: o.kind })) : [],
+      correctionsLeft: this.corr ? Math.max(0, seats.sp('corr.maxPerSeries') - this.corr.given.length) : 0,
       onField: this.substitutes ? (this.sub ? this.sub.task.onFieldGroup.length + this.sub.task.othersOnField : null) : null,
       sub: this.sub ? {
         callId: this.sub.requestId, unit: this.sub.unit, personnel: this.sub.personnel, onField: this.sub.task.onFieldGroup,
@@ -554,6 +663,8 @@ export class LiveSeat {
 
   private closeAll(s: SeatSessionLike): void {
     this.closeSub();
+    this.closeCorr(s.driver.nowMs / 1000);
+    this.settleCorrections();
     this.closeLast(s.driver.nowMs / 1000);
     this.closeChart();
     this.closeMoment();

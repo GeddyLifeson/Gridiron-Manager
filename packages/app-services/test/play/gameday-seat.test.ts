@@ -371,3 +371,44 @@ describe('substitutions live', () => {
     expect(booth.view(0).sub).toBeNull();
   });
 });
+
+describe('corrections between series live', () => {
+  const olWorld = () => { const w = world(); const ol = w.jobs.get(7)!; w.jobs.set(7, { ...ol, positionGroup: 'OL' }); return w; };
+  const line = [[1, 'LT'], [2, 'LG'], [3, 'C'], [4, 'RG'], [5, 'RT'], [10, 'Q'], [80, 'X']].map(([playerId, role]) => ({ playerId, role }));
+  const off = { ...offenseCall('11'), players: line };
+  const truthPlay = (index: number, events: unknown[]) =>
+    ({ type: 'play_resolved', record: { gameId: 1, index, situation: { offense: 0 }, calls: { snapping: off, opposing: defenseCall('cover3', 4) }, truth: { events } } }) as unknown as GameEvent;
+  const driveEnd = { type: 'drive_ended', drive: { side: 0, result: 'punt' } } as unknown as GameEvent;
+  const outAgain = (requestId: number) =>
+    ({ type: 'decision_made', decision: { requestId, type: 'snapping_call', side: 0, optionId: null, snappingCall: off, opposingCall: null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 101 } } }) as unknown as GameEvent;
+
+  it('lists the series\' true causes with decoys, grades corrections given in the window, and checks the failure did not come back', () => {
+    const seat = new LiveSeat(seatDayOf(olWorld(), TEAM, 106, NO_CAP)!, 1);
+    const s = new Script().at(0).push(
+      truthPlay(1, [{ type: 'contest', contest: 'pass_block', winnerId: 90, loserId: 1 }, { type: 'contest', contest: 'run_block', winnerId: 91, loserId: 80 }]),
+      truthPlay(2, [{ type: 'mental_error', playerId: 3, cause: 'communication', form: 'wrong_slide' }]),
+      truthPlay(3, [{ type: 'contest', contest: 'pass_block', winnerId: 92, loserId: 4 }]),
+    );
+    seat.hear(s);
+    expect(seat.view(0).corrections).toEqual([]); // still on the field
+    s.at(10).push(driveEnd);
+    seat.hear(s);
+    const v = seat.view(10);
+    // Three real causes in his group (the receiver's loss is not his), and decoys; no cause ids in the live view.
+    expect(v.corrections).toHaveLength(6);
+    expect(v.correctionsLeft).toBe(2);
+    expect(JSON.stringify(v)).not.toContain('causeId');
+    const lt = v.corrections.find((c) => c.playerId === 1 && c.kind === 'lost_pass_block')!;
+    const c = v.corrections.find((x) => x.playerId === 3 && x.kind === 'mental_communication')!;
+    seat.apply({ type: 'seat.correct', optionId: lt.id, way: 'picture' }, 12);
+    seat.apply({ type: 'seat.correct', optionId: c.id, way: 'words' }, 13);
+    expect(seat.view(13).correctionsLeft).toBe(0);
+    // The unit goes back out; later the left tackle loses again, the center does not repeat.
+    s.at(40).push(outAgain(5), truthPlay(4, [{ type: 'contest', contest: 'pass_block', winnerId: 90, loserId: 1 }]));
+    s.final = true;
+    seat.finish(s);
+    const corr = seat.roleRecords.filter((r) => r.kind === 'correction');
+    expect(corr.map((r) => [r.entry, r.grade, r.workedOut])).toEqual([['1 lost_pass_block (picture)', 1, false], ['3 mental_communication (words)', 1, true]]);
+    expect(seat.corrEffects.every((e) => e.right && e.factor < 1)).toBe(true);
+  });
+});
