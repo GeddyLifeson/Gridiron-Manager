@@ -1,10 +1,11 @@
 // One draft of the past, bound like the master data run (packages/world/test/loop/tools/master-history.ts):
 // the real game for every game, the changing-league schedule, team founding and folding, lost clubs,
-// leaving and death, the Hall of Fame, the yearly cohorts, development and roster moves. Steps whose
+// leaving and death, the Hall of Fame, the yearly cohorts, development, coach turnover and roster moves. Steps whose
 // owning system is not built yet stay unbound and are listed on the review screen; nothing is faked.
 // Today's rules for the whole span (Marlon 2026-11-26: "the rules have always been the rules").
 import { contracts, generation, loop, recruiting, season, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
+import { WORLD_EVENT_TYPES } from './event-types.ts';
 import { appWorldContent, type AppWorldContent, type Level } from './content.ts';
 
 export interface DraftSetupInput {
@@ -39,7 +40,7 @@ export function bindDraft(setupOf: (seedHex: string) => generation.SetupRecord, 
   return (seedHex, seedStep) => {
     const setup = setupOf(seedHex);
     const world = loop.createWorld({
-      setup, content, names, seedStep, eventTypes: turnover.TURNOVER_EVENT_TYPES,
+      setup, content, names, seedStep, eventTypes: WORLD_EVENT_TYPES,
       foundingCurves: generation.defaultFoundingCurves(), lostClubs: { fraction: 1 },
     });
     const { systems, schedule } = bindSystems(world, { games, content: app, unboundReason: 'new game history: owning system not built yet' });
@@ -84,8 +85,11 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const roster = rb
     ? recruiting.movesWithRecruiting(rb, turnover.rosterMovesStep({ ...binding, policy: recruiting.lettersPolicy(binding.policy) }))
     : turnover.rosterMovesStep(binding);
-  // Contracts open after the year's draft and signings are on rosters (C6, C8.3.1; today's rules throughout, MO-02).
-  const moves = contracts.contractsStep(cb, roster);
+  // Coaching changes run before the roster cycle (C4 order), and contracts open after the year's draft and
+  // signings are on rosters (C6, C8.3.1; today's rules throughout, MO-02): contractsStep(cb, movesStep(tb, roster))
+  // as world/contracts/step.ts documents. The coach half fires, hires and seats staff (E4, S6), and moves the
+  // user's applications and staff searches (userJobsPass, userStaffPass), as the master run binds it.
+  const moves = contracts.contractsStep(cb, turnover.movesStep(binding, roster));
   const systems = loop.systemsFrom({
     lifecycle: loop.lifecycleStep({ content, names, built: world }),
     games: loop.gamesStep(schedule, games),
@@ -96,9 +100,9 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
       scale: (w) => {
         const alive = w.teams.filter((t) => loop.isActive(w, t.id));
         const pro = alive.filter((t) => turnover.levelOfTeam(w, t.id) === 'pro').length;
-        return { topCollegeTeams: alive.length - pro, draftedCount: pro * (lookup.pro(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: 0, retiredWouldBeCoaches: 0 };
+        return { topCollegeTeams: alive.length - pro, draftedCount: pro * (lookup.pro(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: turnover.coachEntrants(w), retiredWouldBeCoaches: 0 };
       },
-      names, positionMix: content.levels.pro.rosterMix, homeRegion: () => 'region', kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool'],
+      names, positionMix: content.levels.pro.rosterMix, homeRegion: () => 'region', kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
       ...(rb ? { recruitLeadYears: recruiting.param('cohort.leadYears') } : {}),
     }),
     development: turnover.developmentStep(binding),
