@@ -3084,6 +3084,66 @@
     "league (G-10 data)"
    ],
    "unit": "percent"
+  },
+  {
+   "key": "roster.practice_squad_poach_pay_weeks",
+   "type": "number",
+   "meaning": "Weeks of pay owed to a player signed off another club's practice squad (he also counts on the signing club's 53 for three games)",
+   "ownerLeaf": "C5.3.3",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "weeks"
+  },
+  {
+   "key": "roster.ir_cutdown_return_designations",
+   "type": "number",
+   "meaning": "Players a club may place on injured reserve at the final cutdown already designated to return (counted against the eight)",
+   "ownerLeaf": "C5.4.2",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "count"
+  },
+  {
+   "key": "roster.pup_practice_window_after_game",
+   "type": "number",
+   "meaning": "Club regular season games after which a reserve/PUP practice window may open",
+   "ownerLeaf": "C5.4.3",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "games"
+  },
+  {
+   "key": "roster.pup_nfi_practice_window_days",
+   "type": "number",
+   "meaning": "Reserve/PUP and reserve/NFI practice window length",
+   "ownerLeaf": "C5.4.3",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "days"
+  },
+  {
+   "key": "waivers.offseason_claim_period_hours",
+   "type": "number",
+   "meaning": "Offseason waiver claim period (one league business day)",
+   "ownerLeaf": "C5.5.1",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "hours"
+  },
+  {
+   "key": "waivers.priority_standings_after_week",
+   "type": "number",
+   "meaning": "Regular season week after which waiver claim priority follows current standings",
+   "ownerLeaf": "C5.5.1",
+   "readBy": [
+    "league/roster (G-15 roster engine)"
+   ],
+   "unit": "week"
   }
  ]
 }
