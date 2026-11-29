@@ -128,6 +128,8 @@ export interface BenchBlockLike {
 /** The parts of `playBench.BenchReport` the screen shows. */
 export interface BenchReportLike {
   readonly refusedBecause: string | null;
+  /** With refusedBecause 'cannot_run': what the engine said the play lacks. */
+  readonly problems?: readonly string[];
   readonly runsRequested: number;
   readonly runsDone: number;
   readonly partial: boolean;
