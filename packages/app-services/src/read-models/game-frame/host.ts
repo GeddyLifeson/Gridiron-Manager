@@ -1,0 +1,379 @@
+// The game-day frame host (G-62 composition): one per game the user's team plays. It runs the career gameday
+// state machines around the live GameCallingSession: the pregame timeline (I1.1.1) until kickoff, halftime
+// (I8.2) when the second half is about to start, and the postgame (I10) after the final. Each frame command
+// changes this state, and the parts that reach the game do so here: kickoff waits for the pregame, the plan and
+// call sheet lock at kickoff, the clock stops for halftime until it ends, and the postgame box score is the
+// stat credits of the plays (P3.1.1). Talk effects, halftime items and postgame effects are kept on the frame
+// for the career year and the locker room to apply (the room work in PR 466/497 plugs in here).
+// Rule values come from the rule set and the league file by key (GameDayRules). Six values have no rule key yet
+// and are flagged below (UNKEYED, Assumption); the playtest reports the same gap.
+import { gameday } from '@gm/career';
+import { stats } from '@gm/engine-game';
+import { resolveRuleSet, leagueNumbers } from '@gm/rules-data';
+import type { GameDeps, PlayRecord, Side } from '@gm/schema';
+import type { GameFrameCommand } from '../../commands/game-frame/index.ts';
+import { halftimeView, postgameView, pregameView, type HalftimeViewData, type PostgameViewData, type PregameViewData } from './index.ts';
+
+/** Values `GameDayRules` needs with no rule key yet (Assumption; same values the gameday tests type in). */
+export const UNKEYED = { radioDesignated: 3, tossMinutesBefore: 3, fieldPresenceMin: 10, lateFieldPenaltyYd: 15, endZoneDepthFt: 30, officiatingReviewMaxPlays: 9 } as const;
+
+/** GameDayRules of a rule set, read by key from the rule set and the level's league file. */
+export function gameDayRulesOf(ruleSetId: string): gameday.GameDayRules {
+  const rs = resolveRuleSet(ruleSetId);
+  const pro = rs.level === 'pro';
+  const lg = leagueNumbers(pro ? 'pro' : 'college');
+  const n = (k: string): number | null => lg.get(k) ?? null;
+  return {
+    activeLimit: pro ? n('roster.active_limit') : null,
+    activeLimitShortLine: pro ? n('roster.active_limit_short_line') : null,
+    activeMinLinemen: pro ? n('roster.active_min_linemen') : null,
+    elevationsMaxPerGame: pro ? n('roster.elevations_max_per_game') ?? 0 : 0,
+    reportDeadlineMin: pro ? n('roster.inactives_due_minutes_before_kickoff') : null,
+    emergencyQbActiveQbs: pro ? n('roster.emergency_qb_active_qbs') ?? 0 : 0,
+    emergencyQbFromPracticeSquad: pro && n('roster.emergency_qb_from_practice_squad') === 1,
+    radioAllowed: rs.bool('comm.c2p_allowed'),
+    radioOnFieldOffense: rs.num('comm.c2p_receivers_offense'),
+    radioOnFieldDefense: rs.num('comm.c2p_receivers_defense'),
+    radioDesignatedOffense: pro ? UNKEYED.radioDesignated : 0,
+    radioDesignatedDefense: pro ? UNKEYED.radioDesignated : 0,
+    captainsMax: rs.num('toss.captains_max'),
+    deferAllowed: rs.bool('toss.defer_allowed'),
+    tossMinutesBefore: UNKEYED.tossMinutesBefore,
+    fieldPresenceMin: pro ? UNKEYED.fieldPresenceMin : 0,
+    lateFieldPenaltyYd: pro ? UNKEYED.lateFieldPenaltyYd : 0,
+    challengeDesigneeAllowed: pro,
+    halftimeMin: rs.num('clock.halftime_min'),
+    endZoneDepthFt: UNKEYED.endZoneDepthFt,
+    officiatingReviewMaxPlays: pro ? UNKEYED.officiatingReviewMaxPlays : 0,
+  };
+}
+
+/** What the frame reads from the live game (the GameCallingSession satisfies it). */
+export interface FrameGame {
+  readonly events: readonly { readonly type: string; readonly record?: PlayRecord }[];
+  readonly final: boolean;
+  readonly userSide: Side;
+  readonly geometry: GameDeps['geometry'];
+  readonly params: GameDeps['params'];
+  situation(): { readonly period: number; readonly score: readonly [number, number] };
+}
+
+export type FramePhase = 'pregame' | 'live' | 'halftime' | 'postgame' | 'done';
+
+/** One team's box line (P3.1.1 query over the credits). */
+export interface BoxLine { side: Side; points: number; totals: Record<string, number> }
+export interface BoxPlayer { side: Side; playerId: number; name: string; line: string }
+
+export const BOX_STATS = ['pass_completions', 'pass_attempts', 'pass_yards', 'pass_touchdowns', 'pass_interceptions', 'rush_carries', 'rush_yards', 'rush_touchdowns', 'sacks_taken', 'fumble_lost', 'penalties', 'penalty_yards'] as const;
+export const ADJUSTMENT_KINDS: readonly gameday.AdjustmentKind[] = ['technique', 'protection', 'matchup', 'coverage', 'sheet_mark', 'alert', 'new_call'];
+export const POSTGAME_TONES: readonly gameday.PostgameTone[] = ['proud', 'level', 'demanding', 'angry', 'brief'];
+export const ANSWER_STYLES: readonly gameday.AnswerStyle[] = ['accountable', 'protect_player', 'deflect', 'praise', 'criticise_player', 'criticise_officials', 'criticise_self', 'decline'];
+
+export interface FrameChoices {
+  /** Pregame talk themes offered while the talk task is open (I1.6.1). */
+  talkThemes: readonly string[];
+  adjustmentKinds: readonly string[];
+  tones: readonly string[];
+  answerStyles: readonly string[];
+  dayAfter: readonly string[];
+  /** Players the staff put forward for game balls (top credited lines of the user's side). */
+  ballCandidates: readonly { id: string; name: string; reason: string }[];
+  /** The open media question, if any. */
+  question: { n: number; topic: string } | null;
+}
+
+export interface FrameView {
+  phase: FramePhase;
+  /** Reason the last command was refused, null when it applied. */
+  refused: string | null;
+  /** The game plan and call sheet are locked from kickoff (I1.1.1 sheet_edits locks at its deadline). */
+  planLocked: boolean;
+  pregame: PregameViewData | null;
+  halftime: HalftimeViewData | null;
+  postgame: (PostgameViewData & { box: BoxLine[]; players: BoxPlayer[]; won: boolean; tied: boolean }) | null;
+  choices: FrameChoices;
+}
+
+export interface GameFrameOptions {
+  readonly gameId: string;
+  readonly ruleSetId: string;
+  /** Seeded draws for the frame (handshake notice, media questions): an engine-core stream's uniform(). */
+  readonly draw: () => number;
+  readonly playerName?: (id: number) => string;
+  /** The rung owns the game-day tasks (head coach); below head coach the boss owns them (S4). */
+  readonly ownsTasks?: boolean;
+  /** Rival or elimination game (C3). */
+  readonly stakes?: gameday.Stakes;
+}
+
+/** The frame state of one game. Commands are applied in order, so a save replays them (Q1.3.1). */
+export class GameFrame {
+  readonly rules: gameday.GameDayRules;
+  readonly log: GameFrameCommand[] = [];
+  pregame: gameday.PregameState;
+  halftime: gameday.HalftimeSession | null = null;
+  halftimeDone = false;
+  postgame: gameday.PostgameRecord;
+  pregameTalk: gameday.PregameTalkEffect | null = null;
+  postgameEffect: { talk: gameday.PostgameTalkEffect | null; dayAfter: gameday.DayAfterEffect | null; media: gameday.MediaSession | null } = { talk: null, dayAfter: null, media: null };
+  questions: gameday.Question[] | null = null;
+  private answers: gameday.Answer[] = [];
+  private refusal: string | null = null;
+  private game: FrameGame | null = null;
+  private closed = false;
+  private newCalls = 0;
+
+  constructor(private readonly o: GameFrameOptions) {
+    this.rules = gameDayRulesOf(o.ruleSetId);
+    let s = gameday.startPregame({ rules: this.rules, emergencyQbPossible: this.rules.emergencyQbActiveQbs > 0 });
+    if (o.ownsTasks === false) s = { ...s, tasks: Object.fromEntries(Object.entries(s.tasks).map(([k, t]) => [k, { ...t, owner: 'boss' }])) };
+    this.pregame = s;
+    this.postgame = gameday.emptyPostgame(o.gameId);
+  }
+
+  /** Joins the live game; the frame reads its period, score and plays from here on. */
+  attach(game: FrameGame): void { this.game = game; }
+
+  get kickedOff(): boolean { return this.pregame.now <= 0; }
+
+  phase(): FramePhase {
+    if (!this.kickedOff) return 'pregame';
+    const g = this.game;
+    if (g?.final) return this.closed ? 'done' : 'postgame';
+    if (this.halftime && !this.halftimeDone) return 'halftime';
+    if (g && !this.halftimeDone && g.situation().period >= 3) return 'halftime';
+    return 'live';
+  }
+
+  /** Whether the live clock may run (kickoff reached, not stopped for halftime). */
+  clockRuns(): boolean { const p = this.phase(); return p === 'live'; }
+
+  private refuse(reason: string): false { this.refusal = reason; return false; }
+
+  /** Applies one frame command; false with `view().refused` set when the core refused it. */
+  send(c: GameFrameCommand): boolean {
+    this.refusal = null;
+    const ok = this.apply(c);
+    if (ok) this.log.push(c);
+    return ok;
+  }
+
+  private apply(c: GameFrameCommand): boolean {
+    switch (c.type) {
+      case 'pregame.do_task': case 'pregame.delegate': {
+        if (this.kickedOff) return this.refuse('kicked_off');
+        const id = c.task as gameday.TaskId;
+        const r = c.type === 'pregame.do_task' ? gameday.doTask(this.pregame, id, c.costMin) : gameday.delegate(this.pregame, id, c.staffId);
+        if (!r.ok) return this.refuse(r.reason);
+        this.pregame = r.state;
+        if (id === 'talk' && c.type === 'pregame.do_task') this.pregameTalk = gameday.pregameTalk({ theme: (c.theme as gameday.PregameTheme | undefined) ?? 'calm_detailed', stakes: this.o.stakes ?? 'normal', youngShare: 0, sameThemeStreak: 0, keys: [] });
+        return true;
+      }
+      case 'pregame.advance': if (this.kickedOff) return this.refuse('kicked_off'); this.pregame = gameday.advanceToNextDeadline(this.pregame); return true;
+      case 'pregame.run_to_kickoff': if (this.kickedOff) return this.refuse('kicked_off'); this.pregame = gameday.runToKickoff(this.pregame); return true;
+      case 'halftime.open': {
+        if (this.phase() !== 'halftime') return this.refuse('not_halftime');
+        const h = gameday.openHalftime(gameday.halftimeWorkingMinutes(this.rules.halftimeMin), c.attending, c.staffMin);
+        if (typeof h === 'string') return this.refuse(h);
+        this.halftime = h;
+        return true;
+      }
+      case 'halftime.add': {
+        if (this.phase() !== 'halftime') return this.refuse('not_halftime');
+        if (!this.halftime) this.apply({ type: 'halftime.open', attending: 'offense' });
+        const h = gameday.addHalftimeItem(this.halftime!, c.item as unknown as gameday.HalftimeItem);
+        if (typeof h === 'string') return this.refuse(h);
+        this.halftime = h;
+        const a = (c.item as { adjustment?: gameday.Adjustment }).adjustment;
+        if (a?.kind === 'new_call') this.newCalls++;
+        return true;
+      }
+      case 'halftime.openers': return this.phase() === 'halftime' ? this.apply({ type: 'halftime.add', item: { kind: 'openers', unit: c.unit } }) : this.refuse('not_halftime');
+      case 'halftime.end': {
+        if (this.phase() !== 'halftime') return this.refuse('not_halftime');
+        if (!this.halftime) { const h = gameday.openHalftime(gameday.halftimeWorkingMinutes(this.rules.halftimeMin), 'offense'); if (typeof h !== 'string') this.halftime = h; }
+        this.halftimeDone = true;
+        return true;
+      }
+      default: return this.applyPost(c);
+    }
+  }
+
+  private applyPost(c: GameFrameCommand): boolean {
+    if (this.phase() !== 'postgame') return this.refuse('not_postgame');
+    const won = this.result().won;
+    switch (c.type) {
+      case 'postgame.handshake': {
+        if (this.postgame.handshake) return this.refuse('already_done');
+        const result = gameday.handshake({ own: c.manner, other: 'normal', tieExists: false, provoked: false }, this.o.draw);
+        this.postgame = { ...this.postgame, handshake: { own: c.manner, other: 'normal', result } };
+        return true;
+      }
+      case 'postgame.talk': {
+        if (this.postgame.talk) return this.refuse('already_done');
+        const effect = gameday.postgameTalk({ tone: c.tone, points: c.points, game: this.summary(), credibility: 0.5, sameToneStreak: 0, callouts: [] });
+        this.postgame = { ...this.postgame, talk: { tone: c.tone, points: [...c.points], effect, captainSpoke: false } };
+        this.postgameEffect.talk = effect;
+        return true;
+      }
+      case 'postgame.game_balls': {
+        if (this.postgame.gameBalls.length) return this.refuse('already_done');
+        const cands = new Map(this.ballCandidates().map((b) => [b.id, b]));
+        const r = gameday.giveGameBalls(won, c.receivers.map((id) => ({ id, kind: 'player' as const, reason: cands.get(id)?.reason ?? '' })));
+        if (typeof r === 'string') return this.refuse(r);
+        this.postgame = { ...this.postgame, gameBalls: r };
+        return true;
+      }
+      case 'postgame.answer': case 'postgame.skip_media': {
+        if (this.postgame.media) return this.refuse('already_done');
+        if (c.type === 'postgame.skip_media') return this.closeMedia('skip');
+        const q = this.mediaQuestions().find((x) => x.n === c.question);
+        if (!q || this.answers.some((a) => a.question === q.n)) return this.refuse('no_question');
+        this.answers.push({ question: q.n, style: c.style as gameday.AnswerStyle });
+        if (this.answers.length >= this.mediaQuestions().length) this.closeMedia(this.answers);
+        return true;
+      }
+      case 'postgame.notes': {
+        this.postgame = { ...this.postgame, notes: gameday.firstNotes(c.text, c.mustSee, {}, []) };
+        return true;
+      }
+      case 'postgame.day_after': {
+        if (this.postgame.dayAfter) return this.refuse('already_done');
+        this.postgameEffect.dayAfter = gameday.dayAfter({ choice: c.choice, won, sloppy: this.summary().sloppy, offsInLastFourWeeks: 0, arrivalHourAfterMidnight: null });
+        this.postgame = { ...this.postgame, dayAfter: c.choice };
+        return true;
+      }
+      case 'postgame.send_play': {
+        const r = gameday.submitPlays(this.postgame.office.map((o) => ({ playId: o.playId, question: '' })), [{ playId: c.playId, question: c.question }], this.rules.officiatingReviewMaxPlays);
+        if (!r.accepted.length) return this.refuse('office_limit');
+        this.postgame = { ...this.postgame, office: [...this.postgame.office, { playId: c.playId, reply: 'no_comment' }] };
+        return true;
+      }
+      default: return this.refuse('unknown_command');
+    }
+  }
+
+  private closeMedia(answers: gameday.Answer[] | 'skip'): true {
+    const m = gameday.runMediaSession(this.mediaQuestions(), answers);
+    this.postgame = { ...this.postgame, media: m };
+    this.postgameEffect.media = m;
+    return true;
+  }
+
+  /** Marks the postgame finished (the user leaves for the office). */
+  close(): void { this.closed = true; }
+
+  private records(): PlayRecord[] {
+    const out: PlayRecord[] = [];
+    for (const e of this.game?.events ?? []) if (e.type === 'play_resolved' && e.record) out.push(e.record);
+    return out;
+  }
+
+  result(): { won: boolean; tied: boolean; margin: number } {
+    const g = this.game;
+    if (!g) return { won: false, tied: true, margin: 0 };
+    const sc = g.situation().score, me = g.userSide, them = me === 0 ? 1 : 0;
+    return { won: sc[me] > sc[them], tied: sc[me] === sc[them], margin: Math.abs(sc[me] - sc[them]) };
+  }
+
+  /** The game as the players saw it (N2 summary): turnovers and penalties make it sloppy. */
+  summary(): gameday.GameSummary {
+    const r = this.result();
+    const box = this.box();
+    const mine = box.lines[this.game?.userSide ?? 0]?.totals ?? {};
+    const turnovers = (mine['pass_interceptions'] ?? 0) + (mine['fumble_lost'] ?? 0);
+    const sloppy = turnovers >= 3 || (mine['penalties'] ?? 0) >= 10;
+    const supports = [turnovers >= 2 ? 'turnovers' : null, (mine['penalties'] ?? 0) >= 8 ? 'penalties' : null, 'effort'].filter((x): x is string => x !== null);
+    return { won: r.won, margin: r.margin, expectation: 'even', sloppy, lowEffort: false, supports };
+  }
+
+  /** Box score from the credits of every play (P3.1.1). */
+  box(): { lines: BoxLine[]; players: BoxPlayer[] } {
+    const g = this.game;
+    if (!g) return { lines: [], players: [] };
+    const deps = { geometry: g.geometry, params: g.params };
+    const rows = this.records().flatMap((r) => stats.credits(r, deps));
+    const b = stats.boxScore(rows);
+    const sc = g.situation().score;
+    const pick = (t: Readonly<Record<string, number>>) => Object.fromEntries(BOX_STATS.map((k) => [k, t[k] ?? 0]));
+    const lines = ([0, 1] as const).map((side) => ({ side, points: sc[side], totals: pick(b.teams[side].totals) }));
+    const name = this.o.playerName ?? ((id: number) => `#${id}`);
+    const players = b.players.filter((p) => p.playerId !== null).map((p) => {
+      const t = p.totals;
+      const parts: string[] = [];
+      if (t['pass_attempts']) parts.push(`${t['pass_completions'] ?? 0}/${t['pass_attempts']} ${t['pass_yards'] ?? 0} pass yds`);
+      if (t['rush_carries']) parts.push(`${t['rush_carries']} for ${t['rush_yards'] ?? 0} rush`);
+      if (t['receptions']) parts.push(`${t['receptions']} rec ${t['receiving_yards'] ?? 0}`);
+      if (t['sacks']) parts.push(`${t['sacks']} sacks`);
+      if (t['interceptions']) parts.push(`${t['interceptions']} int`);
+      return { side: p.side, playerId: p.playerId!, name: name(p.playerId!), line: parts.join(', '), weight: (t['pass_yards'] ?? 0) / 2 + (t['rush_yards'] ?? 0) + (t['receiving_yards'] ?? 0) + 25 * ((t['sacks'] ?? 0) + (t['interceptions'] ?? 0)) };
+    }).filter((p) => p.line !== '');
+    players.sort((a, b2) => a.side - b2.side || b2.weight - a.weight);
+    return { lines, players: players.map(({ weight: _w, ...p }) => p) };
+  }
+
+  /** The staff's game ball suggestions: the three best credited lines of the user's side. */
+  ballCandidates(): { id: string; name: string; reason: string }[] {
+    const me = this.game?.userSide ?? 0;
+    return this.box().players.filter((p) => p.side === me).slice(0, 3).map((p) => ({ id: String(p.playerId), name: p.name, reason: p.line }));
+  }
+
+  /** The news conference questions, drawn once from the game's events (I10.4.1). */
+  mediaQuestions(): gameday.Question[] {
+    if (this.questions) return this.questions;
+    const recs = this.records();
+    const events: gameday.GameEvent[] = [];
+    const turn = recs.filter((r) => (r as unknown as { turnover?: unknown }).turnover).length;
+    if (turn) events.push({ id: 'turnovers', topic: 'decision', unusual: 0.5, cost: Math.min(1, turn / 4) });
+    events.push({ id: 'result', topic: 'direction', unusual: 0.3, cost: this.result().won ? 0.2 : 0.7 });
+    events.push({ id: 'opponent', topic: 'opponent', unusual: 0.2, cost: 0.3 });
+    if (this.postgame.handshake?.result.mediaNotice) events.push({ id: 'handshake', topic: 'handshake', unusual: 0.8, cost: 0.5 });
+    this.questions = gameday.drawQuestions(events, !this.result().won && !this.result().tied, this.o.draw);
+    return this.questions;
+  }
+
+  view(): FrameView {
+    const phase = this.phase();
+    const post = phase === 'postgame' || phase === 'done';
+    const box = post ? this.box() : null;
+    const r = this.result();
+    const asked = post && !this.postgame.media ? this.mediaQuestions().find((q) => !this.answers.some((a) => a.question === q.n)) ?? null : null;
+    return {
+      phase, refused: this.refusal, planLocked: this.kickedOff,
+      pregame: pregameView(this.pregame),
+      halftime: this.halftime ? halftimeView(this.halftime) : null,
+      postgame: post ? { ...postgameView(this.postgame), box: box!.lines, players: box!.players, won: r.won, tied: r.tied } : null,
+      choices: {
+        talkThemes: [...gameday.PREGAME_THEMES],
+        adjustmentKinds: ADJUSTMENT_KINDS,
+        tones: post ? gameday.allowedTones(false, false) : POSTGAME_TONES,
+        answerStyles: ANSWER_STYLES,
+        dayAfter: post ? gameday.dayAfterOptions('normal', r.won) : [],
+        ballCandidates: post ? this.ballCandidates() : [],
+        question: asked ? { n: asked.n, topic: asked.topic } : null,
+      },
+    };
+  }
+
+  /** New calls added at halftime (they go onto the live sheet through the host). */
+  get halftimeNewCalls(): number { return this.newCalls; }
+}
+
+/** The live session as the frame factory reads it (GameCallingSession satisfies it). */
+export interface FrameSession extends FrameGame {
+  readonly rules: { readonly id: string };
+  readonly gameId: number;
+  readonly streams: GameDeps['streams'];
+}
+
+/**
+ * The frame of one live game: rules from the session's rule set, draws from the game's own seed under the
+ * stream named coachAI under the scope ['game_frame', game id] (J13.4.1), and attached to the session.
+ */
+export function frameForSession(session: FrameSession, o: Pick<GameFrameOptions, 'playerName' | 'ownsTasks' | 'stakes'> = {}): GameFrame {
+  const gameId = String(session.gameId);
+  const s = session.streams('coachAI', ['game_frame', gameId]); // its own scope: no other draw sequence moves
+  const f = new GameFrame({ gameId, ruleSetId: session.rules.id, draw: () => s.uniform(), ...o });
+  f.attach(session);
+  return f;
+}

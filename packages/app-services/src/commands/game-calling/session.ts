@@ -238,6 +238,10 @@ export class GameCallingSession {
   /** The game's rule set (strip clock lengths, challenge counts). */
   get rules(): GameDeps['rules'] { return this.deps.rules; }
 
+  /** The game's id and its seeded stream source, for the game-day frame around it (G-62). */
+  get gameId(): number { return this.o.input.gameId; }
+  get streams(): GameDeps['streams'] { return this.deps.streams; }
+
   /** The game's parameter table (the statistics module reads it for the play-by-play rows). */
   get params(): GameDeps['params'] { return this.deps.params; }
 
