@@ -146,12 +146,19 @@ export function SeatPanel({ view: v, send, readOnly = false, callSheet }: SeatPa
 }
 
 /** The role report after the game (S5.5.1): measures, then each graded event beside what the film shows. */
-export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null }): ReactNode {
+/** The season line in the seat (S5.5.1): the same measures over the season's games, shown from the third game in the role. */
+export function SeasonLinePanel({ view }: { view: RoleReportPanelView | null }): ReactNode {
+  if (!view) return <p data-season-line="not_yet">{st('rr.seasonNotYet')}</p>;
+  return <RoleReportPanel view={view} title={st('rr.seasonTitle')} season />;
+}
+
+export function RoleReportPanel({ view: r, title, season = false }: { view: RoleReportPanelView | null; title?: string; season?: boolean }): ReactNode {
   if (!r) return <p>{st('seat.none')}</p>;
   const d = (x: string | number | null) => (x === null ? st('rr.dash') : String(x));
+  const head = title ?? st('rr.title');
   return (
-    <section aria-label={st('rr.title')} data-role-report>
-      <h2>{st('rr.title')}</h2>
+    <section aria-label={head} {...(season ? { 'data-season-line': 'shown' } : { 'data-role-report': true })}>
+      <h2>{head}</h2>
       {r.estimated ? <p>{st('rr.estimated')}</p> : null}
       <p>{st('rr.games', { n: r.games })}</p>
       <p>{st('rr.accuracy', { pct: r.accuracyPct === null ? st('rr.notEnough') : r.accuracyPct })}</p>
@@ -164,7 +171,7 @@ export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null 
       <p>{st('rr.advice', { matched: pctText(r.adviceMatchedPct), worked: pctText(r.adviceWorkedPct) })}</p>
       <p>{st('rr.corrections', { given: r.correctionsGiven, worked: r.correctionsWorked })}</p>
       <p>{st('rr.signals', { errors: d(r.signalErrorsPerGame), late: d(r.lateRelaysPerGame) })}</p>
-      <table>
+      {season ? null : <table>
         <caption>{st('rr.events')}</caption>
         <thead><tr><th>{st('rr.col.play')}</th><th>{st('rr.col.kind')}</th><th>{st('rr.col.yours')}</th><th>{st('rr.col.film')}</th><th>{st('rr.col.sec')}</th></tr></thead>
         <tbody>
@@ -172,7 +179,7 @@ export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null 
             <tr key={i}><td>{d(e.playId)}</td><td>{words(e.kind)}</td><td>{e.yours === null ? st('rr.dash') : words(e.yours)}</td><td>{e.film === null ? st('rr.dash') : words(e.film)}</td><td>{d(e.seconds)}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table>}
     </section>
   );
 }

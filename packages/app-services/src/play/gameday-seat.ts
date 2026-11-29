@@ -282,6 +282,13 @@ export class LiveSeat {
     return buildRoleReportView(seats.roleReport(this.records), this.events);
   }
 
+  /** Closes the last open play once the game is final and hands back the game's graded records (kept in the career). */
+  finish(s: SeatSessionLike): readonly seats.RoleRecord[] {
+    this.hear(s);
+    if (s.final) this.closeLast(s.driver.nowMs / 1000);
+    return this.records;
+  }
+
   /** Graded records so far (for the season line and the career record). */
   get roleRecords(): readonly seats.RoleRecord[] { return this.records; }
 }

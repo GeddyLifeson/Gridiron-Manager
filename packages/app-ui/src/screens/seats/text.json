@@ -56,6 +56,8 @@
     "ch.head_coach": "head coach",
     "ch.analyst": "analyst",
     "rr.title": "Role report",
+    "rr.seasonTitle": "Season so far in this seat",
+    "rr.seasonNotYet": "Your season line in this seat shows after three games in the role.",
     "rr.estimated": "Includes simulated games, marked as estimates. They never count for certified mode.",
     "rr.games": "{n} games in the role",
     "rr.accuracy": "Recognition: {pct}% right",

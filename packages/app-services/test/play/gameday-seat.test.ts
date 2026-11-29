@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameEvent, JobRecord } from '@gm/schema';
 import { resolveRuleSet } from '@gm/rules-data';
-import { LiveSeat, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
+import { LiveSeat, appendSeatGame, seatCareerReport, seatRecordsOf, seatSeasonLine, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
 import { gameManagement } from '../../src/index.ts';
 
 const TEAM = 7;
@@ -151,6 +151,53 @@ describe('live seat', () => {
     const r = seat.report(s);
     expect(r.events.map((e) => [e.yours, e.film, e.estimated])).toEqual([['11', '11', true], [null, '12', true]]);
     expect(seat.roleRecords[0]!.grade).toBe(1);
+  });
+});
+
+describe('report cards from game to game', () => {
+  /** One booth game: the QC names cover3 right on each of `plays` snaps. */
+  function boothGame(gameId: number, plays: number): LiveSeat {
+    const seat = new LiveSeat(seatDayOf(world(), TEAM, 104, NO_CAP)!, gameId);
+    const s = new Script();
+    for (let i = 1; i <= plays; i++) {
+      s.at(i * 40).push(play(i, 0, offenseCall('11'), defenseCall('cover3', 4)));
+      seat.hear(s);
+      seat.apply({ type: 'seat.report_look', playId: i, phase: 'post', look: 'cover3' }, i * 40 + 2);
+    }
+    s.final = true;
+    seat.finish(s);
+    return seat;
+  }
+
+  it('keeps each finished game once in the career and shows the season line from the third game', () => {
+    const w = { systemState: new Map<string, unknown>() } as unknown as Parameters<typeof appendSeatGame>[0];
+    const role = 'booth_coverage' as const;
+    const g1 = boothGame(1, 4);
+    expect(g1.role).toBe(role);
+    expect(appendSeatGame(w, { gameId: 1, seasonYear: 2027, role, records: g1.roleRecords })).toBe(true);
+    expect(appendSeatGame(w, { gameId: 1, seasonYear: 2027, role, records: g1.roleRecords })).toBe(false); // stored once
+    expect(seatSeasonLine(w, 2027, role)).toBeNull(); // one game: not enough yet (S5.5.1)
+    appendSeatGame(w, { gameId: 2, seasonYear: 2027, role, records: boothGame(2, 4).roleRecords });
+    // The open third game counts before it is stored.
+    const line = seatSeasonLine(w, 2027, role, boothGame(3, 4).roleRecords);
+    expect(line?.games).toBe(3);
+    expect(line?.accuracyPct).toBe(100);
+    expect(seatSeasonLine(w, 2028, role)).toBeNull();
+    expect(seatRecordsOf(w).games.map((g) => g.gameId)).toEqual([1, 2]);
+    expect(seatCareerReport(w, role)?.games).toBe(2);
+    // Size note in seat-records.ts: one record encodes to about 250 bytes.
+    expect(JSON.stringify(g1.roleRecords[0]).length).toBeLessThan(300);
+  });
+
+  it('leaves simulated games out of the certified report', () => {
+    const w = { systemState: new Map<string, unknown>() } as unknown as Parameters<typeof appendSeatGame>[0];
+    const role = 'booth_coverage' as const;
+    const sim = boothGame(9, 2).roleRecords.map((r) => ({ ...r, simulated: true, grade: 0 }));
+    appendSeatGame(w, { gameId: 8, seasonYear: 2027, role, records: boothGame(8, 2).roleRecords });
+    appendSeatGame(w, { gameId: 9, seasonYear: 2027, role, records: sim });
+    expect(seatCareerReport(w, role)?.estimated).toBe(true);
+    expect(seatCareerReport(w, role, true)?.games).toBe(1);
+    expect(seatCareerReport(w, role, true)?.accuracyPct).toBe(100);
   });
 });
 
