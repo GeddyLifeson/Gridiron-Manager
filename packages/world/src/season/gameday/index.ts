@@ -2,3 +2,4 @@
 export { DEFENSE_PLAN, PERSONNEL_CODES, offensePlan, kickPlan, returnPlan, unitPlans, fillUnit, type SlotFit, type UnitPlan, type Candidate } from './lineup.ts';
 export { JERSEY_BANDS, assignJerseys, worldTeam, simPlayerOf, type WorldTeamOptions } from './team.ts';
 export { worldTeamsOf, outThisWeek, type WorldTeamsOptions } from './port.ts';
+export { gameInjuries } from './injuries.ts';

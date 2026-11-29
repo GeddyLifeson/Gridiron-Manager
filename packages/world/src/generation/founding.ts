@@ -154,6 +154,10 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
   const levelOf = new Map(built.competitions.map((c) => [c.id, c.level]));
   const compName = new Map(built.competitions.map((c) => [c.id, c.name]));
   const regionOfPlace = new Map(built.places.map((p) => [p.id, p]));
+  // Founding people are from where their team plays: the state of the reference location the team's place
+  // borrows its climate from (recruiting area pieces are state codes), else the place's broad region.
+  const stateOfLocation = new Map(content.locations.filter((l) => l.state).map((l) => [l.id, l.state!]));
+  const homeOf = (place: { region: string; climateId: string }): string => stateOfLocation.get(place.climateId) ?? place.region;
   const people: PersonRecord[] = [];
   const jobs: JobRecord[] = [];
   const offLadder: OffLadderSeat[] = [];
@@ -176,7 +180,7 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
       const p = generator.generateNonPlayer({
         personId: next.person++, roles: [role], group, ageYears: age, seasonYear: year,
         classKey: { classYear: year, classType: `founding:${team.id}:${kind}`, slotIndex: slot },
-        homeRegion: place.region, hometown: null, name: names(s, year - age),
+        homeRegion: homeOf(place), hometown: null, name: names(s, year - age),
       }, rnd);
       people.push(p);
       return p;
@@ -220,7 +224,7 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
         const g = generator.generatePlayer({
           personId: next.person++, position, ageYears: age, seasonYear: year, talent: spec.talent(s, strength.get(team.id)),
           classKey: { classYear: year, classType: `founding:${team.id}:player`, slotIndex: slot },
-          group: spec.playerGroup as generator.PopulationGroup, homeRegion: place.region, hometown: null,
+          group: spec.playerGroup as generator.PopulationGroup, homeRegion: homeOf(place), hometown: null,
         }, rnd, (ns) => names(ns, year - age));
         people.push(g.record);
         roster.push(g.record.id);
