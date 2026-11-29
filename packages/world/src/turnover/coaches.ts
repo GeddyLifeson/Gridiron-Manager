@@ -23,6 +23,7 @@ import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
+import { noteExit, noteSigns } from './user-security.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -417,7 +418,8 @@ function inSeason(c: Cycle): void {
   const heads = [...c.st.heads.keys()].sort((a, b) => a - b);
   for (const teamId of heads) {
     const h = c.st.heads.get(teamId)!;
-    if (!isActive(c.world, teamId) || h.personId === c.world.userPersonId) continue;
+    // The user's chair is judged by the same procedure as every other (K8.3.1 rule 2, K6.5.2).
+    if (!isActive(c.world, teamId)) continue;
     const dm = deciderOf(c, teamId), model = modelOf(c, teamId);
     const spec = specOf(c.b, c.world, teamId);
     const games = byTeam.get(teamId) ?? [];
@@ -435,6 +437,7 @@ function inSeason(c: Cycle): void {
     const qp = games.some((g) => g.kind === 'regular') && h.games % quarter === 0 ? { winShareSoFar: h.wins / h.games, expectedWinShare: h.expected / h.games } : null;
     const week = { ...quietWeek(`${c.season}:${c.world.week}`), games: readings, quarterPoint: qp };
     h.conf = stakeholders.updateConfidence(h.conf, dm, model, week).state;
+    userSigns(c, teamId, h, dm, false, false);
     if (games.length === 0 || h.games >= spec.seasonGames || games.every((g) => g.kind !== 'regular')) continue;
     if (!stakeholders.needsEmergencyReview(h.conf.value)) continue;
     const left = spec.seasonGames - h.games;
@@ -449,12 +452,27 @@ function inSeason(c: Cycle): void {
   }
 }
 
+/**
+ * E4.4.1 signs about a head coach's seat, written for the user when it is his own seat or (E4.7.1, weakened by
+ * rung) his head coach's. Teams without the user draw nothing, so their streams are untouched.
+ */
+function userSigns(c: Cycle, teamId: number, h: HeadState, dm: stakeholders.DecisionMakerProfile, mainReview: boolean, keptWithConditions: boolean): void {
+  const u = c.world.userPersonId;
+  if (u === null) return;
+  const read = { confidence: h.conf.value, decider: dm, mainReview, keptWithConditions };
+  if (h.personId === u) { noteSigns(c.world, teamId, h.personId, read, null); return; }
+  const mine = c.ix.heldBy(u).filter((j) => j.teamId === teamId).sort((a, b) => b.rung - a.rung)[0];
+  if (mine) noteSigns(c.world, teamId, h.personId, read, mine.rung);
+}
+
 function fireHead(c: Cycle, teamId: number, midSeason: boolean): void {
   const job = headJob(c, teamId);
   if (!job || job.holderPersonId === null) return;
   const id = job.holderPersonId;
   vacatePerson(c, id);
-  toPool(c, id);
+  // The user is never in the AI pool (poolIds); his firing goes on his own record.
+  if (id === c.world.userPersonId) noteExit(c.world, { teamId, seatId: job.id, rung: job.rung, midSeason, role: 'head_coach' });
+  else toPool(c, id);
   open(c, teamId, job.rung, 'fired');
   firedThisCycle(c).set(teamId, id);
   record(c, market.EVENT.fired, teamId, id, { seatId: job.id, forCause: false, midSeason }, { kind: 'person', id });
@@ -498,7 +516,6 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     const h = c.st.heads.get(teamId)!;
     const job = headJob(c, teamId);
     if (!isActive(c.world, teamId) || !job || job.holderPersonId !== h.personId) { c.st.heads.delete(teamId); continue; }
-    if (h.personId === c.world.userPersonId) continue;
     const l = lines.get(teamId);
     const ws = l && l.games > 0 ? l.wins / l.games : 0.5;
     const qualified = (l?.post ?? 0) > 0;
@@ -516,6 +533,7 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     if (h.interim) continue; // the interim's chair is searched below (K8.4.2), with him on the list
     const out = stakeholders.review(dm, model, reviewInputs(h, 'main', null, rising), stream(c.world.seed, STREAM_COACHES, ['main', teamId, c.season]));
     if (out.outcome === 'fire') { fireHead(c, teamId, false); c.st.heads.delete(teamId); continue; }
+    userSigns(c, teamId, h, dm, true, out.outcome === 'keep_with_conditions');
     h.yearOnJob++;
   }
 }
@@ -539,10 +557,12 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     for (const side of ['offense', 'defense'] as const) {
       if (!staffSearch.aiFiresAssistant(u[side], false)) continue;
       const coord = jobsOf(c, t.id).find((j) => j.positionId === (side === 'offense' ? 'pos:offensive_coordinator' : 'pos:defensive_coordinator'));
-      if (!coord || coord.holderPersonId === null || coord.holderPersonId === c.world.userPersonId || coord.holderPersonId === head.holderPersonId) continue;
+      // A user coordinator answers to the head coach's standard like any other (K7.6.1 rule 5, K6.5.2).
+      if (!coord || coord.holderPersonId === null || coord.holderPersonId === head.holderPersonId) continue;
       const id = coord.holderPersonId;
       for (const j of vacatePerson(c, id)) open(c, t.id, j.rung, 'released');
-      toPool(c, id);
+      if (id === c.world.userPersonId) noteExit(c.world, { teamId: t.id, seatId: coord.id, rung: coord.rung, midSeason: false, role: 'coordinator' });
+      else toPool(c, id);
       record(c, staffSearch.EVENT.fired, t.id, id, { seatId: coord.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
       u[side] = 0;
       bump(c, 'coordinator_fired');

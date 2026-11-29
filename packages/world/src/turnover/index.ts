@@ -18,6 +18,10 @@ export {
   type ApplicationStage, type UserApplication, type HeldChair, type UserJobsState,
 } from './coaches.ts';
 export {
+  USER_SECURITY_KEY, NEUTRAL_MEDIA_MOOD, userSecurityOf, seatStateOf, noteSigns, noteExit,
+  type UserSign, type UserExit, type UserSecurityState, type SeatRead,
+} from './user-security.ts';
+export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
 } from './pipeline.ts';
