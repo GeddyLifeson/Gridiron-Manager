@@ -42,6 +42,8 @@ export interface HealthState {
   readonly opened: number;
   /** Physician id to his clinical record (clearances, days out against need, early returns), sorted. Absent until one is credited. */
   readonly clinical?: readonly (readonly [number, medical.ClinicalRecord])[];
+  /** Season whose camp injuries were drawn (camp.ts). Absent until the first draw, so worlds without one hash as before. */
+  readonly campSeason?: number;
 }
 
 export function emptyHealth(): HealthState {
@@ -178,7 +180,7 @@ export function clinicianOf(world: LiveWorld, teamId: number, role: medical.Clin
 }
 
 /** The team's medical people (D11.3, L4): its head athletic trainer and head team physician. Empty chairs read as the old middle staff. */
-function staff(world: LiveWorld, teamId: number): medical.MedicalStaff {
+export function staff(world: LiveWorld, teamId: number): medical.MedicalStaff {
   return medical.medicalStaffOf({ trainer: clinicianOf(world, teamId, 'head_athletic_trainer'), physician: clinicianOf(world, teamId, 'team_physician'), consultantIds: [] });
 }
 
@@ -189,7 +191,7 @@ function credit(records: Map<number, medical.ClinicalRecord>, physicianId: numbe
   records.set(physicianId, medical.recordClearance(r, c.clearedDay - c.occurredDay, c.truth.totalDays, c.earlyReturn));
 }
 
-function toughness(p: PersonRecord): number {
+export function toughness(p: PersonRecord): number {
   return Math.min(1, Math.max(0, (p.traitBlock.facets['toughness'] ?? 50) / 100));
 }
 
@@ -258,6 +260,7 @@ export function healthStep(b: HealthBinding): StepHandler {
       cases: open, history: [...history].sort((x, y) => x[0] - y[0]), lastDay: Math.max(through, prev.lastDay ?? through), nextCaseId,
       unreportedGames: prev.unreportedGames + (thisWeek - reported), reportedGames: prev.reportedGames + reported + late.reduce((n, r) => n + r.reportedGames, 0), opened: prev.opened + opened,
       ...(records.size > 0 ? { clinical: [...records].sort((x, y) => x[0] - y[0]) } : {}),
+      ...(prev.campSeason !== undefined ? { campSeason: prev.campSeason } : {}),
     };
     world.systemState.set(HEALTH_KEY, state);
     return { opened, emitted, recovered, open: open.length, unreported: thisWeek - reported };

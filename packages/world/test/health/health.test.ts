@@ -197,3 +197,38 @@ describe('the health step in the world (D11 off-screen)', () => {
     expect(a.w.systemState.size).toBe(0);
   });
 });
+
+describe('camp injuries before the first games (world/health camp.ts)', () => {
+  function campWorld() {
+    const w = loop.createWorld({ setup: setup({}), content, names: NAMES, eventTypes: [...turnover.TURNOVER_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES] });
+    const sys = loop.systemsFrom({
+      games: loop.gamesStep(testSchedule, injuringPort(0), { beforeGames: health.campDraw(binding) }), leaving: loop.leavingStep(), health: health.healthStep(binding),
+    }, 'test: not bound');
+    return { w, sys };
+  }
+  it('opens a Poisson count of held-out cases for each pro club before week 0, once a season, and keeps them out', () => {
+    const { w, sys } = campWorld();
+    const pro = w.teams.filter((t) => loop.isActive(w, t.id) && turnover.levelOfTeam(w, t.id) === 'pro').map((t) => t.id);
+    let outAtKickoff = 0;
+    const port = loop.gamesStep(testSchedule, (req) => {
+      for (const id of [req.game.homeTeamId, req.game.awayTeamId]) for (const p of req.world.rosters.get(id) ?? []) if (health.isOut(req.world, p)) outAtKickoff++;
+      return testGamePort()(req);
+    }, { beforeGames: health.campDraw(binding) });
+    loop.runWeek(w, { ...sys, games: port });
+    const camp = health.healthOf(w).cases.filter((c) => c.mechanism === 'camp');
+    expect(health.healthOf(w).campSeason).toBe(w.date.seasonYear);
+    expect(camp.length).toBeGreaterThan(pro.length * 3);
+    expect(camp.length).toBeLessThan(pro.length * 11);
+    expect(camp.every((c) => pro.includes(c.teamId))).toBe(true);
+    expect(outAtKickoff).toBeGreaterThan(0);
+    const before = health.healthOf(w).opened;
+    loop.runWeek(w, sys);
+    expect(health.healthOf(w).cases.filter((c) => c.mechanism === 'camp' && c.id > health.healthOf(w).nextCaseId).length).toBe(0);
+    expect(health.healthOf(w).opened).toBe(before);
+  });
+  it('is deterministic for a seed', () => {
+    const a = campWorld(), b = campWorld();
+    loop.runWeek(a.w, a.sys); loop.runWeek(b.w, b.sys);
+    expect(JSON.stringify(health.healthOf(a.w))).toBe(JSON.stringify(health.healthOf(b.w)));
+  });
+});
