@@ -1082,9 +1082,9 @@
    "id": "F-coach-exit-0013",
    "level": "college",
    "domain": "career",
-   "statement": "Days from a firing to the negotiated settlement, in the fired-coach settlements found that ended without a lawsuit: Chryst/Wisconsin 1 (fired Sunday 2022-10-02, reduced 11 million agreed and announced Monday 2022-10-03), Bielema/Arkansas 7 (fired Friday 2017-11-24, 11.8 million agreed per ESPN 2017-12-01; documents signed 2018-01-30, day 67, monthly installments with offset), Muschamp/South Carolina 45 or 46 (fired Sunday 2020-11-15, 12.9 million lump sum signed 2020-12-30 per ABC Columbia and Saturday Down South, 2020-12-31 per The State). Every agreement came within 45 days of the firing. Cases settled after a lawsuit took far longer (Beaty/Kansas 579, Miles/LSU 781) or ended at full pay (Kelly/LSU, 2025).",
-   "value": 45,
-   "unit": "days (latest agreement among 3 cases)",
+   "statement": "Days from a firing to the negotiated settlement, in the fired-coach settlements found that ended without a lawsuit: Chryst/Wisconsin 1 (fired Sunday 2022-10-02, reduced 11 million agreed and announced Monday 2022-10-03); McElwain/Florida 30 (parted Sunday 2017-10-29, 7.5 million of about 12.5 million; he signed 2017-11-21, the athletic director 2017-11-28); Muschamp/South Carolina 45 or 46 (fired Sunday 2020-11-15, 12.9 million lump sum due on or before 2020-12-31; signed Dec. 30 per ABC Columbia, Dec. 31 per The State); Bielema/Arkansas 67 for the final deal (fired Friday 2017-11-24, terms first reported by ESPN 2017-12-01, final agreement announced Tuesday 2018-01-30, monthly installments with offset). Three of the four were final within 46 days; median 38. Cases settled after a lawsuit took far longer (Beaty/Kansas 579, Miles/LSU 781) or ended at full pay (Kelly/LSU, 2025).",
+   "value": 46,
+   "unit": "days (3 of 4 no-lawsuit agreements final by then)",
    "validFor": "2017-2025",
    "sources": [
     {
@@ -1221,16 +1221,111 @@
      "independenceGroup": "ap",
      "primary": false,
      "quote": "fired head coach Paul Chryst on Sunday"
+    },
+    {
+     "citation": "University of Florida (floridagators.com), 'McElwain, UAA Mutually Agree to Part Ways', 2017-10-29 (https://floridagators.com/news/2017/10/29/football-mcelwain-uaa-mutually-agree-to-part-ways)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "uf-release",
+     "primary": true,
+     "quote": "Sunday, October 29, 2017 ... mutually agreed to part ways"
+    },
+    {
+     "citation": "Sports Illustrated, 'Florida, Jim McElwain Mutually Agree To Part Ways', 2017-10-29 (https://www.si.com/college/2017/10/29/florida-gators-jim-mcelwain-coach-fired)",
+     "locator": "body and URL date",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Florida head coach Jim McElwain and the Gators have mutually agreed to part ways"
+    },
+    {
+     "citation": "Associated Press via KSL, 'Florida agrees to pay $7.5 million to ex-coach Jim McElwain', 2017-11-28 (https://www.ksl.com/article/sports/national/florida-agrees-to-pay-75-million-to-ex-coach-jim-mcelwain/46206717)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "an amount the team and coach negotiated (Posted Nov. 28, 2017)"
+    },
+    {
+     "citation": "Gator Country, Nick de la Torre, 'Jim McElwain, Gators agree to $7.5 million buyout', 2017-11-28 (https://www.gatorcountry.com/?p=99769)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gator-country",
+     "primary": false,
+     "quote": "McElwain signed the agreement on November 21 but the document needed Scott Stricklin's signature to be official."
+    },
+    {
+     "citation": "NBC Sports College Football Talk, Zach Barnett, 'Florida to pay Jim McElwain a $7.5 million buyout', 2017-11-28 (https://collegefootballtalk.nbcsports.com/2017/11/28/florida-to-pay-jim-mcelwain-a-7-5-million-buyout/)",
+     "locator": "byline and body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports",
+     "primary": false,
+     "quote": "Published November 28, 2017"
+    },
+    {
+     "citation": "247Sports, Brad Crawford, 'Will Muschamp contract settlement details revealed', 2021-01 (https://247sports.com/Article/Will-Muschamp-South-Carolina-Gamecocks-contract-settlement-details-revealed-buyout-159766179/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "due to be paid $12.9 million on or before Dec. 31, 2020"
+    },
+    {
+     "citation": "Yahoo Sports, Nick Bromberg, 'Will Muschamp agrees to $13M buyout settlement with South Carolina', 2021-01-23 (https://sports.yahoo.com/will-muschamp-agrees-to-13-m-buyout-settlement-with-south-carolina-021557865.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "That settlement figure was paid before the end of the 2020 season"
+    },
+    {
+     "citation": "Associated Press via KTLO, 'Bielema gets $12M over 3 years in buyout', 2018-01-30 (https://www.ktlo.com/?p=166525)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "the buyout amount announced Tuesday between Bielema and the Razorback Foundation"
+    },
+    {
+     "citation": "Arkansas Democrat-Gazette (WholeHogSports), 'Final deal gives Bielema $11.9M over three years', 2018-01-31 (https://www.wholehogsports.com/news/2018/jan/31/final-deal-gives-bielema-11-9m-over-thr/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "democrat-gazette",
+     "primary": false,
+     "quote": "Bielema's buyout agreement, finalized two months after he was fired"
+    },
+    {
+     "citation": "theScore citing KATV (Kyle Deckelbaum), 'Arkansas will pay former HC Bielema almost $12M in buyout', 2018-01-30 (https://www.thescore.com/news/1477218)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "katv",
+     "primary": false,
+     "quote": "Based on the agreement from the Razorback Foundation obtained by Kyle Deckelbaum of KATV"
     }
    ],
    "usedBy": [],
-   "notes": "Second research pass 2026-11-29. Chryst: firing date 3 outlets (SI timestamp, Larry Brown, Saturday Tradition 'Sunday'), settlement 3 (Bleacher Report, Saturday Tradition, ESPN mirror 'Monday'). Muschamp: firing 3 (ESPN, AP, SDS); settlement Dec 30 (ABC Columbia, SDS, published the same minute so likely one source) vs Dec 31 (The State): 45 or 46 days. Bielema: firing 3 (AP, SI, NBC); the Dec 1 agreement rests on ESPN alone (SDS and theScore rewrite it); the Jan 30 documents on CBS and the Foundation release. Bielema's deal kept offset and was paid monthly, so it is not a lump sum; he later sued the Razorback Foundation over it (2020). Also excluded: Herm Edwards/ASU 2022 (mutual separation, 50% of the remaining pay, agreement dated 10 days after; The State Press only for the date). Kelly/LSU 2025: Front Office Sports reports LSU's two lump-sum offers ($25M and $30M, about 46-56% of $54M) were rejected before it agreed to pay in full after his suit (one outlet). The game makes its offer 45 days after the release (one contract month): the latest of the three agreement dates, so every no-lawsuit case had settled by then. A tally of 3 cases is thin; more cases would sharpen it. Third pass 2026-11-29: Chryst's firing day now rests on ESPN, AP and SI page stamps (all 2022-10-02). Bielema's 2017-12-01 agreement still has no outlet independent of ESPN (PFT, theScore, SDS, Sportsnaut all rewrite it); the Democrat-Gazette said on 2017-12-29 the Foundation had 'not completed that process yet', so the deal was only final around 2018-01-30 (day 67). Muschamp: 'signed Dec. 31' (The State) vs 'Dec. 30' (ABC Columbia, SDS rewrite); no third independent outlet found (Post and Courier, WIS, WLTX, AP searched). Extra case, not counted: McElwain/Florida, parted 2017-10-29, $7.5M of about $12.5M agreed 2017-11-28 (AP via Fox Sports; day 30; a for-cause dispute). OPEN: the settlement dates for Muschamp and Bielema, and a larger case tally, still lack three independent outlets each.",
-   "status": "2 of 3",
+   "notes": "Second research pass 2026-11-29. Chryst: firing date 3 outlets (SI timestamp, Larry Brown, Saturday Tradition 'Sunday'), settlement 3 (Bleacher Report, Saturday Tradition, ESPN mirror 'Monday'). Muschamp: firing 3 (ESPN, AP, SDS); settlement Dec 30 (ABC Columbia, SDS, published the same minute so likely one source) vs Dec 31 (The State): 45 or 46 days. Bielema: firing 3 (AP, SI, NBC); the Dec 1 agreement rests on ESPN alone (SDS and theScore rewrite it); the Jan 30 documents on CBS and the Foundation release. Bielema's deal kept offset and was paid monthly, so it is not a lump sum; he later sued the Razorback Foundation over it (2020). Also excluded: Herm Edwards/ASU 2022 (mutual separation, 50% of the remaining pay, agreement dated 10 days after; The State Press only for the date). Kelly/LSU 2025: Front Office Sports reports LSU's two lump-sum offers ($25M and $30M, about 46-56% of $54M) were rejected before it agreed to pay in full after his suit (one outlet). The game makes its offer 45 days after the release (one contract month): the latest of the three agreement dates, so every no-lawsuit case had settled by then. A tally of 3 cases is thin; more cases would sharpen it. Third pass 2026-11-29: Chryst's firing day now rests on ESPN, AP and SI page stamps (all 2022-10-02). Bielema's 2017-12-01 agreement still has no outlet independent of ESPN (PFT, theScore, SDS, Sportsnaut all rewrite it); the Democrat-Gazette said on 2017-12-29 the Foundation had 'not completed that process yet', so the deal was only final around 2018-01-30 (day 67). Muschamp: 'signed Dec. 31' (The State) vs 'Dec. 30' (ABC Columbia, SDS rewrite); no third independent outlet found (Post and Courier, WIS, WLTX, AP searched). Extra case, not counted: McElwain/Florida, parted 2017-10-29, $7.5M of about $12.5M agreed 2017-11-28 (AP via Fox Sports; day 30; a for-cause dispute). OPEN: the settlement dates for Muschamp and Bielema, and a larger case tally, still lack three independent outlets each. Fourth pass 2026-11-29 (after Marlon chose 'find more sources first'): McElwain added (parting date: UF release, SI, AP; agreement: AP, Gator Country, NBC CFT, all 2017-11-28; the parting was mutual after a for-cause dispute, settled without a suit). Muschamp's agreement is now dated 'no later than 2020-12-31' (day 46), which ABC Columbia (signed Dec. 30), The State (signed Dec. 31), 247Sports (due on or before Dec. 31) and Yahoo (paid before the end of 2020) all support; the one-day Dec. 30/31 split no longer matters. Bielema is counted at his final deal, day 67 (AP, Democrat-Gazette, KATV via theScore, CBS); ESPN's day-7 report is kept as context only. Gundy/Oklahoma State 2025 checked: full 15 million paid, no reduction (not a settlement). Stoops/Kentucky 2025: restructured timing (five years instead of 60 days), amount kept; not counted as a reduction. The game's offer at one contract month (45 days) lands after the median agreement (38) and before 3 of 4 were final.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "2 of 3",
      "reason": "Tally of 3 cases, each date from 2 outlets."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Four no-lawsuit cases; every counted firing and settlement date has three independent outlets (or the school's own release plus two)."
     }
    ]
   },
@@ -1282,12 +1377,17 @@
    ],
    "usedBy": [],
    "notes": "An absence finding: two search passes found no NFL coach taking a negotiated reduced lump sum; NFL disputes go to offset fights or arbitration (Rhule 2023, Meyer 2026). Offset guarantees: 3 outlets (SI/Brandt, Fox Business, Pro Football Network), all explainers, not contract text. Gruden's 2021 settlement followed a resignation and has no figure.",
-   "status": "2 of 3",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "2 of 3",
      "reason": "Three outlets on offset guarantees; the absence of reduced settlements rests on the search, not a text."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Offset guarantees on three independent outlets (SI/Brandt, Fox Business, Pro Football Network); register computes Verified. The absence of NFL reduced lump sums rests on the search, stated as such."
     }
    ]
   }

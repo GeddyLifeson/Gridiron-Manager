@@ -66,7 +66,8 @@ export interface ExitMoney {
 
 /**
  * Days from a firing to the offer: every negotiated settlement found that ended without a lawsuit was agreed
- * within 45 days (Chryst 1, Bielema 7, Muschamp 45 or 46; F-coach-exit-0013), so the offer comes by then.
+ * by day 46 in 3 of 4 cases (Chryst 1, McElwain 30, Muschamp 45-46; Bielema final 67; median 38;
+ * F-coach-exit-0013), so the offer comes at one contract month.
  */
 export const SETTLEMENT_OFFER_DAYS = 45;
 /**
