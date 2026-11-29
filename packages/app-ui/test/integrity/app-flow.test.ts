@@ -49,7 +49,7 @@ const EXPECTED: Readonly<Record<string, { status: Status; owner?: string }>> = {
   'app.user-in-world': { status: 'pass' },
   'app.screen.coach': { status: 'pass' },
   'app.first-job.chairs': { status: 'pass' },
-  'app.first-job.named-head': { status: 'break', owner: 'coach creation: in a short (8-season) history a mentor the start auto-adds gets 0 seats (mentor_seasons_out_of_range), so the 18-season head coach preset is refused; measure on a long history' },
+  'app.first-job.named-head': { status: 'pass' },
   'app.first-job.named-coordinator': { status: 'pass' },
 };
 
@@ -188,14 +188,11 @@ describe('career integrity: the shipped career root', () => {
     // A named first job (E1.6.2): a head coach or coordinator start at a chosen team seats him in that chair now.
     const preset = (id: string) => career.coach.PRESETS.find((x) => x.id === id)!;
     const named = (presetId: string, level: 'pro' | 'college', want: (j: { positionId: string; side: string; callsPlays: boolean }) => boolean, id: string) => {
-      const d = draft(8); // a longer past: a head coach or coordinator start writes 12+ seasons of coaching with mentors
+      const d = draft(); // the short two-season past: written years before it carry no mentors (X10 dating rule)
       const team = d.built.world.teams.find((t) => turnover.levelOfTeam(d.built.world, t.id) === level)!.id;
       const before = [...d.built.world.jobs.values()].find((j) => j.teamId === team && want(j))?.holderPersonId ?? null;
-      // The trimmed two-season world is thin for a long written career: take the first creation seed it validates.
-      const pick = (seed: number) => ({ ...career.coach.choicesFromPreset(preset(presetId), seed, team, false), name: { first: 'Lee', last: 'Roe' } });
-      let seed = 11;
-      while (seed < 60 && newgame.validateCoach(d, pick(seed)).problems.length > 0) seed++;
-      const r = newgame.startCareer(d, pick(seed), `flow-${id}`);
+      // Any creation seed: the preset holds in a short history without hunting for one that validates.
+      const r = newgame.startCareer(d, { ...career.coach.choicesFromPreset(preset(presetId), 11, team, false), name: { first: 'Lee', last: 'Roe' } }, `flow-${id}`);
       if (!r.ok) { probe(`app.first-job.${id}`, `${presetId} start at a chosen team`, 'seated in that chair', false, `start refused: ${JSON.stringify(r).slice(0, 200)}`); return; }
       const u = r.start.coach.personId;
       const mine = [...r.world.jobs.values()].filter((j) => j.holderPersonId === u);
