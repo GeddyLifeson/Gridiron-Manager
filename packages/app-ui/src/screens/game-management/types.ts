@@ -5,8 +5,9 @@
 
 export type SideIndex = 0 | 1;
 export type DecisionKind = 'penalty' | 'runoff' | 'challenge' | 'fourth_down' | 'try' | 'kickoff' | 'coin_toss' | 'overtime_toss' | 'kneel';
-export type Channel = 'offense' | 'defense' | 'special_teams' | 'game_management';
-export const CHANNELS: readonly Channel[] = ['offense', 'defense', 'special_teams', 'game_management'];
+/** Same channels as career seats (app-services `gameManagement.CHANNELS`): the analyst channel carries game management. */
+export type Channel = 'offense' | 'defense' | 'special_teams' | 'analyst' | 'head_coach';
+export const CHANNELS: readonly Channel[] = ['offense', 'defense', 'special_teams', 'analyst', 'head_coach'];
 export type InjuryWord = 'being_evaluated' | 'questionable' | 'doubtful' | 'out' | 'concussion_protocol' | 'cleared';
 export type Seat = 'head_coach' | 'advisor' | 'coordinator' | 'other';
 export type MessageKind = 'note' | 'answer' | 'alert' | 'medical' | 'position' | 'player';
