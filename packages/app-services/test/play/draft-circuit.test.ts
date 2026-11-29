@@ -5,7 +5,7 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import {
-  CareerYear, seatDraftRoomView, clubPower, openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed,
+  CareerYear, seatDraftRoomView, clubPower, openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed, metroOfTeam, isLocalProspect,
   staffDraftOrder, userCircuit, visitReport, FACILITY_VISITS, INTERVIEW_LINES, LINE_SAMPLES, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS, VISIT_DEADLINE_DAYS,
 } from '../../src/play/index.ts';
 import { staffOf } from '../../src/play/team-delegation.ts';
@@ -14,6 +14,7 @@ import { appWorldContent, type AppWorldContent } from '../../src/newgame/content
 import { bindSystems } from '../../src/newgame/binding.ts';
 import { WORLD_EVENT_TYPES } from '../../src/newgame/event-types.ts';
 
+const METRO_PLACES = JSON.parse(readFileSync(resolvePath(import.meta.dirname, '../../../football-content/data/world/metro-areas.json'), 'utf8')).places;
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const read = (...p: string[]): any => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
@@ -116,17 +117,19 @@ describe('the pro staff\'s draft circuit', () => {
     expect(privateWorkout(y.circuitContext(), prospect, 3)).toBe('ok');
     // Facility visits: 30 at most (F-draft-circuit-0001), none after the deadline (F-draft-circuit-0003).
     const pool = turnover.draftPreview(world, y.turnoverBinding, 'pro')!.pool;
-    expect(facilityVisit(y.circuitContext(), pool[0]!, VISIT_DEADLINE_DAYS - 1)).toBe('out_of_window');
+    // Local prospects (DC-03) are uncapped; the cap is checked on prospects from outside the club's metro.
+    const capped = pool.filter((id) => !isLocalProspect(world, circuitState(world)!, id));
+    expect(facilityVisit(y.circuitContext(), capped[0]!, VISIT_DEADLINE_DAYS - 1)).toBe('out_of_window');
     const free = Array.from({ length: PRO_DAY_FIRST_DAYS - VISIT_DEADLINE_DAYS + 1 }, (_, i) => VISIT_DEADLINE_DAYS + i).filter((d) => !userCircuit(y.circuitContext())!.busyDays.includes(d));
     // Interviews (M4.3.3): at most 3 known lines; the default asks board work, bad-play review and the incident.
-    expect(facilityVisit(y.circuitContext(), pool[0]!, free[0]!, ['board', 'film_review', 'incident', 'work'])).toBe('bad_lines');
-    expect(facilityVisit(y.circuitContext(), pool[0]!, free[0]!, ['whiteboard'])).toBe('bad_lines');
-    expect(facilityVisit(y.circuitContext(), pool[0]!, free[0]!, ['install', 'work', 'team'])).toBe('ok');
-    for (let i = 1; i < FACILITY_VISITS; i++) expect(facilityVisit(y.circuitContext(), pool[i]!, free[i]!)).toBe('ok');
-    const rep0 = visitReport(y.circuitContext(), pool[0]!)!;
+    expect(facilityVisit(y.circuitContext(), capped[0]!, free[0]!, ['board', 'film_review', 'incident', 'work'])).toBe('bad_lines');
+    expect(facilityVisit(y.circuitContext(), capped[0]!, free[0]!, ['whiteboard'])).toBe('bad_lines');
+    expect(facilityVisit(y.circuitContext(), capped[0]!, free[0]!, ['install', 'work', 'team'])).toBe('ok');
+    for (let i = 1; i < FACILITY_VISITS; i++) expect(facilityVisit(y.circuitContext(), capped[i]!, free[i]!)).toBe('ok');
+    const rep0 = visitReport(y.circuitContext(), capped[0]!)!;
     expect(rep0.interviews[0]!.notes.length).toBe(6);
     expect(Object.keys(rep0.mental).sort()).toEqual(['assignment_discipline', 'processing_speed']); // facets stay words (X1)
-    const rep1 = visitReport(y.circuitContext(), pool[1]!)!;
+    const rep1 = visitReport(y.circuitContext(), capped[1]!)!;
     expect(rep1.interviews[0]!.lines).toEqual(['board', 'film_review', 'incident']);
     expect(Object.keys(rep1.mental).sort()).toEqual(['composure', 'football_intelligence', 'play_recognition']);
     expect(userCircuit(y.circuitContext())!.visited.find((v) => v.personId === pool[0])!.notes).toEqual(rep0.interviews[0]!.notes);
@@ -143,7 +146,26 @@ describe('the pro staff\'s draft circuit', () => {
     expect(lift / pool.length).toBeLessThan(PRESENTATION_SD * 50 / 6 + 3);
     expect(Math.abs(flat / pool.length)).toBeLessThan(3);
     expect(visitsUsed(circuitState(world)!)).toBe(FACILITY_VISITS);
-    expect(facilityVisit(y.circuitContext(), pool[FACILITY_VISITS]!, free[FACILITY_VISITS]!)).toBe('visits_full');
+    expect(facilityVisit(y.circuitContext(), capped[FACILITY_VISITS]!, free[FACILITY_VISITS]!)).toBe('visits_full');
+    // DC-03: a prospect whose college is in the club's metro area still visits after the 30, and does not count.
+    const club = metroOfTeam(world, seat);
+    expect(club).not.toBeNull(); // every pro stadium is in a metro (F-draft-circuit-0008)
+    // World places carry the content coordinates, so each world school finds its metro (or none) in the data.
+    const proClubs = world.teams.filter((t) => turnover.levelOfTeam(world, t.id) === 'pro');
+    expect(proClubs.every((t) => metroOfTeam(world, t.id) !== null)).toBe(true);
+    const metroSchools = world.teams.filter((t) => turnover.levelOfTeam(world, t.id) === 'college' && metroOfTeam(world, t.id) !== null).length;
+    const placeKeys = world.teams.map((t) => world.places.find((p) => p.id === world.placeOfTeam.get(t.id))!).map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`);
+    expect(placeKeys.filter((k) => !(k in METRO_PLACES))).toEqual([]);
+    expect(metroSchools).toBeGreaterThan(0);
+    const st0 = circuitState(world)!;
+    const school = world.teams.find((t) => t.id !== seat && turnover.levelOfTeam(world, t.id) === 'college' && metroOfTeam(world, t.id) === club)?.id ?? seat;
+    const lp = capped.slice(FACILITY_VISITS + 1).find((id) => st0.proDays.some((d) => d.prospectIds.includes(id)))!;
+    const pdLocal = st0.proDays.find((d) => d.prospectIds.includes(lp))!;
+    world.systemState.set('career.draftCircuit', { ...st0, proDays: st0.proDays.map((d) => d === pdLocal ? { ...d, schoolTeamId: school } : d) });
+    expect(isLocalProspect(world, circuitState(world)!, lp)).toBe(true);
+    expect(facilityVisit(y.circuitContext(), lp, free[FACILITY_VISITS + 1]!)).toBe('ok');
+    expect(visitsUsed(circuitState(world)!)).toBe(FACILITY_VISITS);
+    expect(circuitState(world)!.trips.find((t) => t.kind === 'visit' && t.target === lp)!.local).toBe(true);
     // Grades: only for prospects he watched, on the scale.
     const unseen = pool.find((id) => !after.seen.some((s) => s.personId === id) && !(circuitState(world)!.looks[String(id)] ?? []).some((l) => l.by === me))!;
     expect(handInGrade(y.circuitContext(), unseen, 7)).toBe('not_watched');
@@ -171,4 +193,19 @@ describe('the pro staff\'s draft circuit', () => {
     expect(ours.length).toBeGreaterThan(0);
     if (decide) expect(order.includes(ours[0]!)).toBe(true);
   }, 300_000);
+});
+
+describe('metro areas for local visits (F-draft-circuit-0008)', () => {
+  const metros = read('packages', 'football-content', 'data', 'world', 'metro-areas.json');
+  it('places every pro club in a metro and only some schools in a club metro', () => {
+    const pro = read('packages', 'football-content', 'data', 'world', 'pro-league.json');
+    const college = read('packages', 'football-content', 'data', 'world', 'college.json');
+    const clubMetros = new Set(pro.stadiums.map((s: { clubId: string }) => metros.sites[s.clubId]));
+    expect(clubMetros.has(null)).toBe(false);
+    const local = college.schools.filter((s: { id: string }) => clubMetros.has(metros.sites[s.id]));
+    expect(local.length).toBe(33);
+    // Not the old reference-location reading: Wrenham is about 130 miles from Indianapolis, outside any metro.
+    expect(metros.sites['school.wrenham']).toBeNull();
+    expect(metros.metros[metros.sites['club.mby']]).toBe('Boston-Cambridge-Newton, MA-NH');
+  });
 });

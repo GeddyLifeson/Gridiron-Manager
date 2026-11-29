@@ -53,6 +53,11 @@ export interface ProgramFacts {
   /** Where a staff member grew up or coached high school, a region code, for his recruiting area (areas.ts, fact 0007). */
   homeRegionOf?(staffId: number): string | undefined;
   /**
+   * Every region a staff member has a tie to, with its kind: where he grew up, played or coached (fact
+   * F-recruiting-area-0007). Left out, only `homeRegionOf` counts.
+   */
+  tieRegionsOf?(staffId: number): readonly { readonly region: string; readonly kind: 'home' | 'played' | 'coached' }[];
+  /**
    * The staff member who coaches a position group at the program, or null for none (fact F-recruiting-area-0002:
    * a prospect is recruited by his area recruiter and by the position coach who would coach him). Left out,
    * only the main recruiter recruits.

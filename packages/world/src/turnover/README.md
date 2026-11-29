@@ -64,8 +64,8 @@ cycle (C4: coaching changes come before free agency and the draft).
   public pregame chance from the N2.6.1 strength fit (`models.strength`). A game that leaves confidence below 30 brings an
   emergency review (`stakeholders.review`, E4.3.1, E4.3.3). A firing names the senior assistant interim (`interim_named`).
 - First pass of a season (the loop's results array has turned over): the season-end reading and the main review (E4.3.1);
-  coordinators whose unit was below standard for `fire.seasonsBelowStandard` seasons are let go (`staff.aiFiresAssistant`,
-  K7.6.1 rule 5); chair holders and pool coaches retire by `market.retireHazard` (E2.3.4 rule 4), pool coaches unsigned for
+  an offensive or defensive coordinator whose unit finished below the competition's mean and worse than the season before
+  is let go with chance `coach.unitLetGoChance` (TO-32, K7.6.1 rule 5; F-assistant-review-0016); chair holders and pool coaches retire by `market.retireHazard` (E2.3.4 rule 4), pool coaches unsigned for
   `career.jobCyclesBeforeLeaving` cycles leave; deals that ran out renew. Head chairs are searched worst record first by the
   owner (`stakeholders.rankCandidates`/`runSearch`, K8.4.2); a hire who held a head chair elsewhere opens that one in turn. The
   new head coach offers chairs to former colleagues (`positions.decideFollow`, E2.3.4 rule 2) and reviews the staff he inherits
@@ -178,6 +178,18 @@ and lost on cost: the club had paid them far above its own value of them. Causes
   in his groups' prospects, one place a day, on the one pro day calendar both sides draw. Each staff look is one workout
   (`grade.workoutUnits`), pooled with the club's film look by precision before the prior. Nothing is stored; a club's schedule is
   worked out once per grade context.
+- TO-41 (F-draft-circuit-0001/0002 Verified, 0010 2 of 3, 0012 Verified, 0013 1 of 3; the career's DC-05, DC-08 to DC-10). AI
+  clubs' facility visits (visits.ts). Every drafting club but the user's brings in `visit.aiPerClub` (16, the reported mean, a
+  floor) non-local prospects, the top of its own board before the visits, and sees every local prospect (college or hometown in
+  its metro, `isLocalTo`) at an uncapped local day, where locals also work out (one more workout pooled). Each seen prospect is
+  interviewed on the DC-09 lines (board work, bad-play review, the incident), one D6.4.2 interview unit per key, at
+  `grade.aiSkill`, no lean on attributes and the DC-10 lift on presented facets. A visit adds no whole-player look (no drills,
+  DC-05): the mental attributes the position works are a part of the whole value (each 1/n of the worked mean), so the
+  interview updates that part only. The prior splits the whole value into that part (prior mean the draft pool's mean of those
+  attributes at the family, variance k/n of the prior, attributes taken as alike and independent) and the rest, and the film or
+  workout look and the interview look are combined over both (`partUpdate`, exact for that model; with no interview it is the
+  plain update). Character looks are kept (`GradeContext.interview`) but nothing in the world reads them yet: no sourced size
+  for how character moves a board. Measured: not yet (the new test only checks counts, determinism and narrowing).
 - PC-15 (contracts README). After founding, new money is not scaled up to the owner's budget; a club with room front-loads its new
   multi-year deals, so later years cost less to keep.
 
@@ -216,6 +228,8 @@ S4.3.2 and S4.5.1 (K6.5.2): at the coach offseason, after the main and unit revi
 - SR-5 an assistant with no held seat above him at the review is not reviewed; his work counts as seen.
 - SR-6 (Assumption) the job's standard: each area is placed against that duty family's spread in the competition that season and the overall against the spread of the same job title (at least 5 holders on 3 staffs), back on the competition's pooled scale. Before it, boss-only families sat at the neutral 60 and truth-graded ones at 80-90, so one floor cut plan-slice-only seats (rung 6) every year and almost never coordinators or taggers.
 - SR-7 (Assumption, fitted) the boss's read of the season: a normal error, coach-ai boss `season_read_sd` 20 points, on the overall he acts on. Fitted with `floor_base` 45.5 (floor 60.5 at standards 50) to 4.3% not renewed per review and to the tally's after-losing let-go rate being about twice the after-winning rate (10 of 34 firings after 6 of 36 losing team-years). Not modelled: 6 of 34 real firings came after one season on the staff, which the two-season rule cannot produce.
+- SR-8 offensive and defensive coordinators answer to their unit (TO-32), not the staff-work floor: a low review reduces their role only. All 11 OC/DCs fired by head coaches who stayed after the 2024 and 2025 seasons had a unit that did worse than the year before (F-assistant-review-0016, `research/assistant-departures/coordinator-units.md`); the families a boss grades them on sit at his neutral mark (SR-1). Special teams coordinators stay under the floor.
+- SR-9 (`coach.foundingSameBossShare` 0.75, from the tally's 197 of 790 slots emptied a year, 1 of 3, upper bound) founding history: at the world's first review an assistant has a last season under the same boss with that chance, read as a holder drawn from the job's spread plus the read error. Without it the first review let nobody go and the second met 93% same-boss pairs (about 65% later) and let go 8.2%.
 - Measured bar (own tally, `research/assistant-departures/`): NFL head coaches who stayed let go about 4.3% of assistant slots per offseason (34 of 790, 12 teams, 2022-2025; upper bound 6.1%; F-assistant-review-0012, 1 of 3, 95 of 197 departure reasons unknown). Firings are 17.3% of departures (0013). No sample team had two losing seasons in a row, so the two-season rule is neither confirmed nor refuted. Calibration: `research/assistant-departures/calibration.md`. A second count from league-wide trackers (F-assistant-review-0014, 2.7-3.5%, a floor because trackers miss about half the firings) agrees but does not confirm. Coordinator slots: 9.9% a year (0015), the target for boss reviews and K7.6.1 unit reviews together.
 - Real-world basis: `facts/assistant-review.json`. Release timing right after the season is Verified (F-assistant-review-0008). The boss module's `floor_base`, `floor_slope` and the "two low seasons" rule (S4.5.1) have NO source: no measured share of assistants let go by a retained head coach was found (rows 0001 to 0005 give coordinator and assistant turnover from all causes, 1 of 3 each). Flagged.
 

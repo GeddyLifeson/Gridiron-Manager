@@ -9,42 +9,21 @@
 // Truth is read only here, through `scouting.observe` (MA-48).
 import { stream } from '@gm/engine-core';
 import { scouting as sc } from '@gm/people';
-import type { loop } from '@gm/world';
+import { turnover, type loop } from '@gm/world';
 
 type LiveWorld = loop.LiveWorld;
 
-/** The six lines of questioning (M4.3.3 "3 of 6 lines"; rule 2 names board work and bad-play review). */
-export const INTERVIEW_LINES = ['board', 'film_review', 'incident', 'install', 'work', 'team'] as const;
-export type InterviewLine = (typeof INTERVIEW_LINES)[number];
-
-/** M4.3.3 starting value: the user picks 3 of the 6 lines in one interview. */
-export const LINES_PER_INTERVIEW = 3;
-/** DC-09: the lines used when the user does not pick (the three the M4.3.3 decision names). */
-export const DEFAULT_LINES: readonly InterviewLine[] = ['board', 'film_review', 'incident'];
-
-type Key = { readonly kind: 'attribute' | 'facet'; readonly id: string };
+// The interview tables are shared with the AI clubs' visits (world turnover visits.ts, TO-41).
+export const INTERVIEW_LINES = turnover.INTERVIEW_LINES;
+export type InterviewLine = turnover.InterviewLine;
+export const LINES_PER_INTERVIEW = turnover.LINES_PER_INTERVIEW;
+export const DEFAULT_LINES = turnover.DEFAULT_LINES;
+type Key = turnover.InterviewKey;
 const A = (id: string): Key => ({ kind: 'attribute', id });
-const F = (id: string): Key => ({ kind: 'facet', id });
-
-/** What each line samples (M4.3.3 rule 2; DC-08 for the four lines the rule does not spell out). */
-export const LINE_SAMPLES: Readonly<Record<InterviewLine, readonly Key[]>> = {
-  board: [A('football_intelligence'), A('play_recognition')],
-  film_review: [A('composure'), F('coachability')],
-  incident: [F('maturity'), F('discipline')],
-  install: [A('processing_speed'), A('assignment_discipline')],
-  work: [F('work_habits'), F('love_of_football')],
-  team: [F('leadership'), F('team_orientation')],
-};
-
-/**
- * D5.1.1 rule 5: prospects present themselves well on these facets. The size is the applicant-versus-
- * non-applicant gap on personality scales (F-draft-circuit-0006) times the facet population sd (DC-10).
- */
-export const PRESENTED_FACETS: ReadonlySet<string> = new Set(['work_habits', 'coachability', 'maturity']);
-/** F-draft-circuit-0006 (1 of 3): applicants score 0.45 sd above non-applicants on conscientiousness (Birkeland 2006). */
-export const PRESENTATION_SD = 0.45;
-/** Facet population sd: the X1.2.1 default row 0:50:100 over `traitSideSdDivisor` 6 (people generator). */
-const FACET_SD = 50 / 6;
+export const LINE_SAMPLES = turnover.LINE_SAMPLES;
+export const PRESENTED_FACETS = turnover.PRESENTED_FACETS;
+export const PRESENTATION_SD = turnover.PRESENTATION_SD;
+const FACET_SD = turnover.FACET_SD;
 
 /** One look from an interview: an observed value with its evidence variance (never the truth). */
 export interface InterviewItem { readonly kind: 'attribute' | 'facet'; readonly id: string; readonly value: number; readonly variance: number }

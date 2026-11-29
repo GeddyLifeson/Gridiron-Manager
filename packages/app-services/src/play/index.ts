@@ -8,7 +8,7 @@ export { CareerYear, seasonSeedHex, type CareerYearOptions, type CareerYearSave,
 export { encodePlain, decodePlain } from './plain.ts';
 export { PracticeDesk, practiceRules, assignContextOf, STAFF_WEEK, PRACTICE_SHAPES, type PracticePlan, type PlanCheck, type PracticeRecord, type PracticeDeskSave, type PracticeLevel } from './practice-desk.ts';
 export { ScoutingDesk, GAME_SNAPS, type ScoutingDeskSave, type ObservedPlayer } from './scouting-desk.ts';
-export { RecruitingDesk, type QueuedAct, type ActRecord, type RecruitingDeskSave, type AreaRequestRow, type AreaAnswerReason } from './recruiting-desk.ts';
+export { RecruitingDesk, type QueuedAct, type ActRecord, type RecruitingDeskSave, type AreaRequestRow, type AreaAnswerReason, type AreaTieKind } from './recruiting-desk.ts';
 export { writeCareerYear, readCareerYear, readLiveWorldMeta, LIVE_WORLD_TABLE, LIVE_WORLD_BLOB_TABLE, LIVE_WORLD_SAVE_VERSION, type LiveWorldMeta } from './career-save.ts';
 export { seatTeamFromDepth, engineUnits, slotOrder, simPlayerFromPerson, SLOTS, type SeatDepth, type SeatTeam, type EngineUnitMap } from './seat-depth.ts';
 // The generated world as the seat sees it, for the team screens (handoff item 2c).
@@ -46,20 +46,24 @@ export {
   staffWorkView, staffFormView, staffWorkCommand,
   type StaffWorkView, type StaffFormView, type StaffWorkCommand, type StaffTaskRow, type StaffGradeRow, type StaffFormKind,
 } from './staff-work-view.ts';
-export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, fieldedDecision, type SeatDay, type LiveSeatOptions, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
+export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, fieldedDecision, repeatMap, type SeatDay, type LiveSeatOptions, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
 // The pro staff's draft circuit (gap audit 2026-11-29 item 4): pro days, private workouts, facility visits, staff grades.
 export {
-  openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed, staffDraftOrder, staffDraftVoice, circuitGradeCell, userCircuit, visitReport, circuitScreenView,
+  openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed, metroOfTeam, isLocalProspect, staffDraftOrder, staffDraftVoice, circuitGradeCell, userCircuit, visitReport, circuitScreenView,
   DRAFT_CIRCUIT_KEY, FACILITY_VISITS, VISIT_DEADLINE_DAYS, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS,
   type CircuitState, type CircuitContext, type CircuitResult, type ProDay, type Trip, type TripKind, type Look, type ProDayLine, type UserCircuitView, type VisitReport, type CircuitScreenView, type CircuitProspectLine,
 } from './draft-circuit.ts';
-export { LOCKER_ROOM_KEY, CRISIS_CATALOGUE, lockerRoomState, lockerRoomView, lockerRoomWeek, queueTalks, roomGameMods, halftimeTalk, crisisOptions, takeCrisisAct, applyOrders, userPowers, changeCaptains, captainsView, rosterStandings, type CaptainChange, type CaptainsView, CRISIS_ACTS, teamDisciplineNow, disciplineModelOf, type DisciplineModel, type RoomGameMods, giveTalks, talkMoraleNow, credibility, type QueuedTalks, type TalkRecord, type LockerRoomState, type LockerRoomView, type LockerWeek } from './locker-room.ts';
+export { LOCKER_ROOM_KEY, CRISIS_CATALOGUE, lockerRoomState, lockerRoomView, lockerRoomWeek, queueTalks, roomGameMods, halftimeTalk, pregameTalkFocus, crisisOptions, takeCrisisAct, applyOrders, userPowers, changeCaptains, captainsView, rosterStandings, type CaptainChange, type CaptainsView, CRISIS_ACTS, teamDisciplineNow, disciplineModelOf, type DisciplineModel, type RoomGameMods, giveTalks, talkMoraleNow, credibility, dayAfterToRoom, dayAfterMoraleNow, teamMoraleNow, expectationOf, roomTalkInputs, type RoomTalkInputs, type QueuedTalks, type TalkRecord, type LockerRoomState, type LockerRoomView, type LockerWeek } from './locker-room.ts';
 export { electCaptains, standings as playerStandings, rosterTies, SLOT_OF_POSITION, type CaptainsRecord, type PlayerStanding } from './captains.ts';
-export { PLAYER_TALKS_KEY, CAREER_PROMISE_TYPES, playerTalksState, playerTalksWeek, talkTo, answerDemotion, meetingInputs, userSeat, roleOf, type PlayerTalksState, type TalkLog, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+export { PLAYER_TALKS_KEY, CAREER_PROMISE_TYPES, USAGE_PROMISE_TYPES, PROMISE_POSITIONS, promiseMeasure, playerTalksState, playerTalksWeek, talkTo, answerDemotion, meetingInputs, userSeat, roleOf, type PlayerTalksState, type TalkLog, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
+export { roomText, talkablePlayers, careerMeeting, promiseStart, promiseWords, SNAP_PCT_STEP, talkRequestOf, talkOutcomeText, demotionRows, DEMOTION_CHOICES, roomPanels, runRoomCommand, refusalText, type TalkablePlayer, type DemotionRow, type RoomPanels, type RoomCommand, type PromiseStart, type PromiseSize } from './room-screens.ts';
+export { PARTICIPATION_KEY, sideParticipation, participationOf, fileParticipation, playerGamesSince, positionShare, slotOfRole, type ParticipantRow, type SideParticipation, type ParticipationGame, type ParticipationStore, type PlayerGame } from './participation.ts';
+export { cutdownView, cutdownGrade, applyCutdownCommand, type CutdownView, type CutdownLine, type CutdownGrade, type CutdownCommand, type CutdownSeat } from './cutdown-view.ts';
 export { ownerWeek, answerOwnerItem, respondToOwner, ownerOfficeView, ownerOfficeOf, ownerRelationship, userHeadChair, loggedItems, resultsVsExpectation, bossRecord, OWNER_OFFICE_KEY, type OwnerOfficeView, type OwnerOfficeState, type OfficeItem, type OfficeMeeting, type OfficeRequest, type OfficeHistoryRow } from './owner-office.ts';
 export { seatOptionsOf } from './seat-options.ts';
 export { SEAT_RECORDS_KEY, seatRecordsOf, appendSeatGame, seatRecordsFor, seatSeasonLine, seatCareerReport, type SeatRecordStore, type StoredSeatGame } from './seat-records.ts';
+export { GAMEDAY_KEY, gameDaysOf, appendGameDay, gameDayOf, gameDayCarry, applyGameDayPeople, frameTalksToRoom, frameContextOf, offsInLastFourWeeks, PEOPLE_APPLIED_KEY, type GameDayPeopleContext, type GameDayPeopleResult, type GameDayStore, type StoredGameDay, type GameDayCarry } from './game-day.ts';
 export { INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, type InterviewLine, type InterviewRecord } from './visit-interviews.ts';

@@ -37,7 +37,7 @@ export function seatDesignerHost(w: LiveWorld, userPersonId: number | null, o: S
     recordOf: (id) => (w.people.get(id) as PersonRecord | undefined) ?? null,
     file: (p) => {
       w.people.set(p.record.id, p.record as never);
-      w.nextIds.person = Math.max(w.nextIds.person ?? 1, p.record.id + 1);
+      if (w.nextIds) w.nextIds.person = Math.max(w.nextIds.person ?? 1, p.record.id + 1);
       if (p.marksWorldEdited) w.systemState.set(WORLD_EDITED_KEY, 1);
     },
   });

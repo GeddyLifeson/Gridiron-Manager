@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interviews } from '@gm/career';
+import { interviews, positions } from '@gm/career';
 import type { PersonRecord } from '@gm/schema';
 import { COLLEGE_LOOKUP, NAMES, PRO_LOOKUP, loop, setup, testGamePort, testSchedule, trimmed } from '../fixtures.ts';
 import * as generation from '../../src/generation/index.ts';
@@ -79,7 +79,7 @@ function hunt(g: ReturnType<typeof build>, known = true) {
 }
 
 describe('the first-job hunt', () => {
-  it('runs between weekly passes: the calendar stands still, panels answer, an accepted offer seats him in a play-calling chair', () => {
+  it('runs between weekly passes: the calendar stands still, panels answer, an accepted offer seats him in a first-job chair', () => {
     const g = build();
     const r = hunt(g);
     expect(g.w.week).toBe(r.week);
@@ -91,7 +91,7 @@ describe('the first-job hunt', () => {
     expect([...g.w.jobs.values()].filter((j) => j.holderPersonId === r.user.id).length).toBe(1);
     if (r.job) {
       expect(r.held.some((h) => h.seatId === r.job!.id)).toBe(true);
-      expect(r.job.callsPlays).toBe(true);
+      expect(positions.CATALOGUE.position(r.job.positionId).cascadeKind).toBe(turnover.FIRST_JOB_KIND);
     } else {
       // No offer: every application ended, and the chairs filled or wait for the next chairs up the list.
       expect(turnover.userJobsOf(g.w).applications.every((a) => a.stage !== 'interview' && a.stage !== 'offered')).toBe(true);

@@ -31,9 +31,9 @@ export function healthHostFor(seat: SeatWorld, onChange?: () => void): HealthHos
 
 export function playerDesignerHostFor(seat: SeatWorld, onChange?: () => void): PlayerDesignerHost {
   const host = play.seatDesignerHost(seat.world, seat.userPersonId);
-  host.open();
+  // Opened on first draw, so building the career's sources reads nothing from the world.
   return {
-    view: () => host.view() as unknown as PlayerDesignerUi | null,
+    view: () => { if (host.view() === null) host.open(); return host.view() as unknown as PlayerDesignerUi | null; },
     dispatch: (i) => { host.dispatch(i as never); onChange?.(); },
   };
 }

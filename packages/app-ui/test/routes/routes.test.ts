@@ -9,7 +9,7 @@ const ALL: Required<RouteSources> = {
   rosterMoves: stub(), gameFrame: stub(), scouting: stub(), analytics: { load: stub() }, week: { getModel: stub() },
   film: stub(), career: stub(), assignments: { load: stub() }, school: { load: stub() }, gameCalling: stub(),
   defenseDesigner: { load: stub() }, playDesigner: stub(),
-  settings: { host: stub() }, playerDesigner: stub(), health: stub(), editors: stub(), gameplan: stub(), practice: { getModel: stub() }, home: stub(), people: stub(), legends: { load: stub() }, cap: stub(), depthChart: stub(), draftRoom: stub(), draftCircuit: stub(), freeAgency: stub(),
+  settings: { host: stub() }, playerDesigner: stub(), health: stub(), editors: stub(), gameplan: stub(), practice: { getModel: stub() }, home: stub(), people: stub(), legends: { load: stub() }, cap: stub(), depthChart: stub(), draftRoom: stub(), draftCircuit: stub(), cutdown: stub(), freeAgency: stub(),
   meetings: { getModel: stub() }, travel: { getModel: stub() }, documents: { getModel: stub() }, press: { getModel: stub() },
   league: stub(), recruiting: stub(), playbook: stub(), install: stub(), print: stub(), peopleWork: stub(), decisionLog: stub(), glossary: stub(), notebook: stub(), interviews: stub(),
   gameManagement: { load: stub(), keyOf: stub() }, staffWork: { getModel: stub(), form: stub(), onCommand: stub() },
