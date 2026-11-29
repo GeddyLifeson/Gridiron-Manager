@@ -14,6 +14,7 @@ import { people as peopleModels, play, type observer } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { CapHost } from '../../screens/cap/index.ts';
 import type { CapUi } from '../../screens/cap/view.ts';
+import type { CutdownHost, CutdownUi } from '../../screens/cutdown/index.ts';
 import type { DepthChartHost } from '../../screens/depth-chart/index.ts';
 import type { DepthChartUi, UiRosterCard } from '../../screens/depth-chart/view.ts';
 import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
@@ -24,7 +25,7 @@ import { reviewSources, type ReviewSources } from './review.ts';
 import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
 import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -144,6 +145,7 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
   if (!s) {
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
+    const cutdown = seat ? cutdownHostFor(seat, onChange) : null;
     const depthHost = seat ? depthChartHostFor(seat, onChange) : null;
     const movesHost = seat ? rosterMovesHostFor(seat, onChange) : null;
     const practice = seat ? practiceSourceFor(seat) : null;
@@ -152,11 +154,26 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const draftCircuit = seat ? draftCircuitHostFor(seat, onChange) : null;
     const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
     s = seat ? {
-      people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
+      people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(cutdown ? { cutdown } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
       ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
       ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
     } : {};
     made.set(port, s);
   }
   return s;
+}
+
+/**
+ * The cutdown desk over the career year (M6.4, L5.2.1): the seat club's roster against its limit with the
+ * staff's observed grades, who decides the cut, and the user's keep and release orders. The orders live in the
+ * career year and go into the save with it at the next step.
+ */
+export function cutdownHostFor(seat: SeatWorld, onChange?: () => void): CutdownHost | null {
+  const year = seat.year;
+  if (!year) return null;
+  const view = (): CutdownUi | null => play.cutdownView({ world: year.world, teamId: seat.teamId, userPersonId: seat.userPersonId, level: seat.level, leagueRules: seat.leagueRules }, year.cutdown, year.scouting) as unknown as CutdownUi;
+  return {
+    view,
+    dispatch: (i) => { if (play.applyCutdownCommand(year.cutdown, seat.teamId, i)) onChange?.(); },
+  };
 }
