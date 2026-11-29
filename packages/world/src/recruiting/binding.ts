@@ -12,6 +12,7 @@ import { levelOfTeam, specOf, type Level, type TurnoverBinding } from '../turnov
 import { param as turnoverParam, RULE_KEY } from '../turnover/params.ts';
 import { RecruitingCalendar } from './calendar.ts';
 import { param } from './params.ts';
+import { teamRegions, tieRegions, type TieRegion } from './ties.ts';
 
 type PositionGroup = recruiting.PositionGroup;
 
@@ -133,6 +134,13 @@ export function recruitingCalendar(b: RecruitingBinding): RecruitingCalendar {
   return c;
 }
 
+/** Reference location id to its state, from the world content (null-safe for content without states). */
+function stateOfLocation(b: RecruitingBinding): ReadonlyMap<string, string> {
+  const out = new Map<string, string>();
+  for (const l of b.turnover.content.locations ?? []) if (l.state) out.set(l.id, l.state);
+  return out;
+}
+
 /** The program facts for one pass, read from the world and cached for the pass (rosters do not change inside it). */
 export function passBinding(ctx: StepContext, b: RecruitingBinding, levels: readonly Level[]): PassBinding & { setDay(d: number): void; setClass(y: number): void } {
   const level = levels[0]!;
@@ -225,6 +233,9 @@ export function passBinding(ctx: StepContext, b: RecruitingBinding, levels: read
     });
   }
   let classYearNow = world.date.seasonYear + 1;
+  // Tie regions are read only when a suggested area move is answered (RB-05), so they are built on demand.
+  const tieCache = new Map<number, readonly TieRegion[]>();
+  let allRegions: ReadonlyMap<number, string> | undefined;
   const facts: recruiting.ProgramFacts = {
     program: (teamId) => {
       const i = infos.get(teamId);
@@ -244,6 +255,11 @@ export function passBinding(ctx: StepContext, b: RecruitingBinding, levels: read
     // T4.8.1, T5.1.1: the class plan fits the world roster limit (RC-11).
     rosterLimit: (teamId) => specOf(b.turnover, world, teamId).rosterLimit,
     homeRegionOf: (staffId) => world.people.get(staffId)?.life?.homeRegion || undefined,
+    tieRegionsOf: (staffId) => {
+      let hit = tieCache.get(staffId);
+      if (!hit) { hit = tieRegions(world, staffId, allRegions ??= teamRegions(world, stateOfLocation(b)), (r) => recruiting.AREA_REGIONS.includes(r)); tieCache.set(staffId, hit); }
+      return hit;
+    },
     positionCoachOf: (teamId, position) => roomCoach.get(teamId)?.get(position) ?? null,
   };
   const ruleCache = new Map<number, RuleSet>();

@@ -117,11 +117,33 @@ describe('team screens over the career year', () => {
     for (let i = 0; i < 20 && y.recruiting.areaRequests[0]!.answer === 'pending'; i++) y.delegateWeek();
     const answered = seatRecruitingAreasView(asst)!.requests[0]!;
     expect(answered.answeredDay!).toBeGreaterThan(asked);
+    // Expected answer worked out here from the world's own records, not through the tie reader: his home region,
+    // the regions of teams he played on and of staffs he served on (fact F-recruiting-area-0007).
+    // Area pieces are states; a team's state is its place's reference location state (content locations).
+    const raw = JSON.parse(readFileSync(join(ROOT, 'packages/football-content/data/world/reference-locations.json'), 'utf8')) as { locations: { id: string; state: string }[] };
+    const regionOf = (teamId: number) => raw.locations.find((l) => l.id === world.places.find((p) => p.id === world.placeOfTeam.get(teamId))?.climateId)?.state;
+    const tied = new Set<string>();
     const home = (world.people.get(taker.staffId) as { life?: { homeRegion?: string } } | undefined)?.life?.homeRegion;
-    const accepted = home === lrec.parsePiece(piece).region;
-    expect(answered).toMatchObject({ answer: accepted ? 'accepted' : 'declined', reason: accepted ? 'home_ties' : 'no_ties' });
+    if (home && lrec.AREA_REGIONS.includes(home)) tied.add(home);
+    for (const st of world.staffSeasons) if (st.headCoachId === taker.staffId || st.staffIds.includes(taker.staffId)) tied.add(regionOf(st.teamId) ?? '');
+    for (const [k, roster] of world.rosterSeasons) if (roster.includes(taker.staffId)) tied.add(regionOf(Number(k.split(':')[1])) ?? '');
+    const accepted = tied.has(lrec.parsePiece(piece).region);
+    expect(answered).toMatchObject({ answer: accepted ? 'accepted' : 'declined', reason: accepted ? 'has_ties' : 'no_ties' });
     const holder = accepted ? taker.staffId : to.staffId;
     expect(wrec.recruitingOf(world).state.areas![seat]![holder]).toContain(piece);
+    // A piece in the program's own state (held by another coach, or by no one yet): he served on this staff last season, so he coached there and the head coach agrees.
+    const servedHere = world.staffSeasons.some((st) => st.teamId === seat && (st.headCoachId === taker.staffId || st.staffIds.includes(taker.staffId)));
+    const homeState = regionOf(seat)!;
+    const local = Object.entries(wrec.recruitingOf(world).state.areas![seat]!).filter(([sid]) => Number(sid) !== taker.staffId)
+      .flatMap(([, ks]) => ks).find((k) => lrec.parsePiece(k).region === homeState) ?? (lrec.AREA_REGIONS.includes(homeState) ? homeState : undefined);
+    if (servedHere && local !== undefined) {
+      expect(seatAssignArea(asst, taker.staffId, [local])).toMatchObject({ ok: true, kind: 'request' });
+      for (let i = 0; i < 20 && y.recruiting.areaRequests[1]!.answer === 'pending'; i++) y.delegateWeek();
+      expect(seatRecruitingAreasView(asst)!.requests[0]).toMatchObject({ answer: 'accepted', reason: 'has_ties' });
+      expect(seatRecruitingAreasView(asst)!.requests[0]!.ties).toContain('coached');
+      expect(wrec.recruitingOf(world).state.areas![seat]![taker.staffId]).toContain(local);
+    }
+    console.log(`area inbox career case: first ${answered.answer}, local case ${servedHere && local !== undefined ? 'ran' : 'skipped'} (home state ${homeState})`);
     const r = wrec.recruitingOf(world);
     const open = Object.values(r.state.prospects).filter((p) => p.classYear === y.recruiting.lastDay!.classYear && r.state.status[p.personId]?.status === 'open');
     expect(open.length).toBeGreaterThan(0);
