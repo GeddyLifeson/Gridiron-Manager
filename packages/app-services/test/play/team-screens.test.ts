@@ -6,7 +6,7 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generation, loop, recruiting as wrec, season as seasons, turnover } from '@gm/world';
 import { recruiting as lrec } from '@gm/league';
-import { CareerYear, clubPower, seatAssignArea, seatPowerInput, seatRecruitingAreasView, seatRecruitingIntent, seatRecruitingView, seatRosterIntent, seatRosterMovesView, submittedList, recruitingRights } from '../../src/play/index.ts';
+import { CareerYear, OffseasonDesk, seatDraftRoomView, seatSigningsView, clubPower, seatPowerInput, seatRecruitingIntent, seatRecruitingView, seatRosterIntent, seatRosterMovesView, submittedList, recruitingRights, seatAssignArea, seatRecruitingAreasView } from '../../src/play/index.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
@@ -133,4 +133,48 @@ describe('team screens over the career year', () => {
     expect(lrec.gradeOf(wrec.recruitingOf(world).state, seat, target).looks.full_film).toBe(1);
     expect(seatRecruitingView(args, 'board')!.counts.offers).toBeGreaterThan(0);
   }, 600_000);
+
+  it('opens the offseason window at week 0: the user\'s board feeds the draft through the club\'s power arrangement', () => {
+    const app = trimmedApp();
+    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
+    const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
+    while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
+    loop.runSeasonPoint(world, pre.systems);
+    const seat = teamAt(world, 'pro');
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference', worldContent: app });
+    expect(y.offseasonOpen).toBe(true);
+    const args = { world, binding: y.turnoverBinding, teamId: seat, userPersonId: null, desk: y.offseason };
+    const room = seatDraftRoomView(args)!;
+    expect(room.clubId).toBe(seat);
+    expect(room.board.length).toBeGreaterThan(0);
+    expect(room.board.every((b) => b.grade.state === 'unwatched')).toBe(true); // MA-48: no grade without a look
+    expect(seatSigningsView(args)!.season).toBe(world.date.seasonYear);
+    // The authority on each field is the club's arrangement read for a head-coach user.
+    const p = clubPower(world, seat);
+    const draftSay = y.offseason.authority(world, seat, null, 'final_say_draft');
+    expect(draftSay).toBe(p.finalSay.draft === 'head_coach' ? 'decide' : 'advise');
+    // His board: the last prospects on the staff's board first.
+    const mine = room.board.map((b) => b.personId).reverse().slice(0, 20);
+    y.offseason.setList('draft', world.date.seasonYear, mine);
+    const boards = y.offseason.boards(world, seat, null)!;
+    expect(boards.draft!.order).toEqual(mine);
+    expect(boards.draft!.mode).toBe(draftSay === 'decide' ? 'decide' : 'advise');
+    expect(seatDraftRoomView(args)!.board.slice(0, 20).map((b) => b.personId)).toEqual(mine);
+    // A delegated field is the personnel man's alone (L5.2.1): no list reaches the front office.
+    if (draftSay === 'decide') {
+      y.offseason.delegate('final_say_draft', true);
+      expect(y.offseason.boards(world, seat, null)).toBeNull();
+      y.offseason.delegate('final_say_draft', false);
+    }
+    // Saved and restored with the career year.
+    const back = OffseasonDesk.restore(JSON.parse(JSON.stringify(y.save().offseason)));
+    expect(back.list('draft', world.date.seasonYear)).toEqual(mine);
+    // The first step runs the moves: the window closes and the draft is done.
+    y.delegateWeek();
+    expect(y.offseasonOpen).toBe(false);
+    expect(seatDraftRoomView(args)).toBeNull();
+    const ours = world.log.rows().filter((e) => e.type === turnover.PLAYER_DRAFTED && e.payload.team === seat).map((e) => e.subjects[0]!.id);
+    expect(ours.length).toBeGreaterThan(0);
+    if (draftSay === 'decide') expect(mine.includes(ours[0]!)).toBe(true);
+  }, 300_000);
 });
