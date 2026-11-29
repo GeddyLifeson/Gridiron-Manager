@@ -22,6 +22,7 @@ import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
+import { ownerRelationship, ownerWeek } from './owner-office.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import { coachStateOf, ensureCoachState } from '../read-models/career/coach-state.ts';
 import { worldLogInput } from '../newgame/event-types.ts';
@@ -173,6 +174,8 @@ export class CareerYear {
       games: this.gamePort(o.games),
       recruiting: true,
       livingWorld: true,
+      // E4.2.2 monthly relationship term: the boss's L1.1.1 record of the coach (owner meetings, L5.1.2).
+      relationship: ownerRelationship,
       // Bosses review each assistant's graded staff work at the offseason (S4.3.2, S4.5.1; CY-21).
       workRecord: (w, personId) => staffWorkState(w).record[String(personId)] ?? null,
       // A college career's own program recruits through the user's desk, not as an AI program.
@@ -564,6 +567,8 @@ export class CareerYear {
     const seen = this.inject();
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
     this.lastPass = { practices, gamesSeen: seen.length };
+    // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
+    ownerWeek(this.world);
     // The staff work week (S3.1.1): the week just worked is graded against the film, and the coming week opens.
     this.lastStaffWeek = runStaffWorkWeek(this.staffWorkContext());
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
