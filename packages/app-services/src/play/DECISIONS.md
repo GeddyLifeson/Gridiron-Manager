@@ -48,3 +48,13 @@ takes it over.
 - SW-5 Snap-by-snap assignment truth is not on film; snap counts come from film, marks from the seed.
 - SW-6 Practice duties (charts, signals, video, scout period) have no practice record to grade against yet and use the ladder's seeded stand-in truth.
 Real-world basis: facts/staff-week.json F-staff-week-0001 to 0006 (Verified; quotes read through the cloud web fetch summary).
+
+## Draft circuit (draft-circuit.ts, gap audit 2026-11-29 item 4)
+Real rules: facts/draft-circuit.json F-draft-circuit-0001 (30 facility visits), 0002 (locals uncapped), 0003 (visits end 8 days before the draft), 0004 (pro days 52 to 21 days before the draft), 0005 (assistants work pro days and private workouts; grades go to the head coach and GM). All Verified.
+- DC-01 One place a day per coach: a pro day, a private workout or a facility visit takes the day (the circuit is laid out as days before the draft inside the offseason window).
+- DC-02 AI assistants on the user's club fill their days with the pro days richest in their groups' prospects (head coach: all groups; coordinator: his side). Other clubs run no circuit and keep the world's own look (turnover gradeContext). The circuit opens once a league year, at the end of `runOffseason` or on first use.
+- DC-03 Local prospects (uncapped visits, 0002) wait for club and school geography in the world; every visit counts against the 30.
+- DC-04 Private workouts run after the last pro day up to the eve of the draft: the NFL "at any location" date was not readable (0003 notes).
+- DC-05 A facility visit adds no grade evidence (no drills allowed at visits, 0001 notes); it is a record for interviews, which are owed (mental and character looks).
+- DC-06 Every look is one workout-class item of `predraft.testingSessions` sessions at the median evaluation skill (`skill.userTerm`, as CY-10); the prior is the public look at no-film width. Pro days and workouts time the forty (`predraft.measureForty`).
+- DC-07 The user's grade is his own hand-in on the decimal scale, only for prospects he watched; the staff's board orders graded prospects by the mean of their graders' grades. The front office reads it as `UserBoards.staffDraft`: `decide` when the head coach holds the draft (L5.2.1), blended at weight 1; `advise` otherwise, at the GM's coach voice weight; the user's own list applies after it.

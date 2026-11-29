@@ -16,6 +16,7 @@ import { authorityFor, type Authority } from '../read-models/draft-room/authorit
 import { buildDraftRoomView, type DraftProspect } from '../read-models/draft-room/model.ts';
 import type { DraftRoomView } from '../read-models/draft-room/types.ts';
 import { clubPower, userHeadsClub } from './team-roster-moves.ts';
+import { circuitGradeCell, staffDraftVoice } from './draft-circuit.ts';
 
 export interface OffseasonDeskSave {
   readonly version: 1;
@@ -109,7 +110,10 @@ export class OffseasonDesk {
    * below head coach, whose views reach the holder through his head coach, M3.6.2 rule 4). Delegated: none.
    */
   boards(w: loop.LiveWorld, teamId: number, userPersonId: number | null): turnover.UserBoards | null {
-    if (this.season !== w.date.seasonYear) return null;
+    if (this.season !== w.date.seasonYear) {
+      const staff = staffDraftVoice(w, teamId);
+      return staff ? { teamId, staffDraft: staff } : null;
+    }
     const voice = (order: readonly number[], field: gm.PowerField): turnover.UserVoice | undefined => {
       const a = this.authority(w, teamId, userPersonId, field);
       if (order.length === 0 || a === 'delegated') return undefined;
@@ -117,8 +121,10 @@ export class OffseasonDesk {
     };
     const d = voice(this.draftBoard, 'final_say_draft');
     const s = voice(this.signings, 'final_say_roster');
-    if (!d && !s) return null;
-    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}) };
+    // The coaching staff's circuit grades (draft-circuit.ts): its board, by the club's draft arrangement.
+    const staff = staffDraftVoice(w, teamId);
+    if (!d && !s && !staff) return null;
+    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...(staff ? { staffDraft: staff } : {}) };
   }
 }
 
@@ -164,8 +170,8 @@ export function seatDraftRoomView(a: SeatDraftArgs): DraftRoomView | null {
   const onBoard = new Set(mine);
   const prospects: DraftProspect[] = pre.pool.map((id) => ({
     personId: id, name: nameOf(w, id), position: w.people.get(id)?.playing?.position ?? '', school: null,
-    // MA-48: no grade cell is built for entry prospects yet (OD-04); the screen shows "not watched".
-    grade: null, potential: null, consensusRank: consensusRank.get(id) ?? pre.pool.length,
+    // MA-48: the staff's observed grade from its pro days and workouts (draft circuit); "not watched" otherwise.
+    grade: circuitGradeCell(w, a.teamId, id, (x) => grades.publicGrade(x)), potential: null, consensusRank: consensusRank.get(id) ?? pre.pool.length,
   }));
   return buildDraftRoomView({
     clubId: a.teamId, state, rules: pre.rules, power: seatGmPower(w, a.teamId, a.userPersonId, a.desk.delegated), clubNames: clubNames(w),
