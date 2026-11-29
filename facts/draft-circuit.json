@@ -414,6 +414,93 @@
      "reason": "Computed from 1 independent source group."
     }
    ]
+  },
+  {
+   "id": "F-draft-circuit-0010",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Publicly reported pre-draft facility (top 30) visits average about 15 to 16 per club per year; trackers built from media reports undercount, so this is a floor, and almost no club is reported at the 30 cap.",
+   "value": 16,
+   "unit": "reported visits per club per year (floor)",
+   "validFor": "2025-2026",
+   "sources": [
+    {
+     "citation": "Walter Football, 2025 NFL Draft prospect meetings by team (https://walterfootball.com/ProspectMeetingsByTeam2025.php)",
+     "locator": "by-team table, updated 2025-04-23",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "walterfootball",
+     "primary": false,
+     "quote": "32 clubs, 522 entries tagged T30 summed by us: mean 16.3, min 0, max 34 (duplicates and local tags included); 'acquired via Charlie Campbell and other media sources'"
+    },
+    {
+     "citation": "CBS Sports, NFL Draft top 30 visits tracker 2026 (https://www.cbssports.com/nfl/news/nfl-draft-top-30-visits-tracker-2026/)",
+     "locator": "per-team lists, published 2026-04-11",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbssports",
+     "primary": false,
+     "quote": "'Each team may bring up to 30 players in for top 30 visits'; 24 of 32 clubs read, 348 visits summed by us: mean 14.5"
+    }
+   ],
+   "usedBy": [],
+   "notes": "2 of 3. A third reading (an X post summarising the CBS 2026 tracker: 'average number of publicly reported Top 30 visits per team is 15') was seen only as a search snippet and is the same CBS data, so not independent. The CBS 2025 tracker snapshot (mean 9.6) is an early capture. Teams do not disclose all visits (Fantasy Footballers; Walter: 'Teams lie strategically'). No source says how many clubs use all 30.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed from 2 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0011",
+   "level": "pro",
+   "domain": "career",
+   "statement": "A club's local day (local pro day) at its facility hosts about 25 to 60 area prospects, none counting against the 30 visits.",
+   "value": 25,
+   "unit": "prospects per local day, low end of the 25 to 60 range",
+   "validFor": "2024-2026",
+   "sources": [
+    {
+     "citation": "Kansas City Chiefs, Chiefs host 53 area prospects for annual local pro day (https://www.chiefs.com/news/chiefs-host-53-area-prospects-for-annual-local-pro-day-at-the-team-facility-)",
+     "locator": "2025; also 2024 (33) and 2026 (37) articles",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "chiefs",
+     "primary": false,
+     "quote": "'hosted their annual local pro day on Monday, which invited 53 area prospects'"
+    },
+    {
+     "citation": "Sports Illustrated (Lions), Lions list 2025 local pro day invitees (https://www.si.com/nfl/lions/news/lions-list-2025-local-pro-day-invitees)",
+     "locator": "2025-04-08, 25 invitees",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "'do not officially count against the limit of 30 total official pre-draft visits'"
+    },
+    {
+     "citation": "ESPN, Dallas Cowboys Dallas Day 2025 (https://www.espn.com.au/nfl/story/_/id/44506455/nfl-draft-dallas-cowboys-ashton-jeanty-quinn-ewers-dallas-day)",
+     "locator": "April 2025",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "normally 40 to 50 visitors, 2025 'pushing 60'; Stephen Jones: 'They don't count against your 30s.' (read through a summarising fetch)"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Verified on three clubs. CONFLICT to settle (owed): Behind the Steel Curtain (2018) and Yahoo (2026) also describe a 50-mile radius from team headquarters for colleges, beside the metro-area rule (F-draft-circuit-0007 reads metro, no radius).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
   }
  ]
 }

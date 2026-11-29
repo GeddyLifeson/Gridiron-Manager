@@ -19,8 +19,9 @@
 //         metropolitan area is uncapped and does not count against the 30. The metro area is the OMB Metropolitan
 //         Statistical Area holding the stadium and the school (football-content metro-areas.json, fact 0008,
 //         every site read three ways). The league itself draws metros from the 2011 Rand McNally road atlas
-//         (fact 0009, 1 of 3), which is not public, so the OMB area stands in for it. "Grew up in the metro"
-//         waits for world hometowns (generated people have none yet).
+//         (fact 0009, 1 of 3), which is not public, so the OMB area stands in for it. A prospect who grew up in
+//         the metro is local too: his hometown (G-18 town, drawn in his state) is read the same three ways
+//         (metro-areas.json `towns`; world turnover metro.ts holds the lookup for both sides).
 //   DC-04 private workouts run after the last pro day up to the eve of the draft (the NFL "at any location"
 //         date was not readable).
 //   DC-05 a facility visit adds no whole-player grade evidence (no drills allowed); its interview looks at
@@ -35,7 +36,6 @@ import { league as leagueRules } from '@gm/rules-data';
 import { pipeline, scouting as sc } from '@gm/people';
 import type { WorldDate } from '@gm/schema';
 import { turnover, type loop } from '@gm/world';
-import { world as worldContent } from '@gm/football-content';
 import { positions } from '@gm/career';
 import { staffOf } from './team-delegation.ts';
 import { clubPower } from './team-roster-moves.ts';
@@ -291,18 +291,13 @@ export function visitsUsed(st: CircuitState): number {
 
 /** The metropolitan area (OMB MSA code) a team's home place stands in, or null outside any metro (DC-03, fact 0008). */
 export function metroOfTeam(w: LiveWorld, teamId: number): string | null {
-  const placeId = w.placeOfTeam.get(teamId);
-  const place = w.places.find((p) => p.id === placeId);
-  if (!place) return null;
-  return worldContent.metroAreas.places[worldContent.metroPlaceKey(place.latitude, place.longitude)] ?? null;
+  return turnover.metroOfTeam(w, teamId);
 }
 
-/** A prospect is local to the club when his college (his pro day's school) stands in the club's metro area (DC-03). */
+/** A prospect is local to the club when his college (his pro day's school) or his hometown stands in the club's metro area (DC-03). */
 export function isLocalProspect(w: LiveWorld, st: CircuitState, personId: number): boolean {
-  const club = metroOfTeam(w, st.teamId);
-  if (club === null) return false;
   const pd = st.proDays.find((d) => d.prospectIds.includes(personId));
-  return pd !== undefined && metroOfTeam(w, pd.schoolTeamId) === club;
+  return turnover.isLocalTo(w, st.teamId, personId, pd?.schoolTeamId ?? null);
 }
 
 /**
