@@ -15,6 +15,7 @@ import { SqlJsDriver, snapshot } from '@gm/store';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear, writeCareerYear } from '../../../src/play/index.ts';
 import { appWorldContent } from '../../../src/newgame/content.ts';
+import { worldLogInput } from '../../../src/newgame/event-types.ts';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const SEASONS = Number(arg('seasons', '30'));
@@ -36,7 +37,7 @@ const setup = generation.createSetup({
   seedHex: arg('seed', '00000000c0ffee30'), size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
   eraProgression: false, firstSeasonYear: 2026,
 });
-const world = loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+const world = loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
 const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames });
 const SQL = await initSqlJs();

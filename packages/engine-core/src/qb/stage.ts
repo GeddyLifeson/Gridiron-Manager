@@ -352,7 +352,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
       releaseS, vBallYps: vBall, dragPerYd: k, maxRangeYd: far.arrival.x, wet, allowOutOfRange: play.kind === 'hailMary',
       loPy: Math.min((0 - w.frame.originY) * w.frame.attackDir, (w.geometry.widthYd - w.frame.originY) * w.frame.attackDir),
       hiPy: Math.max((0 - w.frame.originY) * w.frame.attackDir, (w.geometry.widthYd - w.frame.originY) * w.frame.attackDir),
-      accuracySdYd: (airYd) => errorSd(airYd, platformNow(false, false)),
+      accuracySdYd: (airYd) => errorSd(airYd, platformNow(false, false), P!['judge.ownAccShare']),
       flightS: (distYd, trajectory) => flightFrom(table, distYd, trajectory),
       heightYd: (distYd, alongYd, trajectory) => heightFrom(table, distYd, alongYd, trajectory),
       cutShare: (angleRad) => cutMultiplier(angleRad, 0, kp, PI),
@@ -369,9 +369,10 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     scratchPlatform.wet = wet; scratchPlatform.unset = unsetNow; scratchPlatform.anticipated = anticipated;
     return scratchPlatform;
   }
-  function errorSd(airYd: number, pf: Platform): number {
+  // `own` scales his accuracy grades toward the league's (0): 1 for the throw itself, judge.ownAccShare when he prices one.
+  function errorSd(airYd: number, pf: Platform, own = 1): number {
     const p = P!, band = depthBand(airYd, p);
-    return accuracySdYd(band, band === 'deep' ? zAccDeep : band === 'intermediate' ? zAccMid : zAccShort, p) * platformMultiplier(pf, zMove, zUnderPressure, gustMult, p);
+    return accuracySdYd(band, own * (band === 'deep' ? zAccDeep : band === 'intermediate' ? zAccMid : zAccShort), p) * platformMultiplier(pf, own * zMove, own * zUnderPressure, gustMult, p);
   }
 
   // ---------------------------------------------------------------------------------------------------

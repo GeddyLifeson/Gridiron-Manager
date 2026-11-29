@@ -25,6 +25,21 @@ const ROWS: readonly Row[] = [
   ['video.coverageWeight', 0.4, 0, 1, 'ratio', 'bible', 'S3.2.3'],
   // S3.3.1 tagging: fixed real time per game at rung 2; never a setting (INDEX rule 9).
   ['tag.minutesPerGame', 20, 1, 120, 'min', 'bible', 'S3.3.1'],
+  // Staff week from real film (film-truth.ts, work-week.ts). Bands and sizes are module values (Assumption).
+  ['film.shortMaxYd', 3, 1, 5, 'yd', 'assumption', 'S3.3.1'],
+  ['film.mediumMaxYd', 6, 4, 10, 'yd', 'assumption', 'S3.3.1'],
+  ['film.redZoneYd', 20, 10, 30, 'yd', 'assumption', 'S3.4.1'],
+  ['film.tendencyMinN', 8, 1, 50, 'count', 'assumption', 'S3.4.1'],
+  ['film.cardsPerDay', 30, 20, 40, 'count', 'bible', 'S3.3.2'],
+  ['film.drawingsPerWeek', 8, 1, 30, 'count', 'assumption', 'S3.4.5'],
+  ['film.breakdownGames', 4, 1, 8, 'count', 'bible', 'S3.3.1'],
+  ['film.selfScoutGames', 4, 1, 8, 'count', 'bible', 'S3.4.2'],
+  ['film.situationPrefillRung', 3, 1, 9, 'rung', 'bible', 'S3.3.1'],
+  // K6 accuracy of an AI staff member from his hidden K2 evaluation z (S3.3.1 AI use): mean at z 0, slope per z.
+  ['ai.accuracyMean', 0.85, 0.5, 1, 'probability', 'assumption', 'S3.3.1'],
+  ['ai.accuracyPerZ', 0.05, 0, 0.2, 'probability', 'assumption', 'S3.3.1'],
+  ['ai.accuracyMin', 0.55, 0, 1, 'probability', 'assumption', 'S3.3.1'],
+  ['ai.accuracyMax', 0.98, 0, 1, 'probability', 'assumption', 'S3.3.1'],
   // S3.3.4 graduate assistant enrolment (bylaw values are rule keys; these are the bible's starting values).
   ['enrol.courseworkHoursPerWeek', 8, 0, 40, 'hours', 'bible', 'S3.3.4'],
   ['enrol.fullTimeGradLoad', 10, 1, 24, 'credit_hours', 'bible', 'S3.3.4'],
