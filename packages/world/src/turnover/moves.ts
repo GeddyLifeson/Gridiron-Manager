@@ -17,11 +17,11 @@ import { isActive } from '../loop/lifecycle.ts';
 import { RELEASED } from '../loop/events.ts';
 import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
-import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms } from './binding.ts';
+import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms, type TenderedRfa, type OfferSheetBid } from './binding.ts';
 import { hasEligibility } from './development.ts';
 import { DRAFT_PICK_TRADED, ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED, PLAYER_TERMS } from './events.ts';
 import { param, RULE_KEY } from './params.ts';
-import { aiTradeUp, poolChart, recordFuturePicks, tradedPicksOf, type DraftTradeBoard } from './draft-trades.ts';
+import { aiTradeUp, poolChart, recordFuturePicks, tradedPicksOf, TRADED_PICKS_KEY, type DraftTradeBoard } from './draft-trades.ts';
 
 export const POOL = { proEntry: 'pro_entry_pool', recruits: 'recruit_class', walkOns: 'college_walk_on' } as const;
 export const FREE_AGENT_PREFIX = 'free_agents:';
@@ -378,6 +378,38 @@ function userEarlyContacts(c: Cycle, order: readonly number[]): void {
 
 /** C7: this year's draft over the pro entry pool, in the C7.2.1 selection order from last season's records. */
 /** Worst record first for every choice (C7.2.1, and the waiver order C5 uses), ties by id. */
+/**
+ * OS-01 to OS-03, C8.1.1 rule 4, CBA Art. 9 s.3: other AI clubs may sign an offer sheet with a tendered restricted
+ * player; his club matches (he stays at the offer's terms) or lets him go and takes the tender's pick from the new
+ * club's draft this year. The user's tendered players are not bid on yet (OS-03).
+ */
+function offerSheets(c: Cycle, bidders: readonly number[], tendered: readonly TenderedRfa[]): void {
+  const policy = c.b.policy;
+  if (!policy?.offerSheet || tendered.length === 0) return;
+  const owners: Record<string, number> = { ...tradedPicksOf(c.world).owners };
+  let moved = false;
+  for (const rfa of tendered) {
+    const bid: OfferSheetBid | null = policy.offerSheet(c, rfa, bidders);
+    if (!bid) continue;
+    // Art. 9 s.3(c): the new club must hold its own pick (or a better one) in the compensation round.
+    const pickId = rfa.compRound === null ? null : `${c.season}-r${rfa.compRound}-c${bid.newClubId}`;
+    if (pickId !== null && (owners[pickId] ?? bid.newClubId) !== bid.newClubId) continue;
+    bump(c, 'offer_sheet');
+    const tier = c.ctx.tierOfTeam(rfa.priorClubId);
+    if (policy.matchOffer?.(c, rfa.priorClubId, rfa.personId, bid) ?? true) {
+      c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(rfa.personId)], payload: { kind: 'offer_sheet_matched', team: rfa.priorClubId, ...termsPayload(bid) }, witnesses: { kind: 'public' }, tier });
+      bump(c, 'offer_sheet_matched');
+      continue;
+    }
+    c.world.rosters.set(rfa.priorClubId, (c.world.rosters.get(rfa.priorClubId) ?? []).filter((x) => x !== rfa.personId));
+    sign(c, bid.newClubId, rfa.personId, 'offer_sheet');
+    c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(rfa.personId)], payload: { kind: 'offer_sheet', team: bid.newClubId, ...termsPayload(bid) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(bid.newClubId) });
+    bump(c, 'offer_sheet_left');
+    if (pickId !== null) { owners[pickId] = rfa.priorClubId; moved = true; }
+  }
+  if (moved) c.world.systemState.set(TRADED_PICKS_KEY, { owners: Object.fromEntries(Object.entries(owners).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) });
+}
+
 function choiceOrder(teams: readonly number[], shares: ReadonlyMap<number, number>): number[] {
   return [...teams].sort((x, y) => shares.get(x)! - shares.get(y)! || x - y);
 }
@@ -530,6 +562,7 @@ function proOffseason(c: Cycle, level: Level): void {
   const u0 = c.b.policy?.userBoards?.(c.world);
   // AK-01, C8.1.1, Art. 8 to 10: AI clubs tag and tender expiring players they keep; the contracts step opens
   // those contracts at the tag or tender salary (one year).
+  const tendered: TenderedRfa[] = [];
   for (const teamId of order) {
     if (u0 && u0.teamId === teamId) continue;
     const roster = new Set(c.world.rosters.get(teamId) ?? []);
@@ -537,8 +570,10 @@ function proOffseason(c: Cycle, level: Level): void {
       if (!roster.has(k.personId)) continue;
       c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(k.personId)], payload: { kind: k.how, team: teamId, ...termsPayload(k) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(teamId) });
       bump(c, `ai_${k.how}`);
+      if (k.how === 'rfa_tender') tendered.push({ personId: k.personId, priorClubId: teamId, tenderCents: k.apyCents, compRound: k.compRound ?? null });
     }
   }
+  offerSheets(c, order.filter((t) => !(u0 && u0.teamId === t)), tendered);
   // C8.1.1, Art. 10: the user's club kept these expiring players at the terms it set (tag, tender, new deal); the
   // contracts step opens their new contracts at those terms.
   const u = c.b.policy?.userBoards?.(c.world);
