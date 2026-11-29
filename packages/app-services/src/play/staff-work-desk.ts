@@ -21,9 +21,12 @@
 //   SW-5 snap-by-snap assignment truth is not on film yet; snap counts come from film, marks from the seed.
 //   SW-6 practice duties (charts, signals, video, scout period) have no practice record to grade against yet and
 //        use the ladder's seeded stand-in truth.
+//   SW-7 his duty hours are charged into his planned week on their due days; the boss's required hours are the floor.
+//   SW-8 his breakdown tags reach the opponent study as entered (S3.3.1 rule 4), field by field; blanks keep the
+//        staff's tags (rule 5).
 import { stream } from '@gm/engine-core';
 import { ladder, positions } from '@gm/career';
-import { boss as bossAi, profile as coachProfile } from '@gm/coach-ai';
+import { boss as bossAi, profile as coachProfile, type preparation } from '@gm/coach-ai';
 import type { loop } from '@gm/world';
 import type { FilmArchive } from '../week-loop/film.ts';
 import { staffOf } from './team-delegation.ts';
@@ -77,7 +80,16 @@ export interface StaffWorkState {
   /** person id -> duty family -> record. */
   readonly record: Readonly<Record<string, Readonly<Record<string, FamilyRecord>>>>;
   readonly userWeeks: readonly UserWeek[];
+  /**
+   * The user's tasks for the open week as the coach's week reads them (E7: duty hours charged into his planned week),
+   * written when the week opens; absent when he holds no seat with duties.
+   */
+  readonly plan?: UserPlan;
 }
+
+/** One task of the user's open week, as his time week charges it. */
+export interface UserPlanTask { readonly dutyId: string; readonly kind: string; readonly day: ladder.WeekDay | null; readonly hours: number }
+export interface UserPlan { readonly seatId: number; readonly teamId: number; readonly tasks: readonly UserPlanTask[] }
 
 const EMPTY: StaffWorkState = { version: 1, open: null, handedIn: {}, record: {}, userWeeks: [] };
 
@@ -319,8 +331,78 @@ export function runStaffWorkWeek(ctx: StaffWeekContext): UserWeek | null {
   const before = staffWorkState(ctx.world);
   const closed = closeWeek(ctx, before);
   const graded = closed.userWeeks.length > 0 && closed.userWeeks !== before.userWeeks ? closed.userWeeks[closed.userWeeks.length - 1]! : null;
-  ctx.world.systemState.set(STAFF_WORK_KEY, { ...closed, open: openWeek(ctx) });
+  const { plan: _done, ...rest } = closed;
+  ctx.world.systemState.set(STAFF_WORK_KEY, { ...rest, open: openWeek(ctx) });
+  const mine = userTasks(ctx);
+  if (mine) {
+    const plan: UserPlan = {
+      seatId: mine.seatId, teamId: mine.teamId,
+      tasks: mine.tasks.filter((t) => t.ownership !== 'observe').map((t) => ({ dutyId: t.dutyId, kind: t.kind, day: t.due?.day ?? null, hours: t.hours })),
+    };
+    ctx.world.systemState.set(STAFF_WORK_KEY, { ...staffWorkState(ctx.world), plan });
+  }
   return graded;
+}
+
+/** Fields of a tag row the scouting report can take back (S3.3.1 tag row to the charted row, H2.1.2 rule 6). */
+const NONE = 'none';
+const orNull = (x: string): string | null => (x === NONE ? null : x);
+const HASHES: ReadonlySet<string> = new Set(['left', 'middle', 'right']);
+
+/**
+ * One tag row as the charted row's fields (SW-8). Down and hash are taken as typed; distance and field zone are bands
+ * and the result is observable, so they stay as charted. A run/pass tag that disagrees with the play's kind turns
+ * a pass into a plain run or a run into a dropback pass; pressure "none" or "five_plus" leaves no design.
+ */
+export function tagsFromRow(row: ladder.AnswerRow, play: ladder.FilmPlay): preparation.UserTags {
+  const out: Record<string, unknown> = {};
+  const put = (field: string, to: string, f: (x: string) => unknown = orNull) => { const x = row[field]; if (x !== null && x !== undefined) out[to] = f(x); };
+  const down = row['down'];
+  if (down != null && /^[1-4]$/.test(down)) out['down'] = Number(down);
+  const hash = row['hash'];
+  if (hash != null && HASHES.has(hash)) out['hash'] = hash;
+  put('personnel', 'personnel', (x) => x);
+  put('formation', 'formation'); put('motion', 'motion'); put('concept', 'concept'); put('protection', 'protection'); put('front', 'front');
+  put('coveragePost', 'coverageFamily');
+  put('pressure', 'pressureDesign', (x) => (x === NONE || x === 'five_plus' ? null : x));
+  const rp = row['runPass'];
+  if (rp === 'run' && ladder.runPass(play) === 'pass') out['playKind'] = 'run';
+  if (rp === 'pass' && ladder.runPass(play) === 'run') out['playKind'] = 'dropback_pass';
+  return out as preparation.UserTags;
+}
+
+/**
+ * The user's handed-in breakdown of a coming opponent, by play ref, for the opponent study (S3.3.1 rule 4). Null
+ * when he has no tagging duty this week for that opponent or has not handed it in (the staff's tags stand, rule 5).
+ */
+export function opponentTagsOf(ctx: StaffWeekContext, opponentSeasonId: number): ReadonlyMap<string, preparation.UserTags> | null {
+  const st = staffWorkState(ctx.world);
+  const open = st.open;
+  if (!open) return null;
+  for (const t of open.teams) {
+    if (t.opponentSeasonId !== opponentSeasonId) continue;
+    const staff = staffOf(ctx.world, t.worldTeamId, ctx.level);
+    const seat = staff ? userSeat(ctx.world, staff) : null;
+    if (!staff || !seat) continue;
+    const list = ladder.weekScreen(ladder.seatDutyList(staff, seat.seatId), t.kind);
+    for (const a of list) {
+      if (a.duty.kind !== 'tagging' || a.ownership === 'observe') continue;
+      const sub = st.handedIn[a.duty.id];
+      if (!sub || sub.kind !== 'rows') continue;
+      const fw = filmWeek(ctx.season.film, open.season, open.filmBeforeWeek, t.seasonTeamId, t.opponentSeasonId);
+      const refs = ladder.taggingRefs(fw, sideOf(seat));
+      const byRef = new Map(fw.opponentRecent.map((p) => [p.ref, p] as const));
+      const out = new Map<string, preparation.UserTags>();
+      refs.forEach((ref, i) => {
+        const row = sub.answers[i], play = byRef.get(ref);
+        if (!row || !play) return;
+        const tags = tagsFromRow(row, play);
+        if (Object.keys(tags).length > 0) out.set(ref, tags);
+      });
+      return out.size > 0 ? out : null;
+    }
+  }
+  return null;
 }
 
 /** A person's demonstrated record by duty family: mean grade, products graded and hours (for boss reviews and the market). */
