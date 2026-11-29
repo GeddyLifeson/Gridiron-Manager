@@ -331,6 +331,19 @@
    ]
   },
   {
+   "key": "medical.concussion_protocol",
+   "type": "option",
+   "meaning": "Return-to-participation procedure",
+   "ownerLeaf": "D11.4.2",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ],
+   "options": [
+    "league_five_step"
+   ]
+  },
+  {
    "key": "medical.concussion_consultant_confirms",
    "type": "boolean",
    "meaning": "An independent neurological consultant must confirm a concussion clearance (NEW: D11.4.2, Verified for pro; college false until researched).",

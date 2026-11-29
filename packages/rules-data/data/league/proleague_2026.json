@@ -206,6 +206,11 @@
    "factId": "F-medrule-0001"
   },
   {
+   "key": "medical.concussion_protocol",
+   "value": "league_five_step",
+   "factId": "F-medrule-0008"
+  },
+  {
    "key": "medical.concussion_consultant_confirms",
    "value": true,
    "factId": "F-medrule-0002"

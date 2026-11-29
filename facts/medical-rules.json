@@ -441,6 +441,76 @@
      "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
     }
    ]
+  },
+  {
+   "id": "F-medrule-0008",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "An NFL player with a concussion returns through the league's five-step (five-phase) return-to-participation protocol.",
+   "value": "league_five_step",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL Collective Bargaining Agreement (March 15, 2020), Appendix: NFL Head, Neck and Spine Committee's Concussion Diagnosis and Management Protocol, Section IV Return to Participation Protocol",
+     "locator": "lines 18711-18860 (Step One 18765, Two 18783, Three 18811, Four 18828, Five 18836; Table 1 at 18863); CBA pp. 417-421",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "Step Five: Full Football Activity/Clearance",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "NFL Head, Neck and Spine Committee's Concussion Diagnosis and Management Protocol, 'Updated September 2024' (https://static.www.nfl.com/image/upload/v1758892132/league/qjqlkfe9ffaivuugiqcf.pdf)",
+     "locator": "Return-to-Participation Protocol, Phases One to Five",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-publications",
+     "primary": true,
+     "quote": "Phase Four: Club-based Non-contact Training Drills",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "Jacobi J, Wasserman EB, Mack CD, et al. The National Football League Concussion Protocol: A Review. HSS J 2023;19(3):269-276. doi:10.1177/15563316231177207 (PMC10331260) (https://pmc.ncbi.nlm.nih.gov/articles/PMC10331260)",
+     "locator": "section 'Return-to-Participation'",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "hss-journal-2023",
+     "primary": false,
+     "quote": "The NFL has a structured 5-phase concussion return-to-participation (RTP) protocol that must be completed in sequential order",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "Kadlick M. How does the NFL concussion protocol work? (Sports Illustrated, 2025-11-06) (https://www.si.com/nfl/how-does-concussion-protocol-work-look-leagues-return-to-play-policy)",
+     "locator": "return-to-participation list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si-2025",
+     "primary": false,
+     "quote": "Club-based Non-contact Training Drills",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "CBS Sports, Podell G. NFL concussion protocol: Here's what steps a player must take to return to play (2023-12-21) (https://www.cbssports.com/nfl/news/nfl-concussion-protocol-heres-what-steps-a-player-must-take-to-return-to-play-how-some-dont-miss-a-game/)",
+     "locator": "protocol overview",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-2023",
+     "primary": false,
+     "quote": "five-step process",
+     "value": "league_five_step"
+    }
+   ],
+   "usedBy": [],
+   "notes": "CBA appendix (2020) names Steps One to Five; the league's current protocol (updated 2024) names Phases One to Five with slightly different labels. Count unchanged.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers). Status as the fact register computes it from the sources."
+    }
+   ]
   }
  ]
 }

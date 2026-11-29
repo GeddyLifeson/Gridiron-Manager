@@ -600,10 +600,9 @@
   },
   {
    "key": "work.live_contact_window_days",
-   "value": 29,
+   "value": 31,
    "unit": "days",
-   "factId": "F-camp-0020",
-   "note": "PROVISIONAL: sources disagree (29 days in NCAA texts and two outlets, 31 in AP 2026-06-24)."
+   "factId": "F-camp-0020"
   }
  ]
 }
