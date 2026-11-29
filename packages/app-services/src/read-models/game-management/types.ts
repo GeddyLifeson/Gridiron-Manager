@@ -2,7 +2,9 @@
 // O2.4, O2.5.3). Inputs are typed structurally (the fields each builder reads) so the engine, the staff
 // AI (K6, G-75) and the life module (G-53) can satisfy them without this folder importing their barrels.
 // Every input is something the coach's side really has: the engine's legality answers, the staff's
-// estimates and the messages people send. No truth-class value is read (K9.1, Q1.4.1).
+// estimates and the messages people send. No truth-class value is read (K9.1, Q1.4.1). The headset channels
+// are career seats' (the game's one headset model, G-79 wiring).
+import { seats } from '@gm/career';
 
 /** Two-team pair, indexed by side (0 or 1) like the engine's GameState pairs. */
 export type Pair<T> = readonly [T, T];
@@ -124,8 +126,9 @@ export interface StaffInput {
   readonly advisor: AdvisorLineInput | null;
 }
 
-export type Channel = 'offense' | 'defense' | 'special_teams' | 'game_management';
-export const CHANNELS: readonly Channel[] = ['offense', 'defense', 'special_teams', 'game_management'];
+/** Headset channels are career seats' (S5.1.1, the one headset model): the analyst channel carries game management. */
+export type Channel = seats.Channel;
+export const CHANNELS: readonly Channel[] = seats.CHANNELS;
 
 /** A message a person sends the coach (K6 fills the template). `sideline` is face to face on the bench. */
 export interface SidelineMessage {

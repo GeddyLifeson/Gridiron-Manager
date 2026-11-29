@@ -7,6 +7,9 @@ import type { AdvanceTarget } from '../screens/home/view.ts';
 
 export type GameSession = gameCallingCommands.GameCallingSession;
 
+/** The user's seat in the open game when he is below head coach (G-79): his line, headset, panel and role report. */
+export type LiveSeat = play.LiveSeat;
+
 export interface StandingRow { readonly teamId: number; readonly name: string; readonly w: number; readonly l: number; readonly t: number; readonly pf: number; readonly pa: number; readonly seat: boolean }
 
 /** The season as the office shows it today: plain facts, no true ratings (MA-48). */
@@ -85,6 +88,11 @@ export interface CareerPort {
   offseason?(onProgress?: OnWeekProgress): void | Promise<void>;
   /** The live field of the open game, or null when none is open. */
   liveField(session: GameSession): LiveField | null;
+  /**
+   * The user's game-day seat in the open game (S5, O7.4.1), or null when he is the head coach or holds no seat in a
+   * world (quick start). The same object for the whole game.
+   */
+  liveSeat?(session: GameSession): LiveSeat | null;
   /**
    * The hubs' route sources from the season (lane A item 2: app-root/sources/<hub>.ts). `redraw` asks the root
    * to draw again after a screen's command changed the season's desk.
