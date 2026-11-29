@@ -30,12 +30,12 @@ export function seatDesignerHost(w: LiveWorld, userPersonId: number | null, o: S
   return playerDesignerHost({
     world,
     seasonYear: () => w.date.seasonYear,
-    nextPersonId: () => w.nextIds.person ?? 1,
+    nextPersonId: () => w.nextIds?.person ?? 1,
     env: () => ({ rnd, editorId: userPersonId, at: w.date, defaultRegion: 'Generated Region', scaleId: o.scaleId ?? 'decimal_5_9' }),
     recordOf: (id) => (w.people.get(id) as PersonRecord | undefined) ?? null,
     file: (p) => {
       w.people.set(p.record.id, p.record as never);
-      w.nextIds.person = Math.max(w.nextIds.person ?? 1, p.record.id + 1);
+      if (w.nextIds) w.nextIds.person = Math.max(w.nextIds.person ?? 1, p.record.id + 1);
       if (p.marksWorldEdited) w.systemState.set(WORLD_EDITED_KEY, 1);
     },
   });
