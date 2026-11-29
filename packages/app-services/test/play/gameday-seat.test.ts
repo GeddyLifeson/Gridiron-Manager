@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameEvent, JobRecord } from '@gm/schema';
 import { resolveRuleSet } from '@gm/rules-data';
-import { LiveSeat, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
+import { LiveSeat, shownLook, appendSeatGame, seatCareerReport, seatRecordsOf, seatSeasonLine, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
 import { gameManagement } from '../../src/index.ts';
 
 const TEAM = 7;
@@ -151,6 +151,102 @@ describe('live seat', () => {
     const r = seat.report(s);
     expect(r.events.map((e) => [e.yours, e.film, e.estimated])).toEqual([['11', '11', true], [null, '12', true]]);
     expect(seat.roleRecords[0]!.grade).toBe(1);
+  });
+});
+
+const GEO = { goalLineWestX: 10, goalLineEastX: 110 } as unknown as NonNullable<SeatSessionLike['geometry']>;
+const playAt = (index: number, offense: 0 | 1, down: number, distanceYd: number, ballX: number, snapping: unknown, opposing: unknown, extra: Record<string, unknown> = {}) =>
+  ({ type: 'play_resolved', record: { gameId: 1, index, situation: { offense, down, distanceYd, ballX, attackDir: 1 }, calls: { snapping, opposing }, ...extra } }) as unknown as GameEvent;
+
+describe('charting and the shown shell', () => {
+  it('grades the charter\'s row against the film at the next snap; an empty row scores nothing', () => {
+    const w = world();
+    const ga = job('job:college.graduate_assistant.offense', 2, 'offense', 'booth', 107);
+    w.jobs.set(ga.id, ga);
+    const seat = new LiveSeat(seatDayOf(w, TEAM, 107, NO_CAP)!, 1);
+    expect(seat.role).toBe('charter');
+    const s = Object.assign(new Script(), { geometry: GEO });
+    // Opponent's offense, 3rd and 8 on its own 25: 11 personnel, play action.
+    s.at(20).push(playAt(1, 1, 3, 8, 35, { ...offenseCall('11'), kind: 'play_action' }, defenseCall('cover3', 4)));
+    seat.hear(s);
+    const v = seat.view(21);
+    expect(v.chart?.playId).toBe(1);
+    expect(Object.keys(v.chart!.fields)).toEqual(['down', 'distance', 'zone', 'personnel', 'call']);
+    expect(JSON.stringify(v.chart)).not.toContain('play_action"}'); // the pad lists choices, not the answer
+    for (const [f, x] of [['down', '3'], ['distance', 'long'], ['zone', 'own_territory'], ['personnel', '11'], ['call', 'run']] as const)
+      expect(seat.apply({ type: 'seat.chart_row', playId: 1, row: { [f]: x } }, 25)).toEqual({ ok: true });
+    expect(seat.view(26).chart?.filled.call).toBe('run');
+    // Next snap: our offense against their cover 1. He charts nothing.
+    s.at(60).push(playAt(2, 0, 1, 10, 50, offenseCall('12'), defenseCall('cover1', 5)));
+    seat.hear(s);
+    s.final = true;
+    const recs = seat.finish(s).filter((r) => r.kind === 'chart');
+    expect(recs.map((r) => r.playId)).toEqual([1, 2]);
+    expect(recs[0]!.grade).toBe(0.8); // four of five fields right
+    expect(recs[0]!.truth).toBe('3 long own_territory 11 play_action');
+    expect(recs[1]!.grade).toBe(0);
+    expect(recs[1]!.entry).toBeNull();
+  });
+
+  it('grades a pre-snap coverage report against the shown shell when the record has one', () => {
+    expect(shownLook('two_high', 'cover3', 'cover2')).toBe('cover2'); // showed two-high, rotated to cover 3
+    expect(shownLook('two_high', 'cover3', 'cover1')).toBe('cover2');
+    expect(shownLook(undefined, 'cover3', 'cover2')).toBe('cover3');
+    const seat = new LiveSeat(seatDayOf(world(), TEAM, 104, NO_CAP)!, 1);
+    const s = new Script();
+    seat.apply({ type: 'seat.report_look', playId: 1, phase: 'pre', look: 'cover2' }, 18);
+    s.at(20).push(playAt(1, 0, 1, 10, 40, offenseCall('11'), defenseCall('cover3', 4), { shownShell: 'two_high' }));
+    seat.hear(s);
+    const pre = seat.roleRecords.find((r) => r.kind === 'booth')!;
+    expect(pre.truth).toBe('cover2');
+    expect(pre.grade).toBe(1); // the disguise fooled the quarterback, not the booth's pre-snap read
+  });
+});
+
+describe('report cards from game to game', () => {
+  /** One booth game: the QC names cover3 right on each of `plays` snaps. */
+  function boothGame(gameId: number, plays: number): LiveSeat {
+    const seat = new LiveSeat(seatDayOf(world(), TEAM, 104, NO_CAP)!, gameId);
+    const s = new Script();
+    for (let i = 1; i <= plays; i++) {
+      s.at(i * 40).push(play(i, 0, offenseCall('11'), defenseCall('cover3', 4)));
+      seat.hear(s);
+      seat.apply({ type: 'seat.report_look', playId: i, phase: 'post', look: 'cover3' }, i * 40 + 2);
+    }
+    s.final = true;
+    seat.finish(s);
+    return seat;
+  }
+
+  it('keeps each finished game once in the career and shows the season line from the third game', () => {
+    const w = { systemState: new Map<string, unknown>() } as unknown as Parameters<typeof appendSeatGame>[0];
+    const role = 'booth_coverage' as const;
+    const g1 = boothGame(1, 4);
+    expect(g1.role).toBe(role);
+    expect(appendSeatGame(w, { gameId: 1, seasonYear: 2027, role, records: g1.roleRecords })).toBe(true);
+    expect(appendSeatGame(w, { gameId: 1, seasonYear: 2027, role, records: g1.roleRecords })).toBe(false); // stored once
+    expect(seatSeasonLine(w, 2027, role)).toBeNull(); // one game: not enough yet (S5.5.1)
+    appendSeatGame(w, { gameId: 2, seasonYear: 2027, role, records: boothGame(2, 4).roleRecords });
+    // The open third game counts before it is stored.
+    const line = seatSeasonLine(w, 2027, role, boothGame(3, 4).roleRecords);
+    expect(line?.games).toBe(3);
+    expect(line?.accuracyPct).toBe(100);
+    expect(seatSeasonLine(w, 2028, role)).toBeNull();
+    expect(seatRecordsOf(w).games.map((g) => g.gameId)).toEqual([1, 2]);
+    expect(seatCareerReport(w, role)?.games).toBe(2);
+    // Size note in seat-records.ts: one record encodes to about 250 bytes.
+    expect(JSON.stringify(g1.roleRecords[0]).length).toBeLessThan(300);
+  });
+
+  it('leaves simulated games out of the certified report', () => {
+    const w = { systemState: new Map<string, unknown>() } as unknown as Parameters<typeof appendSeatGame>[0];
+    const role = 'booth_coverage' as const;
+    const sim = boothGame(9, 2).roleRecords.map((r) => ({ ...r, simulated: true, grade: 0 }));
+    appendSeatGame(w, { gameId: 8, seasonYear: 2027, role, records: boothGame(8, 2).roleRecords });
+    appendSeatGame(w, { gameId: 9, seasonYear: 2027, role, records: sim });
+    expect(seatCareerReport(w, role)?.estimated).toBe(true);
+    expect(seatCareerReport(w, role, true)?.games).toBe(1);
+    expect(seatCareerReport(w, role, true)?.accuracyPct).toBe(100);
   });
 });
 

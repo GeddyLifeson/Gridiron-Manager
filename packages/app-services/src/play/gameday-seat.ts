@@ -6,12 +6,14 @@
 // charting, advice, the position group. His headset is career seats' channel model: he hears his own channel only
 // (the head coach may pick), every message arrives at its send time plus the sender's runner delay.
 //
-// Live grading: his booth looks and personnel relays are graded against the play records as they come (the same
-// `gradeBooth`/`gradeRelay` as the seat core), so the role report after the game (S5.5.1) shows his entries beside
-// what was played. The play record carries no shown pre-snap shell, so a pre-snap report is graded against the
-// played look (disguise is not yet in the record: owed with the engine's shown-shell field).
+// Live grading: his booth looks, personnel relays and chart rows are graded against the play records as they come
+// (the same `gradeBooth`/`gradeRelay`/`chartAccuracy` as the seat core), so the role report after the game (S5.5.1)
+// shows his entries beside what was played. A pre-snap coverage report is graded against the shell the defense
+// showed at the snap (`shownShell` on the record, J5.5.1 disguise) when the engine wrote one; otherwise against the
+// played look.
 import { seats } from '@gm/career';
-import type { GameEvent, JobRecord, PlayRecord } from '@gm/schema';
+import { yardsFromOwnGoal, type FieldGeometry, type GameEvent, type JobRecord, type PlayRecord } from '@gm/schema';
+import { distanceBand, fieldZone } from '../read-models/film/index.ts';
 import type { SeatUnit } from '../commands/game-calling/staff-seat.ts';
 import { checkSeatCommand, type SeatCommand, type SeatRefusal } from '../commands/seats/index.ts';
 import { buildRoleReportView, buildSeatView, type RoleReportView, type SeatView } from '../read-models/seats/index.ts';
@@ -116,6 +118,48 @@ function lookOf(role: seats.SeatRole, rec: PlayRecord, userSide: 0 | 1): string 
   return null;
 }
 
+/**
+ * Coverage families by the shell they show before the snap (F10: Cover 3 and Cover 1 are one-high, Cover 2, 4, 6 and
+ * two-man are two-high, Cover 0 has no deep safety). The engine's shell comes from the safeties' depths (engine-core
+ * presnap `shellOf`); 'other' shows no fixed shell and is graded against the played look.
+ */
+const SHELL_FAMILIES: Readonly<Record<string, readonly string[]>> = {
+  zero: ['cover0'], one_high: ['cover1', 'cover3'], two_high: ['cover2', 'cover4', 'cover6', 'two_man'],
+};
+
+/** The look a pre-snap report is graded against: the shown shell's family nearest his answer, else the played look. */
+export function shownLook(shell: string | undefined, played: string, answer: string | null): string {
+  const fams = shell ? SHELL_FAMILIES[shell] : undefined;
+  if (!fams) return played;
+  const mine = answer === null ? null : answer.split('/')[0]!;
+  if (mine !== null && fams.includes(mine)) return answer!;
+  return fams.includes(played.split('/')[0]!) ? played : fams[0]!;
+}
+
+/** Chart pads (S5.3.2 row: down, distance, field zone, personnel, call family). Bands and zones are the film library's cut-ups (H2.2). */
+export const CHART_PAD: Readonly<Record<string, readonly string[]>> = {
+  down: ['1', '2', '3', '4'],
+  distance: ['short', 'medium', 'long'],
+  zone: ['backed_up', 'own_territory', 'opp_territory', 'red_zone', 'goal_line'],
+  personnel: PERSONNEL_PAD.map((x) => x.split('/')[1]!),
+  call: ['run', 'dropback_pass', 'quick_pass', 'play_action', 'movement_pass', 'screen', 'rpo', 'draw', 'qb_run', 'trick', ...COVERAGE_PAD],
+};
+
+/**
+ * The chart row the film shows for one snap (truth), or null for kicks and tries. The opponent's offense: its
+ * personnel and play family; the opponent's defense: its coverage family. Formation is left off: the record's
+ * formation ids are content ids the charter has no pad for yet.
+ */
+export function chartTruth(rec: PlayRecord, userSide: 0 | 1, g: FieldGeometry | undefined): Record<string, string> | null {
+  const s = rec.situation, c = rec.calls;
+  if (s.down === null || s.distanceYd === null) return null;
+  const row: Record<string, string> = { down: String(s.down), distance: distanceBand(s.distanceYd)! };
+  if (g) row.zone = fieldZone(yardsFromOwnGoal(g, s.ballX, s.attackDir));
+  if (s.offense !== userSide && c.snapping.unit === 'offense') { row.personnel = c.snapping.personnelCode; row.call = c.snapping.kind; return row; }
+  if (s.offense === userSide && c.opposing.unit === 'defense') { row.call = c.opposing.coverageFamily; return row; }
+  return null;
+}
+
 const CHANNEL_OF_UNIT: Readonly<Record<string, seats.Channel>> = { offense: 'offense', defense: 'defense', kick: 'special_teams', return: 'special_teams' };
 const CALLER_ROLE: Readonly<Record<seats.Channel, seats.SeatRole>> = {
   offense: 'caller_offense', defense: 'caller_defense', special_teams: 'special_teams_coordinator', head_coach: 'head_coach', analyst: 'game_management',
@@ -137,6 +181,8 @@ export interface SeatSessionLike {
   readonly userSide: 0 | 1;
   readonly driver: { readonly nowMs: number };
   readonly final: boolean;
+  /** The game's field, for the chart's field zone (absent: the zone is not charted). */
+  readonly geometry?: FieldGeometry;
 }
 
 interface PendingLook { readonly phase: 'pre' | 'post'; readonly look: string; readonly atS: number }
@@ -159,6 +205,8 @@ export class LiveSeat {
   private pre: PendingLook | null = null;
   private post: PendingLook | null = null;
   private relay: { personnel: string; atS: number } | null = null;
+  private chartOpen: { playId: number; snapS: number; truth: Record<string, string> } | null = null;
+  private chartRow: { row: Readonly<Record<string, string | null>>; atS: number } | null = null;
 
   constructor(day: SeatDay, gameId: number) {
     this.day = day;
@@ -177,7 +225,7 @@ export class LiveSeat {
     for (; this.seen < s.events.length; this.seen++) {
       const e = s.events[this.seen]!;
       if (e.type === 'decision_made') this.onDecision(e.decision, s.userSide, nowS);
-      else if (e.type === 'play_resolved') this.onPlay(e.record, s.userSide, nowS);
+      else if (e.type === 'play_resolved') this.onPlay(e.record, s.userSide, nowS, s.geometry);
     }
   }
 
@@ -191,15 +239,20 @@ export class LiveSeat {
     this.messages.push({ ...seats.post(from, this.msgId++, nowS, 0, 'call', callBody(call)), channel });
   }
 
-  private onPlay(rec: PlayRecord, userSide: 0 | 1, nowS: number): void {
+  private onPlay(rec: PlayRecord, userSide: 0 | 1, nowS: number, g?: FieldGeometry): void {
     const look = lookOf(this.role, rec, userSide);
-    // The post-snap answer of the play before closes when the next snap comes.
+    // The post-snap answer and the chart row of the play before close when the next snap comes.
     this.closeLast(nowS);
+    this.closeChart();
+    const truth = this.day.line.rights.includes('chart') ? chartTruth(rec, userSide, g) : null;
+    this.chartOpen = truth ? { playId: rec.index, snapS: nowS, truth } : null;
     this.lastPlay = { playId: rec.index, snapS: nowS, look };
     if (look === null) { this.pre = null; return; }
     const booth = this.role === 'booth_coverage' || this.role === 'booth_front';
     if (booth && this.pre) {
-      const g = seats.gradeBooth({ playId: rec.index, shown: look, played: look, snapS: nowS }, { playId: rec.index, phase: 'pre', look: this.pre.look, atS: this.pre.atS }, false);
+      const shell = (rec as PlayRecord & { readonly shownShell?: string }).shownShell;
+      const shown = this.role === 'booth_coverage' ? shownLook(shell, look, this.pre.look) : look;
+      const g = seats.gradeBooth({ playId: rec.index, shown, played: look, snapS: nowS }, { playId: rec.index, phase: 'pre', look: this.pre.look, atS: this.pre.atS }, false);
       this.note('booth', rec.index, g.answer, g.truth, g.credit, null, g.windowS, fam(g.truth));
     }
     this.pre = null;
@@ -223,6 +276,18 @@ export class LiveSeat {
     }
     this.post = null;
     this.relay = null;
+  }
+
+  /** Grades the open play's chart row (S5.3.2): field accuracy against the film's row; an empty row scores 0. */
+  private closeChart(): void {
+    const c = this.chartOpen;
+    this.chartOpen = null;
+    if (!c) { this.chartRow = null; return; }
+    const r = this.chartRow;
+    this.chartRow = null;
+    const grade = seats.chartAccuracy([c.truth], [r?.row ?? {}]) / 100;
+    const show = (x: Readonly<Record<string, string | null>>) => Object.keys(c.truth).map((k) => x[k] ?? '-').join(' ');
+    this.note('chart', c.playId, r ? show(r.row) : null, show(c.truth), Math.round(grade * 1000) / 1000, r ? r.atS - c.snapS : null, 0, 'chart');
   }
 
   private note(kind: seats.RecordKind, playId: number, entry: string | null, truth: string | null, grade: number, seconds: number | null, windowS: number, family: string | null, error: 'late' | null = null): void {
@@ -253,6 +318,9 @@ export class LiveSeat {
         this.relay = { personnel: cmd.personnel, atS: nowS };
         this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'report', { personnel: cmd.personnel }));
         break;
+      case 'seat.chart_row':
+        if (this.chartOpen) this.chartRow = { row: { ...(this.chartRow?.row ?? {}), ...cmd.row }, atS: nowS };
+        break;
       case 'seat.flag': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'flag', { key: cmd.key })); break;
       case 'seat.advise': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { choice: cmd.choice, reason: cmd.reason })); break;
       case 'seat.warn': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { warning: cmd.text })); break;
@@ -273,13 +341,21 @@ export class LiveSeat {
     return buildSeatView({
       role: this.day.line, layout: this.day.layout, selectedChannel: this.listener.selected, listenable: seats.listenable(this.day.line),
       line, open, pad: padFor(this.role), corrections: [], correctionsLeft: 0, onField: null, simulated: this.standing,
+      chart: this.chartOpen ? { playId: this.chartOpen.playId, fields: Object.fromEntries(Object.keys(this.chartOpen.truth).map((k) => [k, CHART_PAD[k] ?? []])), filled: this.chartRow?.row ?? {} } : null,
     });
   }
 
   /** The role report after the game (S5.5.1): measures, then each graded event beside what was played. */
   report(s?: SeatSessionLike): RoleReportView {
-    if (s) { this.hear(s); if (s.final) this.closeLast(s.driver.nowMs / 1000); }
+    if (s) { this.hear(s); if (s.final) { this.closeLast(s.driver.nowMs / 1000); this.closeChart(); } }
     return buildRoleReportView(seats.roleReport(this.records), this.events);
+  }
+
+  /** Closes the last open play once the game is final and hands back the game's graded records (kept in the career). */
+  finish(s: SeatSessionLike): readonly seats.RoleRecord[] {
+    this.hear(s);
+    if (s.final) { this.closeLast(s.driver.nowMs / 1000); this.closeChart(); }
+    return this.records;
   }
 
   /** Graded records so far (for the season line and the career record). */

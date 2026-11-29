@@ -38,6 +38,8 @@ export interface SeatPanelView {
   line: readonly { id: number; kind: string; fromSeat: number; text: string }[];
   queued: readonly { id: number; channel: ChannelName; ageS: number }[];
   simulated: boolean;
+  /** The charter's open row (S5.3.2); absent or null when no snap is open to chart. */
+  chart?: { playId: number; fields: Readonly<Record<string, readonly string[]>>; filled: Readonly<Record<string, string | null>> } | null;
 }
 
 export interface RoleReportPanelView {
@@ -79,6 +81,25 @@ function PickLists({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatComm
   );
 }
 
+/** The charter's row for the last snap (S5.3.2): one tap per field, sent as he goes; graded at the next snap. */
+function ChartForm({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
+  const c = v.chart ?? null;
+  return (
+    <section aria-label={st('seat.chart.title')} data-panel="charting_form">
+      <h3>{st('seat.chart.title')}</h3>
+      {c === null ? <p>{st('seat.chart.none')}</p> : Object.entries(c.fields).map(([field, opts]) => (
+        <div key={field} role="group" aria-label={st(`seat.chart.f.${field}`)} data-chart-field={field}>
+          <span>{st(`seat.chart.f.${field}`)}</span>
+          {opts.map((o) => (
+            <button key={o} type="button" disabled={readOnly} aria-pressed={c.filled[field] === o}
+              onClick={() => send({ type: 'seat.chart_row', playId: c.playId, row: { [field]: o } })}>{words(o)}</button>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Corrections({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
   return (
     <section aria-label={st('seat.corr.title', { left: v.correctionsLeft })} data-panel="position_group">
@@ -103,7 +124,7 @@ function LowerPanel({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCom
     case 'pick_lists': return <PickLists v={v} send={send} readOnly={readOnly} />;
     case 'position_group': return <Corrections v={v} send={send} readOnly={readOnly} />;
     case 'decision_card': return <section data-panel="decision_card"><h3>{st('seat.advice.title')}</h3></section>;
-    case 'charting_form': return <section data-panel="charting_form"><h3>{st('seat.chart.title')}</h3></section>;
+    case 'charting_form': return <ChartForm v={v} send={send} readOnly={readOnly} />;
     case 'signal_card': return <section data-panel="signal_card"><h3>{st('seat.signal.title')}</h3></section>;
     case 'substitution_counter': return <section data-panel="substitution_counter"><h3>{st('seat.sub.title')}</h3>{v.onField !== null ? <p>{st('seat.onField', { n: v.onField })}</p> : null}</section>;
     default: return <section data-panel={v.panel}><h3>{st('seat.sheet.title')}</h3></section>;
@@ -146,12 +167,19 @@ export function SeatPanel({ view: v, send, readOnly = false, callSheet }: SeatPa
 }
 
 /** The role report after the game (S5.5.1): measures, then each graded event beside what the film shows. */
-export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null }): ReactNode {
+/** The season line in the seat (S5.5.1): the same measures over the season's games, shown from the third game in the role. */
+export function SeasonLinePanel({ view }: { view: RoleReportPanelView | null }): ReactNode {
+  if (!view) return <p data-season-line="not_yet">{st('rr.seasonNotYet')}</p>;
+  return <RoleReportPanel view={view} title={st('rr.seasonTitle')} season />;
+}
+
+export function RoleReportPanel({ view: r, title, season = false }: { view: RoleReportPanelView | null; title?: string; season?: boolean }): ReactNode {
   if (!r) return <p>{st('seat.none')}</p>;
   const d = (x: string | number | null) => (x === null ? st('rr.dash') : String(x));
+  const head = title ?? st('rr.title');
   return (
-    <section aria-label={st('rr.title')} data-role-report>
-      <h2>{st('rr.title')}</h2>
+    <section aria-label={head} {...(season ? { 'data-season-line': 'shown' } : { 'data-role-report': true })}>
+      <h2>{head}</h2>
       {r.estimated ? <p>{st('rr.estimated')}</p> : null}
       <p>{st('rr.games', { n: r.games })}</p>
       <p>{st('rr.accuracy', { pct: r.accuracyPct === null ? st('rr.notEnough') : r.accuracyPct })}</p>
@@ -164,7 +192,7 @@ export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null 
       <p>{st('rr.advice', { matched: pctText(r.adviceMatchedPct), worked: pctText(r.adviceWorkedPct) })}</p>
       <p>{st('rr.corrections', { given: r.correctionsGiven, worked: r.correctionsWorked })}</p>
       <p>{st('rr.signals', { errors: d(r.signalErrorsPerGame), late: d(r.lateRelaysPerGame) })}</p>
-      <table>
+      {season ? null : <table>
         <caption>{st('rr.events')}</caption>
         <thead><tr><th>{st('rr.col.play')}</th><th>{st('rr.col.kind')}</th><th>{st('rr.col.yours')}</th><th>{st('rr.col.film')}</th><th>{st('rr.col.sec')}</th></tr></thead>
         <tbody>
@@ -172,7 +200,7 @@ export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null 
             <tr key={i}><td>{d(e.playId)}</td><td>{words(e.kind)}</td><td>{e.yours === null ? st('rr.dash') : words(e.yours)}</td><td>{e.film === null ? st('rr.dash') : words(e.film)}</td><td>{d(e.seconds)}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table>}
     </section>
   );
 }
