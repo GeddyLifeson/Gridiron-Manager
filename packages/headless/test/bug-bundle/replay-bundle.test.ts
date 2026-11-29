@@ -10,8 +10,9 @@ import { stateHash, chainNext, canonicalBytes, bytesHash, CHAIN_GENESIS } from '
 import { ENGINE_VERSION } from '@gm/engine-game';
 import { applyCommand, emptyWorld, isCheckpoint } from '@gm/league';
 import { CommandEnvelope, SAVE_FORMAT_VERSION, type SaveHeader } from '@gm/schema';
-import { SaveStore, SqlJsDriver } from '@gm/store';
+import { SaveStore, SqlJsDriver, save } from '@gm/store';
 import { makeBundleFile, replayBundleFile, looksLikeBundle } from '../../src/bug-bundle.ts';
+import { saveCoreDeps } from '../../src/replay-deps.ts';
 
 const PARAMS = 'test-params 1';
 
@@ -113,5 +114,47 @@ describe('headless bug bundle replay (P2.3.4, P5.7.1)', () => {
     const r = await replayBundleFile(file);
     expect(r.code).toBe(2);
     expect(r.lines[0]).toMatch(/not a valid bug bundle: not a gzip file/);
+  });
+});
+
+describe('bug bundle from a save core file (format 3, as the game writes careers now)', () => {
+  it('bundles and replays a save core career, at the end and at an earlier command', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'gm-bundle3-'));
+    const driver = SqlJsDriver.open(await initSqlJs());
+    const deps = saveCoreDeps();
+    const { saveFormatVersion: _v, hashChainHead: _h, ...header } = {
+      saveFormatVersion: 1, engineVersion: ENGINE_VERSION, parameterSetVersion: PARAMS, masterSeed: '00000000000000bc',
+      generatorOptions: { worldSize: 'small' }, contentManifest: [], ruleSets: [],
+      settings: { worldSize: 'small', retentionProfile: 'standard' }, certified: true, calendar: { seasonYear: 2026, dayIndex: 0 },
+      userPersonId: null, userJob: null, summary: 'Save core replay career', hashChainHead: CHAIN_GENESIS, createdWith: 'test', lastWrittenWith: 'test',
+    } satisfies SaveHeader;
+    void _v; void _h;
+    const file = await save.SaveFile.create(driver, deps, { header, state: emptyWorld(), versions: { engineVersion: ENGINE_VERSION, parameterSetVersion: PARAMS } }, { packedTables: [] });
+    const hashes: string[] = [];
+    for (let seq = 1; seq <= 4; seq++) {
+      const type = seq === 1 ? 'CreateWorld' : 'AdvanceDay';
+      const r = await file.issue(
+        { type, actor: { personId: null, job: 'system' }, worldTime: file.state().calendar, payload: seq === 1 ? CREATE : { days: seq }, schemaVersion: 1 },
+        { checkpoint: { engineVersion: ENGINE_VERSION, parameterSetVersion: PARAMS, kind: 'week' } },
+      );
+      if (!r.ok) throw new Error(r.reason);
+      hashes.push(r.stateHash!);
+    }
+    expect(file.header().saveFormatVersion).toBe(save.SAVE_CORE_FORMAT_VERSION);
+    const path = join(dir, 'core.gmsave');
+    await writeFile(path, await driver.exportBytes!());
+    await file.close();
+
+    const made = await makeBundleFile(path);
+    expect(made.lines.join('\n')).toMatch(/save format 3/);
+    expect(made.code).toBe(0);
+    const r = await replayBundleFile(made.out!);
+    expect(r.report?.problems).toEqual([]);
+    expect(r.report?.replayedHash).toBe(hashes[3]);
+    const early = await makeBundleFile(path, { at: 2, out: join(dir, 'early3.gmbug') });
+    expect(early.code).toBe(0);
+    const r2 = await replayBundleFile(early.out!);
+    expect(r2.report?.problems).toEqual([]);
+    expect(r2.report?.replayedHash).toBe(hashes[1]);
   });
 });

@@ -97,6 +97,7 @@ export function runRecruiting(ctx: StepContext, b: RecruitingBinding): StepDiges
         const st = r.state.status[p.personId];
         if (p.classYear === classYear && st?.status === 'signed' && st.teamId !== null) r.letters[p.personId] = st.teamId;
       }
+      recruiting.clearCredit(r.state, classYear);
       recruiting.dropClass(r.state, classYear, day - 7 * 53);
       r.classes = r.classes.filter((y) => y !== classYear);
       closed++;

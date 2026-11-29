@@ -20,9 +20,13 @@ import { calendar } from '@gm/league';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
+import { WORLD_EVENT_TYPES } from '../newgame/event-types.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
 import type { WeekPool, WeekProgress, WorldGameJob } from './other-games.ts';
+import { roster } from '@gm/league';
+import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
+import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
@@ -62,6 +66,13 @@ export interface CareerYearSave {
   readonly scouting?: ScoutingDeskSave;
   /** The user's queued recruiting acts and their record (college careers). */
   readonly recruiting?: RecruitingDeskSave;
+  /** The league's roster engine state (G-15) for the seat's competition, once built (absent in older saves). */
+  readonly rosters?: roster.LeagueRosters;
+  /**
+   * Who called for each world team when the season began (world turnover `callersOf`): every team's games use its
+   * callers' own books all season (F14.1.1). Absent in saves from before coach books: those seasons use the starter book.
+   */
+  readonly bookCallers?: readonly turnover.TeamCallers[];
 }
 
 /** What the office shows for the year: where the world and the season stand. */
@@ -101,6 +112,8 @@ export class CareerYear {
   scouting: ScoutingDesk = new ScoutingDesk();
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
+  /** The seat competition's roster engine state (G-15), built from the world on first use and each new league year. */
+  private rosterState: roster.LeagueRosters | null = null;
   /** Practices and seat games folded into the scouting desk by the last pass. */
   private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number } = { practices: [], gamesSeen: 0 };
 
@@ -133,6 +146,7 @@ export class CareerYear {
     this.season = season ?? (o.restoreSeason ? SeasonPlay.restore(o.content, o.restoreSeason) : this.newSeason());
     this.hook();
     this.mapTeams();
+    if (!season) this.bindBooks();
   }
 
   /** Every step of the season, however it is driven (the app's worker pool included), runs the world's pass. */
@@ -191,13 +205,15 @@ export class CareerYear {
   /** A saved career year. The world comes back with the same world hash it was saved with. */
   static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave): CareerYear {
     if (save.version !== 1) throw new Error(`career year: save version ${String(save.version)} is not supported`);
-    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, { eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, { eventTypes: WORLD_EVENT_TYPES });
     const y = new CareerYear({ ...o, world, seatTeamId: save.seatTeamId }, SeasonPlay.restore(o.content, save.season));
     for (const id of save.injected) y.injected.add(id);
     const s = save.practice;
     if (s) y.practice = PracticeDesk.restore(() => y.level, () => y.practiceRules(), s);
     if (save.scouting) y.scouting = ScoutingDesk.restore(save.scouting);
     if (save.recruiting) y.recruiting = RecruitingDesk.restore(save.recruiting);
+    if (save.rosters) y.rosterState = save.rosters;
+    if (save.bookCallers) y.bindBooks(save.bookCallers);
     return y;
   }
 
@@ -232,6 +248,60 @@ export class CareerYear {
       const w = byKey.get(this.season.keyOf(t.id));
       if (w !== undefined) this.teamMap.set(t.id, w);
     }
+  }
+
+  /** The roster rules of the seat's level, from the league rules file the season is built on (C5). */
+  rosterRuleSet(): ReturnType<typeof ruleSetOf> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = this.content as any;
+    const file = this.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules;
+    return ruleSetOf(file?.values ?? [], this.level);
+  }
+
+  /**
+   * The seat competition's roster state (G-15): built from the world's rosters the first time it is asked for in a
+   * league year, then kept and saved; the roster moves screen reads it and files moves through `fileRosterMove`.
+   */
+  leagueRosters(): WorldRosters {
+    const rs = this.rosterRuleSet();
+    if (this.rosterState && this.rosterState.seasonYear === this.world.date.seasonYear) return { state: this.rosterState, ...rosterRulesSourced(rs), over: [] };
+    const built = leagueRostersFromWorld(this.world, this.seatCompetitionId, rs);
+    this.rosterState = built.state;
+    return built;
+  }
+
+  /**
+   * Files a roster move (C5.7.1) through the roster engine. Accepted, the clubs it touched are written back into the
+   * world's rosters (LR-01), so the world's games and the season point see the move. Refused, nothing changes.
+   */
+  fileRosterMove(tx: roster.Transaction): roster.TxResult {
+    const { state, rules } = this.leagueRosters();
+    const r = roster.applyTransaction(state, tx, rules);
+    if (!r.ok) return r;
+    this.rosterState = r.state;
+    writeBackRosters(this.world, r.state, clubsOf(tx));
+    return r;
+  }
+
+  /** Who called for each world team at the season's start (saved, so the season's games replay the same). */
+  private bookCallers: readonly turnover.TeamCallers[] | null = null;
+
+  /**
+   * Every team of the season calls from its own staff's book (F14.1.1, K2.1.2; world turnover/books.ts): its
+   * offensive caller's book on offense, its defensive caller's on defense, both in the head coach's system. The
+   * callers are read once when the season begins (or come back from the save) and kept for the season.
+   */
+  private bindBooks(saved?: readonly turnover.TeamCallers[]): void {
+    const worldIds = [...new Set(this.teamMap.values())].sort((a, b) => a - b);
+    const callers = saved ?? worldIds.map((id) => turnover.callersOf(this.world, id));
+    this.bookCallers = callers;
+    const byWorld = new Map(callers.map((c) => [c.teamId, c] as const));
+    const books = new Map<number, ReturnType<typeof turnover.teamBookOf>>();
+    for (const [seasonId, worldId] of this.teamMap) {
+      const c = byWorld.get(worldId);
+      books.set(seasonId, c ? turnover.teamBookOf(this.world, c) : null);
+    }
+    this.season.setBooks((seasonTeamId) => books.get(seasonTeamId) ?? null);
   }
 
   /** World team id of a season-session team, or null when the world has no such team. */
@@ -327,12 +397,14 @@ export class CareerYear {
     const summary = loop.runSeasonPoint(this.world, this.systems, { weeksInSeason: this.schedule.weeksInSeason(this.world) });
     this.injected.clear();
     this.ahead.clear();
+    this.rosterState = null; // a new league year: the rosters are read again from the world the season point moved
     this.practice.newSeason();
     this.season.onStep = null;
     this.season.onPrepare = null;
     this.season = this.newSeason();
     this.hook();
     this.mapTeams();
+    this.bindBooks();
     return summary;
   }
 
@@ -358,6 +430,8 @@ export class CareerYear {
   save(): CareerYearSave {
     return { version: 1, seatTeamId: this.seatTeamId, world: encodePlain(loop.packWorld(this.world)), season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(),
+      ...(this.rosterState ? { rosters: this.rosterState } : {}),
+      ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
     };
   }
 }
