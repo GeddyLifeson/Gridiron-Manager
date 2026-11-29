@@ -516,6 +516,9 @@ export class LiveSeat {
    * wrong man in a package keeps the slot, a man who never came on leaves the unit at ten, a man who never came off
    * makes twelve (the engine flags it, B2.4). A burned timeout lets them fix it (the call goes in as called).
    */
+  /** SeatGamePort: the corrections he gave, in force for every later snap of the game (engine tick/repeat.ts). */
+  repeat(): Record<string, { kind: string; factor: number }[]> | null { return repeatMap(this.corrEffects); }
+
   call(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
     if (this.fielded.has(d.requestId)) return this.fielded.get(d.requestId)!;
     const call = d.snappingCall ?? d.opposingCall;
@@ -753,6 +756,21 @@ export class LiveSeat {
 }
 
 const fam = (l: string | null): string | null => (l === null ? null : l.split('/')[0] ?? l);
+
+/**
+ * The corrections in force by player id (S5.2.2), for the engine (`PlayInput.repeat`, tick/repeat.ts): every effect of
+ * the game so far, in the order given (kind `*`: every failure of a hesitant man). A correction that changes nothing (factor 1) is left off. Null when none.
+ */
+export function repeatMap(effects: readonly seats.RepeatEffect[]): Record<string, { kind: string; factor: number }[]> | null {
+  const by: Record<string, { kind: string; factor: number }[]> = {};
+  let any = false;
+  for (const e of effects) {
+    if (e.factor === 1) continue;
+    (by[String(e.playerId)] ??= []).push({ kind: e.kind, factor: e.factor });
+    any = true;
+  }
+  return any ? by : null;
+}
 
 /**
  * The call with the players who reached the field (S5.2.1). Slots of his group keep their order: a required man who

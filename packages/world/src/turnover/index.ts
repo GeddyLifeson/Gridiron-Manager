@@ -42,6 +42,10 @@ export {
   type RoomChecks, type UserTeachingState, type RoomTeaching,
 } from './teaching.ts';
 export {
+  OFF_LADDER_STATE, STREAM_OFF_LADDER, STAFF_POOL_PREFIX, OFF_LADDER_LEFT, OFF_LADDER_FILLED, OFF_LADDER_EVENT_TYPES, EXIT_PARAM,
+  offLadderState, offLadderStep, type OffLadderState, type OffLadderOptions,
+} from './off-ladder.ts';
+export {
   PRACTICE_LEDGER_KEY, practiceLedgerOf, recordPracticeReps, inSeasonWeeklyReps, seasonPracticeReps,
   type PlayerPracticeReps, type PracticeLedger,
 } from './practice-ledger.ts';

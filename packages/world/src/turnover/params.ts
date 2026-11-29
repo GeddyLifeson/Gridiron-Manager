@@ -96,6 +96,21 @@ const ROWS: readonly Row[] = [
   ['coach.headSegments', 6, 1, 6, 'segments', 'bible', 'E2.4.3', 'Segments of a head coach interview (roster plan, staff, system, board work, game management, culture); the staff plan weighs one of them'],
   // D7.3.1, K2.1.4: an AI coach's hidden teaching z maps onto the 0 to 100 term; this many sds reach the ends (clamped past them).
   ['teaching.zAtScaleEdge', 2.5, 0.5, 6, 'sd', 'assumption', 'D7.3.1', 'K2 behaviour values are z-scores; D7.3.1 needs a 0 to 100 term. At 2.5 about 1 in 80 coaches sits at either end of the 0.85 to 1.15 range, and one coach SD is 0.06 of a year\'s gain: well under the school-teacher 0.3 (F-coach-effect-0002, Verified, an upper bound) and small enough that most coaches look like noise on a room\'s record, as measured in pro and college sports (F-coach-effect-0003, Verified)'],
+  // Off-ladder turnover (off-ladder.ts, OL-01). Yearly leave rate of a holder for every reason but age (market.retireHazard)
+  // and a new head coach (followHead). Facts in facts/off-ladder-turnover.json; status per row there.
+  ['offLadder.exit.generalManager', 0.13, 0, 1, 'per season', 'bible', 'L5', 'Role share of the 0.14 total yearly GM change rate (F-offladder-0001, Verified); age retirement supplies the rest'],
+  ['offLadder.exit.owner', 0.011, 0, 1, 'per season', 'bible', 'L5', 'Sales share of the 0.026 total controlling-owner change rate (F-offladder-0002, 2 of 3, FLAGGED); deaths and family handovers come through the age hazard'],
+  ['offLadder.exit.athleticDirector', 0.16, 0, 1, 'per season', 'bible', 'T9', 'Role share of the 0.17 total AD change rate (F-offladder-0003, 2 of 3, FLAGGED)'],
+  ['offLadder.exit.president', 0.17, 0, 1, 'per season', 'bible', 'T9', 'Role share of the 0.18 total president change rate (F-offladder-0004, Verified)'],
+  ['offLadder.exit.strengthHead', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.strengthAssistant', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.gameManagement', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.headAthleticTrainer', 0.1, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.teamPhysician', 0.1, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.sportsScienceDirector', 0.15, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.analyticsDirector', 0.15, 0, 1, 'per season', 'assumption', 'N2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.default', 0.15, 0, 1, 'per season', 'assumption', 'S1.1.1', 'An off-ladder chair with no row of its own. No source read'],
+  ['offLadder.followHead', 0.5, 0, 1, 'chance', 'assumption', 'E2.3.4', 'A chair the head coach appoints changes holder when the head coach changes. Placeholder until facts/off-ladder-turnover.json lands'],
 ];
 
 export const PARAMS: ParamFile = {

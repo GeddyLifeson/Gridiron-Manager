@@ -22,7 +22,7 @@
 import { flow } from '@gm/engine-game';
 import { staff as staffAi } from '@gm/coach-ai';
 import { gameday as careerGameday } from '@gm/career';
-import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type Side } from '@gm/schema';
+import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type RepeatScale, type Side } from '@gm/schema';
 import { openRequest, playClockAt, type ConsoleConfig, type ConsoleCommand, type OpenInput, type SentCall } from './console.ts';
 import { callDecision, defaultDecision, optionDecision, type LineupFor } from './decision.ts';
 import { ConsoleKeyDriver, type ConsoleKeyDriverOptions } from './driver.ts';
@@ -163,6 +163,11 @@ export interface SeatGamePort {
    * it; null leaves the call as it is.
    */
   call(decision: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null;
+  /**
+   * The sideline corrections in force, by player id (S5.2.2): true values the engine reads at each snap
+   * (`PlayInput.repeat`), never put on a call. Null or absent: none.
+   */
+  repeat?(): Readonly<Record<string, readonly RepeatScale[]>> | null;
 }
 
 export class GameCallingSession {
@@ -273,6 +278,23 @@ export class GameCallingSession {
     this.leaveHalftime();
   }
 
+  /**
+   * A talk given on the game-day frame (G-62; I1.6.1 pregame before kickoff, I8.2.2 halftime while the frame holds the
+   * clock): its focus reaches the user's team from `fromGameMin` and falls to 0 by `untilGameMin`, as the room's
+   * queued pregame talk and `halftimeTalk` do. Once per window start; refused once the game is final.
+   */
+  addTalkFocus(t: { readonly z: number; readonly fromGameMin: number; readonly untilGameMin: number }): boolean {
+    if (this.final || !(t.untilGameMin > t.fromGameMin)) return false;
+    const side = this.o.userSide;
+    const team = this.liveInput.teams[side];
+    if ((team.talkFocus ?? []).some((x) => x.fromGameMin === t.fromGameMin)) return false;
+    if (t.z === 0) return true;
+    const mine = { ...team, talkFocus: [...(team.talkFocus ?? []), t] };
+    const teams = (side === 0 ? [mine, this.liveInput.teams[1]] : [this.liveInput.teams[0], mine]) as unknown as GameInput['teams'];
+    this.liveInput = { ...this.liveInput, teams };
+    return true;
+  }
+
   constructor(o: GameSessionOptions) {
     this.o = o;
     this.liveInput = o.input;
@@ -332,6 +354,10 @@ export class GameCallingSession {
 
   /** The game's rule set (strip clock lengths, challenge counts). */
   get rules(): GameDeps['rules'] { return this.deps.rules; }
+
+  /** The game's id and its seeded stream source, for the game-day frame around it (G-62). */
+  get gameId(): number { return this.o.input.gameId; }
+  get streams(): GameDeps['streams'] { return this.deps.streams; }
 
   /** The game's parameter table (the statistics module reads it for the play-by-play rows). */
   get params(): GameDeps['params'] { return this.deps.params; }
@@ -403,7 +429,7 @@ export class GameCallingSession {
   /** Steps the flow until it waits on the user's team or the game is final. */
   private step(): void {
     for (let guard = 0; guard < 100_000; guard++) {
-      const r = flow.advance(this.game, this.liveInput, this.deps, this.o.flowOptions ?? {}, this.resume);
+      const r = flow.advance(this.game, this.liveInput, this.deps, this.flowOptions(), this.resume);
       this.events.push(...r.events);
       this.game = r.state;
       this.resume = r.resume;
@@ -594,6 +620,12 @@ export class GameCallingSession {
     }
     this.pending = null;
     return true;
+  }
+
+  /** The flow options with the seat's corrections in force (S5.2.2): read by the flow at each snap. */
+  private flowOptions(): flow.FlowOptions {
+    const o = this.o.flowOptions ?? {};
+    return this.seatPort?.repeat ? { ...o, repeat: () => this.seatPort?.repeat?.() ?? null } : o;
   }
 
   /** Attaches the user's seat below head coach (G-79); null takes it off. From the next request the staff's calls wait on it. */
