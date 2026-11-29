@@ -2,9 +2,10 @@
 // the browser runs it in a Web Worker (P2.1.2) and the screen talks to it by messages; tests and the
 // tools run the same handler in the calling thread. One protocol, so both paths cannot differ.
 import * as career from '@gm/career';
-import { loop, turnover } from '@gm/world';
+import { loop } from '@gm/world';
 import { FALLBACK_BAKED, type BakedHistory } from './baked.ts';
 import type { BindingOptions } from './binding.ts';
+import { worldLogInput } from './event-types.ts';
 import { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery } from './legends.ts';
 import {
   estimate, historyChoices, reviewOf, runDraft, startCareer, validateCoach, creationWorld,
@@ -114,7 +115,7 @@ export interface NewGameClient {
 }
 
 function revive(r: StartReply): StartOutcome {
-  return r.ok ? { ok: true, start: r.start, world: loop.unpackWorld(r.world, { eventTypes: turnover.TURNOVER_EVENT_TYPES }) } : r;
+  return r.ok ? { ok: true, start: r.start, world: loop.unpackWorld(r.world, worldLogInput()) } : r;
 }
 
 /** The client over a worker made by `spawn` (a fresh one after a cancel). The worker script calls `serveWorker`. */

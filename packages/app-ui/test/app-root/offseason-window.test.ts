@@ -57,7 +57,7 @@ describe('the offseason window in the app', () => {
       seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
       eraProgression: false, firstSeasonYear: 2026,
     });
-    const world = loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const world = loop.createWorld({ setup, content: app.content, names: app.names, ...newgame.worldLogInput() });
     const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
     const y = play.CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference', worldContent: app });
     const port0 = (): ReturnType<typeof startCareerSeason> => startCareerSeason(CONTENT, {

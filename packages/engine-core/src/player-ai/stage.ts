@@ -620,7 +620,9 @@ export function createPlayerAi(options: PlayerAiOptions): PlayerAi {
     let technique = cp.technique;
     if (beh[s] === 'route') { const depth = tx[s]! < 0 ? -tx[s]! : tx[s]!; for (const band of ROUTE_BANDS) if (depth <= band.maxYd) { technique = band.technique; break; } }
     const traffic = trafficOnPath(view, tx[s]!, ty[s]!, q), composure = composureOf(world, s, sp);
-    if (uni[base]! >= accidentChance(issZ(attr(world, s, technique)), fatigue, rerouted[s] === 1, traffic, composure, q)) return;
+    let zTech = issZ(attr(world, s, technique));
+    for (const t of cp.alsoTechniques ?? []) { const z = issZ(attr(world, s, t)); if (z > zTech) zTech = z; }
+    if (uni[base]! >= accidentChance(zTech, fatigue, rerouted[s] === 1, traffic, composure, q)) return;
     weights.length = 0;
     for (const x of cp.forms) weights.push(x.weight);
     const form = cp.forms[pickBy(uni[base + 1]!, weights)]!, u = uni[base + 2]!, sign = u < 1 / 2 ? -1 : 1, frac = u < 1 / 2 ? u * 2 : (u - 1 / 2) * 2;
