@@ -8433,6 +8433,382 @@
      "reason": "G-10 seventh pass: sources read through the cloud web fetch."
     }
    ]
+  },
+  {
+   "id": "F-league-0228",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "A practice squad player signed to another club's 53 is owed three weeks of salary at the 53-player minimum, even if released sooner; the signing club must also count him on its 53 for three games (a bye counts).",
+   "value": 3,
+   "unit": "weeks",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text)",
+     "locator": "Article 33 Section 6 (text copy cba_2020.txt, line 9653)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "three weeks salary of his NFL Player Contract at the 53-player Active/Inactive List mini-",
+     "value": 3
+    },
+    {
+     "citation": "National Football Post, NFL Practice Squad Salary 2026: Pay, Rules and Elevations (2026-10-23, https://www.nationalfootballpost.com/2026/10/23/nfl-practice-squad-rules)",
+     "locator": "Poaching section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nationalfootballpost",
+     "primary": false,
+     "quote": "He is owed at least three weeks of pay at the active-roster minimum, even if the new club releases him sooner.",
+     "value": 3
+    },
+    {
+     "citation": "Steelers Depot, No Three Weeks Stay Or Pay For Tyler Murphy (2015-11-05, https://steelersdepot.com/2015/11/no-three-weeks-stay-or-pay-for-tyler-murphy)",
+     "locator": "Article text, quoting the CBA",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "steelersdepot",
+     "primary": false,
+     "quote": "And, the player then receives three game checks.",
+     "value": 3
+    },
+    {
+     "citation": "Over The Cap, NFL CBA Article 33 Section 6 reproduction (https://mail.overthecap.com/collective-bargaining-agreement/article/33/section/6)",
+     "locator": "Article 33 Section 6",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": false,
+     "quote": "the player shall receive three weeks salary of his NFL Player Contract at the 53-player Active/Inactive List minimum",
+     "value": 3
+    }
+   ],
+   "usedBy": [],
+   "notes": "CBA Art. 33 Sec. 6 also: salary from any club in the three-game span offsets the three weeks; with fewer than three games left the roster count does not carry into next season. Over The Cap reproduces the CBA, so it shares the CBA's independence group. Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: sourced for the roster engine's six missing pro keys (Marlon 2026-11-29: no source means find the source)."
+    }
+   ]
+  },
+  {
+   "id": "F-league-0229",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Since 2024, on the day of the final cut to 53 a club may place two players on injured reserve already designated to return; they count against the eight regular-season designations.",
+   "value": 2,
+   "unit": "count",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "Pro Football Rumors, NFL Issues New Rules For IR Activations (2024-06-20, https://www.profootballrumors.com/2024/06/nfl-issues-new-rules-for-ir-activations)",
+     "locator": "Article text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfr",
+     "primary": false,
+     "quote": "on the final day of roster cuts, teams can now designate two players on its preseason IR list for return",
+     "value": 2
+    },
+    {
+     "citation": "Fox Sports/AP, From IR and PUP to practice squads (updated 2025-07-22, https://www.foxsports.com/articles/nfl/from-ir-and-pup-to-practice-squads-what-do-nfl-roster-designations-mean)",
+     "locator": "Injured reserve section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap-fox",
+     "primary": false,
+     "quote": "Teams can designate up to two such players to return.",
+     "value": 2
+    },
+    {
+     "citation": "NBC Sports PFT, NFL tweaks IR rules to allow two players to return from the list in the postseason (2024-06-20, https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/nfl-tweaks-ir-rules-to-allow-two-players-to-return-from-the-list-in-the-postseason)",
+     "locator": "Article text (quote from the project audit pass, research/audit-r-waivers-contracts-draft.md 6d; the 2026-11-29 re-fetch returned a summary that agrees)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pft",
+     "primary": false,
+     "quote": "place two players on injured reserve the day of the initial roster cutdown to 53 players",
+     "value": 2
+    },
+    {
+     "citation": "Pro Football Rumors, Injured Reserve Return Tracker (2025-11-22, https://www.profootballrumors.com/2025/11/2025-injured-reserve-return-tracker)",
+     "locator": "Intro",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfr",
+     "primary": false,
+     "quote": "Clubs were permitted to attach return designations to two players (in total)",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "PFR 2025: the two may be on IR or an NFI list, and they count against the regular-season limit of eight. No league text read. Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: sourced for the roster engine's six missing pro keys (Marlon 2026-11-29: no source means find the source)."
+    }
+   ]
+  },
+  {
+   "id": "F-league-0230",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "From 2026 a reserve/PUP player may begin a 21-day practice period after the club's second regular season game (was after the sixth game in the 2006 bylaws); no activation before the day after the club's fourth game.",
+   "value": 2,
+   "unit": "games",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL, 2026 Playing Rules, Bylaw and Resolution Proposals, Bylaw Proposal No. 3 by the Competition Committee, amending Constitution and Bylaws Article XII Section 12.3(E) (https://edge-operations.nfl.com/media/dxfj3uak/2026-playing-rules-bylaw-and-resolution-proposals.pdf)",
+     "locator": "Bylaw Proposal No. 3",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-league-office",
+     "primary": true,
+     "quote": "Commencing on the day after the club’s second regular season game, clubs are permitted to begin practicing players",
+     "value": 2
+    },
+    {
+     "citation": "NFL.com, NFL announces new playing rules, bylaws, resolutions for 2026 (https://www.nfl.com/news/nfl-announces-new-playing-rules-bylaws-resolutions-for-2026)",
+     "locator": "Approved bylaws item 3",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "after the club’s second game of the regular season.",
+     "value": 2
+    },
+    {
+     "citation": "Minnesota Vikings, NFL Owners Approve 5 Rule Changes, 3 Bylaws, 1 Resolution for 2026 Season (2026-03-31, https://www.vikings.com/news/nfl-rule-change-bylaws-annual-league-meetings-2026-season)",
+     "locator": "Bylaws list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "vikings-com",
+     "primary": false,
+     "quote": "after the club's second game of the regular season.",
+     "value": 2
+    },
+    {
+     "citation": "Fantasy Nerds (rewrite of a Yahoo Sports article), Understanding NFL Roster Designations: PUP, IR, and NFI Explained (2026-07-25, https://www.fantasynerds.com/news/story/2026/07/25/understanding-nfl-roster-designations-pup,-ir,-and-nfi-explained-1580013)",
+     "locator": "Reserve PUP paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasynerds-yahoo",
+     "primary": false,
+     "quote": "A recent rule change allows players on Reserve PUP to begin practicing after missing the first two weeks",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "Approved 2026-03-31 (Steelers.com, Bills.com and PFT carry the same list). The proposal keeps activation no earlier than the day after the club's fourth game, which matches pup_min_games 4. Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: sourced for the roster engine's six missing pro keys (Marlon 2026-11-29: no source means find the source)."
+    }
+   ]
+  },
+  {
+   "id": "F-league-0231",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "A reserve/PUP practice period may not exceed 21 days. Reserve/NFI players placed after failing the camp physical are governed by the PUP provisions (12.3(E)(4)), so the same 21-day period applies to them.",
+   "value": 21,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL, 2026 Playing Rules, Bylaw and Resolution Proposals, Bylaw Proposal No. 3 (https://edge-operations.nfl.com/media/dxfj3uak/2026-playing-rules-bylaw-and-resolution-proposals.pdf)",
+     "locator": "Bylaw Proposal No. 3, Article XII Section 12.3(E)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-league-office",
+     "primary": true,
+     "quote": "on Reserve/Physically Unable to Perform for a period not to exceed 21 days",
+     "value": 21
+    },
+    {
+     "citation": "NFL Constitution and Bylaws, 2006 revision (https://www.onlabor.org/wp-content/uploads/2017/04/co_.pdf)",
+     "locator": "Article XII 12.3(E)(1)(c)(iii) p. 55; 12.3(E)(4) p. 56",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-constitution-2006",
+     "primary": true,
+     "quote": "for a period not to exceed 21 days",
+     "value": 21
+    },
+    {
+     "citation": "Minnesota Vikings, NFL Owners Approve 5 Rule Changes, 3 Bylaws, 1 Resolution for 2026 Season (2026-03-31, https://www.vikings.com/news/nfl-rule-change-bylaws-annual-league-meetings-2026-season)",
+     "locator": "Bylaws list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "vikings-com",
+     "primary": false,
+     "quote": "Permits players on Reserve/Physically Unable to Perform to begin a 21-day practice period",
+     "value": 21
+    },
+    {
+     "citation": "Fantasy Nerds (rewrite of a Yahoo Sports article), Understanding NFL Roster Designations (2026-07-25, https://www.fantasynerds.com/news/story/2026/07/25/understanding-nfl-roster-designations-pup,-ir,-and-nfi-explained-1580013)",
+     "locator": "Reserve PUP paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasynerds-yahoo",
+     "primary": false,
+     "quote": "with a subsequent 21-day window to decide on activation or placement on season-ending Injured Reserve",
+     "value": 21
+    }
+   ],
+   "usedBy": [],
+   "notes": "NFI detail: the 2006 bylaws 12.3(E)(4) say a Reserve/NFI player who failed the camp physical 'will be governed by the provisions of 12.3(E)(1)' (the PUP rules, which hold the 21-day period); 12.3(E)(3), NFI after passing the physical, barred him for the season in 2006. Current sources (NFL.com training camp FAQ, Fox/AP 2025, Sportskeeda 2024) say reserve/NFI players miss four games and can then be activated, like PUP, but none states an NFI day count directly, so the NFI half of this key rests on the bylaw cross-reference. The 2006 bylaw quote was read in a fetch of the PDF, which the cloud proxy blocks for direct download. Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: sourced for the roster engine's six missing pro keys (Marlon 2026-11-29: no source means find the source)."
+    }
+   ]
+  },
+  {
+   "id": "F-league-0232",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "The waiver claiming period in the offseason is one business day (24 hours), the same as in season: league transaction records for March 2026, June 2025 and April 2023 show waived players terminated via waivers on the next business day.",
+   "value": 24,
+   "unit": "hours",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL.com transactions, 2026 NFL waivers by month, March (https://www.nfl.com/transactions/league/waivers/2026/3)",
+     "locator": "Full March table",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-transactions",
+     "primary": false,
+     "quote": "Waived, No Recall",
+     "value": 24
+    },
+    {
+     "citation": "NFL.com transactions, 2025 NFL waivers by month, June page 1 (https://www.nfl.com/transactions/league/waivers/2025/6) and 2023 April page 1 (https://www.nfl.com/transactions/league/waivers/2023/4)",
+     "locator": "First page of each month",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-transactions",
+     "primary": false,
+     "quote": "Terminated Via Waivers, all contracts",
+     "value": 24
+    },
+    {
+     "citation": "Pro Football Rumors, PFR Glossary: Waivers (2018-09-21, https://www.profootballrumors.com/2018/09/what-are-waivers-nfl-football)",
+     "locator": "Article text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfr",
+     "primary": false,
+     "quote": "So if a player is waived by one team on Monday, the other 31 clubs have until Tuesday afternoon to submit a claim.",
+     "value": 24
+    },
+    {
+     "citation": "Yahoo Sports (SB Nation The Phinsider), NFL waiver wire rules explained: How Dolphins stand in making roster moves (2026-08-29, https://sports.yahoo.com/articles/nfl-waiver-wire-rules-explained-031710666.html)",
+     "locator": "Article text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sbnation-phinsider",
+     "primary": false,
+     "quote": "Once a player is waived, the rest of the teams around the league have 24 hours to exercise a claim.",
+     "value": 24
+    },
+    {
+     "citation": "Pride of Detroit (SB Nation), How the NFL waiver wire works (2017-09-03, https://www.prideofdetroit.com/2017/9/3/16248520/how-nfl-waiver-wire-works-rules-deadlines-priority-order)",
+     "locator": "Article text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sbnation-prideofdetroit",
+     "primary": false,
+     "quote": "Normally, when a player is waived, teams have 24 hours to put in a claim.",
+     "value": 24
+    }
+   ],
+   "usedBy": [],
+   "notes": "Measured from the league's own records: March 2026, 6 of 7 pairs waived day N and terminated via waivers day N+1 (one same-day entry); April 2023, every Monday to Thursday waiver cleared the next day and Friday waivers cleared Monday; June 2025, Friday 06/20 cleared Monday 06/23 and Wednesday 06/18 cleared Friday 06/20 (Thursday 06/19 was the Juneteenth holiday). So the period is one league business day. REPLACES the earlier 'three days' (C5.5.1, 1 of 3): Wikipedia's Waivers (NFL) says 'During the off season each team has three days to file such claims', citing a 2006 fact book, and Packers.com 2005 dates say 'A claiming period of three business days is in effect for waiver requests made prior to May 1'. That was the 2005 era rule; 2023 to 2026 league records do not show it. PFR 2018 also gives the offseason span when the rule applies (from the day after the Super Bowl). Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: sourced for the roster engine's six missing pro keys (Marlon 2026-11-29: no source means find the source)."
+    }
+   ]
+  },
+  {
+   "id": "F-league-0233",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Waiver claim priority follows the prior season's order (draft order before trades) through the third regular season weekend, then current standings, worst first, from the day after the third weekend.",
+   "value": 3,
+   "unit": "week",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL Football Operations, 2025-2026 Important NFL Dates (https://operations.nfl.com/gameday/nfl-schedule/2020-important-nfl-dates)",
+     "locator": "Sept. 23 entry",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-operations",
+     "primary": true,
+     "quote": "Beginning on the day after the completion of the third regular season weekend, the claiming priority will be based on current standings",
+     "value": 3
+    },
+    {
+     "citation": "Sports Illustrated (Bengals), Here's how the NFL waiver process works (https://www.si.com/nfl/bengals/news/insight-on-bengals-waiver-wire-process)",
+     "locator": "Article text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "The waiver order will reset based on record after Week 3 of the regular season.",
+     "value": 3
+    },
+    {
+     "citation": "DAZN, NFL waiver wire explained (2025-08-27, https://www.dazn.com/en-CA/news/football/nfl-2025-waiver-waivers-cutdown-release-claim-player-players-order-priority-team/t0kdecxtgdy914krw92at6l3z)",
+     "locator": "Order section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "dazn",
+     "primary": false,
+     "quote": "For the first waivers following cutdown day, and the first three weeks of the season, the order is based on that year's original NFL Draft order.",
+     "value": 3
+    },
+    {
+     "citation": "Pro Football Rumors, PFR's NFL Glossary: Waivers (2021-08-20, https://www.profootballrumors.com/2021/08/pfrs-nfl-glossary-waivers-3)",
+     "locator": "Priority paragraph (quote from the project audit pass, research/audit-r-waivers-contracts-draft.md 1a)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfr",
+     "primary": false,
+     "quote": "the waiver priority order will change starting in Week 4",
+     "value": 3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Ties in the standings order: strength of schedule, then strength of victory, point differential, lot (same league page). Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load: sourced for the roster engine's six missing pro keys (Marlon 2026-11-29: no source means find the source)."
+    }
+   ]
   }
  ]
 }
