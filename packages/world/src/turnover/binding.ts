@@ -109,6 +109,30 @@ export interface GradeContext {
   publicGrade(personId: number): number;
 }
 
+/**
+ * Draws that a run of grade contexts made one after another can share: everything a look is made of except
+ * the census prior, which reads the rosters. Share one only while no playing block changes in place and no
+ * job changes (the transfer portal's market pass, where only rosters move); a look is keyed by everything
+ * that differs between contexts (filmed or not, own club or not), so sharing never changes a grade.
+ */
+export interface GradeShare {
+  readonly looks: WeakMap<object, number>;
+  /** Team id (-1 for the public look) to person key (id * 4 + filmed * 2 + own club) to the raw look. */
+  readonly raw: Map<number, Map<number, { value: number; variance: number }>>;
+  readonly leniency: Map<number, number>;
+  readonly evaluators: Map<number, number>;
+}
+
+function rawOf(raw: GradeShare['raw'], teamId: number): Map<number, { value: number; variance: number }> {
+  let m = raw.get(teamId);
+  if (m === undefined) { m = new Map(); raw.set(teamId, m); }
+  return m;
+}
+
+export function gradeShare(): GradeShare {
+  return { looks: new WeakMap(), raw: new Map(), leniency: new Map(), evaluators: new Map() };
+}
+
 interface IdIndex { readonly of: readonly { readonly id: number }[]; readonly length: number; readonly at: Map<number, number> }
 const TEAM_INDEX = new WeakMap<LiveWorld, IdIndex>();
 const COMP_INDEX = new WeakMap<LiveWorld, IdIndex>();
@@ -187,15 +211,16 @@ function hasFilm(p: PersonRecord): boolean {
  * individual's truth is read only through `scouting.observe`; the prior's census mean is a population average
  * at the position and level (D6.4.1 `positionLevelMean`), never one player's value.
  */
-export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>): GradeContext {
+export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>, share?: GradeShare): GradeContext {
   const cache = new Map<number, Map<number, { mean: number; variance: number }>>();
   const pub = new Map<number, number>();
-  const leniency = new Map<number, number>();
-  const looks = new WeakMap<object, number>();
+  const leniency = share?.leniency ?? new Map<number, number>();
+  const looks = share?.looks ?? new WeakMap<object, number>();
+  const raw = share?.raw;
   const season = world.date.seasonYear;
   // Jobs do not change while a grade context lives (it is made inside one development or roster pass, after
   // the coach moves), so each team's evaluator is found once.
-  const evaluators = new Map<number, number>();
+  const evaluators = share?.evaluators ?? new Map<number, number>();
   const evaluatorOf = (teamId: number): number => {
     let e = evaluators.get(teamId);
     if (e === undefined) {
@@ -212,10 +237,35 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>)
   // rostered (before the draft) the veterans' mean stands in; prospects are then only ranked among themselves. Its sd is D6.4.1's 12 for a prospect with no film, 8 with some film, 6 for an established
   // player (film pooled to the cap).
   const census = new Map<string, number>();
+  const censusSums = new Map<Level, Map<string, { sum: number; n: number }>>();
   const isRookie = (q: PersonRecord) => (q.playing?.eligibility.pro.creditedSeasons ?? 0) === 0;
   const censusMean = (level: Level, position: string, rookie: boolean): number => {
     const k = `${level}:${position}:${rookie}`;
     let m = census.get(k);
+    if (m === undefined && share) {
+      // With a share the rosters do not change while this context lives (see GradeShare), so one walk of the
+      // level's rosters fills every position's sums, adding in the same order as the walk per key below.
+      let sums = censusSums.get(level);
+      if (sums === undefined) {
+        sums = new Map();
+        for (const [tid, ids] of world.rosters) {
+          if (levelOfTeam(world, tid) !== level) continue;
+          for (const id of ids) {
+            const q = world.people.get(id);
+            const pos = q?.playing?.position;
+            if (pos === undefined) continue;
+            const sk = `${pos}:${isRookie(q!)}`;
+            let e = sums.get(sk);
+            if (!e) { e = { sum: 0, n: 0 }; sums.set(sk, e); }
+            e.sum += lookValue(q!, looks); e.n++;
+          }
+        }
+        censusSums.set(level, sums);
+      }
+      const e = sums.get(`${position}:${rookie}`);
+      m = e && e.n > 0 ? e.sum / e.n : rookie ? censusMean(level, position, false) : 0;
+      census.set(k, m);
+    }
     if (m === undefined) {
       let sum = 0, n = 0;
       const add = (q: PersonRecord | undefined) => {
@@ -276,8 +326,15 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>)
     if (len === undefined) { len = scouting.drawLeniency(stream(world.seed, 'world.turnover.lean', [teamId, season])); leniency.set(teamId, len); }
     // TO-21: a rostered player, or a veteran out of work, has film; a prospect has only his workout.
     const filmed = rosteredIds.has(personId) || hasFilm(p);
-    const item = lookOf(p, filmed, clubAtStart.get(personId) === teamId ? 'game_film' : 'opponent_film', len, { id: evaluatorOf(teamId), line: `team:${teamId}` },
-      (s) => stream(world.seed, 'world.turnover.look', [teamId, personId, s]));
+    const source = clubAtStart.get(personId) === teamId ? 'game_film' : 'opponent_film';
+    const rk = personId * 4 + (filmed ? 2 : 0) + (source === 'game_film' ? 1 : 0);
+    const rawTeam = raw ? rawOf(raw, teamId) : undefined;
+    let item = rawTeam?.get(rk);
+    if (item === undefined) {
+      item = lookOf(p, filmed, source, len, { id: evaluatorOf(teamId), line: `team:${teamId}` },
+        (s) => stream(world.seed, 'world.turnover.look', [teamId, personId, s]));
+      rawTeam?.set(rk, item);
+    }
     const out = withPrior(teamId, p, filmed, item.value, item.variance);
     byPerson.set(personId, out);
     return out;
@@ -292,7 +349,13 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>)
       const p = world.people.get(personId);
       if (!p?.playing) return 0;
       const filmed = rosteredIds.has(personId) || hasFilm(p);
-      const item = lookOf(p, filmed, 'grading_service', 0, { id: 0, line: 'public' }, (s) => stream(world.seed, 'world.turnover.public', [personId, s]));
+      const rk = personId * 4 + (filmed ? 2 : 0);
+      const rawPub = raw ? rawOf(raw, -1) : undefined;
+      let item = rawPub?.get(rk);
+      if (item === undefined) {
+        item = lookOf(p, filmed, 'grading_service', 0, { id: 0, line: 'public' }, (s) => stream(world.seed, 'world.turnover.public', [personId, s]));
+        rawPub?.set(rk, item);
+      }
       pub.set(personId, item.value);
       return item.value;
     },
