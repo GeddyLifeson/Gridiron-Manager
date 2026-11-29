@@ -82,6 +82,11 @@ export interface CoachState {
   readonly fit: Map<number, { home: number; sd: number }>;
   /** The season's results array (the loop replaces it at the season point) and how many rows were read. */
   results: GameResult[] | null;
+  /**
+   * The season year `results` belongs to. A world revived from a plain save or another thread holds a copy of
+   * the array, so the season turn is read from the year, not from array identity. Absent in older states.
+   */
+  resultsYear?: number;
   seen: number;
   /** Coaches who left football last offseason from a chair or the former-holders pool (retired or not wanted), for the entrant count (E2.3.4 rule 5). Entrants never hired are not counted. */
   exits: number;
@@ -1639,11 +1644,16 @@ export function coachMovesStep(b: TurnoverBinding): StepHandler {
     if (st.heads.size === 0) seed(c);
     let offseasonRan = false;
     if (st.results !== null && st.results !== world.results) {
-      offseason(c, st.results);
-      st.results = null;
-      offseasonRan = true;
+      if (st.resultsYear === world.date.seasonYear) {
+        // Same season in a revived world: the world's array is the live one (it holds every row the copy holds).
+        st.results = world.results;
+      } else {
+        offseason(c, st.results);
+        st.results = null;
+        offseasonRan = true;
+      }
     }
-    if (st.results === null) { st.results = world.results; st.seen = 0; }
+    if (st.results === null) { st.results = world.results; st.resultsYear = world.date.seasonYear; st.seen = 0; }
     inSeason(c);
     userStaffPass(c);
     userJobsPass(c);
