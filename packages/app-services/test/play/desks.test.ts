@@ -11,6 +11,7 @@ import { generation, loop, recruiting as wrec, season as seasons, turnover } fro
 import { CareerYear, STAFF_WEEK, type PracticePlan } from '../../src/play/index.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -32,7 +33,7 @@ const setupOf = () => generation.createSetup({
 
 function freshWorld(): loop.LiveWorld {
   const app = appWorldContent();
-  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
 }
 
 /** The app's content cut to 8 pro clubs and 6 schools of one conference (the world tests' `trimmed`). */
@@ -119,7 +120,7 @@ describe('career desks', () => {
     // A small world (8 clubs, 6 schools) so a college season runs in the test's time. It is made without its
     // history, so it has no recruit pool yet: one season point brings the classes in.
     const app = trimmedApp();
-    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
     const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
     while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
     loop.runSeasonPoint(world, pre.systems);

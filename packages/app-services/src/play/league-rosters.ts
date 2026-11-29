@@ -13,8 +13,7 @@
 //       of is "not cleared" (world health `isOut`). Non-football injuries are not told apart yet and read false.
 // LR-05 A rule group (practice squad, reserve lists, waivers, game day, cuts) whose keys are not all in the league
 //       rules file is left out whole, never filled with a guessed value (Q6: every rule value cites a fact), and is
-//       listed in `unsourced` so the screen can say those rules are not checked yet. Pro on 2026-11-29: the practice
-//       squad, reserve and waiver groups each miss a key (see `missingRuleKeys`).
+//       listed in `unsourced` so the screen can say those rules are not checked yet. Pro: every group sourced (PR 439).
 // LR-04 A world roster over the season limit after the roster deadline keeps the league in the offseason phase and
 //       lists the clubs over (the cutdown is the user's or the AI front office's move, not this builder's).
 import { roster } from '@gm/league';

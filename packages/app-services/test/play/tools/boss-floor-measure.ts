@@ -1,0 +1,134 @@
+// Calibration of the boss's standards floor (coach-ai boss `floor_base`, `floor_slope`, S4.5.1) against the
+// sourced let-go rate of NFL assistants (facts/assistant-review.json F-assistant-review-0012: 4.3% of assistant
+// slots let go per offseason under head coaches who stayed).
+//
+// Plays a small world's career year season after season (the seat's games delegated through the reference
+// resolver, the world's own games through the TEST DOUBLE below). Two measurements per season:
+//   1. the real counts: the turnover step's digest (`staff_review_kept|role_reduced|not_renewed`), caught by
+//      wrapping the career's world systems;
+//   2. the season's reviews rebuilt from the work record the same way world/turnover/staff-review.ts reads it
+//      (season areas, boss = holder of the seat above, losing season), written as JSON lines so the floor can be
+//      swept offline (`--sweep=1`) without replaying seasons.
+//
+//   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts [--seasons=4] [--seed=HEX] [--out=FILE]
+//   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts --sweep=FILE
+import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve as resolvePath } from 'node:path';
+import { boss as bossAi } from '@gm/coach-ai';
+import { generation, loop, season as seasons, turnover } from '@gm/world';
+import { CareerYear, staffWorkState } from '../../../src/play/index.ts';
+import { appWorldContent } from '../../../src/newgame/content.ts';
+import { worldLogInput } from '../../../src/newgame/event-types.ts';
+
+const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
+
+interface Row { season: number; personId: number; teamId: number; bossId: number; losing: boolean; areas: Record<string, number> }
+
+/** Offline replay of the S4.5.1 rule over recorded reviews for one floor: not-renewed share per review. */
+function sweep(rows: readonly Row[], floor: number): { reviews: number; reduced: number; notRenewed: number } {
+  const trust = bossAi.B('trust_start_stranger');
+  const last = new Map<number, { bossId: number; overall: number }>();
+  const gone = new Set<number>();
+  let reviews = 0, reduced = 0, notRenewed = 0;
+  for (const r of [...rows].sort((a, b) => a.season - b.season || a.personId - b.personId)) {
+    if (gone.has(r.personId)) continue;
+    const drift = bossAi.blameDrift(trust, r.losing);
+    const fams = Object.keys(r.areas);
+    const overall = fams.reduce((s, f) => s + bossAi.clamp(r.areas[f]! - drift, 0, 100), 0) / fams.length;
+    const prev = last.get(r.personId);
+    const lastOverall = prev && prev.bossId === r.bossId ? prev.overall : null;
+    last.set(r.personId, { bossId: r.bossId, overall });
+    reviews++;
+    if (overall < floor && lastOverall !== null && lastOverall < floor) { notRenewed++; gone.add(r.personId); } else if (overall < floor) reduced++;
+  }
+  return { reviews, reduced, notRenewed };
+}
+
+const sweepFile = arg('sweep', '');
+if (sweepFile) {
+  const rows: Row[] = readFileSync(sweepFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Row);
+  const overall = rows.map((r) => { const v = Object.values(r.areas); return v.reduce((s, x) => s + x, 0) / v.length; }).sort((a, b) => a - b);
+  const q = (p: number): number => +overall[Math.min(overall.length - 1, Math.floor(p * overall.length))]!.toFixed(1);
+  console.log(JSON.stringify({ rows: rows.length, seasons: [...new Set(rows.map((r) => r.season))], overallQuantiles: { p01: q(0.01), p05: q(0.05), p10: q(0.1), p25: q(0.25), p50: q(0.5), p75: q(0.75), p90: q(0.9) } }));
+  for (let floor = 20; floor <= 70; floor += 1) {
+    const s = sweep(rows, floor);
+    console.log(JSON.stringify({ floor, ...s, notRenewedShare: +(s.notRenewed / s.reviews).toFixed(4), reducedShare: +(s.reduced / s.reviews).toFixed(4) }));
+  }
+  process.exit(0);
+}
+
+const SEASONS = Number(arg('seasons', '4'));
+const OUT = arg('out', '');
+if (OUT) writeFileSync(OUT, '');
+const ROOT = resolvePath(import.meta.dirname, '../../../../..');
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const read = (...p: string[]): any => JSON.parse(readFileSync(join(ROOT, ...p), 'utf8'));
+const CONTENT: seasons.LeagueContent = {
+  proLeague: read('packages', 'football-content', 'data', 'world', 'pro-league.json'),
+  college: read('packages', 'football-content', 'data', 'world', 'college.json'),
+  proLeagueRules: read('packages', 'rules-data', 'data', 'league', 'proleague_2026.json'),
+  collegeLeagueRules: read('packages', 'rules-data', 'data', 'league', 'collegeleague_2026.json'),
+};
+/** TEST DOUBLE for the world's own games (not a result model): a fixed small score so the loop has rows. */
+const doubleGames: loop.GamePort = (req) => ({ homePoints: 10 + (req.game.homeTeamId % 7), awayPoints: 7 + (req.game.awayTeamId % 9), passPlays: 30, runPlays: 25 });
+
+const app = appWorldContent();
+const setup = generation.createSetup({
+  seedHex: arg('seed', '00000000c0ffee30'), size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
+  eraProgression: false, firstSeasonYear: 2026,
+});
+const world = loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
+const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+// The user sits in no seat that is reviewed (a head-coach seat id is not needed: the staff runs every week).
+const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference' });
+
+// Catch the coach turnover digest (it runs at the first world pass of a season).
+const sys = y.systems as unknown as Record<string, (ctx: unknown) => Record<string, unknown> | void>;
+const caught: Record<string, unknown>[] = [];
+for (const k of Object.keys(sys)) {
+  const f = sys[k]!;
+  sys[k] = (ctx) => { const d = f(ctx); if (d && typeof d === 'object' && 'coachOffseason' in d && d.coachOffseason) caught.push({ step: k, ...d }); return d; };
+}
+
+const seen = new Map<number, turnover.WorkTotals>();
+function rowsOfSeason(): Row[] {
+  const lines = new Map<number, { w: number; g: number }>();
+  for (const g of world.results) {
+    if (g.kind !== 'regular') continue;
+    for (const [id, won] of [[g.homeTeamId, g.homePoints > g.awayPoints], [g.awayTeamId, g.awayPoints > g.homePoints]] as const) {
+      const l = lines.get(id) ?? { w: 0, g: 0 }; l.g++; if (won) l.w++; lines.set(id, l);
+    }
+  }
+  const out: Row[] = [];
+  const jobs = [...world.jobs.values()].sort((a, b) => a.id - b.id);
+  for (const t of world.teams) {
+    const mine = jobs.filter((j) => j.teamId === t.id);
+    const byId = new Map(mine.map((j) => [j.id, j] as const));
+    const l = lines.get(t.id);
+    for (const job of mine) {
+      const id = job.holderPersonId;
+      if (id === null || job.reportsToJobId === null) continue;
+      const now = (staffWorkState(world).record[String(id)] ?? null) as turnover.WorkTotals | null; // the port career-year binds (CY-19)
+      if (!now || Object.keys(now).length === 0) continue;
+      const areas = turnover.seasonAreas(now, seen.get(id));
+      seen.set(id, Object.fromEntries(Object.entries(now).map(([f, x]) => [f, { n: x.n, sum: x.sum }])));
+      if (Object.keys(areas).length === 0) continue;
+      const b = turnover.bossJobOf(job, byId);
+      if (!b || b.holderPersonId === null) continue;
+      out.push({ season: world.date.seasonYear, personId: id, teamId: t.id, bossId: b.holderPersonId, losing: l !== undefined && l.g > 0 && l.w / l.g < 0.5, areas });
+    }
+  }
+  return out;
+}
+
+for (let n = 1; n <= SEASONS; n++) {
+  const t = performance.now();
+  while (y.delegateWeek());
+  const rows = rowsOfSeason();
+  if (OUT) for (const r of rows) appendFileSync(OUT, JSON.stringify(r) + '\n');
+  y.runOffseason();
+  y.delegateWeek(); // the next season's first pass runs the coach offseason (reviews of the season just played)
+  const d = caught[caught.length - 1] ?? {};
+  const pick = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith('staff_review_')));
+  console.log(JSON.stringify({ season: n, ms: Math.round(performance.now() - t), rowsRecorded: rows.length, digest: pick }));
+}
