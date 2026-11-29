@@ -80,10 +80,10 @@ const ROWS: readonly Row[] = [
   ['teaching.zAtScaleEdge', 2.5, 0.5, 6, 'sd', 'assumption', 'D7.3.1', 'K2 behaviour values are z-scores; D7.3.1 needs a 0 to 100 term. At 2.5 about 1 in 80 coaches sits at either end of the 0.85 to 1.15 range. No quantitative source on coaching and development exists (D7.3.1, R33)'],
   // Off-ladder turnover (off-ladder.ts, OL-01). Yearly leave rate of a holder for every reason but age (market.retireHazard)
   // and a new head coach (followHead). Facts in facts/off-ladder-turnover.json; status per row there.
-  ['offLadder.exit.generalManager', 0.14, 0, 1, 'per season', 'assumption', 'L5', 'Placeholder until facts/off-ladder-turnover.json lands'],
-  ['offLadder.exit.owner', 0.03, 0, 1, 'per season', 'assumption', 'L5', 'Placeholder until facts/off-ladder-turnover.json lands'],
-  ['offLadder.exit.athleticDirector', 0.2, 0, 1, 'per season', 'assumption', 'T9', 'Placeholder until facts/off-ladder-turnover.json lands'],
-  ['offLadder.exit.president', 0.17, 0, 1, 'per season', 'assumption', 'T9', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.generalManager', 0.13, 0, 1, 'per season', 'bible', 'L5', 'Role share of the 0.14 total yearly GM change rate (F-offladder-0001, Verified); age retirement supplies the rest'],
+  ['offLadder.exit.owner', 0.011, 0, 1, 'per season', 'bible', 'L5', 'Sales share of the 0.026 total controlling-owner change rate (F-offladder-0002, 2 of 3, FLAGGED); deaths and family handovers come through the age hazard'],
+  ['offLadder.exit.athleticDirector', 0.16, 0, 1, 'per season', 'bible', 'T9', 'Role share of the 0.17 total AD change rate (F-offladder-0003, 2 of 3, FLAGGED)'],
+  ['offLadder.exit.president', 0.17, 0, 1, 'per season', 'bible', 'T9', 'Role share of the 0.18 total president change rate (F-offladder-0004, Verified)'],
   ['offLadder.exit.strengthHead', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
   ['offLadder.exit.strengthAssistant', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
   ['offLadder.exit.gameManagement', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
