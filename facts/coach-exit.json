@@ -594,6 +594,471 @@
      "reason": "Status computed by the fact register from the source groups; it covers the statement, not a game number (see notes)."
     }
    ]
+  },
+  {
+   "id": "F-coach-exit-0011",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Case tally of NFL lateral interview requests (assistant under contract, same-level job the club may refuse), 2017-2026: in the offseason coaching trackers that list grants and refusals alike (2023, 2025, 2026) clubs refused 6 of 27 (0.22, Wilson 95% about 0.11 to 0.41); over every reported case 15 of 36 were refused (0.42), an upper bound since refusals get more coverage.",
+   "value": 0.22,
+   "unit": "probability",
+   "validFor": "2023-2026",
+   "sources": [
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2017/01/dolphins-wont-let-rams-interview-chris-foerster-for-oc-gig)",
+     "locator": "2017: Chris Foerster (Dolphins to Rams, OC (from OL coach; promotion, club could refuse)), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "The Dolphins denied the Rams permission to interview offensive line coach Chris Foerster"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2017/01/eagles-deny-jets-permission-to-speak-with-qb-coach-john-defilippo)",
+     "locator": "2017: John DeFilippo (Eagles to Jets, OC (from QB coach; promotion, club could refuse)), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "The Eagles denied the Jets permission to interview their quarterbacks coach John DeFilippo"
+    },
+    {
+     "citation": "CBS Sports (https://www.cbssports.com/nfl/news/rams-reportedly-blocked-offensive-coordinator-kevin-oconnell-from-interviewing-with-chargers)",
+     "locator": "2021: Kevin O'Connell (Rams to Chargers, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "the Rams had blocked offensive coordinator Kevin O'Connell from interviewing for the same job with the Chargers."
+    },
+    {
+     "citation": "Sports Illustrated (quoting CBS Sports) (https://www.si.com/nfl/giants/news/mike-kafka-blocked-from-seahawks-oc-post)",
+     "locator": "2024: Mike Kafka (Giants to Seahawks, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "The Giants blocked Kafka from interviewing for the Seahawks OC position, source says."
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Ejiro Evero (Panthers to Jaguars, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Ejiro Evero (Panthers to Dolphins, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Ejiro Evero (Panthers to Giants, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/cortez-hankton)",
+     "locator": "2024: Kellen Moore (Chargers to Bears, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "NBC Sports/Pro Football Talk (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/report-raiders-block-request-to-interview-patrick-graham-for-dc-opening)",
+     "locator": "2024: Patrick Graham (Raiders to unnamed team, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-pro-football-talk",
+     "primary": false,
+     "quote": "they're not ready to let one of their top assistants talk to teams about a lateral move."
+    },
+    {
+     "citation": "Sports Illustrated (quoting Fowler) (https://www.si.com/nfl/bucs-refuse-to-let-jaguars-interview-anyone-else-after-liam-coen-debacle)",
+     "locator": "2025: Kevin Carberry (Buccaneers to Jaguars, OL coach (similar role)), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "were blocked by Tampa Bay, per sources"
+    },
+    {
+     "citation": "NBC Sports/Pro Football Talk (quoting Schefter) (https://nbcsports.com/nfl/profootballtalk/rumor-mill/news/buccaneers-decline-jaguars-request-to-interview-assistant-ol-coach-brian-picucci)",
+     "locator": "2025: Brian Picucci (Buccaneers to Jaguars, Assistant OL coach), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-pro-football-talk",
+     "primary": false,
+     "quote": "Buccaneers blocked Jacksonville's request to interview its assistant offensive line coach, Brian Picucci."
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Klayton Adams (Cowboys to Eagles, OC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Jeff Ulbrich (Falcons to Cowboys, DC), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interview blocked (tracker status)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/players/justin-outten)",
+     "locator": "2026: Justin Outten (Seahawks to Raiders, Run game coordinator), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "That would represent a lateral move, so the Seahawks were able to block the interview"
+    },
+    {
+     "citation": "Sports Illustrated (quoting Schultz) (https://www.si.com/nfl/lions/onsi/news/report-lions-blocked-dolphins-from-interviewing-assistant-coach)",
+     "locator": "2026: Bruce Gradkowski (Lions to Dolphins, QBs coach), DENIED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "requested to interview offensive assistant and former NFL QB Bruce Gradkowski for their QBs coach position, but Detroit blocked the request."
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Arthur Smith (Steelers to Chargers, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/19 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Arthur Smith (Steelers to Titans, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Jim Bob Cooter (Colts to Eagles, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Conducted second interview 1/28 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Jim Bob Cooter (Colts to Giants, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 2/1 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zac Robinson (Falcons to Lions, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/15 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zac Robinson (Falcons to Eagles, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/16 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Todd Monken (Ravens to Buccaneers, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Dan Pitcher (Bengals to Buccaneers, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/21 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Adam Stenavich (Packers to Titans, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/26 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zach Orr (Ravens to Cowboys, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Zach Orr (Ravens to Chargers, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/23 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/ronald-curry)",
+     "locator": "2026: Teryl Austin (Steelers to Commanders, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: Klint Kubiak (Saints to Browns, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/13 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: Adam Stenavich (Packers to Seahawks, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: DeMarcus Covington (Patriots to Bengals, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://profootballrumors.com/2025/01/2025-nfl-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2025: Patrick Graham (Raiders to Bengals, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Justin Outten (Broncos to Ravens, OC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Conducted second interview 2/7 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Kris Richard (Saints to Panthers, co-DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Kris Richard (Saints to Dolphins, co-DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 1/26 (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Ryan Nielsen (Saints to Falcons, co-DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Hired (tracker status; an interview of a coach under contract with another club implies permission)"
+    },
+    {
+     "citation": "Pro Football Rumors (https://www.profootballrumors.com/2023/02/2023-offensive-defensive-coordinator-search-tracker)",
+     "locator": "2023: Vance Joseph (Cardinals to Eagles, DC), GRANTED",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Interviewed 2/21-2/22 (tracker status; an interview of a coach under contract with another club implies permission)"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Each source row is one case. A grant is inferred from the tracker showing the interview happened. 2024 is left out of the fit: its tracker listed only pending or blocked requests. 2017 Foerster and DeFilippo were position coach to coordinator moves the club could still refuse; some 2025-2026 refusals are position or specialist coaches. Pages read through a summarizing fetch; quotes may not be character exact. Pro Football Rumors supplies most rows.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Status computed by the register from the case outlets (each case one source); the tally itself is ours."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0012",
+   "level": "college",
+   "domain": "career",
+   "statement": "Case tally of FBS head coach buyouts when the coach left early for another job, 2021-2025: the hiring school paid or reimbursed the buyout in 10 of 11 cases (0.91, Wilson 95% about 0.62 to 0.98); the coach paid in none; one source does not name the payer.",
+   "value": 0.9,
+   "unit": "probability",
+   "validFor": "2021-2025",
+   "sources": [
+    {
+     "citation": "CBS Sports (https://www.cbssports.com/college-football/news/the-buyout-bubble-why-college-football-keeps-paying-millions-to-make-coaches-disappear)",
+     "locator": "2022: Mario Cristobal (Oregon to Miami, buyout 9000000), payer new school (with tax gross-up)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "Miami paid Mario Cristobal $14.9 million to offset his $9 million buyout at Oregon in 2022."
+    },
+    {
+     "citation": "KATU/ABC News (https://katu.com/news/nation-world/as-college-coaching-carousel-spins-wildly-where-does-the-money-come-from)",
+     "locator": "2021: Lincoln Riley (Oklahoma to USC, buyout 4500000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "katu-abc-news",
+     "primary": false,
+     "quote": "Lincoln Riley had a $4.5 million buyout at Oklahoma, which USC did not have a problem paying at all"
+    },
+    {
+     "citation": "WUFT (https://www.wuft.org/news/2021/12/08/new-uf-coachs-contract-51-8-million-bigger-bonuses-planes-cars/)",
+     "locator": "2021: Billy Napier (Louisiana to Florida, buyout 3000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wuft",
+     "primary": false,
+     "quote": "The contract also requires Florida to pay $3 million separately as a buyout to Napier’s former employer"
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2024: Kalen DeBoer (Washington to Alabama, buyout 12000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "They received $12 million from the Crimson Tide for DeBoer."
+    },
+    {
+     "citation": "Sportskeeda (citing ESPN) (https://sportskeeda.com/college-football/news-jedd-fisch-contract-buyout-how-much-new-washington-hc-owe-arizona-left-program)",
+     "locator": "2024: Jedd Fisch (Arizona to Washington, buyout 5500000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sportskeeda",
+     "primary": false,
+     "quote": "Washington was forced to pay Arizona $5.5 million for Fisch's buyout."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2024: Chip Kelly (UCLA to Ohio State (OC), buyout 1500000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "UCLA received $1.5 million from Chip Kelly (via Ohio State) when he walked away in February 2024."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2025: Bob Chesney (James Madison to UCLA, buyout 1250000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "UCLA spent $1.25 million to hire Bob Chesney away from James Madison."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2024: Brent Brennan (San Jose State to Arizona, buyout 1000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "Arizona spent $1 million to hire Brent Brennan from San Jose State."
+    },
+    {
+     "citation": "Spokesman-Review (https://www.spokesman.com/stories/2025/dec/29/mailbag-pac-12-legacy-school-coaching-buyouts-john)",
+     "locator": "2025: Jimmy Rogers (Washington State to Iowa State, buyout 4000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman-review",
+     "primary": false,
+     "quote": "Washington State collected $4 million from Iowa State in exchange for losing Jimmy Rogers earlier this month."
+    },
+    {
+     "citation": "Saturday Down South (citing SI) (https://www.saturdaydownsouth.com/auburn-football/hugh-freeze-to-auburn-aus-buyout-payment-to-liberty-per-report)",
+     "locator": "2022: Hugh Freeze (Liberty to Auburn, buyout 3000000), payer new school",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "saturday-down-south",
+     "primary": false,
+     "quote": "Auburn will owe Liberty around $3 million in buyout for hiring away Hugh Freeze. (Ross Dellenger)"
+    },
+    {
+     "citation": "Yahoo Sports (https://ca.sports.yahoo.com/news/wisconsin-finalizing-deal-hire-cincinnatis-191330946.html)",
+     "locator": "2022: Luke Fickell (Cincinnati to Wisconsin, buyout 3500000), payer not stated in source",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "Cincinnati will receive $3.5 million for the contract buyout"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Cases searchable by name, so a coach-paid or waived buyout may be under-represented; no such case was found. One gross-up case (Miami paid $14.9M on a $9M Oregon buyout, 2022). Pages read through a summarizing fetch; quotes may not be character exact.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Status computed by the register from the case outlets (each case one source); the tally itself is ours."
+    }
+   ]
   }
  ]
 }

@@ -32,6 +32,11 @@ function userAt(w: loop.LiveWorld, level: string): { user: number; mine: JobReco
   return { user: mine.holderPersonId!, mine };
 }
 
+/** Chairs at his rung on every other pro team. */
+function lateralChairs(w: loop.LiveWorld, mine: JobRecord): JobRecord[] {
+  return teamsOf(w, 'pro').filter((t) => t !== mine.teamId).flatMap((t) => jobsOn(w, t).filter((j) => j.positionId !== HEAD && j.rung === mine.rung));
+}
+
 function chairOn(w: loop.LiveWorld, team: number, pick: (j: JobRecord) => boolean): JobRecord {
   return jobsOn(w, team).find(pick)!;
 }
@@ -45,9 +50,13 @@ describe('permission to interview (L4.2.1)', () => {
     expect(head).toMatchObject({ needed: true, granted: true, kind: 'head_coach' });
     const up = jobsOn(w, other).find((j) => j.positionId !== HEAD && j.rung > mine.rung);
     if (up) expect(turnover.userPermission(w, user, up)).toMatchObject({ needed: true, granted: true, kind: 'promotion' });
-    const lateral = chairOn(w, other, (j) => j.positionId !== HEAD && j.rung === mine.rung);
-    // user.lateralRefuseShare is 1 (F-coach-exit-0006): the club keeps its right.
-    expect(turnover.userPermission(w, user, lateral)).toMatchObject({ needed: true, granted: false, kind: 'lateral' });
+    // Lateral chairs: the club may refuse, at user.lateralRefuseShare (0.22, F-coach-exit-0011) on a keyed draw.
+    const reads = lateralChairs(w, mine).map((j) => turnover.userPermission(w, user, j));
+    expect(reads.length).toBeGreaterThan(5);
+    for (const r of reads) expect(r).toMatchObject({ needed: true, kind: 'lateral', ruleText: 'staff.permission.lateral' });
+    expect(reads.some((r) => !r.granted)).toBe(true);
+    expect(reads.some((r) => r.granted)).toBe(true);
+    expect(reads.map((r) => turnover.userPermission(w, user, lateralChairs(w, mine)[reads.indexOf(r)]!).granted)).toEqual(reads.map((r) => r.granted));
   });
 
   it('no permission is needed on his own club, after his contract ends, or at college', () => {
@@ -67,9 +76,9 @@ describe('permission to interview (L4.2.1)', () => {
 
   it('a refused request ends the application as denied on the next pass', () => {
     const { w, sys } = build();
-    const { mine } = userAt(w, 'pro');
-    const other = teamsOf(w, 'pro')[1]!;
-    const lateral = chairOn(w, other, (j) => j.positionId !== HEAD && j.rung === mine.rung);
+    const { user, mine } = userAt(w, 'pro');
+    const lateral = lateralChairs(w, mine).find((j) => !turnover.userPermission(w, user, j).granted)!;
+    const other = lateral.teamId;
     w.jobs.set(lateral.id, { ...lateral, holderPersonId: null, holderSince: null, vacantSince: w.date });
     w.systemState.set(turnover.USER_JOBS_KEY, { tick: 1, held: [{ seatId: lateral.id, teamId: other, untilTick: 9 }], applications: [] });
     expect(turnover.applyForJob(w, lateral.id)).toEqual({ ok: true });
