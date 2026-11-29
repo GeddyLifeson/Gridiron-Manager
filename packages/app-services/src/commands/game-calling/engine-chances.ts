@@ -168,6 +168,15 @@ export function placeKickChance(c: PlaceKickContext, s: GameSituation, ytg: numb
   }, { zSnap: zOf(team, kind, KICK_SLOT.snapper, 'long_snap'), zHold: zOf(team, kind, KICK_SLOT.holder, 'holding'), hurried: false }, p);
 }
 
+/**
+ * Table make share of a field goal snapped `ytg` from the goal. The last kick band has no upper bound, so past the
+ * book's range (chances.ts FG_MAX_KICK_YD, where the book's chance is 0) no kick is tried: without this a 90-yard
+ * kick would carry the long band's share.
+ */
+function tableFieldGoal(t: EngineChanceTable, book: strength.ChartEstimates, ytg: number): number {
+  return book.fieldGoal(ytg) > 0 ? t.fieldGoal[bandIndex(t.kickBands, ytg + 17)]![0] : 0;
+}
+
 export interface EngineChanceOptions extends PlaceKickContext {
   readonly resolver: EngineResolver;
   /** The league chances (the book), for the miss spot rule. */
@@ -186,7 +195,7 @@ export function engineChances(o: EngineChanceOptions, s: GameSituation): strengt
   const dPunt = (ytg: number): number => (m.puntEndYdPerIss[bandIndex(t.puntBands, ytg)] ?? 0) * gaps.punter;
   return {
     convert: (d) => shiftShare(engineConvert(t, d), dConvert(d)),
-    fieldGoal: (ytg) => (tick ? placeKickChance(o, s, ytg) : t.fieldGoal[bandIndex(t.kickBands, ytg + 17)]![0]),
+    fieldGoal: (ytg) => (tick ? placeKickChance(o, s, ytg) : tableFieldGoal(t, o.book, ytg)),
     missedFieldGoalSpot: o.book.missedFieldGoalSpot,
     punt: (ytg) => {
       // A better punter leaves the receiver nearer his own goal; the end stays on the field.
@@ -195,5 +204,25 @@ export function engineChances(o: EngineChanceOptions, s: GameSituation): strengt
     },
     kickTry: tick ? placeKickChance(o, s, kickTryYtg, 'try_kick') : t.kickTry[0],
     twoPoint: shiftShare(t.twoPoint[0], dConvert(o.rules.num('try.two_point_snap_yardline'))),
+  };
+}
+
+/**
+ * The engine's chances with no game in hand (an interview board, a lesson): the measured table for every unit,
+ * field goals included, so the kicker is the engine's league-average kicker at the default grade (table header).
+ */
+export function tableChances(rules: RuleSet, resolver: EngineResolver, book: strength.ChartEstimates): strength.ChartEstimates {
+  const t = tableFor(rules, resolver);
+  const field = rules.num('field.goal_to_goal_yd');
+  return {
+    convert: (d) => engineConvert(t, d),
+    fieldGoal: (ytg) => tableFieldGoal(t, book, ytg),
+    missedFieldGoalSpot: book.missedFieldGoalSpot,
+    punt: (ytg) => {
+      const end = enginePuntEnd(t, ytg);
+      return ytg - end < PUNT_MIN_NET_YD ? null : field - end;
+    },
+    kickTry: t.kickTry[0],
+    twoPoint: t.twoPoint[0],
   };
 }
