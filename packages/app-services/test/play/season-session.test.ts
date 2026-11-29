@@ -141,6 +141,30 @@ describe('season session', () => {
     play.finishGame();
   }, 300_000);
 
+  it('I8.2.2: with halftimeStop the staff-run console game waits at halftime; the talk reaches the second half only', () => {
+    const play = SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, resolver: FAST, seatTeamKey: firstKey('pro_2026') });
+    const session = play.openGame({ console: testConsoleConfig(), resolve, keyIntervalMs: KEY_MS, startMs: 0, liveMs: () => LIVE_MS, keep: [], watch: null, halftimeStop: true });
+    expect(session.halftime).toBe(true);
+    expect(session.atHalftime).toBe(true);
+    expect(() => session.halftimeTalk(0.08, 30)).toThrow(/after the second half starts/);
+    const firstHalfEvents = session.events.length;
+    expect(session.events.some((e) => e.type === 'decision_made')).toBe(true);
+    session.halftimeTalk(0.08, 45);
+    expect(session.halftime).toBe(false);
+    expect(session.halftimeTalkGiven).toEqual({ z: 0.08, fromGameMin: 30, untilGameMin: 45 });
+    expect(() => session.halftimeTalk(0.05, 45)).toThrow();
+    for (let i = 0; i < 60_000 && !session.final; i++) { session.wait(5000); session.resumeWatch(); }
+    expect(session.final).toBe(true);
+    expect(session.events.length).toBeGreaterThan(firstHalfEvents);
+    play.finishGame();
+    // Without the stop the game runs through halftime and a talk there is refused.
+    const p2 = SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, resolver: FAST, seatTeamKey: firstKey('pro_2026') });
+    const s2 = p2.openGame({ console: testConsoleConfig(), resolve, keyIntervalMs: KEY_MS, startMs: 0, liveMs: () => LIVE_MS, keep: [], watch: null });
+    expect(s2.final).toBe(true);
+    expect(s2.halftime).toBe(false);
+    expect(() => s2.halftimeTalk(0.08, 45)).toThrow(/only at halftime/);
+  }, 300_000);
+
   it('college: a bye in the opening week (week 0) plays without the seat, then the next game is up', () => {
     const probe = seasons.buildSeason(CONTENT, 'college_2026', { season: 2026, seedHex: SEED });
     const opening = Math.min(...probe.spec.fixtures.map((f) => f.week));
