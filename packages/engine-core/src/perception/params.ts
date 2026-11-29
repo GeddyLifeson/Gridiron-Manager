@@ -40,6 +40,8 @@ const ROWS: readonly ParamRow[] = [
   ['readThresholdPerZDisc', 0.10, 0, 0.3, 'ratio', 'bible', 'J3.2.2', READ],
   ['readThresholdMin', 1.0, 0.5, 1.5, 'ratio', 'bible', 'J3.2.2', READ],
   ['readThresholdMax', 2.2, 1.5, 3, 'ratio', 'bible', 'J3.2.2', READ],
+  // J3.3.1 situation prior: starting evidence = scale x read threshold base x (2 x league run share of the situation - 1). Assumption.
+  ['situationPriorScale', 0.5, 0, 1, 'ratio', 'assumption', 'J3.3.1', PA],
   ['keyWeightBase', 0.6, 0.3, 0.95, 'ratio', 'bible', 'J3.3.2', 'J3.3.2 counter test'],
   ['keyWeightPerZDisc', 0.1, 0, 0.3, 'ratio', 'bible', 'J3.3.2', 'J3.3.2 counter test'],
   ['keyWeightMin', 0.3, 0, 0.6, 'ratio', 'bible', 'J3.3.2', 'J3.3.2 counter test'],
