@@ -16,6 +16,8 @@
 // to the coaching market); the season seed is derived from the world seed and the year.
 import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { loop, season as seasons, turnover } from '@gm/world';
+import { calendar } from '@gm/league';
+import { recordGameJudgments } from '../relationships/index.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
@@ -208,11 +210,25 @@ export class CareerYear {
 
   private over(): boolean { return this.season.stage === 'final'; }
 
+  /**
+   * Head-coach-nuance game wiring job B: each seat game finished this step gets its decision record (fourth downs with
+   * truth views), and every person on his side who saw it judges his calls into their relationship record (L1.1.1).
+   * The per-game log is not kept in the save yet (owed: a career decision-log save key).
+   */
+  private recordJudgments(): void {
+    const date = this.world.date;
+    for (const g of this.season.takeGameRecords()) {
+      const r = g.build({ worldDate: calendar.iso(calendar.fromWorldDate(date)), rung: 'head_coach', teamId: this.seatTeamId, segment: { gameVersion: 'career', seed: seedToHex(this.world.seed), settings: null } });
+      recordGameJudgments(this.world, { gameId: g.gameId, coachId: g.coachId, season: date.seasonYear, date, calls: r.calls, witnesses: g.witnesses });
+    }
+  }
+
   /** The world's weekly pass, after the season session's step, while the world's season has weeks left. */
   private worldPass(): void {
     // The week's practice (the user's plans or the staff week), then the staff's eye on it and on the seat's game.
     const practices = this.practice.runWeek(this.world, this.seatTeamId);
     practices.forEach((r, i) => this.scouting.observePractice(this.world, this.seatTeamId, r, i));
+    this.recordJudgments();
     const seen = this.inject();
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
     this.lastPass = { practices, gamesSeen: seen.length };

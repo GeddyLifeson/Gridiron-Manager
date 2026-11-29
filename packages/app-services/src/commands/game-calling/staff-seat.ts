@@ -44,6 +44,11 @@ export interface SeatStaff {
   readonly instructions?: readonly staff.StandingInstruction[];
   readonly sheets?: Readonly<Record<string, staff.SheetRef>>;
   conservative?(view: staff.DecisionView): staff.AnyCall | null;
+  /**
+   * The chart adviser behind `manager.advise` (I5.1.2), when the host gives one. The session reads it for the decision
+   * record: the truth view of each last down and the staff values the analyst's line came from.
+   */
+  readonly adviser?: staff.AdviserConfig;
   /** Stream `coachAI` for a scope (J13.2.1). */
   draws(scope: readonly (string | number)[]): ReturnType<staff.StaffDeciderConfig['draws']>;
 }
@@ -80,9 +85,10 @@ function kickCall(kickKind: KickCall['kickKind'], players: FieldedPlayer[]): Kic
  * K4 and K5 ports over a scripted decider (the chart caller) for a staff with no K3 sheets yet. The coordinator
  * whose turn it is decides with the chart's call; when the head coach's fourth-down choice rules the chart's call
  * out, the coordinator calls what the choice asks for: his third-down call of the same distance for "go", the
- * kicking unit for a punt or field goal.
+ * kicking unit for a punt or field goal. With `adviser` the analyst's fourth-down line is priced by the chart adviser
+ * (coach-ai staff/adviser.ts); without it the staff gives no line.
  */
-export function chartCallerStaff(decider: Decider, lineup: LineupFor): { caller: staff.CallerPort; manager: staff.ManagerPort } {
+export function chartCallerStaff(decider: Decider, lineup: LineupFor, adviser?: staff.AdviserConfig): { caller: staff.CallerPort; manager: staff.ManagerPort } {
   const ask = (view: DecisionView) => decider.decide(view);
   const caller: staff.CallerPort = {
     snappingCall(view, ctx) {
@@ -119,23 +125,24 @@ export function chartCallerStaff(decider: Decider, lineup: LineupFor): { caller:
       const want: staff.LastDownChoice = call && call.unit === 'kick' ? (call.kickKind === 'field_goal' ? 'field_goal' : 'punt') : 'go';
       return { choice: ctx.allowedUnits.includes(want) ? want : ctx.allowedUnits[0]!, errorId: null };
     },
-    advise() { return null; },
-    genericLine() { return null; },
+    // I5.1.2: the analyst's line from the chart adviser, when the host gives one (fourth downs only today).
+    ...(adviser ? staff.chartAdviser(adviser) : { advise: () => null, genericLine: () => null }),
   };
   return { caller, manager };
 }
 
 /** PLACEHOLDER staff ids for a seat team until hired staffs reach the game (the user is the head coach). */
-export function placeholderStaffIds(teamId: number): { headCoach: number; offense: number; defense: number; specialTeams: number; assistant: number } {
+export function placeholderStaffIds(teamId: number): { headCoach: number; offense: number; defense: number; specialTeams: number; assistant: number; analyst: number } {
   const base = 9_000_000 + teamId * 10;
-  return { headCoach: base + 1, offense: base + 2, defense: base + 3, specialTeams: base + 4, assistant: base + 5 };
+  return { headCoach: base + 1, offense: base + 2, defense: base + 3, specialTeams: base + 4, assistant: base + 5, analyst: base + 6 };
 }
 
 const MID_FACETS: staff.StaffFacets = { candor: 50, ego: 50, workHabits: 50, loyalty: 50, riskTolerance: 50, ruleRespectZ: 0 };
 
 /**
  * PLACEHOLDER staff chart for a seat team: the user as head coach, a coordinator holding each unit, and an
- * assistant head coach holding game management for when the head coach hands it over. Profiles are generated from
+ * assistant head coach holding game management for when the head coach hands it over, and an analyst in the booth who
+ * gives the fourth-down line (I5.1.2, K6.2.2; 17 of 22 responding pro teams had one on the headset, 1 of 3). Profiles are generated from
  * the season seed (hidden parameters, E9.5.2), so the same season gives the same staff. Facets sit at the middle until
  * hired staffs with their people records reach the game.
  */
@@ -153,12 +160,14 @@ export function placeholderStaffChart(o: { readonly teamId: number; readonly lev
     members: [
       member(id.offense, 'offensiveCoordinator', 'booth'), member(id.defense, 'defensiveCoordinator', 'sideline'),
       member(id.specialTeams, 'specialTeamsCoordinator', 'sideline'), member(id.assistant, 'positionCoach', 'sideline'),
+      member(id.analyst, 'positionCoach', 'booth'),
     ],
     assignments: {
       [staff.DUTY.callOffense]: { holderId: id.offense, autonomy: 'decides' },
       [staff.DUTY.callDefense]: { holderId: id.defense, autonomy: 'decides' },
       [staff.DUTY.callSpecialTeams]: { holderId: id.specialTeams, autonomy: 'decides' },
       [staff.DUTY.gameManagement]: { holderId: id.assistant, autonomy: 'decides' },
+      [staff.DUTY.gameManagementAdvice]: { holderId: id.analyst, autonomy: 'decides' },
     },
     succession: { '*': [id.assistant, id.offense, id.defense] },
   };
