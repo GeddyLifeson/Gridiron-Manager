@@ -100,7 +100,16 @@ export interface GmPolicyOptions {
   readonly contracts?: ContractsBinding;
   /** The user's club and lists (a career); null or absent in the off-screen world and the history run. */
   readonly user?: (world: LiveWorld) => UserBoards | null | undefined;
+  /**
+   * Calibration only (AK-06): each AI club's best tag ratio (market line over tag, among the unrestricted players
+   * it keeps and would pay the tag) and each offer sheet's best ratio (walk-away over offer, less the pick margin)
+   * are reported here, so a measure can count tags and sheets for any threshold from one run. No effect on play.
+   */
+  readonly probe?: (row: KeepProbe) => void;
 }
+
+/** One calibration reading (AK-06): `ratio` is compared with the threshold the param sets. */
+export interface KeepProbe { readonly season: number; readonly teamId: number; readonly kind: 'tag' | 'offer_sheet'; readonly ratio: number; readonly compRound: number | null }
 
 /**
  * K7.1.1 rule 3 and M3.6.2 rule 2: the general manager's order with the coach's ranking blended in at weight
@@ -737,6 +746,10 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
         cands.push({ id, walk, scale: m.scaleCents, tag, cls, x });
       }
       const share = param('aiKeep.tagMarketShare');
+      if (opts.probe) {
+        const r = Math.max(0, ...cands.filter((k) => k.cls === 'unrestricted' && k.walk >= k.tag).map((k) => k.scale / k.tag));
+        if (r > 0) opts.probe({ season: pc.season, teamId, kind: 'tag', ratio: r, compRound: null });
+      }
       const tagged = cands.filter((k) => k.cls === 'unrestricted' && tagsLeft > 0 && k.walk >= k.tag && k.scale >= k.tag * share)
         .sort((a, b) => b.scale / b.tag - a.scale / a.tag || a.id - b.id)[0];
       if (tagged) { out.push({ personId: tagged.id, how: 'franchise', apyCents: tagged.tag, years: 1, guaranteedYears: 1 }); tagsLeft--; }
@@ -762,6 +775,7 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       if (!opts.contracts || contractMap(pc).size === 0) return null;
       const margin = param('aiKeep.offerSheetMargin') + (rfa.compRound === null ? 0 : param('aiKeep.offerSheetPickMargin') / rfa.compRound);
       let best: { bid: OfferSheetBid; ratio: number } | null = null;
+      let top = 0;
       for (const teamId of [...bidders].sort((a, b) => a - b)) {
         if (teamId === rfa.priorClubId || !isPro(pc, teamId) || gmOut(pc, teamId)) continue;
         // OS-01, C8.3.1: the bidder offers his market line, above the tender (an offer at the tender is matched for free).
@@ -772,11 +786,13 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
         const walk = gm.walkAwayCents(t.profile, view(pc, teamId, rfa.personId), t.ctx, years) + m.minimumCents;
         // He must be worth the offer plus the pick he costs (K7.4.1 rule 3; Art. 9 s.3(c)), and fit under the cap.
         const ratio = walk / apy;
+        top = Math.max(top, ratio);
         if (ratio < 1 + margin) continue;
         const cs = capState(pc, teamId, pc.world.rosters.get(teamId) ?? []);
         if (cs && cs.roomCents < apy) continue;
         if (!best || ratio > best.ratio) best = { bid: { newClubId: teamId, apyCents: apy, years, guaranteedYears: Math.round(years * m.guaranteeShare) }, ratio };
       }
+      if (opts.probe && top > 0) opts.probe({ season: pc.season, teamId: rfa.priorClubId, kind: 'offer_sheet', ratio: top, compRound: rfa.compRound });
       return best?.bid ?? null;
     },
     matchOffer(pc, teamId, personId, bid) {

@@ -62,6 +62,8 @@ export interface SystemsOptions {
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
+  /** Calibration only: the front office's keep-terms readings (turnover AK-06). */
+  readonly keepProbe?: (row: turnover.KeepProbe) => void;
 }
 
 export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding; readonly contracts: contracts.ContractsBinding }
@@ -79,7 +81,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
-  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}) }) };
+  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}), ...(opts.keepProbe ? { probe: opts.keepProbe } : {}) }) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
