@@ -2,7 +2,7 @@
 // the season-point development pass and the offseason roster cycle, bound to the G-81 loop's
 // `development` and `moves` steps. Policy is a port so the front office AI can bind its own board.
 export { MODULE, PARAMS, param, RULE_KEY } from './params.ts';
-export { PLAYER_RETIRED, ELIGIBILITY_ENDED, PLAYER_DRAFTED, PLAYER_SIGNED, LEFT_UNSIGNED, TURNOVER_EVENT_TYPES } from './events.ts';
+export { DRAFT_PICK_TRADED, PLAYER_TERMS, PLAYER_RETIRED, ELIGIBILITY_ENDED, PLAYER_DRAFTED, PLAYER_SIGNED, LEFT_UNSIGNED, TURNOVER_EVENT_TYPES } from './events.ts';
 export {
   levelOfTeam, specOf, positionTargets, gradeContext, rosteredSet, ageIn,
   type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type GradeContext, type Phase, type PolicyContext,
@@ -41,3 +41,4 @@ export {
   type PlayerPracticeReps, type PracticeLedger,
 } from './practice-ledger.ts';
 export { BACKGROUND_PLAYED, BACKGROUND_WORKED, userTies } from './user-ties.ts';
+export { aiTradeUp, poolChart, tradedPicksOf, recordFuturePicks, tradeParams, TRADED_PICKS_KEY, type DraftTradeBoard, type DraftTradeMoment, type TradedPicks } from './draft-trades.ts';
