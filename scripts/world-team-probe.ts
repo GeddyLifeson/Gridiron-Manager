@@ -101,6 +101,20 @@ if (process.env.DUMP_BODY) {
     console.log(`${unit}:${k} ${WANT[unit]![k]!.join('/')} forty ${m((p) => p.tests.fortyS)} ten ${m((p) => p.tests.tenSplitS)} in ${m((p) => p.heightIn)} lb ${m((p) => p.weightLb)}`); }
   process.exit(0);
 }
+// DUMP_SPREAD=1: across clubs, sd of the unit means the engine's opposed terms read (z units, (iss - 50) / 10): each
+// unit's READING mean (play_recognition, processing_speed; tick/opposition.ts), the quarterback's accuracy and the
+// defense's coverage grades. How far apart the clubs' defenses are on the grades every quarterback term is read against.
+if (process.env.DUMP_SPREAD) {
+  const sd = (v: number[]) => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)); };
+  const z = (p: any, attrs: string[]) => attrs.reduce((a, k) => a + ((p.attributes[k] ?? 50) - 50) / 10, 0) / attrs.length;
+  const READ = ['play_recognition', 'processing_speed'], COVER = ['man_coverage_off', 'man_coverage_trail', 'zone_coverage', 'pattern_matching', 'backpedal_and_transition', 'break_on_the_ball'];
+  const ACC = ['accuracy_short', 'accuracy_intermediate', 'accuracy_deep'];
+  const rows = clubData.map((c) => { const t = rosterOf(c, 0); const ps = (u: string) => t.depth[u].map((id: number) => t.players.find((p: any) => p.playerId === id));
+    const off = ps('offense'), def = ps('defense'); const mean = (xs: any[], a: string[]) => xs.reduce((s2, p) => s2 + z(p, a), 0) / xs.length;
+    return { offRead: mean(off, READ), defRead: mean(def, READ), qbAcc: z(off[5], ACC), qbProc: z(off[5], ['processing_speed']), defCover: mean(def.slice(7), COVER) }; });
+  for (const k of Object.keys(rows[0]!)) console.log(`${k}: club sd ${sd(rows.map((r: any) => r[k])).toFixed(3)} z, mean ${(rows.reduce((a, r: any) => a + r[k], 0) / rows.length).toFixed(3)}`);
+  process.exit(0);
+}
 // DUMP=1: mean of every attribute by unit slot over all clubs (what the engine reads, against the placeholder's 50).
 if (process.env.DUMP) {
   const acc: Record<string, Record<string, number[]>> = {};
