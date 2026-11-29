@@ -141,7 +141,7 @@ export function HiringScreen({ source, readOnly = false }: HiringScreenProps) {
       ) : null}
       <h2>{it('hr.title', { title: view.opening.title, team: view.opening.team })}</h2>
       <p className="gm-line">{it(`hr.stage.${view.stage}`, { name: view.delegateTo ?? '' })}</p>
-      {open && view.delegateTo !== null ? <button type="button" onClick={() => act({ kind: 'delegate' })}>{it('hr.delegate', { name: view.delegateTo })}</button> : null}
+      {open && view.delegateTo !== null ? <button type="button" onClick={() => act({ kind: 'delegate' })}>{it(view.recommend ? 'hr.leave' : 'hr.delegate', { name: view.delegateTo })}</button> : null}
       {view.candidates.length === 0 ? <p>{it('hr.none')}</p> : null}
       {view.candidates.map((c) => (
         <article key={c.personId} data-candidate={c.personId} data-passed={c.passed ? '1' : undefined} style={box}>
@@ -170,9 +170,9 @@ export function HiringScreen({ source, readOnly = false }: HiringScreenProps) {
           <p className="gm-line">{it('hr.tally', { with: c.withYou, against: c.against })}</p>
           <h4>{it('hr.work')}</h4>
           <Tasks tasks={c.tasks} readOnly />
-          {c.passed ? <p className="gm-line">{it('hr.passed')}</p> : c.offered ? <p className="gm-line">{it('hr.offered')}</p> : open ? (
+          {c.passed ? <p className="gm-line">{it('hr.passed')}</p> : c.offered ? <p className="gm-line">{it(view.recommend ? 'hr.recommended' : 'hr.offered')}</p> : open ? (
             <div role="group">
-              <button type="button" onClick={() => act({ kind: 'offer', personId: c.personId })}>{it('hr.offer')}</button>{' '}
+              <button type="button" onClick={() => act({ kind: 'offer', personId: c.personId })}>{it(view.recommend ? 'hr.recommend' : 'hr.offer')}</button>{' '}
               <button type="button" onClick={() => act({ kind: 'pass', personId: c.personId })}>{it('hr.pass')}</button>
             </div>
           ) : null}

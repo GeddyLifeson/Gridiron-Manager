@@ -71,6 +71,9 @@
     "iv.down.1": "1st down",
     "iv.down.2": "2nd down",
     "iv.down.3": "3rd down",
-    "iv.down.4": "4th down"
+    "iv.down.4": "4th down",
+    "hr.recommend": "Recommend him to the head coach",
+    "hr.recommended": "Recommended. The head coach makes the offer.",
+    "hr.leave": "Leave this hire to {name}"
   }
 }
