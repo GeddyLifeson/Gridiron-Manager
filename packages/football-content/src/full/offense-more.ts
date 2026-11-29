@@ -202,7 +202,7 @@ function goalLinePower(): PlayDef {
     slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: c, rules: [blockMan('Block down; one of us peels to the linebacker', 'combo')] }),
     slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockDown' }, concept: c, rules: [blockMan('Block down on the man inside me', 'down')] }),
     slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockDown' }, concept: c, rules: [blockMan('Wing: block down on the end man', 'down')] }),
-    slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'power', job: 'kickOut' }, path: [through(-2.5, 2), through(0, 5)], concept: c, load: 1.5, rules: [clause('Kick out the end man on the line', test('timeGt', { s: 0.2 }), [act('block', { target: 'nearestDefender', type: 'kickOut' })])] }),
+    slot(F, 'F', { behavior: 'pull', params: { scheme: 'power', type: 'kick' }, path: [through(-2.5, 2), through(0, 5)], concept: c, load: 1.5, rules: [clause('Kick out the end man on the line', test('timeGt', { s: 0.2 }), [act('pull', { type: 'kick' })])] }),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'power', follow: 'puller', cuts: 1 }, path: [through(-5, 1.5), through(-1, 3.5), cut(3, 4)], concept: c, load: 1.5, rules: [clause('Follow the puller; get downhill', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
   ], ['Power from three tight ends: the extra blockers on the line meet a six- or seven-man front.'], [
