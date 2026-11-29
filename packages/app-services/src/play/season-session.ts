@@ -28,7 +28,7 @@
 // Not here yet: AI preparation (K3). The seat's games field the world's own people when a world team source is set
 // (`useWorldRosters`: both clubs' rosters and the staff's depth order, world/season/gameday); every other game, and a
 // season with no world, plays the real game's neutral placeholder rosters.
-import { season as seasons, turnover, type loop } from '@gm/world';
+import { season as seasons, turnover, loop } from '@gm/world';
 import { postseason, standings } from '@gm/league';
 import { field, seedFromHex, stream } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
@@ -343,7 +343,11 @@ export class SeasonPlay {
 
   /** A game of the season as a pool job, with the season's play resolver. */
   private jobOf(ctx: GameContext): OtherGameJob {
-    return jobOfContext(ctx, this.options.resolver, this.booksOf(ctx.fixture));
+    const f = ctx.fixture;
+    const world = this.teamSource && this.worldTeamOf
+      ? { teams: [this.teamSource(f.home, 0), this.teamSource(f.away, 1)] as const, worldTeamIds: [this.worldTeamOf(f.home) ?? -1, this.worldTeamOf(f.away) ?? -1] as const }
+      : undefined;
+    return jobOfContext(ctx, this.options.resolver, this.booksOf(f), world);
   }
 
   /** Each season team's staff book (world turnover `teamBook`), set by the career; null: every staff calls from the level starter book. */
@@ -437,6 +441,12 @@ export class SeasonPlay {
   private teamSource: ((seasonTeamId: number, side: Side) => SimTeam | null) | null = null;
   /** Inputs whose sides are world people, so the outcome's lines keep person ids. */
   private readonly worldSidesOf = new WeakMap<GameInput, readonly [boolean, boolean]>();
+  /** World team of a season team, for the world-roster games (`useWorldRosters`). */
+  private worldTeamOf: ((seasonTeamId: number) => number | null) | null = null;
+  /** Injuries of world people in games played since the last `takeInjuries`, with world team ids (D11 inputs). */
+  private pendingInjuries: loop.GameInjury[] = [];
+  /** Games with a world side played since the last `takeInjuries` (each reports its injuries, none included). */
+  private reportedGames = 0;
 
   /** True when the seat's games field world people (`useWorldRosters`). */
   get worldRosters(): boolean { return this.teamSource !== null; }
@@ -449,6 +459,28 @@ export class SeasonPlay {
    */
   useWorldRosters(world: loop.LiveWorld, worldTeamOf: (seasonTeamId: number) => number | null): void {
     this.teamSource = worldTeamSource(world, worldTeamOf);
+    this.worldTeamOf = worldTeamOf;
+  }
+
+  /**
+   * Injuries of world people in the season's games played since the last call (every game of the season with a
+   * world side: the seat's and the rest of its league), with world team ids. The career hands them to the world's
+   * health step (D11). Taking them clears the list.
+   */
+  takeInjuries(): { readonly games: number; readonly injuries: loop.GameInjury[] } {
+    const r = { games: this.reportedGames, injuries: this.pendingInjuries };
+    this.pendingInjuries = [];
+    this.reportedGames = 0;
+    return r;
+  }
+
+  /** Notes the world sides' injuries of a game played here. */
+  private noteInjuries(f: { readonly home: number; readonly away: number }, input: GameInput, records: readonly PlayRecord[]): void {
+    const sides = this.worldSidesOf.get(input);
+    if (!sides || (!sides[0] && !sides[1]) || !this.worldTeamOf) return;
+    const ids = [this.worldTeamOf(f.home) ?? -1, this.worldTeamOf(f.away) ?? -1] as const;
+    this.reportedGames++;
+    this.pendingInjuries.push(...seasons.gameday.gameInjuries(records, [input.teams[0].players, input.teams[1].players], ids, sides));
   }
 
   /**
@@ -643,6 +675,7 @@ export class SeasonPlay {
       else if (e.type === 'drive_ended') drives.push(e.drive);
     }
     this.fileFilm(context, records);
+    this.noteInjuries(context.fixture, input, records);
     return seasons.outcomeOf(this.port.game, context.fixture, input, { final: session.game, events: session.events, records, drives }, this.statsModule, this.worldSidesOf.get(input));
   }
 
@@ -665,10 +698,12 @@ export class SeasonPlay {
       // The seat's own team from the depth chart: played here, never in a pool (the pool plays the all-AI input).
       const res = this.port.game.simulate(given, this.booksOf(ctx.fixture));
       this.fileFilm(ctx, res.records);
+      this.noteInjuries(ctx.fixture, given, res.records);
       return seasons.outcomeOf(this.port.game, ctx.fixture, given, res, this.statsModule, this.worldSidesOf.get(given));
     }
     const r = this.ready.get(ctx.fixture.gameId) ?? playWithKit(this.kit, this.jobOf(ctx));
     this.ready.delete(ctx.fixture.gameId);
+    if (r.injuries) { this.reportedGames++; this.pendingInjuries.push(...r.injuries); }
     if (!this.film.has(ctx.fixture.gameId)) this.film.put(r.film);
     return r.outcome;
   }
