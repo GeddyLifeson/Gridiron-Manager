@@ -224,6 +224,10 @@ position as the league's best. Nothing here is tuned to hit the targets.
   Exclusive-rights tenders keep no margin, but the world tenders 220-480 a year against a real floor of about 36
   (F-dmkt-0017): the pool itself is too big, since world veterans sign mostly one-year deals (world-market-pay
   finding), not a keep-terms threshold. Flagged, not tuned.
+- AK-09. With the tag priced from last year's salaries (AK-07), the walk-away test is what binds: only 1 to 4 clubs a
+  year keep an unrestricted player worth his tag, so `aiKeep.tagMarketShare` is 0 and the world tags 1 to 4 players a
+  year (mean 1.8) against 7.7 (2020-26, F-dmkt-0014; 2025 2, 2026 4). The gap is a missing mechanism, not a threshold:
+  real clubs tag when long-term talks fail, and world clubs re-sign every kept player at his market line. Flagged.
 - AK-06. `gmPolicy({ probe })` reports each AI club's best tag ratio and each tendered player's best offer-sheet ratio,
   so one measure counts tags and sheets for any threshold. Calibration only; play never reads it.
 - TM-01 (C11.6.2, L8.2.5, FM-05). Other clubs' players the user's club reached before the window ride in `UserBoards.earlyContacts`; when the market opens the moves step commits each as the user's own act (`early_contact_player`, source user) into the compliance pipeline, so detection, cases and penalties are the league ladder's, as for AI general managers. The act is committed, never decided, and its gain is 0 wins.
