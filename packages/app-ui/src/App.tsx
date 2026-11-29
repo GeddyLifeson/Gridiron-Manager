@@ -8,7 +8,7 @@ import {
 } from '@gm/app-services';
 import { NewGameFlow } from './screens/new-game/index.ts';
 import { SoundStageCaptions, type SoundStage } from './audio/stage/index.ts';
-import { CareerRoot, firstTeamKey, resolverFor, startCareerSeason, type CareerPort, type LeagueContent } from './app-root/index.ts';
+import { CareerRoot, firstTeamKey, resolverFor, startCareerSeason, type CareerDeskSave, type CareerPort, type LeagueContent } from './app-root/index.ts';
 import { DEFAULT_KEYMAP } from './shell/keymap.ts';
 import type { gameCallingCommands } from '@gm/app-services';
 
@@ -103,13 +103,17 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
     // One write at a time, in step order; a failure shows over the career and the next step tries again.
     writes.current = writes.current.then(() => s.saveSeason(json)).then(() => setSaveError(''), (e: unknown) => setSaveError(`The season could not be saved: ${(e as Error).message}`));
   };
+  const saveDesk = (s: WorldService, desk: CareerDeskSave) => {
+    const json = JSON.stringify(desk);
+    writes.current = writes.current.then(() => s.saveDesk(json)).then(() => setSaveError(''), (e: unknown) => setSaveError(`The playbook and call sheets could not be saved: ${(e as Error).message}`));
+  };
   // The career root: the season of the seat's level from the generated world, on the office and the console.
-  const enterCareer = (start: newgame.CareerStart, world: newgame.StartedWorld, save: WorldService | null, restore?: play.SeasonPlaySave) => {
+  const enterCareer = (start: newgame.CareerStart, world: newgame.StartedWorld, save: WorldService | null, restore?: play.SeasonPlaySave, restoreDesk?: CareerDeskSave) => {
     if (!leagueContent) { setMsg('This build has no league content, so the career cannot open.'); return; }
     try {
       careerSave.current = save;
-      setCareer(startCareerSeason(leagueContent, { level: start.level, ruleSetId: start.ruleSetId, seasonYear: start.careerStartYear, seedHex: start.seedHex, seat: { world, teamId: start.seatTeamId }, live: { world, userPersonId: start.coach.personId }, ...(restore ? { restore } : {}) },
-        { ...(consoleConfig ? { consoleConfig: (gameId: string) => consoleConfig(start.ruleSetId, gameId) } : {}), resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings, ...(weekPool ? { pool: weekPool } : {}), ...(save ? { onSeasonChange: (sv: play.SeasonPlaySave) => saveSeason(save, sv) } : {}) }));
+      setCareer(startCareerSeason(leagueContent, { level: start.level, ruleSetId: start.ruleSetId, seasonYear: start.careerStartYear, seedHex: start.seedHex, seat: { world, teamId: start.seatTeamId }, live: { world, userPersonId: start.coach.personId }, ...(restore ? { restore } : {}), ...(restoreDesk ? { restoreDesk } : {}) },
+        { ...(consoleConfig ? { consoleConfig: (gameId: string) => consoleConfig(start.ruleSetId, gameId) } : {}), resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings, ...(weekPool ? { pool: weekPool } : {}), ...(save ? { onSeasonChange: (sv: play.SeasonPlaySave) => saveSeason(save, sv), onDeskChange: (d: CareerDeskSave) => saveDesk(save, d) } : {}) }));
     } catch (e) { setMsg((e as Error).message); }
   };
   const startFromNewGame = async (start: newgame.CareerStart, world: newgame.StartedWorld) => {
@@ -143,6 +147,7 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       }
       if (!newGame) { await s.close(); setMsg('This build has no new-game service, so a career save cannot be rebuilt.'); return; }
       const seasonJson = await s.loadSeason();
+      const deskJson = await s.loadDesk();
       // Rebuild the start from the recipe: the world's past is played again, then the coach is created.
       const r = JSON.parse(recipe) as newgame.CareerRecipe;
       setMsg(`Opening ${n}: playing the world's past again.`);
@@ -154,7 +159,8 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       if (mismatch !== null) { await s.close(); setMsg(`${n} could not be rebuilt: ${mismatch}.`); return; }
       setMsg('');
       // The season goes on from where it was saved (week, results, the seat's games); none saved: a fresh season.
-      enterCareer(out.start, out.world, s, seasonJson === null ? undefined : JSON.parse(seasonJson) as play.SeasonPlaySave);
+      // The coach's playbook, plans, call sheets and drawn plays come back with it.
+      enterCareer(out.start, out.world, s, seasonJson === null ? undefined : JSON.parse(seasonJson) as play.SeasonPlaySave, deskJson === null ? undefined : JSON.parse(deskJson) as CareerDeskSave);
     } catch (e) { setMsg((e as Error).message); }
   };
   const advance = async () => {

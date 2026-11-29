@@ -35,6 +35,7 @@ import type { LineupFor } from '../commands/game-calling/index.ts';
 import { runBench, type BenchReport, type BenchSide } from '../play-bench/bench.ts';
 import type { BenchForm, BenchReportLike } from '../play-designer/types.ts';
 import { designedPlayDef } from './designed-play.ts';
+import { decodeDeskValue, encodeDeskValue } from './desk-save.ts';
 
 type Draft = designer.PlayDraft;
 type BenchDepsBase = Parameters<typeof runBench>[1]['base'];
@@ -77,6 +78,9 @@ export interface BenchSetup {
 
 /** One published version; the host's `onPublish` puts it in the playbook. */
 export interface PublishedPlay { readonly play: Draft; readonly version: number; readonly label: string }
+
+/** The designer in a career save: the versions published and the draft counter, so a new draft never reuses the id of a published play. */
+export interface PlayDesignerSave { readonly seq: number; readonly published: unknown }
 
 export class PlayDesignerDesk {
   readonly rules: RuleSet;
@@ -248,6 +252,20 @@ export class PlayDesignerDesk {
   newPlay(personnel = '11'): void {
     this.state = openSession(this.fresh(designer.slotsForPersonnel(personnel) ? personnel : '11'));
     this.version++;
+  }
+
+  /** The published versions and the draft counter, for the career save (the open, unpublished draft is not kept). */
+  save(): PlayDesignerSave { return { seq: this.seq, published: encodeDeskValue(this.published) }; }
+
+  /**
+   * Puts the saved versions back without publishing them again (the football desk restores its own copies) and
+   * opens a fresh draft numbered after every saved one.
+   */
+  restore(save: PlayDesignerSave): void {
+    const published = decodeDeskValue(save.published) as PublishedPlay[];
+    this.published.splice(0, this.published.length, ...published);
+    this.seq = Math.max(this.seq, save.seq);
+    this.newPlay();
   }
 
   /** The week turned: design hours start again (E7.1.1 a week's hours). */

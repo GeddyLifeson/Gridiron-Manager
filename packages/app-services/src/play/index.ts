@@ -15,6 +15,7 @@ export { seatTeamFromDepth, engineUnits, slotOrder, simPlayerFromPerson, SLOTS, 
 export { seatDelegation, seatDelegationInputs, saveSeatDelegation, awakeWeekHours, DELEGATION_KEY } from './team-delegation.ts';
 export { seatCapView, ruleSetOf, provenanceFrom } from './team-cap.ts';
 export { liveWorldTables, seatObserver, seatObservedWorld, teamCircle, rosterLimits, WORLD_ROSTER_LIST } from './team-world.ts';
-export { FootballDesk, bookContent, installUnits, normalPracticeDays, type FootballDeskOptions, type DeskResult, type DeskSide, type InstallMode } from './football-desk.ts';
-export { PlayDesignerDesk, type PlayDesignerDeskOptions, type PublishedPlay } from './play-designer-desk.ts';
+export { FootballDesk, bookContent, installUnits, normalPracticeDays, type FootballDeskOptions, type FootballDeskSave, type DeskResult, type DeskSide, type InstallMode } from './football-desk.ts';
+export { PlayDesignerDesk, type PlayDesignerDeskOptions, type PublishedPlay, type PlayDesignerSave } from './play-designer-desk.ts';
 export { DECISION_LOG_KEY, decisionLogOf, appendGameLog, gameLogOf, type DecisionLogStore, type StoredGameLog } from './decision-store.ts';
+export { encodeDeskValue, decodeDeskValue, DESK_SAVE_VERSION } from './desk-save.ts';

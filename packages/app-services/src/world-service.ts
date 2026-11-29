@@ -158,17 +158,27 @@ export class WorldService {
    * The career's season in progress (JSON of play.SeasonPlaySave: the season state and the seat's game
    * outcomes), written over the last one and flushed. Its own table; the world state and command log are unchanged.
    */
-  async saveSeason(json: string): Promise<void> {
-    await this.driver.exec('CREATE TABLE IF NOT EXISTS career_season (id INTEGER PRIMARY KEY, json TEXT NOT NULL)');
-    await this.driver.transaction([{ sql: 'INSERT OR REPLACE INTO career_season (id, json) VALUES (1, ?)', params: [json] }]);
+  async saveSeason(json: string): Promise<void> { await this.saveCareerJson('career_season', json); }
+
+  /** The season saved by `saveSeason`, or null when the career has not moved yet. */
+  async loadSeason(): Promise<string | null> { return this.loadCareerJson('career_season'); }
+
+  /** Writes the coach's football desk (playbook, plans, call sheets, drawn plays; JSON) into this save and flushes it. */
+  async saveDesk(json: string): Promise<void> { await this.saveCareerJson('career_desk', json); }
+
+  /** The desk saved by `saveDesk`, or null when the coach has not changed it yet. */
+  async loadDesk(): Promise<string | null> { return this.loadCareerJson('career_desk'); }
+
+  private async saveCareerJson(table: 'career_season' | 'career_desk', json: string): Promise<void> {
+    await this.driver.exec(`CREATE TABLE IF NOT EXISTS ${table} (id INTEGER PRIMARY KEY, json TEXT NOT NULL)`);
+    await this.driver.transaction([{ sql: `INSERT OR REPLACE INTO ${table} (id, json) VALUES (1, ?)`, params: [json] }]);
     await this.platform.flushSave(this.saveName, this.driver);
   }
 
-  /** The season saved by `saveSeason`, or null when the career has not moved yet. */
-  async loadSeason(): Promise<string | null> {
-    const t = await this.driver.all<{ n: number }>("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = 'career_season'");
+  private async loadCareerJson(table: 'career_season' | 'career_desk'): Promise<string | null> {
+    const t = await this.driver.all<{ n: number }>("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = ?", [table]);
     if (!t[0] || Number(t[0].n) === 0) return null;
-    const rows = await this.driver.all<{ json: string }>('SELECT json FROM career_season WHERE id = 1');
+    const rows = await this.driver.all<{ json: string }>(`SELECT json FROM ${table} WHERE id = 1`);
     return rows[0]?.json ?? null;
   }
 

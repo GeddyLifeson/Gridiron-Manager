@@ -100,4 +100,17 @@ describe('career season in the save', () => {
     const back = await WorldService.load(p, 'c');
     expect(await back.loadSeason()).toBe('{"week":2}');
   });
+
+  it('keeps the coach\'s desk beside the season, each in its own row', async () => {
+    const p = new MemoryPlatform();
+    const svc = await WorldService.newCareer(p, { saveName: 'd', masterSeedHex: '00000000000000ad', startSeasonYear: 2026 });
+    expect(await svc.loadDesk()).toBeNull();
+    await svc.saveSeason('{"week":3}');
+    await svc.saveDesk('{"football":1}');
+    await svc.saveDesk('{"football":2}');
+    await svc.close();
+    const back = await WorldService.load(p, 'd');
+    expect(await back.loadDesk()).toBe('{"football":2}');
+    expect(await back.loadSeason()).toBe('{"week":3}');
+  });
 });
