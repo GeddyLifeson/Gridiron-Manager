@@ -95,6 +95,8 @@ export interface CareerPort {
    * world (quick start). The same object for the whole game.
    */
   liveSeat?(session: GameSession): LiveSeat | null;
+  /** The season line in the user's seat (S5.5.1), the open game counted: null under three games in the role or with no seat. */
+  seatSeasonLine?(session: GameSession): ReturnType<play.LiveSeat['report']> | null;
   /**
    * The hubs' route sources from the season (lane A item 2: app-root/sources/<hub>.ts). `redraw` asks the root
    * to draw again after a screen's command changed the season's desk.
