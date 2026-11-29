@@ -1,0 +1,500 @@
+{
+ "domain": "league-rule",
+ "rows": [
+  {
+   "id": "F-camp-0001",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason training camp: three-day padded-practice periods may be held no more than three times.",
+   "value": 3,
+   "unit": "count",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(c) (text copy cba_2020.txt, line 8094)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "such three-day practice periods may not be held more than three times during preseason training camp",
+     "value": 3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0002",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason training camp: a three-day padded period may not begin until three calendar days have passed since the previous one ended.",
+   "value": 3,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(c) (text copy cba_2020.txt, line 8095)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "none of the three permissible three-day practice periods may begin until at least three calendar days have elapsed",
+     "value": 3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0003",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason training camp opens with a five-day on-field acclimation period (day one physicals and classroom only; days two to five no live contact or pads).",
+   "value": 5,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 6(a) (text copy cba_2020.txt, line 8015)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "The five-day on-field acclimation period described in Section 7(a) and (b)",
+     "value": 5
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0004",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason training camp: every player gets a mandatory day off the day after the on-field acclimation period ends.",
+   "value": true,
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(b)(iv) (text copy cba_2020.txt, line 8074)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "all players shall receive a mandatory day off on the day following the completion of the on-field acclimation period",
+     "value": true
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0005",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason: with three or fewer preseason games, players get a total of eight days off.",
+   "value": 8,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 35 Section 1(b) (text copy cba_2020.txt, line 9809)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "all players will be permitted two additional days off, for a total of eight days off during the preseason",
+     "value": 8
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0006",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "The short-preseason camp rules apply when the league schedules three or fewer preseason games.",
+   "value": 3,
+   "unit": "games",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 35 Section 1(b) (text copy cba_2020.txt, line 9806)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "the NFL elects to schedule three or fewer preseason games",
+     "value": 3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0007",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Short preseason: four of the eight days off fall after the final preseason game.",
+   "value": 4,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 35 Section 1(b) (text copy cba_2020.txt, line 9809)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "Four of the eight days off shall be given after the final preseason game",
+     "value": 4
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0008",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Short preseason: three of the days off fall consecutively on the final three days of camp.",
+   "value": 3,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 35 Section 1(b) (text copy cba_2020.txt, line 9810)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "with three of the days occurring consecutively on the final three days of preseason training camp",
+     "value": 3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0009",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "After the first preseason game, players get a day off on the first or second day after each preseason game.",
+   "value": 2,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 35 Section 1(a) (text copy cba_2020.txt, line 9792)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "one day off on the first or second day immediately following each of the Club’s preseason games",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0010",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "No post-game day off is owed when the club's next game is on the fifth day or sooner.",
+   "value": 5,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 35 Section 1(a) (text copy cba_2020.txt, line 9793)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "except for players whose Club has a game scheduled on the fifth day (or sooner) following the Club’s immediately prior game",
+     "value": 5
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0011",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason: at least one day off every seven days until the first preseason game.",
+   "value": 7,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 35 Section 1(a) (text copy cba_2020.txt, line 9789)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "at least one day off every seven days until the Club’s first preseason",
+     "value": 7
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0012",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason camp: a veteran may be required at the facility at most 11 hours a day (2022 League Year on).",
+   "value": 11,
+   "unit": "hours",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(d)(ii) (text copy cba_2020.txt, line 8171)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "shall be reduced to 11 hours",
+     "value": 11
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0013",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Preseason camp: the facility-hours limit drops to 10 hours after the second preseason game.",
+   "value": 10,
+   "unit": "hours",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(d)(ii) (text copy cba_2020.txt, line 8174)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "this time limit shall be further reduced to 10 hours",
+     "value": 10
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0014",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "The reduced camp facility-hours limit applies after the second preseason game.",
+   "value": 2,
+   "unit": "games",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(d)(ii) (text copy cba_2020.txt, line 8171)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "after the second preseason game in each of those League Years",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0015",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Joint practices with another club: no more than two days in any preseason week.",
+   "value": 2,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(g) (text copy cba_2020.txt, line 8261)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "Joint practices involving two Clubs may be conducted on no more than two days in any week of the preseason",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0016",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Joint practices: at most four days in a League Year with three or more preseason games.",
+   "value": 4,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 23 Section 7(g) (text copy cba_2020.txt, line 8266)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "three or more preseason games: maximum of four joint practice days",
+     "value": 4
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary text read directly (CBA 2020, local text copy). One source group.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
+    }
+   ]
+  }
+ ]
+}
