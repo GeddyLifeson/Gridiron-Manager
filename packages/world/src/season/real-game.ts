@@ -18,6 +18,7 @@ import { full } from '@gm/football-content';
 import { resolveRuleSet } from '@gm/rules-data';
 import * as chart from './chart/index.ts';
 import { UNIT_JERSEYS, createStarterContentPort, type StarterContentOptions } from './tick-content.ts';
+import { PARAMS as ST_LOOK_PARAMS } from './st-look-params.ts';
 import type { SeasonPorts, StatLine } from './types.ts';
 
 /** Every parameter file of the modules a phase 1 game runs. A name defined twice is an error. */
@@ -37,6 +38,8 @@ export const TICK_PARAM_FILES: readonly ParamFile[] = [
   qb.PARAMS, tickResolver.PARAMS, carrier.PARAMS, foulsInjuries.PARAMS, ...lang.PARAM_FILES,
   // J12.6.1 and J12.8.1: the crowd on each play (tick content) and the gate venue.
   environment.PARAMS,
+  // F12 return-unit looks (tick content): measured punt rush counts.
+  ST_LOOK_PARAMS,
 ];
 
 /** The game modules' files and the tick path's together: what a game with the tick resolver reads. */

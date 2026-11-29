@@ -37,8 +37,10 @@ export interface DutyDef {
   readonly cadence: Cadence;
   /** Slot in the H1.1.1 week; null for seasonal work with no weekly slot. */
   readonly due: { readonly day: WeekDay; readonly time: string } | null;
-  /** E7 hours a week (module starting value). */
+  /** E7 hours a week (module starting value unless `hoursFact` names its source). */
   readonly hoursEst: number;
+  /** Fact register row (facts/*.json) the hours come from; absent means the hours are an Assumption. */
+  readonly hoursFact?: string;
   readonly grader: GraderKind;
   readonly consumer: string;
   readonly kind: DutyKind;
@@ -92,6 +94,7 @@ function checkDuty(r: unknown, i: number, out: string[]): r is DutyDef {
   if (!GRADERS.includes(String(r.grader))) out.push(`${where}: grader`);
   if (!DUTY_KINDS.includes(r.kind as DutyKind)) out.push(`${where}: kind`);
   if (typeof r.hoursEst !== 'number' || r.hoursEst < 0 || r.hoursEst > 80) out.push(`${where}: hoursEst`);
+  if (r.hoursFact !== undefined && (typeof r.hoursFact !== 'string' || !/^F-[a-z-]+-\d{4}$/.test(r.hoursFact))) out.push(`${where}: hoursFact`);
   if (typeof r.leadsFamilies !== 'boolean') out.push(`${where}: leadsFamilies`);
   if (r.due !== null) {
     if (!isObj(r.due) || !WEEK_DAYS.includes(r.due.day as WeekDay) || typeof r.due.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(r.due.time)) out.push(`${where}: due`);

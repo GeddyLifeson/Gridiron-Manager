@@ -163,6 +163,8 @@
  "spend.fees": "fees",
  "date.day": "{season}, day {day}",
  "task.required": "Required staff hours",
+ "finance.owedPay": "pay still owed by {team}, after offset",
+ "finance.buyout": "buyout paid to {team}",
  "bill.load.light": "a light week",
  "bill.load.normal": "a normal week",
  "bill.load.heavy": "a heavy week",

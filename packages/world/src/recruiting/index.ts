@@ -8,3 +8,4 @@ export {
 } from './binding.ts';
 export { circleIds, runRecruiting, lettersPolicy, movesWithRecruiting } from './step.ts';
 export { gmRecruitingPolicy } from './policy.ts';
+export { teamRegions, tieRegions, type TieKind, type TieRegion } from './ties.ts';

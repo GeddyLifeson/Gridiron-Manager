@@ -8,6 +8,7 @@ import { generation, loop, season, turnover } from '@gm/world';
 import { appWorldContent } from './content.ts';
 import { bindDraft, draftSetup, type BindingOptions } from './binding.ts';
 import type { BakedHistory } from './baked.ts';
+import { placeCareerUser, type BackgroundRules } from './place-user.ts';
 
 export const GAME_VERSION = 'gridiron-manager';
 export const RULE_SET_OF_LEVEL = { pro: 'pro_2026', college: 'college_2026' } as const;
@@ -238,7 +239,16 @@ export function creationWorld(w: loop.LiveWorld, careerStartYear: number): caree
   flush();
   const staffSeasons = w.staffSeasons.flatMap((s) => s.staffIds.map((personId) => ({ personId, teamId: s.teamId, seasonYear: s.seasonYear })));
   const heldNow = new Set(stints.filter((s) => s.lastSeason === null).map((s) => s.teamId));
-  return { year: careerStartYear, teams, headStints: stints, staffSeasons, vacantTeamIds: teams.map((t) => t.id).filter((id) => !heldNow.has(id)) };
+  // X10 dating rule: written years before the first history season have no people in the world.
+  const firstRecordedSeason = w.seasons[0]?.seasonYear ?? careerStartYear;
+  return { year: careerStartYear, teams, headStints: stints, staffSeasons, vacantTeamIds: teams.map((t) => t.id).filter((id) => !heldNow.has(id)), firstRecordedSeason };
+}
+
+/** What his background needs from the rules: college seasons of competition (rule set) and the college end age (E1.5.1). */
+export function backgroundRules(): BackgroundRules {
+  const n = appWorldContent().lookup.college('eligibility.seasons_of_competition');
+  if (n === undefined) throw new Error('rule set lacks eligibility.seasons_of_competition');
+  return { seasonsOfCompetition: n, ageBase: career.coach.param('ageBase') };
 }
 
 /** The S3.3.4 graduate assistant limits creation checks, from the college rule set. */
@@ -283,6 +293,12 @@ export interface CareerStart {
   readonly coach: career.coach.CreatedCoach;
   /** Rebuilds this start exactly (the history and the coach are pure functions of it): stored in the save. */
   readonly recipe: CareerRecipe;
+  /**
+   * The lowest play-calling chairs held for his first job (world turnover first-job.ts), staffs he knows first.
+   * He is placed in the world with his background (place-user.ts) and holds no job until an offer he accepts.
+   * Empty when his choices named a first job. Optional: starts saved before it have none.
+   */
+  readonly firstJobChairs?: readonly { readonly seatId: number; readonly teamId: number }[];
 }
 
 /** The world choice, rerun count and coach choices a career save rebuilds its start from. */
@@ -331,7 +347,10 @@ export function startCareer(d: Draft, choices: career.coach.CreationChoices, sav
   const named = r.coach.firstJob?.teamId ?? choices.firstTeamId;
   const seatTeamId = named ?? entrySeatTeamId(w, r.coach.level, d.choice.careerStartYear, d.seedHex, choices.seed);
   if (seatTeamId === null) throw new Error(`no active ${r.coach.level} team for an entry seat`);
+  // The history's hash (the rebuild check, `rebuildMismatch`), taken before he is placed in it.
   const worldHash = loop.worldHash(w);
+  if (w.userPersonId !== null) throw new Error('startCareer: this draft world already has its user (start it once)');
+  const placed = placeCareerUser(w, r.coach, d.seedHex, backgroundRules());
   return {
     ok: true, world: w,
     start: {
@@ -340,6 +359,7 @@ export function startCareer(d: Draft, choices: career.coach.CreationChoices, sav
       level: r.coach.level, ruleSetId: RULE_SET_OF_LEVEL[r.coach.level],
       seatTeamId, seatTeamName: teamName(w, seatTeamId), seatKind: named === null ? 'entry' : 'team',
       saveName, coach: r.coach, recipe: { choice: d.choice, rerun: d.rerun, choices, worldHash },
+      firstJobChairs: placed.held,
     },
   };
 }
