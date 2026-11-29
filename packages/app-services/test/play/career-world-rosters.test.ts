@@ -4,7 +4,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
-import { generation, loop, season as seasons, turnover } from '@gm/world';
+import { generation, health, loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
@@ -99,5 +99,41 @@ describe('seat games on world rosters', () => {
     const { input, side } = back.season.benchSetup()!;
     const r = new Set(back.world.rosters.get(seat) ?? []);
     expect(input.teams[side].players.every((p) => r.has(p.playerId))).toBe(true);
+  }, 600_000);
+});
+
+describe('the rest of the league and injuries', () => {
+  it('plays the seat league\'s other games on world rosters and hands their injuries to the world\'s health step', () => {
+    const world = freshWorld();
+    const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference' });
+    // Every other game of the coming step goes to the pool with both clubs' world people.
+    const jobs = y.season.stepJobs();
+    expect(jobs.length).toBeGreaterThan(0);
+    for (const j of jobs) {
+      expect(j.teams && j.worldTeamIds).toBeTruthy();
+      ([0, 1] as const).forEach((s) => {
+        const r = new Set(world.rosters.get(j.worldTeamIds![s]) ?? []);
+        expect(j.teams![s]!.players.every((p) => r.has(p.playerId))).toBe(true);
+      });
+    }
+    // An injury from a season-session game (the reference resolver makes none, so one is handed in) opens a D11 case.
+    const victim = world.rosters.get(seat)![0]!;
+    const take = y.season.takeInjuries.bind(y.season);
+    let once = true;
+    y.season.takeInjuries = () => {
+      const r = take();
+      if (!once) return r;
+      once = false;
+      return { games: r.games + 1, injuries: [...r.injuries, { personId: victim, teamId: seat, mechanism: 'contact_lower', region: 'knee', severitySeed: 0.9, headImpact: false, evaluationMissed: false }] };
+    };
+    y.delegateWeek();
+    const cases = health.healthOf(world).cases.filter((c) => c.personId === victim);
+    expect(cases.length).toBe(1);
+    // A known case that is not cleared keeps him out of the seat's next game.
+    expect(cases[0]!.shown).toMatchObject({ known: true, state: 'not_cleared' });
+    while (y.season.nextSeatGame() === null) y.delegateWeek();
+    const { input, side } = y.season.benchSetup()!;
+    expect(input.teams[side].players.some((p) => p.playerId === victim)).toBe(false);
   }, 600_000);
 });

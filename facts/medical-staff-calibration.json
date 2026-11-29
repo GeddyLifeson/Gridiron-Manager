@@ -588,6 +588,36 @@
         }
       ],
       "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Both sources report the same underlying survey; independence is not real. Maps to: probability a staff member is overridden (about 0.19 per season of a coach playing a cleared-out athlete), and coach hiring power over staff (about 0.36)."
+    },
+    {
+      "id": "F-medcal-0014",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Between-club spread of NFL injury burden in 2024: FTN adjusted games lost per team ran from 16.3 (Baltimore) to 141.2 (San Francisco), mean 76.9 and standard deviation 28.0 over the 32 clubs (coefficient of variation about 0.36).",
+      "value": 27.98,
+      "unit": "standard deviation of club AGL, 2024 (population)",
+      "validFor": "2024",
+      "sources": [
+        {
+          "citation": "FTN Fantasy, 2024 Adjusted Games Lost table (https://ftnfantasy.com/?p=147574)",
+          "locator": "team table, total AGL",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "ftn",
+          "primary": false,
+          "quote": "SF 141.2 ... BAL 16.3 (all 32 club totals; mean 76.90 and SD 27.98 computed from the table)"
+        }
+      ],
+      "status": "1 of 3",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "Only FTN gives all 32 values, so only FTN supports the spread. Sports Info Solutions and Rotowire (partial lists, other units) agree on the clubs at the ends; see notes."
+        }
+      ],
+      "notes": "Partial cross-checks, not counted as sources for the SD: Sports Info Solutions 2024 points missed through week 16 (https://www.sportsinfosolutions.com/?p=7203) top DET 158, NO 149, CLE 141, TB 136, SF 132, bottom BAL 33, WAS 34, ATL 45, PHI 46; Rotowire most injured 2024 (https://rotowire.com/football/article/the-most-injured-nfl-teams-in-2024-90221) top DET 254, CLE 248, MIA 227, SF 226 games missed. Owed: sum Pro Football Reference team injury pages for all 32 clubs as a second full list. Calibration target for clinic.accuracySd and clinic.cautionSd with F-medcal-0002 (year-to-year r 0.29): staff effects may explain at most the persistent share of this spread. Quotes as returned by the cloud web fetch on 2026-11-29."
     }
   ]
 }

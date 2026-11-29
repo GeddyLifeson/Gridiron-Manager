@@ -5,20 +5,28 @@
 // Fed now: roster and player card (people read models over the seat team's observed world). The people host
 // serves the other people screens too (staff, coach card, locker room, owner), since one source binds all six.
 // Cap sheet (pro): the world's player contracts through play.seatCapView. Staff job ids read as catalogue titles through the host's text lookup.
-// Not fed yet, so those screens stay placeholders: depth chart (no unit content or saved chart in the world),
-// roster moves (league roster state, G-15), draft room and free
-// agency (offseason state of the career year), recruiting board (no app-services barrel line yet), health
-// (no screen route). See the PR description for the list.
+// Depth chart: the standard units and the staff's opening chart over the world roster, saved in the world (play team-depth).
+// Roster moves, the practice planner and the recruiting board read the career year's desks (team-moves.ts).
+// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Not fed: health (no screen route).
+// Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
+// the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { CapHost } from '../../screens/cap/index.ts';
 import type { CapUi } from '../../screens/cap/view.ts';
+import type { CutdownHost, CutdownUi } from '../../screens/cutdown/index.ts';
+import type { DepthChartHost } from '../../screens/depth-chart/index.ts';
+import type { DepthChartUi, UiRosterCard } from '../../screens/depth-chart/view.ts';
 import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
-import type { UiDelegation } from '../../screens/people/work-view.ts';
-import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } from '../../screens/people/view.ts';
+import type { UiDelegation, UiMeeting } from '../../screens/people/work-view.ts';
+import type { UiRoomPanels } from '../../screens/people/room-view.ts';
+import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiOwnerOffice, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
+import { reviewSources, type ReviewSources } from './review.ts';
+import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
+import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork'>;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -27,7 +35,7 @@ function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
 }
 
 /** The people host over the seat's observed world. Intents other than opening a screen have no command yet. */
-export function peopleHostFor(seat: SeatWorld): PeopleHost {
+export function peopleHostFor(seat: SeatWorld, onChange?: () => void): PeopleHost {
   const world = observedOnce(seat);
   const limits = play.rosterLimits(seat.leagueRules, seat.level);
   const club = seat.teamId;
@@ -38,15 +46,38 @@ export function peopleHostFor(seat: SeatWorld): PeopleHost {
     staff: () => peopleModels.buildStaff(world(), club) as unknown as UiStaff,
     coach: (personId) => (personId > 0 ? (peopleModels.buildCoachCard(world(), club, personId) as unknown as UiCoachCard | null) : null),
     lockerRoom: () => (coachId === null ? null : (peopleModels.buildLockerRoom(world(), club, coachId) as unknown as UiLockerRoom)),
-    owner: () => peopleModels.buildOwnerView(world(), club) as unknown as UiOwner,
+    owner: () => ({ ...(peopleModels.buildOwnerView(world(), club) as unknown as UiOwner), office: officeOf(seat) }),
     name: (personId) => {
       const p = seat.world.people.get(personId) as { name?: { first?: string; last?: string; suffix?: string | null } } | undefined;
       return peopleModels.displayName(p?.name, personId);
     },
     // Content keys the screens show through the host: staff job ids read as their catalogue titles.
-    text: (key) => peopleModels.jobTitle(key) ?? key,
-    // Re-evaluation, notes and meeting requests are world commands the career root does not run yet.
-    dispatch: () => undefined,
+    text: (key) => peopleModels.jobTitle(key) ?? play.roomText(key),
+    // Owner meetings and requests run on the seat world (L5.1.2, L5.1.3). Re-evaluation, notes and meeting
+    // requests are world commands the career root does not run yet.
+    dispatch: (i) => {
+      if (i.kind === 'ownerAnswer') play.answerOwnerItem(seat.world, i.itemId, i.answer as Parameters<typeof play.answerOwnerItem>[2]);
+      else if (i.kind === 'ownerRespond') play.respondToOwner(seat.world, i.response as Parameters<typeof play.respondToOwner>[1]);
+    },
+    ...roomHostFor(seat, onChange),
+  };
+}
+
+/** The owner office of the user's head chair, with names read from the world (null below head coach). */
+function officeOf(seat: SeatWorld): UiOwnerOffice | null {
+  const v = play.ownerOfficeView(seat.world);
+  if (!v) return null;
+  const name = (id: number | null): string | null => {
+    if (id === null) return null;
+    const p = seat.world.people.get(id) as { name?: { first?: string; last?: string; suffix?: string | null } } | undefined;
+    return peopleModels.displayName(p?.name, id);
+  };
+  return {
+    bossName: name(v.bossPersonId) ?? '', bossKind: v.bossKind, cadence: v.cadence, nextMeetingWeek: v.nextMeetingWeek, standing: v.standing,
+    meeting: v.meeting ? { id: v.meeting.id, items: v.meeting.items.map((it) => ({ itemId: it.itemId, kind: it.kind, gameId: it.gameId, answer: it.answer })) } : null,
+    request: v.request ? { id: v.request.id, kind: v.request.kind, subjectName: name(v.request.subjectPersonId) } : null,
+    answers: v.answers, responses: v.responses, learned: v.learned.map((l) => l.text),
+    history: v.history.map((h) => ({ kind: h.kind, key: h.key, because: h.because })),
   };
 }
 
@@ -67,18 +98,70 @@ export function capHostFor(seat: SeatWorld): CapHost | null {
  */
 export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): PeopleWorkHost {
   const args = [seat.world, seat.teamId, seat.level, seat.userPersonId] as const;
+  const year = seat.year;
+  let line: string | null = null;
   return {
     delegation: () => play.seatDelegation(...args) as unknown as UiDelegation | null,
     previewDelegation: (draft) => play.seatDelegation(...args, draft as never) as unknown as UiDelegation | null,
-    meeting: () => null,
+    // One-on-one talks and promises (L1.2, L1.3) run on the career year; a quick start has none.
+    meeting: (personId) => (year ? (play.careerMeeting(year, personId) as unknown as UiMeeting | null) : null),
     staffTalk: () => null,
     staffList: () => (play.seatDelegationInputs(...args)?.staff ?? []).map((s) => ({ personId: s.personId, name: s.name })),
-    text: (key) => peopleModels.jobTitle(key) ?? key,
+    ...(year ? {
+      players: () => play.talkablePlayers(year),
+      demotions: () => play.demotionRows(year),
+      lastLine: () => line,
+    } : {}),
+    text: (key) => peopleModels.jobTitle(key) ?? play.roomText(key),
     dispatch: (i) => {
       if (i.kind === 'preset') play.saveSeatDelegation(...args, { preset: i.preset });
       else if (i.kind === 'saveDelegation') play.saveSeatDelegation(...args, { assignments: i.assignments as never });
-      else return;
+      else if (i.kind === 'say' && year) {
+        const req = play.talkRequestOf(i.personId, i.responseId);
+        try { line = req ? play.talkOutcomeText(year.talkTo(req)) : 'That answer is not one you can give.'; } catch (e) { line = refusal(e); }
+      } else if (i.kind === 'answerDemotion' && year) {
+        try { year.answerDemotion(i.playerId, i.choice); line = `Done: ${play.roomText(`demotion.${i.choice}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }
+      } else return;
       onChange?.();
+    },
+  };
+}
+
+const refusal = (e: unknown): string => play.refusalText(e);
+
+/** The locker room's talks picker, crisis panel and captains panel over the career year (none on a quick start). */
+export function roomHostFor(seat: SeatWorld, onChange?: () => void): Pick<PeopleHost, 'room' | 'roomLine' | 'roomDispatch'> {
+  const year = seat.year;
+  if (!year) return {};
+  let line: string | null = null;
+  return {
+    room: () => play.roomPanels(year) as UiRoomPanels | null,
+    roomLine: () => line,
+    roomDispatch: (i) => { line = play.runRoomCommand(year, i).line; onChange?.(); },
+  };
+}
+
+/**
+ * The user's depth chart over the seat club's world roster (M2): the saved chart, else the staff's opening chart.
+ * Each accepted edit is saved in the world and handed to the season session for the next game; a refusal is shown.
+ */
+export function depthChartHostFor(seat: SeatWorld, onChange?: () => void): DepthChartHost | null {
+  const ruleSetId = seat.ruleSetId;
+  if (!ruleSetId) return null;
+  let refusal: string | null = null;
+  return {
+    view: () => play.seatDepthView(seat.world, seat.teamId, seat.level, ruleSetId) as unknown as DepthChartUi,
+    roster: () => play.seatDepthInput(seat.world, seat.teamId, seat.level, ruleSetId).cards as readonly UiRosterCard[],
+    lastRefusal: () => refusal,
+    dispatch: (i) => {
+      refusal = play.editSeatDepth(seat.world, seat.teamId, seat.level, ruleSetId, i);
+      if (refusal === null) {
+        // Keep the coach's submitted game-day list for the coming game (roster moves) beside the edited chart.
+        const list = seat.year ? play.submittedList(seat.year, seat.teamId) : null;
+        seat.setDepthChart?.({ ...play.seatDepthOf(seat.world, seat.teamId), actives: list ? [...list.actives] : null });
+      }
+      onChange?.();
+      return refusal;
     },
   };
 }
@@ -91,8 +174,35 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
   if (!s) {
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
-    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}) } : {};
+    const cutdown = seat ? cutdownHostFor(seat, onChange) : null;
+    const depthHost = seat ? depthChartHostFor(seat, onChange) : null;
+    const movesHost = seat ? rosterMovesHostFor(seat, onChange) : null;
+    const practice = seat ? practiceSourceFor(seat) : null;
+    const recruiting = seat ? recruitingHostFor(seat, onChange) : null;
+    const draftRoom = seat ? draftRoomHostFor(seat, onChange) : null;
+    const draftCircuit = seat ? draftCircuitHostFor(seat, onChange) : null;
+    const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
+    s = seat ? {
+      people: peopleHostFor(seat, onChange), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(cutdown ? { cutdown } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
+      ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
+      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
+    } : {};
     made.set(port, s);
   }
   return s;
+}
+
+/**
+ * The cutdown desk over the career year (M6.4, L5.2.1): the seat club's roster against its limit with the
+ * staff's observed grades, who decides the cut, and the user's keep and release orders. The orders live in the
+ * career year and go into the save with it at the next step.
+ */
+export function cutdownHostFor(seat: SeatWorld, onChange?: () => void): CutdownHost | null {
+  const year = seat.year;
+  if (!year) return null;
+  const view = (): CutdownUi | null => play.cutdownView({ world: year.world, teamId: seat.teamId, userPersonId: seat.userPersonId, level: seat.level, leagueRules: seat.leagueRules }, year.cutdown, year.scouting) as unknown as CutdownUi;
+  return {
+    view,
+    dispatch: (i) => { if (play.applyCutdownCommand(year.cutdown, seat.teamId, i)) onChange?.(); },
+  };
 }

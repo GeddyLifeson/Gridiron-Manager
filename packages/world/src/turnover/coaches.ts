@@ -18,14 +18,17 @@ import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import { reactivate } from '../loop/leaving.ts';
 import { param as loopParam } from '../loop/params.ts';
+import { runSidePass } from '../loop/order.ts';
 import type { GameResult, LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './binding.ts';
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
+import { offLadderStep, type OffLadderOptions } from './off-ladder.ts';
 import { permissionFor, userPermission } from './permission.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
-import { bossJobOf, reviewAssistant, reviewingBoss, seasonAreas, type WorkTotals } from './staff-review.ts';
+import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, type StandardEntry, type WorkTotals } from './staff-review.ts';
+import { userTies, userWorkedSeasons } from './user-ties.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -70,7 +73,11 @@ interface HeadState {
   expected: number;
 }
 
-interface CareerNote { lastRung: number; side: Side; outSince: number | null }
+interface CareerNote {
+  lastRung: number; side: Side; outSince: number | null;
+  /** The team whose chair he left to open it for the user's first job (first-job.ts): that staff does not take him back this season. */
+  leftTeam?: number;
+}
 
 /** What the step carries from pass to pass (`LiveWorld.systemState`). Plain data and maps. */
 export interface CoachState {
@@ -311,6 +318,16 @@ function views(world: LiveWorld): Views {
     for (const id of ids) { const l = served.get(id); if (l) l.push({ season: s.seasonYear, team: s.teamId }); else served.set(id, [{ season: s.seasonYear, team: s.teamId }]); }
   }
   const champs = new Set<number>(world.seasons.length === 0 ? [] : Object.values(world.seasons[world.seasons.length - 1]!.champions));
+  const user = world.userPersonId;
+  const uTies = userTies(world, last);
+  // His background staff seasons count toward his record as served seasons (handoff finding, 2026-11-29): the
+  // same team-season win share anyone on that staff carries. Seasons the world logged him on a staff already count.
+  if (user !== null) {
+    const own = served.get(user) ?? [];
+    const have = new Set(own.map((s) => `${s.season}:${s.team}`));
+    for (const s of userWorkedSeasons(world, last)) if (!have.has(`${s.season}:${s.team}`)) own.push(s);
+    if (own.length > 0) served.set(user, own);
+  }
   const tieCache = new Map<number, Map<number, number>>();
   const colleagueCache = new Map<number, readonly number[]>();
   const tiesOf = (a: number): Map<number, number> => {
@@ -318,6 +335,9 @@ function views(world: LiveWorld): Views {
     if (hit) return hit;
     const m = new Map<number, number>();
     for (const s of served.get(a) ?? []) for (const o of members.get(`${s.season}:${s.team}`) ?? []) if (o !== a) m.set(o, Math.min(100, (m.get(o) ?? 0) + param('coach.tiePerSeason')));
+    // The user's own past (background facts): the stronger of that and any staff seasons since (user-ties.ts).
+    if (user !== null && a === user) for (const [o, t] of uTies) m.set(o, Math.max(m.get(o) ?? 0, t));
+    else if (user !== null && uTies.has(a)) m.set(user, Math.max(m.get(user) ?? 0, uTies.get(a)!));
     tieCache.set(a, m);
     return m;
   };
@@ -446,7 +466,10 @@ function inSeason(c: Cycle): void {
     }
     const quarter = Math.max(1, Math.round(spec.seasonGames / 4));
     const qp = games.some((g) => g.kind === 'regular') && h.games % quarter === 0 ? { winShareSoFar: h.wins / h.games, expectedWinShare: h.expected / h.games } : null;
-    const week = { ...quietWeek(`${c.season}:${c.world.week}`), games: readings, quarterPoint: qp };
+    // E4.2.2 monthly relationship term: the decider's L1.1.1 record of the head coach, where one is kept (OO-4).
+    const monthly = c.world.week % param('coach.relationshipEveryWeeks') === 0;
+    const relationship = monthly ? (c.b.relationship?.(c.world, dm.personId, h.personId) ?? null) : null;
+    const week = { ...quietWeek(`${c.season}:${c.world.week}`), games: readings, quarterPoint: qp, relationship };
     h.conf = stakeholders.updateConfidence(h.conf, dm, model, week).state;
     userSigns(c, teamId, h, dm, false, false);
     if (games.length === 0 || h.games >= spec.seasonGames || games.every((g) => g.kind !== 'regular')) continue;
@@ -559,7 +582,7 @@ function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | unde
   const team = c.world.teams.find((t) => t.id === teamId);
   if (!team) return;
   noteSeason(c.world, {
-    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD,
+    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD, side: sideOf(mine),
     games: l.games, wins: l.wins, expectedWins: h.expected, postseasonWins: l.postWins, title: l.title,
   });
 }
@@ -608,6 +631,10 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
   const seen = (c.st.workSeen ??= new Map());
   const last = (c.st.reviewLast ??= new Map());
   const u = c.world.userPersonId;
+  // Pass 1: every assistant's season, so the job's standard (SR-6) reads the whole competition before anyone is judged.
+  type Season = { teamId: number; jobId: number; personId: number; level: 'pro' | 'college'; losing: boolean; areas: Record<string, number> };
+  const seasons: Season[] = [];
+  const byLevel = new Map<string, StandardEntry[]>();
   for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
     if (!isActive(c.world, t.id)) continue;
     // Only staffs that worked the career's staff week have graded work (its seat's competition).
@@ -624,22 +651,31 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       const areas = seasonAreas(now, seen.get(id));
       seen.set(id, Object.fromEntries(Object.entries(now).map(([f, x]) => [f, { n: x.n, sum: x.sum }])));
       if (Object.keys(areas).length === 0) continue;
-      const byId = new Map(jobsOf(c, t.id).map((j) => [j.id, j] as const));
-      const bossJob = bossJobOf(job, byId);
-      if (!bossJob || bossJob.holderPersonId === null || bossJob.holderPersonId === u) continue;
-      const bossId = bossJob.holderPersonId;
-      const prev = last.get(id);
-      const boss = reviewingBoss(c.world, level, bossJob, bossId);
-      const r = reviewAssistant(boss, id, areas, losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]));
-      last.set(id, { bossId, overall: r.overall });
-      if (id === u) noteReview(c.world, { season: c.season - 1, teamId: t.id, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
-      bump(c, `staff_review_${r.decision.kind}`);
-      if (r.decision.kind !== 'not_renewed') continue;
-      for (const j of vacatePerson(c, id)) open(c, j.teamId, j.rung, 'released');
-      if (id === u) noteExit(c.world, { teamId: t.id, seatId: job.id, rung: job.rung, midSeason: false, role: 'assistant' });
-      else toPool(c, id);
-      record(c, staffSearch.EVENT.fired, t.id, id, { seatId: job.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
+      seasons.push({ teamId: t.id, jobId: job.id, personId: id, level, losing, areas });
+      (byLevel.get(level) ?? byLevel.set(level, []).get(level)!).push({ teamId: t.id, job: job.positionId, areas: driftedAreas(areas, losing) });
     }
+  }
+  const standards = new Map([...byLevel].map(([k, v]) => [k, jobStandard(v)] as const));
+  // Pass 2: the reviews, in team and seat order; a seat vacated earlier in the pass moves the boss up (bossJobOf).
+  for (const s of seasons) {
+    const job = c.world.jobs.get(s.jobId)!;
+    const id = s.personId;
+    if (job.holderPersonId !== id) continue;
+    const byId = new Map(jobsOf(c, s.teamId).map((j) => [j.id, j] as const));
+    const bossJob = bossJobOf(job, byId);
+    if (!bossJob || bossJob.holderPersonId === null || bossJob.holderPersonId === u) continue;
+    const bossId = bossJob.holderPersonId;
+    const prev = last.get(id);
+    const boss = reviewingBoss(c.world, s.level, bossJob, bossId);
+    const r = reviewAssistant(boss, id, s.areas, s.losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
+    last.set(id, { bossId, overall: r.overall });
+    if (id === u) noteReview(c.world, { season: c.season - 1, teamId: s.teamId, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
+    bump(c, `staff_review_${r.decision.kind}`);
+    if (r.decision.kind !== 'not_renewed') continue;
+    for (const j of vacatePerson(c, id)) open(c, j.teamId, j.rung, 'released');
+    if (id === u) noteExit(c.world, { teamId: s.teamId, seatId: job.id, rung: job.rung, midSeason: false, role: 'assistant' });
+    else toPool(c, id);
+    record(c, staffSearch.EVENT.fired, s.teamId, id, { seatId: job.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
   }
 }
 
@@ -1099,7 +1135,9 @@ function seatPool(c: Cycle, s: positions.Staff, seatId: number, headId: number, 
     vias.set(id, r.via);
     fresh.push(id);
   }
-  const outside = [...poolIds(c).filter((id) => rung <= 2 || (c.st.careers.get(id)?.lastRung ?? 0) >= rung - param('coach.stepsBelow')), ...fresh].filter((id) => !taken.has(id));
+  // A coach who left this staff's chair to open it for the user's first job moved on: he is not its candidate this season.
+  const leftHere = (id: number): boolean => { const n = c.st.careers.get(id); return n?.leftTeam === job.teamId && n.outSince === c.season; };
+  const outside = [...poolIds(c).filter((id) => (rung <= 2 || (c.st.careers.get(id)?.lastRung ?? 0) >= rung - param('coach.stepsBelow')) && !leftHere(id)), ...fresh].filter((id) => !taken.has(id));
   const ids = [...new Set([...inside, ...outside])].sort((a, b) => a - b);
   if (ids.length === 0) return null;
   // Referrals, shortlist, interview with the seat's own panel, offers (career/interviews).
@@ -1507,6 +1545,8 @@ export function answerJobOffer(world: LiveWorld, seatId: number, accept: boolean
   const a = liveApp(userJobsOf(world), seatId);
   if (!a || a.stage !== 'offered') return { ok: false, key: 'apply.no_offer' };
   setApp(world, seatId, (x) => ({ ...x, stage: accept ? 'accepted' : 'declined' }));
+  // Taking one job withdraws him from every other search he is still in (their chairs go back to the field).
+  if (accept) for (const o of userJobsOf(world).applications) if (o.seatId !== seatId && LIVE.has(o.stage) && o.stage !== 'declined') setApp(world, o.seatId, (x) => ({ ...x, stage: 'declined' }));
   return { ok: true };
 }
 
@@ -1845,6 +1885,12 @@ function needsHead(c: Cycle, teamId: number): boolean {
   return job.holderPersonId === null || job.holding === 'interim';
 }
 
+/** A head coach seated outside a pass (the user's named first job, E1.6.2) starts as hired, as at the first run (E4.2.1 rule 1). */
+export function startHeadState(world: LiveWorld, teamId: number, personId: number): void {
+  const st = coachState(world);
+  st.heads.set(teamId, newHead(personId, 'hired', 'steady', st.heads.get(teamId)));
+}
+
 /** The first time the step runs: every sitting head coach starts as hired (E4.2.1 rule 1). */
 function seed(c: Cycle): void {
   for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
@@ -1885,13 +1931,35 @@ export function coachMovesStep(b: TurnoverBinding): StepHandler {
   };
 }
 
-/** The whole K7 `moves` step: coaching changes first, then the roster cycle (C4 order). */
-export function movesStep(b: TurnoverBinding, roster: StepHandler): StepHandler {
+/**
+ * His job hunt before his first season (S2, S6): the user-jobs part of the coach cycle run on its own, with the
+ * calendar standing still. Each call is one turn of the hiring winter: the panels shortlist his applications, the
+ * searches he sat run with him in the room, an accepted offer seats him, and holds that ran out end (the chair
+ * then fills from the pool like any other). The rest of the coach cycle and the roster cycle wait for the first
+ * weekly pass, as they always do. Returns the pass's counts.
+ */
+export function runJobHuntPass(world: LiveWorld, b: TurnoverBinding): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  runSidePass(world, 'moves', 'job_hunt', (ctx) => {
+    const st = coachState(world);
+    const c: Cycle = { ix: new JobIndex(world), ctx, world, b, st, season: world.date.seasonYear, counts, deciders: new Map() };
+    if (st.heads.size === 0) seed(c);
+    userJobsPass(c);
+    return { ...counts };
+  });
+  return counts;
+}
+
+/** The whole K7 `moves` step: coaching changes first, then off-ladder staff when bound, then the roster cycle (C4 order). */
+export function movesStep(b: TurnoverBinding, roster: StepHandler, opts: { readonly offLadder?: OffLadderOptions } = {}): StepHandler {
   const coaches = coachMovesStep(b);
+  // OL-04: off-ladder turnover only where bound (careers); the master history keeps its fixed behaviour.
+  const offLadder = opts.offLadder ? offLadderStep(opts.offLadder) : null;
   return (ctx) => {
     const a = coaches(ctx) ?? {};
+    const o = offLadder ? offLadder(ctx) ?? {} : {};
     const r = roster(ctx) ?? {};
-    return { ...a, ...r };
+    return { ...a, ...o, ...r };
   };
 }
 

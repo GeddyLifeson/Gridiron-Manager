@@ -67,8 +67,8 @@ describe('his job applications (job market apply button, coach.interview)', () =
   it('the finance answer goes to the career host as accept or decline', () => {
     const calls: unknown[] = [];
     let redraws = 0;
-    const host = { answerFinanceOffer: (id: string, accept: boolean) => { calls.push([id, accept]); return { ok: true as const }; } } as unknown as Parameters<typeof applyIntent>[2];
-    const on = applyIntent(null, () => { redraws++; }, host);
+    const host = { answerFinanceOffer: (id: string, accept: boolean) => { calls.push([id, accept]); return { ok: true as const }; } } as unknown as Parameters<typeof applyIntent>[3];
+    const on = applyIntent(null, () => { redraws++; }, undefined, host);
     on({} as never, { command: 'finance.answer_offer', target: 'settlement:12', value: 'accept' });
     on({} as never, { command: 'finance.answer_offer', target: 'settlement:12', value: 'maybe' });
     on({} as never, { command: 'market.apply', target: 3 });

@@ -81,6 +81,7 @@ export function JobMarketScreen({ view, onIntent }: { view: JobMarketView; onInt
   return (
     <section className="gm-market">
       <p className="gm-line" data-window={view.windowOpen ? 'open' : 'closed'}>{ct('market.window')}: {view.windowLine}</p>
+      {view.hunting ? <p className="gm-line" data-hunt="open">{ct('market.hunt')} <Act rights={view.rights} command="market.wait" label={ct('market.wait')} onIntent={onIntent} /></p> : null}
       <H2>{ct('market.openings')}</H2>
       {view.openings.length === 0 ? <p>{ct('market.none')}</p> : (
         <table>

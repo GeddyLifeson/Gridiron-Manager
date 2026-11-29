@@ -14,6 +14,7 @@ export { footballSources, playDesignerSource, gameplanCommand, type FootballHubI
 export { sourceTextIds } from './text.ts';
 export { weekSources } from './week.ts';
 export { filmSources } from './film.ts';
+export { staffWorkSource, type StaffWorkSource } from './staff-work.ts';
 
 export function hubSources(input: HubSourceInput & FootballHubInput): Partial<RouteSources> {
   return {
@@ -41,7 +42,8 @@ export function coachSources(
   const notebook = notebookSource(host, { ...(input.changed ? { redraw: input.changed } : {}) });
   const sit = makeSit(world);
   return {
-    ...careerSources(host, input.changed, applyIntent(sit, input.changed, host)), ...(notebook ? { notebook } : {}),
+    ...careerSources(host, input.changed, applyIntent(sit, input.changed, input.jobHunt, host), input.jobHunt?.hunting), ...(notebook ? { notebook } : {}),
     ...interviewSources({ hire: makeHiring(world), sit }, input.changed),
   };
 }
+

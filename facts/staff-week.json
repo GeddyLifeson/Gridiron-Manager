@@ -296,6 +296,160 @@
      "reason": "Computed from 3 independent source groups."
     }
    ]
+  },
+  {
+   "id": "F-staff-week-0007",
+   "level": "both",
+   "domain": "career",
+   "statement": "Breaking down (tagging) one game of film by hand takes a coach about 3 to 5 hours; about 4 hours for American football.",
+   "value": 4,
+   "unit": "hours per game",
+   "validFor": "2017-2026",
+   "sources": [
+    {
+     "citation": "Hudl, Assist by the numbers (https://hudl.com/resources/assist-by-the-numbers)",
+     "locator": "sport calculator data in the page script, americanFootball perGame; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/hudl-assist-by-the-numbers.html",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "hudl",
+     "primary": false,
+     "quote": "americanFootball: { perGame: \"4\", perSeason: \"20\", hoursPerSeason: \"80\" }",
+     "value": 4
+    },
+    {
+     "citation": "Cutsio, How High School Football Coaches Can Stop Spending 10 Hours a Week Scrubbing Film (https://cutsio.com/blog/high-school-football-coaches-stop-scrubbing-film)",
+     "locator": "Hudl comparison section; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/8b6895af.html.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cutsio",
+     "primary": false,
+     "quote": "The tagging process takes 3 to 5 hours per game depending on the sport and the detail of the tags."
+    },
+    {
+     "citation": "Playside, The Weekly Game Planning Guide (https://playside.co/film/game-week-planning)",
+     "locator": "Levels of Film Analysis; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/c523d329.html.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "playside",
+     "primary": false,
+     "quote": "The Full Breakdown (3+ Hours) Multiple passes through the film, building out a complete tendency report."
+    },
+    {
+     "citation": "All Access Coaching, Saturday to Friday: How to Scout an Opponent (https://allaccesscoaching.com/coaches-corner/saturday-to-friday-how-to-scout-an-opponent/)",
+     "locator": "Entering data; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/13b37912.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "all-access-coaching",
+     "primary": false,
+     "quote": "A staff of 4-5 coaches can have all 3 games broken down in 2 hours."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Raw page text re-read with curl on 2026-11-29 and saved (quotes are exact page words). Hudl's football figure sits in the page's sport-picker script; the visible text says 'A coach spends an average of three-to-four hours breaking down a game' (all sports) and 'Typically, coaches break down two or more games per week'. Three of the four are vendors selling tagging tools (Hudl, Cutsio, Playside), so the figure may lean high; All Access Coaching is a coach's own account: 4-5 coaches x 2 h over 3 games is 2.7 to 3.3 coach-hours per game (my arithmetic). Mostly high-school context. duties.json S3.3.1 uses 4 h per game x film.breakdownGames (4) = 16 h a week.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0008",
+   "level": "both",
+   "domain": "career",
+   "statement": "Grading the last game's film takes a coach about 2 to 4.5 hours (NFL staff about 4 to 4.5 hours on Monday).",
+   "value": 4,
+   "unit": "hours per game",
+   "validFor": "2009-2026",
+   "sources": [
+    {
+     "citation": "American Football Quarterly, Lessons Learned from an NFL Assistant Coach: Bunkered In, Game Week in the NFL (https://americanfootballquarterly.com/article/5385-lessons-learned-from-an-nfl-assistant-coach-bunke/)",
+     "locator": "Monday; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/2607dad4.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "afq",
+     "primary": false,
+     "quote": "On Monday, the coaching staff watches and grades the film starting at 7:00 am. That usually takes from four to four and a half hours."
+    },
+    {
+     "citation": "Football Toolbox, Weekend Football Staff Duties (https://footballtoolbox.net/weekend-football-staff-duties)",
+     "locator": "Saturday A.M.; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/4bc48b20.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "football-toolbox",
+     "primary": false,
+     "quote": "grade film, grading film normally takes about 2 hours."
+    },
+    {
+     "citation": "FootballScoop, Mark Helfrich explains how the Oregon staff grades game film before sharing with the team (https://footballscoop.com/2025/03/04/mark-helfrich-explains-how-the-oregon-staff-grades-game-film-before-sharing-with-the-team)",
+     "locator": "how long grading takes; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/661ff8d2.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "offensive line coach Steve Greatwood will probably spend a few hours grading his five offensive lineman"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Raw page text re-read with curl on 2026-11-29 and saved. AFQ is an NFL assistant's account (pro, whole staff session); Football Toolbox is high-school; FootballScoop is college (Oregon), 'a few hours' for the line coach, and says the time depends on the position group. duties.json S3.5.3 keeps 4 h per game (the pro figure), inside the 2 to 4.5 range.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0009",
+   "level": "both",
+   "domain": "career",
+   "statement": "An in-season self-scout of the team's own recent film takes a coach about an hour a week once the games are tagged.",
+   "value": 1,
+   "unit": "hours per week",
+   "validFor": "2018-2026",
+   "sources": [
+    {
+     "citation": "Coach Vint, In Season Self-Scout Reports (http://coachvint.blogspot.com/2023/08/in-season-self-scout-reports.html)",
+     "locator": "weekly use of the report; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/768fafa8.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coach-vint",
+     "primary": false,
+     "quote": "I spend 30 to 40 minutes looking at our self-scout data, and then we spend about 15 to 20 minutes talking about it as a staff"
+    },
+    {
+     "citation": "Steven Griffith, Practice Planning and Self-Scout (https://coachgriff2.substack.com/p/practice-planning-and-self-scout)",
+     "locator": "Self-Scout section; raw page text saved 2026-11-29 at /mnt/project-files/research/staff-duty-hours/raw-2026-11-29/9b76a3af.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coach-griffith",
+     "primary": false,
+     "quote": "a self-scout runs me about 45 minutes for a game"
+    },
+    {
+     "citation": "X&O Labs, in-season self-scouting coach roundup (Matt Kerstetter) (https://www.xandolabs.com/?p=14419)",
+     "locator": "in-season self-scout",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "xandolabs",
+     "primary": false,
+     "quote": "These in-season self-scouts are fairly quick, only about an hour or so."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Coach Vint and Griffith re-read as raw page text with curl on 2026-11-29 and saved. X&O Labs is behind a bot check (no raw text, no archive copy); its quote is from the round-1 summarizing fetch. All three are high-school coaches; a pro or college staff may spend longer. Cutsio's vendor table lists 'Review own team's season tendencies 3-4 hours' for doing it by hand without tagged data, which is a different task. duties.json S3.4.2 changes from 4 h (placeholder) to 1 h.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
   }
  ]
 }

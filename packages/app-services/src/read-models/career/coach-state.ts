@@ -15,8 +15,13 @@
 //   CS-6 risk level 3 and a savings rate of 0 until he sets them (E6.6.2 gives no default).
 //   CS-7 take-home for the projection is gross seat pay until the tax tables are wired (E6.2).
 //   CS-8 his planned week: the boss's required hours over six days, sleep at the sleep need, home hours at
-//        the E8 home target; the world does not run his weeks yet, so the history is empty.
-import { contract, life, market, positions, wealth } from '@gm/career';
+//        the E8 home target; the staff work week's tasks sit on their due days and the required hours are their
+//        floor (SW-7, play/DECISIONS.md). The world does not run his weeks yet, so the history is empty.
+import { contract, ladder, life, market, positions, wealth } from '@gm/career';
+import type { StaffWorkState } from '../../play/staff-work-desk.ts';
+
+/** System-state key of the staff work week (play/staff-work-desk.ts `STAFF_WORK_KEY`; a type-only import keeps the read model off the desk). */
+const STAFF_WORK_KEY = 'career.staffWork';
 import { stream } from '@gm/engine-core';
 import type { JobRecord, PersonRecord, TeamRecord, WorldDate } from '@gm/schema';
 import { money as wmoney, turnover, type loop } from '@gm/world';
@@ -326,17 +331,53 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
       const workDays = 6;
       const homePerDay = life.homeTarget(inSeason) / 7;
       const sleep = life.param('sleepNeedHours');
+      // CS-8 / SW-7: the staff week's tasks on their due days; the boss's required hours are the floor of the week.
+      const duties = staffPlanOf(world, job?.id ?? null);
+      const dutyHours = duties.reduce((n, d) => n + d.hours, 0);
+      const filler = Math.max(0, required - dutyHours);
       const days: life.DayPlan[] = Array.from({ length: 7 }, (_, i) => ({
-        work: i < workDays && required > 0 ? [{ taskId: 'required', category: 'meetings', hours: required / workDays, priority: 5, delegateId: null, required: true }] : [],
+        work: [
+          ...(i < workDays && filler > 0 ? [{ taskId: 'required', category: 'meetings' as const, hours: filler / workDays, priority: 5, delegateId: null, required: true }] : []),
+          // A task is worked from the first day of the week up to its due day (a due slot is a deadline); a day too
+          // full for it gives by the E7.1.2 rule 6 order, so it is not marked required.
+          ...duties.filter((d) => i <= d.dayIndex).map((d) => ({ taskId: d.dutyId, category: d.category, hours: d.hours / (d.dayIndex + 1), priority: 6, delegateId: null })),
+        ],
         travelHours: 0, sleepHours: sleep, homeHours: homePerDay, facilityNight: false,
       }));
+      const template = [
+        ...(filler > 0 ? [{ task: t('task.required'), hours: Math.round(filler * 10) / 10 }] : []),
+        ...duties.map((d) => ({ task: d.title, hours: Math.round(d.hours * 10) / 10 })),
+      ];
       return {
         rights, week: world.week, result: life.runWeek({ days }, 0), history: state.life.history,
         health: state.life.health, household: state.life.household, events: [],
-        template: required > 0 ? [{ task: t('task.required'), hours: Math.round(required * 10) / 10 }] : [],
+        template,
         realism: life.DEFAULT_LIFE_REALISM,
         ...(state.life.week ? { bill: { ...state.life.week, baseHours: required, carried: state.life.week.debts } } : {}),
       };
     },
   };
+}
+
+/** Ledger category of a staff duty kind (E7.1.1 categories; S3.1.1 duty kinds). */
+const DUTY_CATEGORY: Readonly<Record<string, life.WorkItem['category']>> = {
+  tagging: 'film', cards: 'film', drawings: 'film', tendency: 'film', self_scout: 'film', reel: 'film', snap_grades: 'film', video: 'film',
+  chart: 'practice', signal: 'practice', scout_team: 'practice', drills: 'practice',
+  meeting: 'meetings', plan: 'planning', plan_slice: 'planning', side_plan: 'planning', play_calling: 'planning', advice: 'planning', depth: 'planning',
+  recruiting: 'recruiting', academics: 'players', personnel: 'players', staff: 'staff', hiring: 'staff', public: 'media',
+};
+const DUTY_TITLE = new Map(ladder.DUTIES.duties.map((d) => [d.id, d.title] as const));
+
+/**
+ * The user's open staff week as his time week charges it (SW-7): each task spread over the days up to its due day
+ * (G-6 is the first day of the week, G the seventh; a task with no due day sits on the first). Empty when he holds no seat with duties, or
+ * when the plan was written for another seat than the one the contract follows.
+ */
+function staffPlanOf(world: LiveWorld, jobId: number | null): { dutyId: string; title: string; category: life.WorkItem['category']; dayIndex: number; hours: number }[] {
+  const plan = (world.systemState.get(STAFF_WORK_KEY) as Pick<StaffWorkState, 'plan'> | undefined)?.plan;
+  if (!plan || (jobId !== null && plan.seatId !== jobId)) return [];
+  return plan.tasks.map((x) => ({
+    dutyId: x.dutyId, title: DUTY_TITLE.get(x.dutyId) ?? x.dutyId, category: DUTY_CATEGORY[x.kind] ?? 'staff',
+    dayIndex: x.day === null ? 0 : x.day === 'G' ? 6 : 6 - Number(x.day.slice(2)), hours: x.hours,
+  }));
 }

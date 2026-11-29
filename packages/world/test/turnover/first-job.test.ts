@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { positions } from '@gm/career';
 import { COLLEGE_LOOKUP, NAMES, PRO_LOOKUP, loop, setup, testGamePort, testSchedule, trimmed } from '../fixtures.ts';
 import { COACH_POOL } from '../../src/generation/placement.ts';
 import * as turnover from '../../src/turnover/index.ts';
 
-// The first job comes by fit at the lowest play-calling chair of the lowest level (Marlon 2026-11-29 12:27, 12:29 UTC).
+// The first job comes by fit at the lowest level (Marlon 2026-11-29 12:27, 12:29 UTC), one rung below the play caller:
+// a position coach under a play-calling coordinator (F-first-hire-0005: coordinators are rarely first-time coaches).
 
 const content = trimmed();
 const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP)(k);
@@ -36,19 +38,25 @@ function scene() {
   return { ...g, user };
 }
 
+/** A first-job chair (F-first-hire-0005): a position coach on a side whose coordinator calls plays on that team. */
+function isFirstJob(w: loop.LiveWorld, j: { teamId: number; side: string; positionId: string }): boolean {
+  return positions.CATALOGUE.position(j.positionId).cascadeKind === turnover.FIRST_JOB_KIND
+    && [...w.jobs.values()].some((x) => x.teamId === j.teamId && x.side === j.side && x.callsPlays && x.positionId !== HEAD);
+}
+
 describe('first job by fit', () => {
-  it('offers play-calling chairs at the lowest rung of the lowest level, low-resource programs first', () => {
+  it('offers position-coach chairs under play callers at the lowest rung of the lowest level, low-resource programs first', () => {
     const s = scene();
     const lowest = turnover.competitionsLowestFirst(s.w)[0]!;
     const comp = s.w.competitions.find((c) => c.id === lowest)!;
     const chairs = turnover.firstJobChairs(s.w);
     expect(chairs.length).toBeGreaterThanOrEqual(Math.min(turnover.FIRST_JOB_MIN_CHAIRS, chairs.length));
     expect(chairs.length).toBeGreaterThan(0);
-    for (const j of chairs) { expect(j.callsPlays).toBe(true); expect(j.positionId).not.toBe(HEAD); }
+    for (const j of chairs) { expect(isFirstJob(s.w, j)).toBe(true); expect(j.callsPlays).toBe(false); }
     const inLowest = chairs.filter((j) => comp.teamIds.includes(j.teamId));
     expect(inLowest.length).toBeGreaterThan(0);
-    const callersThere = [...s.w.jobs.values()].filter((j) => comp.teamIds.includes(j.teamId) && j.callsPlays && j.positionId !== HEAD);
-    expect(inLowest[0]!.rung).toBe(Math.min(...callersThere.map((j) => j.rung)));
+    const entryThere = [...s.w.jobs.values()].filter((j) => comp.teamIds.includes(j.teamId) && isFirstJob(s.w, j));
+    expect(inLowest[0]!.rung).toBe(Math.min(...entryThere.map((j) => j.rung)));
     const band = (id: number) => ['low', 'middle', 'top'].indexOf(s.w.teams.find((t) => t.id === id)!.resourceBand);
     for (let i = 1; i < inLowest.length; i++) expect(band(inLowest[i]!.teamId)).toBeGreaterThanOrEqual(band(inLowest[i - 1]!.teamId));
   });
@@ -76,7 +84,7 @@ describe('first job by fit', () => {
       loop.runWeek(s.w, s.sys);
       const job = s.w.jobs.get(offer.seatId)!;
       expect(job.holderPersonId).toBe(s.user);
-      expect(job.callsPlays).toBe(true);
+      expect(isFirstJob(s.w, job)).toBe(true);
     }
   }, 120_000);
 

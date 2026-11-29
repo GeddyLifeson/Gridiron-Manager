@@ -9,7 +9,7 @@
   "career.here": "You are here", "career.held": "Held", "career.noHistory": "No record", "career.until": "{from} to {to}", "career.since": "Since {from}",
   "career.noNetwork": "No one yet.", "career.imported": "imported", "career.noReputation": "No record", "career.export": "Export career record",
   "market.window": "Hiring window", "market.openings": "Openings", "market.none": "No openings you know of.",
-  "market.apply": "Apply", "market.applied": "Applied", "market.applications": "Applications", "market.noApplications": "None sent.",
+  "market.apply": "Apply", "market.wait": "Wait a week for answers", "market.hunt": "You have no job yet. Apply for the chairs below, sit any interview you are offered, then wait for the panels to answer.", "market.applied": "Applied", "market.applications": "Applications", "market.noApplications": "None sent.",
   "market.interviews": "Interviews", "market.noInterviews": "None scheduled.", "market.offers": "Offers", "market.noOffers": "No offers.",
   "market.accept": "Accept", "market.decline": "Decline", "market.signs": "What you have seen", "market.noSigns": "Nothing out of the ordinary.",
   "market.yearOut": "This year", "market.choose": "Choose", "market.pay": "Pay", "market.unknownPay": "not posted", "market.years": "{years} years",
