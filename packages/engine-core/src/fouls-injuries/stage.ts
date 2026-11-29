@@ -486,7 +486,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     else if (ex!.on.block_below_waist && ex!.lowBlock !== null) {
       // A low block is legal only inside the box the key names, on a scrimmage down before a change of possession.
       const outsideBox = (py(w, o) < 0 ? -py(w, o) : py(w, o)) > q['block.boxHalfWidthYd'] || changed || kickKindNow !== null;
-      if (outsideBox && foulStream(w, o, 'block_below_waist').chance(q['block.lowShare'])) illegal = 'block_below_waist';
+      if (outsideBox && foulStream(w, o, 'block_below_waist').chance(kickKindNow !== null ? q['block.lowShareKick'] : q['block.lowShare'])) illegal = 'block_below_waist';
     }
     if (illegal === null) return;
     const st = foulStream(w, o, illegal);

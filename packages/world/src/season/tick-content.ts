@@ -277,6 +277,13 @@ const COVER_MIDDLE: Clause = { when: RELEASED, then: [{ name: 'switchBehavior', 
 const gunnerPath = (returnerPx: number, side: 1 | -1): [number, number][] => [[5, 18 * side], [Math.min(returnerPx, PUNT_EXPECTED_YD) - GUNNER_BREAKDOWN_YD, 3 * side]];
 /** A man on the return team turns from the rush to block the first cover man near him. */
 const HOLD_UP: Clause = { when: KICKED, then: [{ name: 'switchBehavior', args: { to: 'kickReturnBlock' } }, { name: 'block', args: { target: 'nearestDefender', type: 'base' } }], text: 'Ball kicked: block the nearest cover man' };
+/**
+ * Kickoff return: the blockers stand until the ball is touched (B6 dynamic kickoff), and they know when it is: they
+ * are set facing the coverage, but the touch is the start signal, not something each one has to see behind him.
+ */
+const RETURN_HOLD_UP: Clause = { when: { op: 'test', name: 'ballTouchedByReceivers', args: {} }, then: [{ name: 'block', args: { target: 'man', type: 'holdUp' } }], text: 'Ball touched: hold up my man on his way to the returner' };
+/** The same once he sees who has the ball, so the behavior's own change-of-possession answer does not replace it. */
+const RETURN_HOLD_UP_SEEN: Clause = { when: { op: 'test', name: 'ballCarrierDeclared', args: {} }, then: [{ name: 'block', args: { target: 'man', type: 'holdUp' } }], text: 'Returner has it: hold up my man on his way to the returner' };
 const jam = (slot: number): Clause => ({ when: { op: 'test', name: 'timeGt', args: { s: 0 } }, then: [{ name: 'block', args: { target: `slot:${slot}`, type: 'base' } }], text: 'Snap: hold up the gunner' });
 /** How deep the punt team's lanes run before the men hold them and wait for the returner (design value). */
 const PUNT_LANE_DEPTH_YD = 40;
@@ -358,8 +365,15 @@ function freeKickUnit(coverPx: number, halfWidth: number): Assignment[] {
 function receivingUnit(frontPx: number, secondPx: number, deepPx: number, halfWidth: number, hands: boolean): Assignment[] {
   const out: Assignment[] = [];
   const front = hands ? 9 : 5, step = (2 * halfWidth - 8) / (front - 1);
-  for (let i = 0; i < front; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'kickReturnBlock', at: [frontPx, -halfWidth + 4 + i * step] }));
-  if (!hands) for (let i = 0; i < 4; i++) out.push(slotOf({ role: RETURN_ROLES[front + i]!, behavior: 'kickReturnBlock', at: [secondPx, (i - 1.5) * 8] }));
+  const spots: [number, number][] = [];
+  for (let i = 0; i < front; i++) spots.push([frontPx, -halfWidth + 4 + i * step]);
+  if (!hands) for (let i = 0; i < 4; i++) spots.push([secondPx, (i - 1.5) * 8]);
+  // F12 return by count: across the field, the blockers in order take the cover men in order (freeKickUnit stands
+  // them 0 to 9 across in the same direction), leaving the first, an outside man, to the returner. Design value.
+  const order = spots.map((sp, i) => ({ i, y: sp[1] })).sort((a, b) => a.y - b.y || a.i - b.i);
+  const manOf: number[] = [];
+  order.forEach((o, n) => { manOf[o.i] = n + 1; });
+  spots.forEach((at, i) => out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'kickReturnBlock', at, ...(hands ? {} : { params: { man: `slot:${manOf[i]}` }, rules: [RETURN_HOLD_UP, RETURN_HOLD_UP_SEEN] }) })));
   if (hands) out.push(slotOf({ role: 'R10', behavior: 'kickReturnBlock', at: [secondPx, 0] }), slotOf({ role: 'KR', behavior: 'returner', at: [deepPx, 0] }));
   else out.push(slotOf({ role: 'R10', behavior: 'returner', at: [deepPx, -5] }), slotOf({ role: 'KR', behavior: 'returner', at: [deepPx, 5] }));
   return out;
