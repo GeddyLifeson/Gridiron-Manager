@@ -741,10 +741,9 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       for (const k of cands) {
         if (k.id === tagged?.id) continue;
         // AK-02: a restricted or exclusive-rights player gets the highest tender his club's walk-away number pays for.
-        if (k.cls === 'exclusive_rights') {
-          const sal = market.tenderSalary('erfa', k.x, mr, rules);
-          if (k.walk >= sal) out.push({ personId: k.id, how: 'erfa_tender', apyCents: sal, years: 1, guaranteedYears: 0 });
-        } else if (k.cls === 'restricted' && mr.tenders) {
+        // AK-02 flagged: AI exclusive-rights tenders are off. The first measure gave 400 to 575 a year in the app
+        // world (its deals are mostly one-year), each turning a market re-signing into a one-year minimum deal.
+        if (k.cls === 'restricted' && mr.tenders) {
           const lv = [...market.RFA_LEVELS].filter((l) => l !== 'first_round_waived').map((l) => ({ l, sal: market.tenderSalary(l, k.x, mr, rules) }))
             .filter((q) => q.sal <= k.walk).sort((a, b) => b.sal - a.sal)[0];
           if (lv) out.push({ personId: k.id, how: 'rfa_tender', apyCents: lv.sal, years: 1, guaranteedYears: 0 });
