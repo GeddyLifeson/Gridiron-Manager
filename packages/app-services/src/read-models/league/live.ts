@@ -10,8 +10,8 @@
 // - Generated world (optional): its people, staff jobs and rosters of the season's teams, its public honours,
 //   transactions and other events, and the champions of past seasons. World team ids are mapped to the
 //   season's ids by identity (the same name and abbreviation pair `contentKeyOfWorldTeam` uses).
-// - `standingsPicture()` (PR 284) when the season session has it: polls, weekly rankings, clinch, odds and
-//   college conference order. Until then the college groups fall back to percentage order and say so.
+// - `standingsPicture()`: polls, weekly rankings, clinch, odds and college conference order. After the
+//   title games the postseason state's final committee ranking and bowls take precedence over the picture's.
 //
 // Nothing is invented: a field the sources do not carry stays empty on the page (O6.6.1).
 import { standings } from '@gm/league';
@@ -58,10 +58,9 @@ export interface LiveLeagueOptions {
 }
 
 type Row = Record<string, unknown>;
-type Picture = Partial<Pick<StandingsSource, 'pro' | 'college' | 'bracket'>>;
 
-/** The PR 284 hook, read structurally so this file needs no change when that method lands. */
-interface WithPicture { standingsPicture?(): Picture }
+/** Search budget for the pro clinch marks each rebuild; past it a mark stays open rather than slow the page. */
+export const CLINCH_NODE_BUDGET = 20_000;
 
 const DAYS_PER_WEEK = 7;
 /** The world generator's own conversions (world generation/structures.ts). */
@@ -251,8 +250,13 @@ export class LiveLeague {
         },
       };
     }
-    const picture = (sp as unknown as WithPicture).standingsPicture?.();
-    if (picture) source = { ...source, ...picture, bracket: picture.bracket ?? source.bracket ?? null };
+    const final = source.college;
+    const picture = sp.standingsPicture({ clinchNodeBudget: CLINCH_NODE_BUDGET });
+    source = { ...source, ...picture, bracket: picture.bracket ?? source.bracket ?? null };
+    if (final && picture.college) {
+      // The selection state is the record once the title games are played; the picture only projects it.
+      source = { ...source, college: { ...picture.college, ranking: final.ranking ?? picture.college.ranking, bowls: final.bowls ?? picture.college.bowls } };
+    }
 
     const world = new ObservedWorld(tablesOf(tables), this.o.observer ?? PUBLIC_OBSERVER);
     const built: Built = { tables, world, source, champions };
