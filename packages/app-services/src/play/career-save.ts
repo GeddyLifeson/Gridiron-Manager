@@ -36,7 +36,9 @@ export interface LiveWorldMeta {
 
 const PARTS = ['meta', 'world', 'season', 'injected'] as const;
 /** Desk parts (practice, the staff's eye, the user's recruiting): written always, optional on read for saves written before them. */
-const DESK_PARTS = ['practice', 'scouting', 'recruiting'] as const;
+// `bookCallers`: the staffs' play callers read at the season's start (CareerYear books); without them a reopened
+// career would play its league games with no books and leave the saved line.
+const DESK_PARTS = ['practice', 'scouting', 'recruiting', 'bookCallers'] as const;
 
 /** Entries per row of a big world field. One JSON string per field overflows the engine's string limit after a season. */
 export const LIVE_WORLD_CHUNK = 2000;
@@ -95,11 +97,11 @@ export async function writeCareerYear(driver: SqlDriver, y: CareerYear, codec: s
     version: LIVE_WORLD_SAVE_VERSION, seatTeamId: s.seatTeamId, seasonYear: v.seasonYear, worldWeek: v.worldWeek, seasons: v.seasons, worldHash: v.worldHash,
   };
   const w = worldRows(s.world);
-  const desk: Record<(typeof DESK_PARTS)[number], unknown> = { practice: s.practice, scouting: s.scouting, recruiting: s.recruiting };
+  const desk: Record<(typeof DESK_PARTS)[number], unknown> = { practice: s.practice, scouting: s.scouting, recruiting: s.recruiting, bookCallers: s.bookCallers };
   const rows = [
     { part: 'meta', json: JSON.stringify(meta) }, { part: 'world', json: JSON.stringify(w.manifest) },
     { part: 'season', json: JSON.stringify(s.season) }, { part: 'injected', json: JSON.stringify(s.injected) },
-    ...DESK_PARTS.map((part) => ({ part, json: JSON.stringify(desk[part]) })),
+    ...DESK_PARTS.filter((part) => desk[part] !== undefined).map((part) => ({ part, json: JSON.stringify(desk[part]) })),
   ];
   const blobs: { part: string; rawLength: number; blob: Uint8Array }[] = [];
   for (const r of w.rows) {
