@@ -5389,15 +5389,38 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.0046
+    },
+    {
+     "citation": "NFL.com team stats, special teams punts, regular seasons 2022 to 2024 (nfl.com/stats/team-stats/special-teams/punts/<year>/reg/all, column P Blk); summed by the project",
+     "locator": "research/tuning/kick-blocks/nflcom/nflcom_blocks.py, nflcom_output.txt (project files): 30 blocked of 6,479 punts = 0.00463",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-com-stats",
+     "primary": false,
+     "value": 0.0046
+    },
+    {
+     "citation": "ESPN team season statistics (sports.core.api.espn.com, punting puntsBlocked and punts), regular seasons 2022 to 2024; summed by the project",
+     "locator": "research/tuning/kick-blocks/espn/espn_blocks.py, espn_nfl_output.txt (project files): 30 blocked of 6,483 punts = 0.00463",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-stats",
+     "primary": false,
+     "value": 0.0046
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "1 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Thread Remeasure kick tables and light rush blocks: NFL.com team stats and ESPN team statistics give the same 0.0046 for 2022-2024 (2025: 9 of about 1,930, 0.0047)."
     }
    ]
   },
@@ -11830,6 +11853,36 @@
      "date": "2026-11-29",
      "status": "2 of 3",
      "reason": "Computed 2026-11-29; Badger Bracketology 57.8% for the same season agrees within sampling error (n about 120, one standard error 0.045)."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0506",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Punts blocked, FBS teams' punts: 0.0107 (college, 2023-2025).",
+   "value": 0.0107,
+   "unit": "share",
+   "validFor": "2023-2025",
+   "sources": [
+    {
+     "citation": "NCAA.com official FBS team statistics, Blocked Punts Allowed (ncaa.com/stats/football/fbs/<year>/team/791), seasons 2023 to 2025, all games; summed by the project",
+     "locator": "research/tuning/kick-blocks/college/ncaa_scrape.py, n791_2023.tsv to n791_2025.tsv (project files): 222 blocked of 20,786 punts (2023 74/7,040, 2024 71/6,888, 2025 77/6,858)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ncaa-stats",
+     "primary": false,
+     "value": 0.0107
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Cross-checks that do not match the scope, so no value is attached: cfbfastR legacy ESPN play-by-play 2017-2021, every punt in the feed, 290 of 33,470 = 0.0087 (cfb_blocks.py; 2021 alone 0.0118 against NCAA 2021 0.0139, the feed misses some games); NCAA 2026 to late November 57 of 6,656 = 0.0086; ESPN team statistics 2022-2024 give 0.0063 but their block fields are incomplete (2025 all zero, field goals blocked about 0), so not used. Gallo (Bless your chart 154, 2025-09-19): 579 blocked punts in FBS-v-FBS games since 2016 from collegefootballdata.com, about 63 a season, in line with NCAA's 71-77 a season that include FCS opponents.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Thread Remeasure kick tables and light rush blocks: NCAA official team stats; other collections cover other seasons or have gaps (see notes)."
     }
    ]
   }

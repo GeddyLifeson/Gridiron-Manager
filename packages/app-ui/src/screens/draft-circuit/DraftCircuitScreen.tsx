@@ -27,12 +27,12 @@ function GradeInput({ p, view, send }: { p: CircuitProspectUi; view: CircuitUi; 
 }
 
 function ProspectRow({ p, view, lines, send }: { p: CircuitProspectUi; view: CircuitUi; lines: readonly string[]; send(i: CircuitIntent): void }) {
-  const visitsLeft = view.visitsUsed < view.visitsMax || p.visited;
+  const visitsLeft = view.visitsUsed < view.visitsMax || p.visited || p.local;
   return (
     <>
       <tr data-prospect={p.personId}>
         <td>{p.position} {p.name}</td>
-        <td>{p.school ?? ''}</td>
+        <td>{p.school ?? ''}{p.local ? <span data-local={p.personId}> {dt('dc.p.local')}</span> : null}</td>
         <td data-forty={p.personId}>{p.fortyS === null ? '' : p.fortyS.toFixed(2)}</td>
         <td>{p.staffGrade ?? dt('dc.p.notWatched')}</td>
         <td><GradeInput p={p} view={view} send={send} /></td>

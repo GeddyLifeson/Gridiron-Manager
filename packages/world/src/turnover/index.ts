@@ -32,14 +32,22 @@ export {
   STREAM_BOOKS, STREAM_FAMILY, BOOK_MENTORS, bookLevelOf, familiesOf, mentorsOf, personBook, systemBook, callersOf, sideBookOf, teamBookOf, teamBook, bookToLearn,
   type BookLevel, type CallSide, type TeamCallers,
 } from './books.ts';
-export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, competitionsLowestFirst, firstJobChairs, openFirstJobs, namedChairOf, seatNamedFirstJob, type NamedChair } from './first-job.ts';
+export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, FIRST_JOB_KIND, competitionsLowestFirst, firstJobChairs, openFirstJobs, namedChairOf, seatNamedFirstJob, type NamedChair } from './first-job.ts';
+export {
+  USER_BOOK_KEY, USER_BOOK_KNOWN_AT, USER_BOOK_INSTALL_GAIN, USER_BOOK_REP_GAIN, USER_BOOK_FILM_GAIN,
+  workingBook, userBook, learnUserBook, userCallGate, learnedCalls, type LearnWay, type UserBookState, type CallGate,
+} from './user-book.ts';
 export {
   STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
   type RoomChecks, type UserTeachingState, type RoomTeaching,
 } from './teaching.ts';
 export {
+  OFF_LADDER_STATE, STREAM_OFF_LADDER, STAFF_POOL_PREFIX, OFF_LADDER_LEFT, OFF_LADDER_FILLED, OFF_LADDER_EVENT_TYPES, EXIT_PARAM,
+  offLadderState, offLadderStep, type OffLadderState, type OffLadderOptions,
+} from './off-ladder.ts';
+export {
   PRACTICE_LEDGER_KEY, practiceLedgerOf, recordPracticeReps, inSeasonWeeklyReps, seasonPracticeReps,
   type PlayerPracticeReps, type PracticeLedger,
 } from './practice-ledger.ts';
-export { BACKGROUND_PLAYED, BACKGROUND_WORKED, userTies } from './user-ties.ts';
+export { BACKGROUND_PLAYED, BACKGROUND_WORKED, userTies, userWorkedSeasons } from './user-ties.ts';
 export { aiTradeUp, poolChart, tradedPicksOf, recordFuturePicks, tradeParams, TRADED_PICKS_KEY, type DraftTradeBoard, type DraftTradeMoment, type TradedPicks } from './draft-trades.ts';

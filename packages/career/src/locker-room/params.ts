@@ -12,11 +12,14 @@ export const LOCKER_ROOM_MODULE = 'career.locker_room';
 /** A seeded uniform draw in [0, 1). Callers pass an engine-core stream (career may not import engine-core). */
 export type Draw = () => number;
 
-type Row = readonly [name: string, value: number, min: number, max: number, unit: string, basis: 'bible' | 'assumption', leaf: string];
+type Row = readonly [name: string, value: number, min: number, max: number, unit: string, basis: 'bible' | 'assumption', leaf: string, source?: string];
 
 const ROWS: readonly Row[] = [
   // L2.2.1 captains
-  ['captains.countDefault', 6, 1, 12, 'count', 'bible', 'L2.2.1 (5 to 6)'],
+  ['captains.countDefault', 6, 1, 12, 'count', 'bible', 'L2.2.1 (5 to 6)', 'bible 5 to 6; tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): per team mean 5.78, median 6, range 2 to 8'],
+  ['captains.share.offense', 0.455, 0, 1, 'ratio', 'bible', 'L2.2.1 (units named, split not given)', 'tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): offense 71 of 156'],
+  ['captains.share.defense', 0.41, 0, 1, 'ratio', 'bible', 'L2.2.1 (units named, split not given)', 'tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): defense 64 of 156'],
+  ['captains.share.specialTeams', 0.135, 0, 1, 'ratio', 'bible', 'L2.2.1 (units named, split not given)', 'tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): special teams 21 of 156 (K, P, LS and named special-teams players)'],
   ['captains.appointTeamTrust', -3, -20, 0, 'trust', 'bible', 'L2.2.1'],
   ['captains.appointPassedOverTrust', -8, -30, 0, 'trust', 'bible', 'L2.2.1'],
   ['captains.vetoTeamTrust', -6, -20, 0, 'trust', 'bible', 'L2.2.1'],
@@ -66,7 +69,7 @@ const ROWS: readonly Row[] = [
   ['specialist.tryoutTrust', -10, -30, 0, 'trust', 'bible', 'L2.3.2'],
   ['specialist.kickConfidenceEffect', 0, 0, 0, 'ratio', 'bible', 'L2.3.2 (kick_confidence_effect default 0, no evidence)'],
   // L2.5.1 players-only meetings and public complaints
-  ['trouble.meeting.losingStreak', 3, 1, 10, 'games', 'bible', 'L2.5.1; Conflict with news reports: players-only meetings after 1 loss (Dolphins 2025, Bengals defense), 4 (Falcons 2015) and 6 (Cowboys); no frequency data (research/locker-room-talk-sources-2026-11-29.md (project research file, 2026-11-29) item 10)'],
+  ['trouble.meeting.losingStreak', 2, 1, 10, 'games', 'bible', 'L2.5.1', 'bible said 3; tally of 35 reported players-only meetings (27 NFL, 8 FBS; research/players-only-meetings-tally-2026-11-29.md): streak before the meeting 1:16, 2:8, 3:6, 4:2, 5:2, 6+:1, median 2, mean 2.11, 31% at 3 or more. Set to the median. Reports only, no denominator (no rate per streak): the streaks are from Wikipedia season logs, 18 of 35 cross-checked in the article'],
   ['trouble.meeting.captainInfluenceAbove', 70, 0, 100, 'influence', 'bible', 'L2.5.1'],
   ['trouble.meeting.positiveTrustAbove', 55, 0, 100, 'trust', 'bible', 'L2.5.1'],
   ['trouble.meeting.warningTrustBelow', 40, 0, 100, 'trust', 'bible', 'L2.5.1'],
@@ -183,9 +186,9 @@ const ROWS: readonly Row[] = [
 export const PARAMS: ParamFile = {
   module: LOCKER_ROOM_MODULE,
   version: 'g45.1',
-  params: ROWS.map(([name, value, min, max, unit, basis, leaf]): TuningParam => ({
+  params: ROWS.map(([name, value, min, max, unit, basis, leaf, source]): TuningParam => ({
     name: `${LOCKER_ROOM_MODULE}.${name}`, value, min, max, unit, belongsTo: LOCKER_ROOM_MODULE, basis, leaf,
-    constrainedBy: basis === 'bible' ? `${leaf} acceptance (design starting value, no quantitative source)` : `${leaf} (assumption, needs research or Marlon's approval)`,
+    constrainedBy: source ? `${leaf}: ${source}` : basis === 'bible' ? `${leaf} acceptance (design starting value, no quantitative source)` : `${leaf} (assumption, needs research or Marlon's approval)`,
     status: 'starting',
   })),
 };

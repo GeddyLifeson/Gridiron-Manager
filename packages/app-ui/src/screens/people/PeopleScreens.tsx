@@ -4,6 +4,8 @@
 // Everything works by keyboard: tabs and actions are buttons (Q1.5.2). No headshots or team marks.
 import { useState, type ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
+import { RoomPanels } from './RoomPanels.tsx';
+import type { RoomIntent, UiRoomPanels } from './room-view.ts';
 import {
   CARD_TABS, dateText, pt, type CardTab, type PeopleIntent, type TextOf, type UiCard, type UiCoachCard, type UiHealthRow, type UiLockerRoom,
   type UiOwner, type UiOwnerOffice, type UiRead, type UiRoster, type UiStaff,
@@ -301,10 +303,16 @@ export function CoachCardScreen({ view, text = idText, readOnly, onIntent }: { v
 
 // --- O4.4.1 locker room ---------------------------------------------------------------------------------
 
-export function LockerRoomScreen({ view, text = idText, names = (id: number) => `#${id}`, onIntent }: { view: UiLockerRoom | null; text?: TextOf; names?: (id: number) => string; onIntent(i: PeopleIntent): void }) {
-  if (!view) return <Empty />;
+export function LockerRoomScreen({ view, text = idText, names = (id: number) => `#${id}`, onIntent, room = null, roomLine = null, readOnly = false, onRoom }: {
+  view: UiLockerRoom | null; text?: TextOf; names?: (id: number) => string; onIntent(i: PeopleIntent): void;
+  /** The talks picker, crisis panel and captains panel (career only), and the line the last press left. */
+  room?: UiRoomPanels | null; roomLine?: string | null; readOnly?: boolean; onRoom?(i: RoomIntent): void;
+}) {
+  const panels = room && onRoom ? <RoomPanels room={room} line={roomLine} text={text} readOnly={readOnly} onIntent={onRoom} /> : null;
+  if (!view) return panels ?? <Empty />;
   return (
     <div className="pp-room" data-club={view.clubId}>
+      {panels}
       {view.lostRoom ? <p role="alert" data-lost-room>{pt('pp.room.lost')} {view.lostRoom.causeKeys.map(text).join('; ')}</p> : null}
       <Read label={pt('pp.room.culture')} read={view.culture} text={text} />
       <Read label={pt('pp.room.buyIn')} read={view.buyIn} text={text} />

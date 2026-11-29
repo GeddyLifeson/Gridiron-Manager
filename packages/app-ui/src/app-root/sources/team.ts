@@ -14,17 +14,19 @@ import { people as peopleModels, play, type observer } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { CapHost } from '../../screens/cap/index.ts';
 import type { CapUi } from '../../screens/cap/view.ts';
+import type { CutdownHost, CutdownUi } from '../../screens/cutdown/index.ts';
 import type { DepthChartHost } from '../../screens/depth-chart/index.ts';
 import type { DepthChartUi, UiRosterCard } from '../../screens/depth-chart/view.ts';
 import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
-import type { UiDelegation } from '../../screens/people/work-view.ts';
+import type { UiDelegation, UiMeeting } from '../../screens/people/work-view.ts';
+import type { UiRoomPanels } from '../../screens/people/room-view.ts';
 import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiOwnerOffice, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
 import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
 import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -33,7 +35,7 @@ function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
 }
 
 /** The people host over the seat's observed world. Intents other than opening a screen have no command yet. */
-export function peopleHostFor(seat: SeatWorld): PeopleHost {
+export function peopleHostFor(seat: SeatWorld, onChange?: () => void): PeopleHost {
   const world = observedOnce(seat);
   const limits = play.rosterLimits(seat.leagueRules, seat.level);
   const club = seat.teamId;
@@ -50,13 +52,14 @@ export function peopleHostFor(seat: SeatWorld): PeopleHost {
       return peopleModels.displayName(p?.name, personId);
     },
     // Content keys the screens show through the host: staff job ids read as their catalogue titles.
-    text: (key) => peopleModels.jobTitle(key) ?? key,
+    text: (key) => peopleModels.jobTitle(key) ?? play.roomText(key),
     // Owner meetings and requests run on the seat world (L5.1.2, L5.1.3). Re-evaluation, notes and meeting
     // requests are world commands the career root does not run yet.
     dispatch: (i) => {
       if (i.kind === 'ownerAnswer') play.answerOwnerItem(seat.world, i.itemId, i.answer as Parameters<typeof play.answerOwnerItem>[2]);
       else if (i.kind === 'ownerRespond') play.respondToOwner(seat.world, i.response as Parameters<typeof play.respondToOwner>[1]);
     },
+    ...roomHostFor(seat, onChange),
   };
 }
 
@@ -95,19 +98,46 @@ export function capHostFor(seat: SeatWorld): CapHost | null {
  */
 export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): PeopleWorkHost {
   const args = [seat.world, seat.teamId, seat.level, seat.userPersonId] as const;
+  const year = seat.year;
+  let line: string | null = null;
   return {
     delegation: () => play.seatDelegation(...args) as unknown as UiDelegation | null,
     previewDelegation: (draft) => play.seatDelegation(...args, draft as never) as unknown as UiDelegation | null,
-    meeting: () => null,
+    // One-on-one talks and promises (L1.2, L1.3) run on the career year; a quick start has none.
+    meeting: (personId) => (year ? (play.careerMeeting(year, personId) as unknown as UiMeeting | null) : null),
     staffTalk: () => null,
     staffList: () => (play.seatDelegationInputs(...args)?.staff ?? []).map((s) => ({ personId: s.personId, name: s.name })),
-    text: (key) => peopleModels.jobTitle(key) ?? key,
+    ...(year ? {
+      players: () => play.talkablePlayers(year),
+      demotions: () => play.demotionRows(year),
+      lastLine: () => line,
+    } : {}),
+    text: (key) => peopleModels.jobTitle(key) ?? play.roomText(key),
     dispatch: (i) => {
       if (i.kind === 'preset') play.saveSeatDelegation(...args, { preset: i.preset });
       else if (i.kind === 'saveDelegation') play.saveSeatDelegation(...args, { assignments: i.assignments as never });
-      else return;
+      else if (i.kind === 'say' && year) {
+        const req = play.talkRequestOf(i.personId, i.responseId);
+        try { line = req ? play.talkOutcomeText(year.talkTo(req)) : 'That answer is not one you can give.'; } catch (e) { line = refusal(e); }
+      } else if (i.kind === 'answerDemotion' && year) {
+        try { year.answerDemotion(i.playerId, i.choice); line = `Done: ${play.roomText(`demotion.${i.choice}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }
+      } else return;
       onChange?.();
     },
+  };
+}
+
+const refusal = (e: unknown): string => play.refusalText(e);
+
+/** The locker room's talks picker, crisis panel and captains panel over the career year (none on a quick start). */
+export function roomHostFor(seat: SeatWorld, onChange?: () => void): Pick<PeopleHost, 'room' | 'roomLine' | 'roomDispatch'> {
+  const year = seat.year;
+  if (!year) return {};
+  let line: string | null = null;
+  return {
+    room: () => play.roomPanels(year) as UiRoomPanels | null,
+    roomLine: () => line,
+    roomDispatch: (i) => { line = play.runRoomCommand(year, i).line; onChange?.(); },
   };
 }
 
@@ -144,6 +174,7 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
   if (!s) {
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
+    const cutdown = seat ? cutdownHostFor(seat, onChange) : null;
     const depthHost = seat ? depthChartHostFor(seat, onChange) : null;
     const movesHost = seat ? rosterMovesHostFor(seat, onChange) : null;
     const practice = seat ? practiceSourceFor(seat) : null;
@@ -152,11 +183,26 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const draftCircuit = seat ? draftCircuitHostFor(seat, onChange) : null;
     const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
     s = seat ? {
-      people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
+      people: peopleHostFor(seat, onChange), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(cutdown ? { cutdown } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
       ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
       ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
     } : {};
     made.set(port, s);
   }
   return s;
+}
+
+/**
+ * The cutdown desk over the career year (M6.4, L5.2.1): the seat club's roster against its limit with the
+ * staff's observed grades, who decides the cut, and the user's keep and release orders. The orders live in the
+ * career year and go into the save with it at the next step.
+ */
+export function cutdownHostFor(seat: SeatWorld, onChange?: () => void): CutdownHost | null {
+  const year = seat.year;
+  if (!year) return null;
+  const view = (): CutdownUi | null => play.cutdownView({ world: year.world, teamId: seat.teamId, userPersonId: seat.userPersonId, level: seat.level, leagueRules: seat.leagueRules }, year.cutdown, year.scouting) as unknown as CutdownUi;
+  return {
+    view,
+    dispatch: (i) => { if (play.applyCutdownCommand(year.cutdown, seat.teamId, i)) onChange?.(); },
+  };
 }

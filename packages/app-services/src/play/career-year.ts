@@ -20,6 +20,7 @@ import type { SimTeam } from '@gm/schema';
 import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
+import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { ownerRelationship, ownerWeek } from './owner-office.ts';
@@ -37,7 +38,10 @@ import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
-import { giveTalks, lockerRoomView, lockerRoomWeek, queueTalks, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
+import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks, rosterStandings } from './locker-room.ts';
+import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+import { buildMeeting, type MeetingView } from '../read-models/meeting/model.ts';
+import type { players as careerPlayers } from '@gm/career';
 import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 import { openCircuit, type CircuitContext } from './draft-circuit.ts';
@@ -160,6 +164,7 @@ export class CareerYear {
   /** The seat competition's roster engine state (G-15), built from the world on first use and each new league year. */
   private rosterState: roster.LeagueRosters | null = null;
   /** Practices and seat games folded into the scouting desk by the last pass. */
+  private lastTalks: TalksWeek | null = null;
   private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number; locker: LockerWeek | null } = { practices: [], gamesSeen: 0, locker: null };
   /** The user's staff week graded at the last pass (S3.1.1), or null when he holds no seat with duties. */
   lastStaffWeek: UserWeek | null = null;
@@ -197,6 +202,7 @@ export class CareerYear {
     });
     this.season = season ?? (o.restoreSeason ? SeasonPlay.restore(o.content, o.restoreSeason) : this.newSeason());
     this.hook();
+    this.bindRoom();
     this.mapTeams();
     if (!season) this.bindBooks();
   }
@@ -375,11 +381,25 @@ export class CareerYear {
   /** Practice rule lookup at the seat's level (league rules, week and practice key rows). */
   practiceRules(): (key: string) => number | undefined { return practiceRules((k) => this.bound.binding.rule(this.level, k), this.level); }
   /** What the last weekly pass fed the staff's eye: practices run and seat games seen. */
+  /** The promises judged and demotion prompts raised by the last weekly pass (L1.3.1, L1.2.3). */
+  get lastTalksWeek(): TalksWeek | null { return this.lastTalks; }
   get lastWeek(): { readonly practices: readonly PracticeRecord[]; readonly gamesSeen: number; readonly locker: LockerWeek | null } { return this.lastPass; }
   /** Queue the pregame theme and postgame tone for the next seat game (I1.6.1, I10.2.1). */
   queueTalks(q: Partial<QueuedTalks>): QueuedTalks { return queueTalks(this.world, q); }
   /** The talks given, open crises and their history on the user's team. */
   lockerRoom(): LockerRoomView { return lockerRoomView(this.world, this.seatTeamId); }
+  /** This season's captains, elected by the players at the first pass of the season (L2.2.1). */
+  captains(): CaptainsView { return captainsView(this.world, this.seatTeamId); }
+  /** Appoint captains or veto one, once a season, at the bible's trust cost (L2.2.1). */
+  changeCaptains(change: CaptainChange): CaptainsView { changeCaptains(this.world, this.seatTeamId, change); return this.captains(); }
+
+  /**
+   * The room reaches the seat's games (L3.4.1, I1.6.1): the team discipline multipliers and the queued pregame talk
+   * are read when each seat game is built, for the user's team only. Every other team plays neutral.
+   */
+  private bindRoom(): void {
+    this.season.seatMods = (g) => roomGameMods(this.world, this.seatTeamId, disciplineModelOf(this.level), g.postseason);
+  }
 
   private newSeason(): SeasonPlay {
     const year = this.world.date.seasonYear;
@@ -576,6 +596,8 @@ export class CareerYear {
     const coachId = this.world.userPersonId;
     if (coachId !== null) for (const id of seen) giveTalks(this.world, this.seatTeamId, coachId, id);
     const locker = lockerRoomWeek(this.world, this.seatTeamId, this.level);
+    // One-on-one talks and promises (L1.2, L1.3): due promises are judged on this week's roles.
+    this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId));
     this.lastPass = { practices, gamesSeen: seen.length, locker };
     // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
     ownerWeek(this.world);
@@ -604,6 +626,35 @@ export class CareerYear {
     // Out of work at the seat team (fired, or gone to another job): the staff plays its games (CY-17). The step runs the world's pass.
     if (!this.onSeatStaff() && this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance();
     return !this.over();
+  }
+
+  /**
+   * I8.2.2: the head coach's halftime talk in the seat game on the console (open it with `halftimeStop` to have the
+   * game wait at halftime). Scored by the I1.6.1 rules; the second half's opening focus carries it.
+   */
+  halftimeTalk(theme: gameday.PregameTheme): { readonly z: number; readonly untilGameMin: number } {
+    const session = this.season.openSession;
+    if (!session) throw new Error('career year: no game is open on the console');
+    if (!session.atHalftime && !session.halftime) throw new Error('career year: the game is not at halftime');
+    const t = halftimeTalk(this.world, this.seatTeamId, theme, session.game.gameType === 'postseason', session.rules.num('clock.period_length_s'));
+    session.halftimeTalk(t.z, t.untilGameMin);
+    return t;
+  }
+
+  /** Hold a one-on-one talk with a player, optionally with a promise (L1.2.1, L1.3.1). */
+  talkTo(req: TalkRequest): TalkOutcome { return talkTo(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), req); }
+  /** The meeting screen (O4.4.2) about one player, or the promise tracker alone. */
+  meeting(subjectId: number | null = null): MeetingView { return buildMeeting(meetingInputs(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), subjectId)); }
+  /** Demotion prompts waiting for an answer (L1.2.3). */
+  demotions(): readonly careerPlayers.DemotionPrompt[] { return playerTalksState(this.world).demotions; }
+  answerDemotion(playerId: number, choice: careerPlayers.DemotionChoice): void { answerDemotion(this.world, playerId, choice); }
+
+  /** The acts each open crisis on the user's team offers him (L9.3.1). */
+  crisisOptions(): ReturnType<typeof crisisOptions> { return crisisOptions(this.world, this.seatTeamId, this.level); }
+
+  /** The user takes one act on an open crisis (L9.3.1); its relationship orders apply at once. */
+  takeCrisisAct(crisisId: number, input: crisis.ActInput): ReturnType<typeof takeCrisisAct> {
+    return takeCrisisAct(this.world, this.seatTeamId, this.level, crisisId, input);
   }
 
   /** Closes the seat's game played on the console (`season.openGame`): its step, then the world's pass. */
@@ -637,6 +688,7 @@ export class CareerYear {
     this.followJob();
     this.season = this.newSeason();
     this.hook();
+    this.bindRoom();
     this.mapTeams();
     this.bindBooks();
     // The spring before the draft: the club's assistants go out on the pro days (draft-circuit.ts, DC-02).
