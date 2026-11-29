@@ -3,7 +3,8 @@
 // - `learnedOf`: the set the console's `learned` gate reads at kickoff (null with no gate: he is the head coach,
 //   holds no chair below one, or the career has no live world).
 // - `gatedConsole`: a console setup with that gate on it.
-// - `weekBookLearning` / `learnFromWeek`: what one game week taught him, from the week loop's blocks. An install
+// - `weekBookLearning` / `learnFromWeek`: what one game week taught him, from the week loop's blocks (install order
+//   meeting, walk-through, full-speed reps: F-book-learn-0002). An install
 //   meeting on a sheet box teaches its plays ('install'), each walkthrough and practice day that reps the box from
 //   its install day to the game is a practice session ('practice'), and the week's self-scout film review is one
 //   film session over the whole book ('film').

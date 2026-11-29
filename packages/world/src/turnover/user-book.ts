@@ -13,8 +13,10 @@
 // in the new one). Every coaching chair on offense or defense learns the book (a position coach teaches it before
 // he ever calls it), so a promoted position coach arrives at the coordinator chair knowing what he has studied.
 //
-// The rates below are design values (Assumption, no source read): how fast a coach learns a new playbook is not
-// published anywhere this project has found. Flagged for research in the handoff.
+// The rates below are design values (Assumption). F-book-learn-0001 (Verified, qualitative) says learning a new
+// staff's system runs over months and into the second year; no source gives weeks or meeting counts, so the gains
+// are tuned to that: one week's full install (meeting, walk-through, practice: F-book-learn-0002) makes a play
+// callable, and film alone covers the book in about two seasons of game weeks.
 // Pure: no clock, no platform random (P1.1.1).
 import { full } from '@gm/football-content';
 import type { LiveWorld } from '../loop/types.ts';
