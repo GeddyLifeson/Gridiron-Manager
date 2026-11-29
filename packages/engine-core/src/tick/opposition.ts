@@ -27,6 +27,8 @@ export const ROUTE_GRADES = ['route_running_short', 'route_running_intermediate'
 
 /** The men running routes this tick. */
 export const RECEIVING = behaviorMask(['route']);
+/** The men blocking this tick: a back who stayed in to protect is not a receiver the quarterback can throw to. */
+export const BLOCKING = behaviorMask(['passSet', 'runBlock']);
 
 /**
  * How fast a man sorts out the play in front of him: the two mental grades every player holds at his own
