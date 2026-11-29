@@ -22,8 +22,9 @@ import { stream } from '@gm/engine-core';
 import { crisis, gameday, lockerRoom as locker, players } from '@gm/career';
 import { world as worldContent } from '@gm/football-content';
 import type { WorldDate, WorldTier } from '@gm/schema';
+import { league as leagueRules } from '@gm/rules-data';
 import type { loop } from '@gm/world';
-import { relationshipStore } from '../relationships/index.ts';
+import { RELATIONSHIPS_KEY, relationshipStore, type RelationshipStore } from '../relationships/index.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -46,6 +47,8 @@ export interface TalkRecord {
   readonly date: WorldDate;
   readonly pregame: gameday.PregameTheme | 'none';
   readonly pregameFocusZ: number;
+  /** I8.2.2: the halftime talk's theme and its focus z, when one was given on the console. */
+  readonly halftime?: { readonly theme: gameday.PregameTheme; readonly focusZ: number };
   readonly postgame: gameday.PostgameTone | 'none';
   readonly situation: gameday.Situation;
   readonly fit: gameday.FitBand | null;
@@ -55,6 +58,10 @@ export interface TalkRecord {
 
 export interface LockerRoomState {
   readonly v: 1;
+  /** L3.3.1 consistency (hidden truth), stepped each week. Absent in saves from before it was kept: the start value. */
+  consistency?: locker.ConsistencyState;
+  /** L3.1.1 the team rule list the head coach published; null until he publishes one (strictness 0). */
+  rules?: locker.TeamRuleList | null;
   queued: QueuedTalks;
   lastTheme: gameday.PregameTheme | null;
   themeStreak: number;
@@ -69,6 +76,10 @@ export interface LockerRoomState {
   /** Week indices (league year) on which the room flag set or cleared, for the record. */
   roomEvents: { week: number; event: 'set' | 'cleared' }[];
   crisis: crisis.CrisisState;
+  /** I8.2.2: the halftime talk given in the seat game now on the console, recorded with that game's talks. */
+  halftime?: { theme: gameday.PregameTheme; focusZ: number } | null;
+  lastHalftime?: gameday.PregameTheme | null;
+  halftimeStreak?: number;
   /** Orders the crisis engine handed to their owning systems, kept until those systems take them. */
   orders: crisis.Order[];
 }
@@ -195,6 +206,7 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
     s.morale = null;
     rec = { gameId, date: world.date, pregame: theme, pregameFocusZ: pre.focusZ, postgame: 'none', situation: gameday.situationOf(game), fit: null, moraleZ: 0, credibility: cred };
   }
+  if (s.halftime) { rec = { ...rec, halftime: { theme: s.halftime.theme, focusZ: s.halftime.focusZ } }; s.halftime = null; }
   s.talks.push(rec);
   s.queued = NO_TALKS;
   return rec;
@@ -204,6 +216,74 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
 export function talkMoraleNow(world: LiveWorld): number {
   const m = lockerRoomState(world).morale;
   return m ? gameday.postgameMoraleAt(m.z, world.date.dayIndex - m.day) : 0;
+}
+
+// ------------------------------------------------------------------------------------------- the seat's game
+
+/** The league's club discipline model (league rule `club_discipline.model`, L3.1 and L3.5.1). */
+export type DisciplineModel = locker.TeamRuleList['model'];
+
+/** The model of a level's 2026 league rules (`club_discipline.model`). */
+export function disciplineModelOf(level: 'pro' | 'college'): DisciplineModel {
+  return leagueRules.resolveLeagueRules(level === 'pro' ? 'pro_league_2026' : 'college_league_2026').opt('club_discipline.model') as DisciplineModel;
+}
+
+/** What the seat team brings to its game from the room (season-session `SeatGameMods`). */
+export interface RoomGameMods {
+  /** L3.4.1, in the engine's names (schema SimTeam `teamDiscipline`). */
+  readonly teamDiscipline: { readonly offPresnap: number; readonly defPresnap: number; readonly defCoverage: number; readonly postPlay: number };
+  /** I1.6.1: the queued pregame talk's focus, falling to 0 by the end of the first quarter. Empty without a talk. */
+  readonly talkFocus: readonly { readonly z: number; readonly fromGameMin: number; readonly untilGameMin: number }[];
+}
+
+/**
+ * L3.4.1 inputs on the user's team: culture strength (the world culture's tradition strength, 0 to 100, the value the
+ * room-lost step reads), the kept consistency and the published rule list's strictness, and the room flag.
+ */
+export function teamDisciplineNow(world: LiveWorld, teamId: number, model: DisciplineModel): locker.TeamDiscipline {
+  const s = lockerRoomState(world);
+  return locker.teamDiscipline({
+    culture: world.cultures.get(teamId)?.traditionStrength ?? 0,
+    consistency: (s.consistency ?? locker.newConsistency()).value,
+    strictness: s.rules ? locker.strictness(s.rules) : 0,
+    roomLost: s.room.flag,
+  }, { model });
+}
+
+/**
+ * The room's part of the next seat game (L3.4.1, I1.6.1): the team discipline multipliers and the queued pregame
+ * talk's opening focus. The same talk is scored again after the game by `giveTalks` with the same inputs, so the
+ * record and what the game played agree.
+ */
+export function roomGameMods(world: LiveWorld, teamId: number, model: DisciplineModel, postseason: boolean): RoomGameMods {
+  const s = lockerRoomState(world);
+  const d = teamDisciplineNow(world, teamId, model);
+  const theme = s.queued.pregame ?? 'none';
+  const talkFocus: RoomGameMods['talkFocus'][number][] = [];
+  if (theme !== 'none') {
+    const pre = gameday.pregameTalk({
+      theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId),
+      sameThemeStreak: theme === s.lastTheme ? s.themeStreak : 0, keys: [],
+    });
+    if (pre.focusZ !== 0) talkFocus.push({ z: pre.focusZ, fromGameMin: 0, untilGameMin: gameday.pregameDecayGameMin() });
+  }
+  return { teamDiscipline: { offPresnap: d.off_presnap, defPresnap: d.def_presnap, defCoverage: d.def_coverage, postPlay: d.post_play }, talkFocus };
+}
+
+/**
+ * I8.2.2: the halftime talk, by the I1.6.1 rules (fit to the stakes and the room, shrunk by repeating the same halftime
+ * theme game after game). Its focus starts at the second half's kickoff and is gone by the end of the third quarter
+ * (the I1.6.1 decay, one quarter). Returns the talk to put on the console session.
+ */
+export function halftimeTalk(world: LiveWorld, teamId: number, theme: gameday.PregameTheme, postseason: boolean, periodLengthS: number): { readonly z: number; readonly untilGameMin: number } {
+  if (!gameday.PREGAME_THEMES.includes(theme)) throw new Error(`locker room: no halftime theme ${theme}`);
+  const s = lockerRoomState(world);
+  const streak = theme === s.lastHalftime ? (s.halftimeStreak ?? 0) : 0;
+  const pre = gameday.pregameTalk({ theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId), sameThemeStreak: streak, keys: [] });
+  s.halftimeStreak = streak + 1;
+  s.lastHalftime = theme;
+  s.halftime = { theme, focusZ: pre.focusZ };
+  return { z: pre.focusZ, untilGameMin: 2 * periodLengthS / 60 + gameday.pregameDecayGameMin() };
 }
 
 // ------------------------------------------------------------------------------------------- weekly
@@ -287,12 +367,99 @@ export function lockerRoomWeek(world: LiveWorld, teamId: number, level: string):
     room = step.event;
     if (room) s.roomEvents.push({ week: world.week, event: room });
   }
+  // L3.3.1: no case is decided in a career yet (the discipline desk is not wired), so each week is a quiet week.
+  s.consistency = locker.consistencyWeek(s.consistency ?? locker.newConsistency(), false, false);
   const ctx = crisisContext(world, teamId, level);
   const triggers = crisis.drawOutsideTriggers(CRISIS_CATALOGUE, teamId, teamPeople(world, teamId), world.date, ctx.stream);
   crisis.proposeTriggers(s.crisis, triggers, ctx);
   const r = crisis.crisisWeek(s.crisis, teamId, world.date, ctx);
   s.orders.push(...r.orders);
+  applyOrders(world, teamId);
   return { room, crisesOpened: r.opened, crisesClosed: r.closedIds, triggersDrawn: triggers.length };
+}
+
+// ------------------------------------------------------------------------------------------- the user's crisis acts
+
+/** The crisis act set (G-32 acts.json). */
+export const CRISIS_ACTS = worldContent.CRISIS_CONTENT.acts as unknown as crisis.ActsFile;
+
+/**
+ * The powers the user's head coach holds for crisis acts (L5.2.1, S3): team discipline always (L3, the head coach's
+ * rules), roster and staff when the club's final say for that domain is his job (TeamRecord `finalSay`).
+ */
+export function userPowers(world: LiveWorld, teamId: number): Set<string> {
+  const out = new Set<string>(['discipline']);
+  const me = world.userPersonId;
+  if (me === null) return out;
+  const job = [...world.jobs.values()].find((j) => j.teamId === teamId && j.holderPersonId === me);
+  const fs = world.teams.find((t) => t.id === teamId)?.finalSay;
+  if (job && fs) {
+    if (fs.roster === job.id) out.add('roster');
+    if (fs.staffHiring === job.id) out.add('staff');
+  }
+  return out;
+}
+
+/** The acts each open crisis on the user's team offers him now (L9.3.1): do, or ask the person who holds the power. */
+export function crisisOptions(world: LiveWorld, teamId: number, level: string): { readonly crisisId: number; readonly typeId: string; readonly acts: readonly crisis.OfferedAct[] }[] {
+  const s = lockerRoomState(world);
+  const ctx = crisisContext(world, teamId, level);
+  const powers = userPowers(world, teamId);
+  return crisis.openFor(s.crisis, teamId).map((c) => ({ crisisId: c.id, typeId: c.typeId, acts: crisis.offeredActs(c, ctx, CRISIS_ACTS, powers) }));
+}
+
+/**
+ * The user takes one act on an open crisis (L9.3.1). The engine returns the orders for the owning systems; the
+ * relationship orders are applied at once (`applyOrders`), the rest wait for their owners.
+ */
+export function takeCrisisAct(world: LiveWorld, teamId: number, level: string, crisisId: number, input: crisis.ActInput): { readonly orders: number; readonly applied: number } {
+  const s = lockerRoomState(world);
+  const orders = crisis.takeAct(s.crisis, crisisId, input, world.date, crisisContext(world, teamId, level), CRISIS_ACTS, userPowers(world, teamId));
+  s.orders.push(...orders);
+  return { orders: orders.length, applied: applyOrders(world, teamId) };
+}
+
+/**
+ * The relationship memory each crisis memory class writes (L1.1.2 rows of events.json): the crisis engine names its
+ * own classes; each is the L1 event the bible describes for the same thing (told first, found out, caught lying).
+ */
+const MEMORY_KIND: Readonly<Record<string, string>> = {
+  told_before_found_out: 'told_before_depth_chart',
+  found_out_elsewhere: 'found_out_depth_chart',
+  lied_to_found_out: 'lied_found_out',
+};
+
+/**
+ * Applies the kept orders whose owner is the relationship store (L1.1.1): a `memory` order on its holder's record
+ * about the coach, a `group_memory` order on every team member's (roster for `team`, the team's staff for `staff`).
+ * Orders for owners not kept in a career yet (hours, fan and booster mood, upstairs and knowers memories, owner
+ * events) stay in the queue. Returns how many records changed.
+ */
+export function applyOrders(world: LiveWorld, teamId: number): number {
+  const s = lockerRoomState(world);
+  const store = relationshipStore(world);
+  const records: Record<string, players.RelationshipRecord> = { ...store.records };
+  let changed = 0;
+  const write = (holderId: number, aboutId: number, memoryClass: string, amount: number | null, eventId: number | null): void => {
+    const kind = MEMORY_KIND[memoryClass] ?? memoryClass;
+    try { players.eventKind(kind); } catch { return; }
+    const k = `${holderId}:${aboutId}`;
+    const r = records[k] ?? players.newRecord({ holderId, aboutId, coachPlayerRegard: NEUTRAL_REGARD, season: world.date.seasonYear });
+    records[k] = players.applyEvent(r, { kind, date: world.date, ...(amount === null ? {} : { strength: amount }), eventId }, {}).record;
+    changed++;
+  };
+  const rest: crisis.Order[] = [];
+  for (const o of s.orders) {
+    if (o.kind === 'memory' && MEMORY_KIND[o.memoryClass] !== undefined) write(o.holderId, o.aboutId, o.memoryClass, o.amount, o.sourceEventId);
+    else if (o.kind === 'group_memory' && (o.group === 'team' || o.group === 'staff') && MEMORY_KIND[o.memoryClass] !== undefined) {
+      const ids = o.group === 'team' ? (world.rosters.get(o.teamId) ?? [])
+        : [...world.jobs.values()].filter((j) => j.teamId === o.teamId && j.holderPersonId !== null).map((j) => j.holderPersonId!);
+      for (const id of [...ids].sort((a, b) => a - b)) if (id !== o.aboutId) write(id, o.aboutId, o.memoryClass, o.amount, o.sourceEventId);
+    } else rest.push(o);
+  }
+  s.orders = rest;
+  if (changed) world.systemState.set(RELATIONSHIPS_KEY, { records } satisfies RelationshipStore);
+  return changed;
 }
 
 /** What the career screens may read: the talks given, open crises, and the morale shift today. Never the room flag (trouble.ts). */

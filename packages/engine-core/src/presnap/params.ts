@@ -188,6 +188,12 @@ const ROWS: readonly ParamRow[] = [
   ['foul.venueRoadDefense', 1.066, 1, 1.2, 'ratio', 'bible', 'J5.7.1', VEN],
   ['foul.venueHomeDefense', 0.934, 0.8, 1, 'ratio', 'bible', 'J5.7.1', VEN],
   ['foul.teamStandards', 1, 0.85, 1.15, 'ratio', 'bible', 'J5.7.1', FS],
+  // L3.4.1 bounds of the team layer the head coach's culture and standards carry (career locker-room modifier):
+  // offense 0.95 to 1.05 (the measured coach effect is not different from zero), defense 0.85 to 1.15.
+  ['foul.teamOffPresnapMin', 0.95, 0.95, 1, 'ratio', 'bible', 'L3.4.1', 'L3.4.1 off_presnap bounds'],
+  ['foul.teamOffPresnapMax', 1.05, 1, 1.05, 'ratio', 'bible', 'L3.4.1', 'L3.4.1 off_presnap bounds'],
+  ['foul.teamDefPresnapMin', 0.85, 0.5, 1, 'ratio', 'bible', 'L3.4.1', 'L3.4.1 def_presnap bounds'],
+  ['foul.teamDefPresnapMax', 1.15, 1, 1.5, 'ratio', 'bible', 'L3.4.1', 'L3.4.1 def_presnap bounds'],
   // Ruling 2026-11-26 (one pro scale, no level of play): foul discipline before the snap is read against how sharp
   // the other eleven is. 1: two rosters of the same skill jump at the same rate whatever that skill is.
   ['foul.opposedShare', 1, 0, 1, 'ratio', 'assumption', 'J5.7.1', 'equal rosters at 25, 40, 50 and 75: pre-snap flags per game do not move with the level'],

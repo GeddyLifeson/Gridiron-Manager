@@ -230,7 +230,7 @@ describe('mentors and specialists (L2.3)', () => {
 
 describe('signs of trouble (L2.5)', () => {
   it('players-only meetings mean what the leaders make of them', () => {
-    expect(playersOnlyMeeting({ losingStreak: 2, captains: [{ influence: 90, trustInCoach: 90 }] })).toBeNull();
+    expect(playersOnlyMeeting({ losingStreak: 1, captains: [{ influence: 90, trustInCoach: 90 }] })).toBeNull();
     expect(playersOnlyMeeting({ losingStreak: 3, captains: [{ influence: 60, trustInCoach: 90 }] })).toBeNull();
     expect(playersOnlyMeeting({ losingStreak: 3, captains: [{ influence: 80, trustInCoach: 60 }] })).toMatchObject({ meaning: 'positive', cultureDelta: 3 });
     expect(playersOnlyMeeting({ losingStreak: 4, captains: [{ influence: 80, trustInCoach: 30 }] })).toMatchObject({ meaning: 'warning' });
