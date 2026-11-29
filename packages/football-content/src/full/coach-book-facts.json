@@ -1067,6 +1067,37 @@
      "reason": "Computed and read 2026-11-29."
     }
    ]
+  },
+  {
+   "id": "F-playbook-0026",
+   "level": "pro",
+   "domain": "coaching-convention",
+   "statement": "A pro defensive game plan carries about 25 calls once trimmed for a game week; a 60-call package was called too many to play fast.",
+   "value": 25,
+   "unit": "calls",
+   "validFor": "2007",
+   "sources": [
+    {
+     "citation": "Pat Kirwan, NFL.com, \"Two weeks is plenty of time to see trends develop\" (2007)",
+     "locator": "nfl.com/news/two-weeks-is-plenty-of-time-to-see-trends-develop-09000d5d8027d737",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "kirwan",
+     "primary": false,
+     "quote": "One player told me he prepared to use 60 different defensive calls in Week 1 and by Week 2 his defensive coordinator had the package down to 25 calls.",
+     "value": 25
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "One player through one reporter. Parts of a sheet, not totals, are in F-playbook-0025 notes (Coach Kou 8-12 third-down calls; Aaron Henry two or three early-down calls) and Vint (2 or 3 calls per situation by hash; up to five per wild-card formation, American Football Quarterly). The NGS floor (0025) of about 10 calls used per game fits inside 25. Coach and Coordinator (2024-10), a college DC (Gayvold): a Sunday plan ends with about 11 base-down ideas, and four or five well-practised base-down calls are better. Defensive books stay uncut until this is at least 2 of 3.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
   }
  ]
 }
