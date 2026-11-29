@@ -7,7 +7,7 @@
 // Cap sheet (pro): the world's player contracts through play.seatCapView. Staff job ids read as catalogue titles through the host's text lookup.
 // Depth chart: the standard units and the staff's opening chart over the world roster, saved in the world (play team-depth).
 // Roster moves, the practice planner and the recruiting board read the career year's desks (team-moves.ts).
-// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Not fed: health (no screen route).
+// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Health, the player designer and the coaching school: people-tools.ts.
 // Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
 // the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
@@ -25,8 +25,9 @@ import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
 import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
 import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
+import { peopleToolSources, type PeopleToolSources } from './people-tools.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources & Partial<PeopleToolSources>;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -185,7 +186,7 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     s = seat ? {
       people: peopleHostFor(seat, onChange), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(cutdown ? { cutdown } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
       ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
-      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
+      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat), ...peopleToolSources(seat, onChange),
     } : {};
     made.set(port, s);
   }
