@@ -5,7 +5,9 @@ import { describe, expect, it } from 'vitest';
 import { stream } from '@gm/engine-core';
 import { medical } from '@gm/league';
 import { generation, health, loop } from '@gm/world';
-import { HEALTH_PRESSURE_KEY, SCHOOL_KEY, healthViewerOf, lessonOpens, openSeatLesson, pressSeatCase, seatDesignerHost, seatHealthView, seatSchoolView } from '../../src/play/index.ts';
+import { HEALTH_PRESSURE_KEY, SCHOOL_KEY, healthViewerOf, lessonOpens, openSeatLesson, pressSeatCase, seatDesignerHost, seatHealthView, seatSchoolView,
+  answerSeatKneel, seatKneelProblem, seatTeachingRules, schoolStoreOf } from '../../src/play/index.ts';
+import { kneelOut } from '../../src/teaching/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { healthBinding } from '../../src/newgame/binding.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
@@ -97,6 +99,34 @@ describe('coaching school in a career (N5)', () => {
     expect(openSeatLesson(w, lesson.id)).toEqual({ firstTerm: lesson.terms[0] });
     openSeatLesson(w, lesson.id);
     expect(lessonOpens(w, lesson.id)).toBe(2);
-    expect(seatSchoolView(1, 'pro').map.total).toBeGreaterThan(0);
+    expect(seatSchoolView(w, 1, 'pro').map.total).toBeGreaterThan(0);
+  });
+
+  it('the kneel card is graded against the exact answer from the rule set and recorded', () => {
+    const w = world();
+    const rules = seatTeachingRules('pro_2026');
+    const p1 = seatKneelProblem(w, 'pro', rules);
+    expect(seatKneelProblem(w, 'pro', rules)).toEqual(p1);
+    expect(p1.opponentTimeouts).toBeLessThanOrEqual(rules.timeoutsPerHalf);
+    const truth = kneelOut(p1, rules);
+    const right = answerSeatKneel(w, 'pro', rules, { canKneelOut: truth.canKneelOut, kneels: truth.canKneelOut ? truth.kneels : 0 });
+    expect(right.correct).toBe(true);
+    expect(right.problem).toEqual(p1);
+    const p2 = seatKneelProblem(w, 'pro', rules);
+    expect(p2.id).toBe('kneel.2');
+    const t2 = kneelOut(p2, rules);
+    const wrong = answerSeatKneel(w, 'pro', rules, { canKneelOut: !t2.canKneelOut, kneels: 1 });
+    expect(wrong.correct).toBe(false);
+    expect(schoolStoreOf(w).clock).toEqual([{ problemId: 'kneel.1', type: 'kneel_out', correct: true }, { problemId: 'kneel.2', type: 'kneel_out', correct: false }]);
+    expect(schoolStoreOf(w).lastClock).toEqual(wrong);
+    expect(seatSchoolView(w, 1, 'pro').drills.clock).toEqual([{ key: 'kneel_out', n: 2, correct: 1, share: 0.5 }]);
+  });
+
+  it('opening a lesson keeps the clock records', () => {
+    const w = world();
+    const rules = seatTeachingRules('college_2026');
+    answerSeatKneel(w, 'college', rules, { canKneelOut: false, kneels: 0 });
+    openSeatLesson(w, CURRICULUM.lessons[0]!.id);
+    expect(schoolStoreOf(w).clock).toHaveLength(1);
   });
 });
