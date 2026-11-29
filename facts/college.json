@@ -1196,6 +1196,16 @@
    "validFor": "2027",
    "sources": [
     {
+     "citation": "College Football Playoff, CFP to Expand to 24 Teams Starting with the 2027-28 College Football Season (news release with 24-team format fact sheet, 2026-11-09, https://collegefootballplayoff.com/news/2026/11/9/24-team-expansion)",
+     "locator": "Fact sheet, Scheduling Standards section",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "cfp",
+     "primary": true,
+     "quote": "The CFP Selection Committee will not give any weight to a win over more than one (1) FCS opponent per season.",
+     "value": 1
+    },
+    {
      "citation": "ESPN via ABC7, CFP 24-team format: What you need to know about the new playoff (Heather Dinich, 2026-11-09, https://abc7.com/post/cfp-24-team-format-what-need-know-new-playoff/20027109/)",
      "locator": "format article",
      "dateRead": "2026-11-26",
@@ -1227,7 +1237,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). No CFP-published text for this limit was found on collegefootballplayoff.com on 2026-11-26 (the 24-team news release and fact sheet PDF carry the 10-game standard but not the FCS line). Source is the CFP executive director quoted by Pro Football Network, who calls the policy \"not binding\". Fact sheet text saved in research/college/ncaa-primary/CFP_24-Team_Format_FactSheet.txt. Third-source pass 2026-11-26 (cloud web fetch; page text not saved locally, so the quote lint cannot re-find quotes). OPEN DISAGREEMENT (not entered as a source because it would make the row look Verified): NCAA.com (2026-11-11, https://www.ncaa.com/news/football/article/2026-11-11/everything-know-about-24-team-college-football-playoff-bracket) says \"The CFP Selection Committee will not count any wins against FCS teams.\" (0); ESPN and FBSchedules say credit for one. The CFP official page does not state it. Needs the official CFP scheduling-standards text (full PDF linked from collegefootballplayoff.com) to settle.",
+   "notes": "2026-11-29: settled by the CFP's own release text (fact sheet section of the 2026-11-09 news release), saved at research/cfp-primary/cfp-24-team-expansion-release-2026-11-09.txt. Value 1 confirmed: one FCS win can count, extra FCS wins get no weight. The NCAA.com line \"will not count any wins against FCS teams\" (0) is contradicted by the CFP primary text and is treated as a misstatement. The CFP Management Committee may grant a waiver in extraordinary circumstances. Earlier notes: ESPN/ABC7, FBSchedules and Pro Football Network quotes were read by cloud web fetch on 2026-11-26.",
    "status": "Verified",
    "statusHistory": [
     {

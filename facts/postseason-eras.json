@@ -1223,11 +1223,21 @@
      "primary": true,
      "quote": "The 19 highest-ranked remaining teams in the CFP Selection Committee's final top 25 rankings will qualify.",
      "value": 25
+    },
+    {
+     "citation": "College Football Playoff, CFP Selection Committee 101 (2026-11-02, https://collegefootballplayoff.com/news/2026/11/2/cfp-sc-101) with the 24-team release (2026-11-09, https://collegefootballplayoff.com/news/2026/11/9/24-team-expansion)",
+     "locator": "SC101 selection steps; release fact sheet, The Field",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "cfp",
+     "primary": true,
+     "quote": "produces its final top 25",
+     "value": 25
     }
    ],
    "usedBy": [],
-   "notes": "2026-11-29: NCAA.com states the top-25 pool (matches bible T3.5.1). The ESPN/ABC7 and collegefootballplayoff.com 24-team pages read on 2026-11-26 name 19 at-large selections but state no pool, so they do not count for the value. Earlier the row held 0 (no pool) as an Assumption.",
-   "status": "Rulebook only",
+   "notes": "2026-11-29: NCAA.com states the top-25 pool (matches bible T3.5.1). The ESPN/ABC7 and collegefootballplayoff.com 24-team pages read on 2026-11-26 name 19 at-large selections but state no pool, so they do not count for the value. Earlier the row held 0 (no pool) as an Assumption. 2026-11-29: CFP primary text added. The release says the 19 at-large teams are the \"highest-ranked remaining teams in the CFP Selection Committee's final ranking\", and SC101 says the committee \"produces its final top 25\", so the pool is the final top 25. Texts saved in research/cfp-primary/.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -1238,6 +1248,11 @@
      "date": "2026-11-29",
      "status": "Rulebook only",
      "reason": "Third source added (NCAA.com primary text)"
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "CFP primary text (second independent group) added"
     }
    ]
   },
