@@ -41,8 +41,8 @@ export const LINE_SAMPLES: Readonly<Record<InterviewLine, readonly Key[]>> = {
  * non-applicant gap on personality scales (F-draft-circuit-0006) times the facet population sd (DC-10).
  */
 export const PRESENTED_FACETS: ReadonlySet<string> = new Set(['work_habits', 'coachability', 'maturity']);
-/** F-draft-circuit-0006: applicants score this many sd above non-applicants on self-presented traits. */
-export const PRESENTATION_SD = 0.5;
+/** F-draft-circuit-0006 (1 of 3): applicants score 0.45 sd above non-applicants on conscientiousness (Birkeland 2006). */
+export const PRESENTATION_SD = 0.45;
 /** Facet population sd: the X1.2.1 default row 0:50:100 over `traitSideSdDivisor` 6 (people generator). */
 const FACET_SD = 50 / 6;
 
