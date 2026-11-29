@@ -2487,7 +2487,7 @@
    "default": {
     "action": "passSet",
     "args": {
-     "type": ""
+     "type": "kick"
     }
    },
    "events": {

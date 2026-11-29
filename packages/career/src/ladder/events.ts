@@ -13,7 +13,8 @@ export const EVENT = {
   gaHireWindow: 'ga_hired_outside_window',
 } as const;
 
-const base = { family: 'career', importedAllowed: true, minTier: 1, compactable: true } as const;
+// X2.4.1 rule 4: the career family is never compacted, so the registry refuses compactable career types.
+const base = { family: 'career', importedAllowed: true, minTier: 1, compactable: false } as const;
 const record = [MODULE, 'career.record', 'coach-ai.boss'];
 
 export const LADDER_EVENT_TYPES: readonly EventTypeDef[] = [

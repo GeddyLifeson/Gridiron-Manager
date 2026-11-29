@@ -7,7 +7,9 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear } from '../../src/play/index.ts';
+import { contentKeyOfWorldTeam } from '../../src/play/season-session.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -28,7 +30,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 const proTeam = (w: loop.LiveWorld): number => w.teams.find((t) => turnover.levelOfTeam(w, t.id) === 'pro')!.id;
@@ -76,5 +78,45 @@ describe('career year', () => {
     expect(world.date.seasonYear).toBe(year + 1);
     expect(y.season.options.seasonYear).toBe(year + 1);
     expect(loop.unboundSteps(y.systems).map((u) => u.step)).not.toContain('moves');
+    // D11: the health step runs in a career (its cases open once the games report injuries).
+    expect(loop.unboundSteps(y.systems).map((u) => u.step)).not.toContain('health');
+  }, 600_000);
+});
+
+// Job security (E4, CY-17, CY-18): once the market takes his job, the seat's games are the staff's; at the
+// next season the seat follows the team where he now works.
+describe('career year after a firing', () => {
+  it('delegates the seat games while he is out of work there and moves the seat to his new team', () => {
+    const world = freshWorld();
+    const seat = proTeam(world);
+    const head = [...world.jobs.values()].find((j) => j.teamId === seat && j.positionId === 'pos:head_coach')!;
+    world.userPersonId = head.holderPersonId;
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference' });
+    expect(y.canCallGames).toBe(true);
+
+    // Fired: his chair empties (as turnover's fireHead does).
+    world.jobs.set(head.id, { ...head, holderPersonId: null, holderSince: null, vacantSince: world.date, holding: 'permanent' });
+    expect(y.canCallGames).toBe(false);
+    expect(() => y.finishGame()).toThrow(/no job on the seat team/);
+    // advanceWeek no longer waits on him: every seat game is delegated.
+    while (y.advanceWeek()) { /* the staff coaches out the season */ }
+    expect(y.season.stage).toBe('final');
+    expect(y.season.state.games.filter((g) => g.fixture.home === y.season.seatTeamId || g.fixture.away === y.season.seatTeamId).length).toBeGreaterThan(0);
+
+    // Hired as head coach of another pro team that the season content knows.
+    const other = world.teams.filter((t) => t.id !== seat && turnover.levelOfTeam(world, t.id) === 'pro').map((t) => t.id)
+      .find((id) => { try { contentKeyOfWorldTeam(CONTENT, world, id); return true; } catch { return false; } })!;
+    const chair = [...world.jobs.values()].find((j) => j.teamId === other && j.positionId === 'pos:head_coach')!;
+    world.jobs.set(chair.id, { ...chair, holderPersonId: head.holderPersonId, holderSince: world.date, vacantSince: null, holding: 'permanent' });
+    y.runOffseason();
+    expect(y.seatTeamId).toBe(other);
+    expect(y.season.seatTeamId).toBe(y.season.built.spec.seatTeamId);
+    expect(y.worldTeamOf(y.season.seatTeamId)).toBe(other);
+    expect(y.canCallGames).toBe(true);
+
+    // The moved seat survives a save.
+    const back = CareerYear.restore({ content: CONTENT, games: doubleGames, resolver: 'reference' }, JSON.parse(JSON.stringify(y.save())));
+    expect(back.seatTeamId).toBe(other);
+    expect(back.view().worldHash).toBe(y.view().worldHash);
   }, 600_000);
 });

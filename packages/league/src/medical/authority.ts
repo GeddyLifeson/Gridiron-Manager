@@ -7,6 +7,7 @@ import { groupOf, warningFor, type Act, type PartyRef, type Warning } from '../c
 import type { RuleSet } from '@gm/schema';
 import data from './data/medical.json' with { type: 'json' };
 import { stepPractice } from './concussion.ts';
+import { objectionChance, pressGap, type ClinicianProfile } from './clinicians.ts';
 import type { MedicalRules } from './keys.ts';
 import { P } from './params.ts';
 import type { Limits, MedicalCase, MedicalStaff, MedicalState, Participation } from './types.ts';
@@ -115,6 +116,9 @@ export interface UseContext {
   /** The player's trust in the coach and toughness, 0 to 1 (D12, D5). */
   readonly trust: number;
   readonly toughness: number;
+  /** The person who would write the objection (the physician, or the trainer when the physician's chair
+   *  is empty). When given, his independence and the gap set the chance (L8.2.2); absent, the old flat rates. */
+  readonly objector?: ClinicianProfile | null;
 }
 
 export interface BreakableUse {
@@ -139,7 +143,8 @@ export function refusalChance(toughness: number, trust: number): number {
  */
 export function useAgainstClearance(c: MedicalCase, breach: UseBreach, ctx: UseContext, s: RandomStream): BreakableUse {
   const classId = breachClass(breach);
-  const objectionDraw = s.chance(possible(breach === 'past_limits' ? P('objectionWithLimits') : P('objectionNotCleared')));
+  const flat = breach === 'past_limits' ? P('objectionWithLimits') : P('objectionNotCleared');
+  const objectionDraw = s.chance(possible(ctx.objector ? objectionChance(ctx.objector, pressGap(c)) : flat));
   const objection = breach === 'concussion_protocol' || objectionDraw;
   const refused = s.chance(possible(refusalChance(ctx.toughness, ctx.trust)));
   const knew = [ctx.staff.physicianId, ctx.staff.trainerId, ...(breach === 'concussion_protocol' ? ctx.staff.consultantIds : []), c.personId];
