@@ -7,6 +7,7 @@ import type { LevelSpec, WorldContent } from '../generation/content.ts';
 import { scaleMix } from '../generation/founding.ts';
 import type { LiveWorld, StepContext } from '../loop/types.ts';
 import { param } from './params.ts';
+import { circuitCalendar, clubCircuitLooks, userClub, type CircuitCalendar } from './circuit.ts';
 import type { WorkRecordPort } from './staff-review.ts';
 
 const DEV = development.devNumbers();
@@ -295,7 +296,17 @@ function hasFilm(p: PersonRecord): boolean {
  * individual's truth is read only through `scouting.observe`; the prior's census mean is a population average
  * at the position and level (D6.4.1 `positionLevelMean`), never one player's value.
  */
-export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>, share?: GradeShare): GradeContext {
+export interface GradeContextOptions {
+  /**
+   * The coming draft's pool. When given, every pro club but the user's adds its assistants' pro day looks at
+   * these prospects (TO-40, circuit.ts); the user's club runs its own circuit in the career.
+   */
+  readonly prospects?: readonly number[];
+  /** The clubs that draft from that pool (`draftingClubs`): only their staffs go on the circuit. */
+  readonly circuitTeams?: ReadonlySet<number>;
+}
+
+export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>, opts: GradeContextOptions = {}, share?: GradeShare): GradeContext {
   const cache = new Map<number, Map<number, { mean: number; variance: number }>>();
   const pub = new Map<number, number>();
   const leniency = share?.leniency ?? new Map<number, number>();
@@ -399,6 +410,17 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     filmed
       ? pooledLook(lookValue(p, looks), source, param('grade.filmSnapsPerSeason'), pooledSeasons(p), leniency, evaluator, rng)
       : pooledLook(lookValue(p, looks), 'workout', param('grade.workoutUnits'), 1, leniency, evaluator, rng);
+  // TO-40: other clubs' staffs on the draft circuit. One club's pro day schedule is worked out once.
+  const prospectSet = opts.prospects ? new Set(opts.prospects) : null;
+  let calendar: CircuitCalendar | null = null;
+  const seatClub = prospectSet ? userClub(world) : null;
+  const circuit = new Map<number, ReadonlyMap<number, number>>();
+  const circuitLooks = (teamId: number, personId: number): number => {
+    if (!prospectSet?.has(personId) || teamId === seatClub || !opts.circuitTeams?.has(teamId)) return 0;
+    let m = circuit.get(teamId);
+    if (m === undefined) { m = clubCircuitLooks(world, teamId, (calendar ??= circuitCalendar(world, season, opts.prospects!))); circuit.set(teamId, m); }
+    return m.get(personId) ?? 0;
+  };
   const look = (teamId: number, personId: number): { mean: number; variance: number } => {
     let byPerson = cache.get(teamId);
     if (byPerson === undefined) { byPerson = new Map(); cache.set(teamId, byPerson); }
@@ -416,6 +438,16 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     const item = raw
       ? rawLook(rawOf(raw, teamId), personId * 4 + (filmed ? 2 : 0) + (source === 'game_film' ? 1 : 0), season, lookValue(p, looks), filmed ? pooledSeasons(p) : 1, len, draw)
       : draw();
+    const n = circuitLooks(teamId, personId);
+    if (n > 0) {
+      // Each staff look is one workout (`grade.workoutUnits`), pooled with the film by precision.
+      const w = pooledLook(lookValue(p, looks), 'workout', param('grade.workoutUnits') * n, 1, len, { id: evaluatorOf(teamId), line: `team:${teamId}` },
+        (s) => stream(world.seed, 'world.turnover.circuit', [teamId, personId, s]));
+      const v = 1 / (1 / item.variance + 1 / w.variance);
+      const out = withPrior(teamId, p, filmed, v * (item.value / item.variance + w.value / w.variance), v);
+      byPerson.set(personId, out);
+      return out;
+    }
     const out = withPrior(teamId, p, filmed, item.value, item.variance);
     byPerson.set(personId, out);
     return out;

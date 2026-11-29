@@ -172,6 +172,12 @@ and lost on cost: the club had paid them far above its own value of them. Causes
   `contract_expired`). Before this every expiring player stayed at the price the contracts step set, whatever the club thought.
 - TO-31. No count limits street signings: each must beat the kept player by `roster.claimMargin` after dead money, at the market
   price within the cap (TO-20). With TO-23 to TO-30 in place, lifting the limit moved the all-tier rate from 32.0 to 30.7 percent.
+- TO-40 (numbered high to stay clear of open branches; F-draft-circuit-0004/0005 Verified, the rule is the career's DC-02). Other clubs'
+  staffs work the draft circuit (circuit.ts). The roster cycle's grade context gets the draft pool and the drafting clubs; every
+  drafting club except the user's (which runs its own circuit in app-services) sends each coach, day by day, to the pro day richest
+  in his groups' prospects, one place a day, on the one pro day calendar both sides draw. Each staff look is one workout
+  (`grade.workoutUnits`), pooled with the club's film look by precision before the prior. Nothing is stored; a club's schedule is
+  worked out once per grade context.
 - PC-15 (contracts README). After founding, new money is not scaled up to the owner's budget; a club with room front-loads its new
   multi-year deals, so later years cost less to keep.
 
