@@ -152,8 +152,11 @@ export function runSeason(world: LiveWorld, systems: WorldSystems, schedule: Sch
  * Step 1, games by tier (X13.1.2). Every scheduled game of the week goes to the game port, in game id
  * order, with its own derived seed. The port is the real engine; this file has no other way to make a score.
  */
-export function gamesStep(schedule: SchedulePort, play: GamePort): StepHandler {
-  return gamesStepBatch(schedule, batchOf(play));
+/** Work a bound system must do before the week's games are asked for (health's camp injuries, world/health camp.ts). */
+export interface GamesHooks { readonly beforeGames?: (ctx: StepContext) => void }
+
+export function gamesStep(schedule: SchedulePort, play: GamePort, hooks: GamesHooks = {}): StepHandler {
+  return gamesStepBatch(schedule, batchOf(play), hooks);
 }
 
 /** A batch port that plays the games one after another through a one-game port. */
@@ -167,9 +170,10 @@ export function batchOf(play: GamePort): GameBatchPort {
  * the port spreads the work: each game has its own seed, a game reads nothing another game of the same
  * week writes, and the rows are stored in request order. The world is not changed until every game is back.
  */
-export function gamesStepBatch(schedule: SchedulePort, playAll: GameBatchPort): StepHandler {
+export function gamesStepBatch(schedule: SchedulePort, playAll: GameBatchPort, hooks: GamesHooks = {}): StepHandler {
   return (ctx) => {
     const { world } = ctx;
+    hooks.beforeGames?.(ctx);
     const games = [...schedule.gamesOn(world, world.week)].sort((a, b) => a.gameId - b.gameId);
     const reqs: GameRequest[] = [];
     for (const game of games) {
