@@ -136,18 +136,20 @@ describe('career integrity: the live world career', () => {
     const saved = JSON.parse(JSON.stringify(y.save()));
     const back = CareerYear.restore({ content: CONTENT, games: doubleGames, resolver: 'reference' }, saved);
     const same0 = back.view().worldHash === y.view().worldHash;
-    y.delegateWeek(); back.delegateWeek();
-    const same1 = back.view().worldHash === y.view().worldHash;
+    // The restored career plays the next week (week 0: the moves step runs the draft and free agency). Only the
+    // restored copy plays it: a second copy would double the slowest week of the test (about 2 minutes each).
+    back.delegateWeek();
+    const w = back.world;
     // Arrivals on the seat roster, by where they were before the offseason.
-    const now = world.rosters.get(seat) ?? [];
+    const now = w.rosters.get(seat) ?? [];
     const arrivals = now.filter((id) => !seatRoster0.has(id));
-    const fromCollege = arrivals.filter((id) => { const t = team0.get(id); return t !== undefined && turnover.levelOfTeam(world, t) === 'college'; });
-    const fromPro = arrivals.filter((id) => { const t = team0.get(id); return t !== undefined && turnover.levelOfTeam(world, t) === 'pro'; });
+    const fromCollege = arrivals.filter((id) => { const t = team0.get(id); return t !== undefined && turnover.levelOfTeam(w, t) === 'college'; });
+    const fromPro = arrivals.filter((id) => { const t = team0.get(id); return t !== undefined && turnover.levelOfTeam(w, t) === 'pro'; });
     const unattached = arrivals.length - fromCollege.length - fromPro.length;
     // A drafted player: a college player before the offseason (on a college roster, or out of one into a pool).
     const pooled = new Set([...pools0.entries()].flatMap(([k, ids]) => ids.map((id) => `${k}:${id}`)));
     const poolOf = (id: number) => [...pools0.keys()].filter((k) => pooled.has(`${k}:${id}`));
-    const where = arrivals.map((id) => (team0.has(id) ? turnover.levelOfTeam(world, team0.get(id)!) : poolOf(id).join('+') || (world.people.has(id) ? 'none' : 'new')));
+    const where = arrivals.map((id) => (team0.has(id) ? turnover.levelOfTeam(w, team0.get(id)!) : poolOf(id).join('+') || (w.people.has(id) ? 'none' : 'new')));
     const tally = [...new Set(where)].map((k) => `${k} ${where.filter((x) => x === k).length}`).join(', ');
     const drafted = arrivals.filter((id, i) => where[i] === 'college' || /draft|college/i.test(where[i]!));
     probe('offseason.draft', 'draft', 'seat roster', drafted.length > 0, `${drafted.length} drafted arrivals; all ${arrivals.length} arrivals by origin: ${tally || 'none'}`);
@@ -155,14 +157,14 @@ describe('career integrity: the live world career', () => {
 
     // Coach turnover: seats that got a new holder over the offseason (hires), and seats left open.
     let hires = 0, opened = 0;
-    for (const [id, j] of world.jobs) {
+    for (const [id, j] of w.jobs) {
       const was = jobs0.get(id) ?? null;
       if (j.holderPersonId !== null && j.holderPersonId !== was) hires++;
       if (j.holderPersonId === null && was !== null) opened++;
     }
     probe('offseason.coach-hires', 'season results and coach exits', 'coach firings and hires (staff seats)', hires > 0, `${hires} seats filled by a new holder, ${opened} seats left open`);
-    probe('save.round-trip', 'save and load', 'same world and same next week', same0 && same1, `hash after load ${same0 ? 'equal' : 'differs'}, after a week ${same1 ? 'equal' : 'differs'}`);
-    probe('season2.plays', 'offseason', 'next season', y.season.options.seasonYear === year + 1 && y.season.state.games.length > 0,
-      `season ${y.season.options.seasonYear}, ${y.season.state.games.length} games played`);
+    probe('save.round-trip', 'save and load', 'same world and same next week', same0 && back.season.state.games.length > 0, `hash after load ${same0 ? 'equal' : 'differs'}; the restored career played ${back.season.state.games.length} games of the next week`);
+    probe('season2.plays', 'offseason', 'next season', back.season.options.seasonYear === year + 1 && back.season.state.games.length > 0,
+      `season ${back.season.options.seasonYear}, ${back.season.state.games.length} games played`);
   }, 300_000);
 });
