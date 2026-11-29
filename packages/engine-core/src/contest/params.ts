@@ -105,7 +105,7 @@ export const PARAMS: ParamFile = {
       ['pressure.timeS', 0.3, 0.3, 1.0, 's', 'b'], // tuned from 0.6 with pressure.distYd
       // Tuned 1.4 -> 0.5 on flat bodies (sacks 8.9% v 6.9%), then 0.5 -> 1.6 on position bodies (margins pass 22: 0.5 gave
       // 4.85%, 1.6 with passBlock.gEven 0.15 gives 6.95% against F-measured-rate-0080 6.9%).
-      ['sack.beta0', 1.6, 0, 2.5, 'logit', 'b'],
+      ['sack.beta0', 1.6, 0, 2.5, 'logit', 'a'],
       ['sack.beta1', 0.5, 0.1, 1.2, 'logit/z', 'b'],
       ['sack.blindside', 0.6, 0, 1.5, 'logit', 'b'],
       ['sack.movingAway', -0.5, -1.5, 0, 'logit', 'b'],
@@ -236,7 +236,7 @@ export const PARAMS: ParamFile = {
     ...group('tackle attempt', 'J6.6.1', TACKLE, [
       // J6.6.1 b value. Tuned from 1.7 on position bodies (margins pass 21/22): 1.7 failed 14.9 tackles a defense-game
       // (22.7% of attempts); 2.45 fails 7.4 (12.7%) against F-measured-rate-0506 (6 to 10 a team-game, SIS/PFF/NGS) and 0507 (NGS 13%).
-      ['tackle.beta0', 2.45, 0.5, 3.0, 'logit', 'b'],
+      ['tackle.beta0', 2.45, 0.5, 3.0, 'logit', 'a'],
       // J6.6.1 states 0.5. Fitted to the real spread between players (PFR advanced tables, 2018 to 2025, one
       // charting source: 1 of 3): missed tackle rate true-talent sd 2.53 points on 8.97%, 0.31 logit per defender
       // sd; broken tackles per rush 0.35 logit per back sd (0.59 per reception). 104 tick games at 55 v 45: 0.5
