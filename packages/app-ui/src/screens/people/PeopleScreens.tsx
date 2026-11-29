@@ -373,6 +373,31 @@ export function OwnerLive({ load, text = idText, readOnly, onIntent }: { load():
 
 // --- L5.1.2 meetings and L5.1.3 requests ------------------------------------------------------------------
 
+/** L5.1.4: the ask list of the open meeting, one ask per meeting, each with its yearly cost. */
+function OwnerAsks({ office, readOnly, onIntent }: { office: UiOwnerOffice; readOnly: boolean; onIntent(i: PeopleIntent): void }) {
+  const m = office.meeting;
+  const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+  return (
+    <div data-asks>
+      <h3>{pt('pp.office.asks')}</h3>
+      {office.unreturnedGrants ? <p data-unreturned>{pt('pp.office.askUnreturned', { n: String(office.unreturnedGrants) })}</p> : null}
+      {m === null ? <p>{pt('pp.office.askNone')}</p> : m.ask ? (
+        <p data-ask-result={m.ask.outcome}>{pt('pp.office.askUsed', { item: pt(`pp.office.askItem.${m.ask.item}`, { band: '' }), outcome: pt(`pp.office.outcome.${m.ask.outcome}`), reason: m.ask.reason })}</p>
+      ) : (
+        <ul>
+          {(office.asks ?? []).map((a) => (
+            <li key={a.item} data-ask={a.item}>
+              {pt(`pp.office.askItem.${a.item}`, { band: a.band ?? '' })}
+              {a.costUsd !== null ? ' · ' + pt('pp.office.askCost', { cost: usd(a.costUsd) }) : null}
+              {!readOnly ? <button type="button" data-ask-item={a.item} disabled={!a.available} onClick={() => onIntent({ kind: 'ownerAsk', item: a.item })}>{pt('pp.office.asks')}</button> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function OwnerOfficePanel({ office, readOnly, onIntent }: { office: UiOwnerOffice; readOnly: boolean; onIntent(i: PeopleIntent): void }) {
   const m = office.meeting;
   const r = office.request;
@@ -380,7 +405,7 @@ function OwnerOfficePanel({ office, readOnly, onIntent }: { office: UiOwnerOffic
     <Section title={pt(`pp.office.title.${office.bossKind}`, { name: office.bossName })}>
       <p data-cadence={office.cadence}>{pt(`pp.office.cadence.${office.cadence}`)} · {pt('pp.office.nextWeek', { week: String(office.nextMeetingWeek) })}</p>
       <p data-standing>{office.standing}</p>
-      <h3>{pt('pp.office.agenda')}</h3>
+      <h3>{m?.review ? pt('pp.office.review') : pt('pp.office.agenda')}</h3>
       {m === null || m.items.length === 0 ? <p>{pt('pp.office.noAgenda')}</p> : (
         <ul>
           {m.items.map((it) => (
@@ -397,10 +422,13 @@ function OwnerOfficePanel({ office, readOnly, onIntent }: { office: UiOwnerOffic
       {r !== null ? (
         <div data-request={r.kind}>
           <h3>{pt('pp.office.request')}</h3>
-          <p>{pt(`pp.office.ask.${r.kind}`, { name: r.subjectName ?? '' })}</p>
+          <p>{r.kind === 'hire_staff' && r.subjectName ? pt('pp.office.hire.named', { name: r.subjectName }) : pt(`pp.office.ask.${r.kind}`, { name: r.subjectName ?? '' })}</p>
           {!readOnly ? <span>{office.responses.map((x) => <button key={x} type="button" data-response={x} onClick={() => onIntent({ kind: 'ownerRespond', response: x })}>{pt(`pp.office.response.${x}`)}</button>)}</span> : null}
         </div>
       ) : null}
+      {office.asks ? <OwnerAsks office={office} readOnly={readOnly} onIntent={onIntent} /> : null}
+      {office.promises?.length ? <><h3>{pt('pp.office.promises')}</h3><ul>{office.promises.map((x) => <li key={x.id} data-promise={x.kind} data-status={x.status}>{pt(`pp.office.promise.${x.kind}`, { name: x.subjectName ?? '', status: x.status })}</li>)}</ul></> : null}
+      {m?.review && office.seasonRequests?.length ? <><h3>{pt('pp.office.seasonRequests')}</h3><ul>{office.seasonRequests.map((h, i) => <li key={i} data-kind={h.kind}>{pt(`pp.office.hist.${h.kind}`, { key: h.key })}</li>)}</ul></> : null}
       {office.learned.length ? <><h3>{pt('pp.office.learned')}</h3><ul>{office.learned.map((l) => <li key={l}>{l}</li>)}</ul></> : null}
       {office.history.length ? <><h3>{pt('pp.office.history')}</h3><ul>{office.history.slice(0, 8).map((h, i) => <li key={i} data-kind={h.kind}>{pt(`pp.office.hist.${h.kind}`, { key: h.key })}</li>)}</ul></> : null}
     </Section>

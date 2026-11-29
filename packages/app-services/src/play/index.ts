@@ -47,7 +47,7 @@ export {
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
-export { ownerWeek, answerOwnerItem, respondToOwner, ownerOfficeView, ownerOfficeOf, ownerRelationship, userHeadChair, loggedItems, resultsVsExpectation, bossRecord, OWNER_OFFICE_KEY, type OwnerOfficeView, type OwnerOfficeState, type OfficeItem, type OfficeMeeting, type OfficeRequest, type OfficeHistoryRow } from './owner-office.ts';
+export { ownerWeek, answerOwnerItem, askOwner, askOptions, openSeasonReview, unreturnedGrants, ASK_ITEMS, type AskItem, type AskOption, type OfficeAskResult, type OfficePromise, type OfficeGrant, respondToOwner, ownerOfficeView, ownerOfficeOf, ownerRelationship, userHeadChair, loggedItems, resultsVsExpectation, bossRecord, OWNER_OFFICE_KEY, type OwnerOfficeView, type OwnerOfficeState, type OfficeItem, type OfficeMeeting, type OfficeRequest, type OfficeHistoryRow } from './owner-office.ts';
 export { seatOptionsOf } from './seat-options.ts';
 export { SEAT_RECORDS_KEY, seatRecordsOf, appendSeatGame, seatRecordsFor, seatSeasonLine, seatCareerReport, type SeatRecordStore, type StoredSeatGame } from './seat-records.ts';
 export { INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, type InterviewLine, type InterviewRecord } from './visit-interviews.ts';
