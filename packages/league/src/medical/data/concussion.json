@@ -1,5 +1,5 @@
 {
- "$comment": "Return-to-participation protocol (D11.4.2, H5.4.1). Steps and content: Verified in D11.4.2 (roster_concussion.md B4; register row F-injury-0001). Practice label per step: Assumption (H5.4.1 rule 5). The symptom-day quantile table is this module's Assumption, tuned so the whole protocol reproduces the two calibration targets of D11.4.2 (median about 9 days out, about 38 percent playing the following week).",
+ "$comment": "Return-to-participation protocol (D11.4.2, H5.4.1). Steps and content: Verified in D11.4.2 (roster_concussion.md B4; register row F-injury-0001). Practice label per step: Assumption (H5.4.1 rule 5). The symptom-day quantile table is this module's Assumption, tuned so the whole protocol reproduces the two calibration targets of D11.4.2 (median about 9 days out, about 38 percent playing the following week). symptomGateStep: the first step a player may not begin while concussion symptoms last (pro: Phase One is held until symptoms resolve, F-medrule-0008; college: 'Proceed to Step 4 only after resolution of signs and symptoms', NCAA SSI Concussion Safety Protocol Checklist June 2026, F-medrule-0009). College practice label per stage follows the stage text (1-3 no team practice, 4 non-contact practice, 5 unrestricted practice, 6 return to sport).",
  "protocols": {
   "league_five_step": {
    "factId": "F-injury-0001",
@@ -10,6 +10,20 @@
     { "step": 3, "name": "Football-specific exercise (practice up to 30 minutes)", "practice": "dnp" },
     { "step": 4, "name": "Club-based non-contact training drills", "practice": "limited" },
     { "step": 5, "name": "Full football activity", "practice": "full" }
+   ],
+   "symptomGateStep": 2
+  },
+  "graduated_six_stage": {
+   "factId": "F-medrule-0009",
+   "consultantConfirms": false,
+   "symptomGateStep": 4,
+   "steps": [
+    { "step": 1, "name": "Symptom-limited activities of daily living", "practice": "dnp" },
+    { "step": 2, "name": "Aerobic exercise with light resistance training (2a light, 2b moderate)", "practice": "dnp" },
+    { "step": 3, "name": "Individual sport-specific exercise without head-impact exposure", "practice": "dnp" },
+    { "step": 4, "name": "Non-contact practice with progressive resistance training", "practice": "limited" },
+    { "step": 5, "name": "Unrestricted practice or training", "practice": "full" },
+    { "step": 6, "name": "Unrestricted return-to-sport", "practice": "full" }
    ]
   }
  },

@@ -31,6 +31,16 @@ export function bumpEdge(state: RecruitingState, fromId: number, toId: number, d
   edgesTouched(state, fromId, toId);
 }
 
+/**
+ * The position coach who also recruits a prospect, when he is someone other than the main recruiter and the
+ * head coach (fact F-recruiting-area-0002), or null. The relationship term reads the stronger of his and the
+ * main recruiter's edges to each member of the circle: no new weight, the circle simply knows two coaches.
+ */
+export function secondRecruiterOf(ctx: RecruitingContext, teamId: number, position: Prospect['position'], rec: number | null): number | null {
+  const pc = ctx.programs.positionCoachOf?.(teamId, position) ?? null;
+  return pc === null || pc === rec || pc === ctx.programs.program(teamId).headCoachId ? null : pc;
+}
+
 /** Score of one preference at one school for one member of the circle, 0 to 1 (T4.1.1 preferences). */
 export function preferenceScore(state: RecruitingState, ctx: RecruitingContext, p: Prospect, teamId: number, m: CircleMember, key: PreferenceKey): number {
   const prog = ctx.programs.program(teamId);
@@ -45,7 +55,8 @@ export function preferenceScore(state: RecruitingState, ctx: RecruitingContext, 
     case 'relationship': {
       const t = state.ties[key2(p.personId, teamId)];
       const rec = t?.recruiterId ?? null;
-      const edge = rec === null ? 0 : edgeOf(state, rec, m.memberId) / SCALE;
+      const second = secondRecruiterOf(ctx, teamId, p.position, rec);
+      const edge = Math.max(rec === null ? 0 : edgeOf(state, rec, m.memberId), second === null ? 0 : edgeOf(state, second, m.memberId)) / SCALE;
       const hc = edgeOf(state, prog.headCoachId, m.memberId) / SCALE;
       return clamp(edge + P('fit.headCoachEdgeShare') * hc + P('fit.hcInvolvementWeight') * (t?.hcInvolvement ?? 0), 0, 1);
     }
@@ -72,11 +83,15 @@ export function fitOf(state: RecruitingState, ctx: RecruitingContext, p: Prospec
   const { distance, playingTime, prestige, academics, money, schemeFit, favourite } = f;
   const rec = tie?.recruiterId ?? null;
   const recEdges = rec === null ? undefined : edgesFrom(state, rec);
+  const second = secondRecruiterOf(ctx, teamId, p.position, rec);
+  const secondEdges = second === null ? undefined : edgesFrom(state, second);
   const hcEdges = edgesFrom(state, prog.headCoachId);
   const involvement = FIT_HC_INVOLVEMENT * (tie?.hcInvolvement ?? 0);
   let fit = 0;
   for (const m of p.circle) {
-    const edge = rec === null ? 0 : (recEdges?.get(m.memberId)?.strength ?? 0) / SCALE;
+    const recEdge = recEdges?.get(m.memberId)?.strength ?? 0;
+    const secondEdge = secondEdges?.get(m.memberId)?.strength ?? 0;
+    const edge = (secondEdge > recEdge ? secondEdge : recEdge) / SCALE;
     const hc = (hcEdges?.get(m.memberId)?.strength ?? 0) / SCALE;
     const relationship = clamp(edge + FIT_HC_EDGE_SHARE * hc + involvement, 0, 1);
     const w = m.prefs;
@@ -119,12 +134,15 @@ function interestOf(state: RecruitingState, ctx: RecruitingContext, p: Prospect,
   if (!t || !memo) return clamp(SCALE * (INTEREST_FIT_WEIGHT * fitOf(state, ctx, p, teamId, t) + (t?.impression ?? 0)), 0, SCALE);
   const c = memo.interest.get(t);
   if (c && c.impression === t.impression && c.recruiterId === t.recruiterId && c.hcInvolvement === t.hcInvolvement
-    && c.headCoachStamp === edgeStamp(state, c.headCoachId) && (c.recruiterId === null || c.recruiterStamp === edgeStamp(state, c.recruiterId))) return c.value;
+    && c.headCoachStamp === edgeStamp(state, c.headCoachId) && (c.recruiterId === null || c.recruiterStamp === edgeStamp(state, c.recruiterId))
+    && (c.secondId === null || c.secondStamp === edgeStamp(state, c.secondId))) return c.value;
   const headCoachId = ctx.programs.program(teamId).headCoachId;
+  const secondId = secondRecruiterOf(ctx, teamId, p.position, t.recruiterId);
   const value = clamp(SCALE * (INTEREST_FIT_WEIGHT * fitOf(state, ctx, p, teamId, t) + t.impression), 0, SCALE);
   const row = {
     impression: t.impression, recruiterId: t.recruiterId, hcInvolvement: t.hcInvolvement, headCoachId,
-    recruiterStamp: t.recruiterId === null ? 0 : edgeStamp(state, t.recruiterId), headCoachStamp: edgeStamp(state, headCoachId), value,
+    recruiterStamp: t.recruiterId === null ? 0 : edgeStamp(state, t.recruiterId), headCoachStamp: edgeStamp(state, headCoachId),
+    secondId, secondStamp: secondId === null ? 0 : edgeStamp(state, secondId), value,
   };
   if (c) Object.assign(c, row); else memo.interest.set(t, row);
   return value;
@@ -176,7 +194,7 @@ function topOfTable(state: RecruitingState, ctx: RecruitingContext, prospectId: 
  */
 interface InterestTableCache {
   list: readonly SchoolTie[]; epoch: number; seen: number; n: number;
-  impression: number[]; recruiterId: (number | null)[]; hcInvolvement: number[]; headCoachId: number[]; value: number[];
+  impression: number[]; recruiterId: (number | null)[]; hcInvolvement: number[]; headCoachId: number[]; secondId: (number | null)[]; value: number[];
 }
 const TABLES = new WeakMap<object, Map<number, InterestTableCache>>();
 
@@ -188,7 +206,7 @@ function tableOf(state: RecruitingState, ctx: RecruitingContext, memo: object, p
   const touches = circleTouches(state, p.personId);
   let c = byProspect.get(p.personId);
   if (!c || c.list !== list || c.epoch !== epoch || c.seen > touches.length) {
-    c = { list, epoch, seen: touches.length, n: 0, impression: [], recruiterId: [], hcInvolvement: [], headCoachId: [], value: [] };
+    c = { list, epoch, seen: touches.length, n: 0, impression: [], recruiterId: [], hcInvolvement: [], headCoachId: [], secondId: [], value: [] };
     byProspect.set(p.personId, c);
   }
   const moved = c.seen < touches.length ? new Set(touches.slice(c.seen)) : null;
@@ -196,9 +214,11 @@ function tableOf(state: RecruitingState, ctx: RecruitingContext, memo: object, p
   for (let i = 0; i < list.length; i++) {
     const t = list[i]!;
     if (i < c.n && t.impression === c.impression[i] && t.recruiterId === c.recruiterId[i] && t.hcInvolvement === c.hcInvolvement[i]
-      && (moved === null || (!moved.has(c.headCoachId[i]!) && (t.recruiterId === null || !moved.has(t.recruiterId))))) continue;
+      && (moved === null || (!moved.has(c.headCoachId[i]!) && (t.recruiterId === null || !moved.has(t.recruiterId))
+        && (c.secondId[i] === null || !moved.has(c.secondId[i]!))))) continue;
     c.impression[i] = t.impression; c.recruiterId[i] = t.recruiterId; c.hcInvolvement[i] = t.hcInvolvement;
     c.headCoachId[i] = ctx.programs.program(t.teamId).headCoachId;
+    c.secondId[i] = secondRecruiterOf(ctx, t.teamId, p.position, t.recruiterId);
     c.value[i] = interestOf(state, ctx, p, t.teamId, t);
   }
   c.n = list.length;

@@ -67,6 +67,8 @@ export interface JobMarketView extends Rights {
   readonly signs: readonly SignSeen[];
   /** Year-out choices, shown only when he holds no job. */
   readonly yearOut: readonly YearOutOption[] | null;
+  /** His first-job hunt is running (no job, chairs held or panels answering): the screen offers to wait for answers. */
+  readonly hunting?: boolean;
 }
 
 // ---------- coach.contract (O4.6.1, E3) ----------

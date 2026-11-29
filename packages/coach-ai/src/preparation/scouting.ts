@@ -49,7 +49,17 @@ export interface ScoutingInput {
   readonly management?: PublicManagementRecord | null;
   /** Concepts of the opposing caller's system family, for unscouted looks (H2.2.3). */
   readonly systemFamily?: readonly string[];
+  /**
+   * Tags the user entered for plays he broke down himself, by play ref (S3.3.1 rule 4, H2.1.2 rule 6): they replace
+   * the staff's charting of those fields as entered, right or wrong, and nothing is re-rolled. Only film fields;
+   * the tagger cannot reach anything that was not on film (rule 5).
+   */
+  readonly userTags?: ReadonlyMap<string, UserTags>;
 }
+
+/** The fields of a charted row a tagger's own entries may set (H2.1.2 tags; situation down and hash). */
+export type UserTags = Partial<Pick<ChartedPlay,
+  'down' | 'hash' | 'personnel' | 'formation' | 'motion' | 'playKind' | 'concept' | 'protection' | 'front' | 'coverageFamily' | 'pressureDesign'>>;
 
 export interface TendencyTableOut {
   readonly side: 'offense' | 'defense';
@@ -96,7 +106,10 @@ export function buildScoutingReport(inp: ScoutingInput, depth: PrepDepth, rng: P
   const wantedSet = new Set(wanted);
   const finished = tendencies.finishedOnly(inp.film.filter((p) => wantedSet.has(p.gameId)), jobs);
   // Rule 3: charting error. The true call name never reaches the row (N2.3.1 rule 2, `chartValue`).
-  const charted = tendencies.chartOpponent(finished, inp.charting, rng);
+  const staffCharted = tendencies.chartOpponent(finished, inp.charting, rng);
+  // S3.3.1 rule 4: the plays the user tagged carry his tags (applied after the staff's draws, so the stream replays).
+  const own = inp.userTags;
+  const charted = own && own.size > 0 ? staffCharted.map((p) => { const t = own.get(p.ref); return t ? { ...p, ...t } : p; }) : staffCharted;
   const plays = tendencies.relevanceWeights(charted, { teamId: inp.opponentId, season: inp.season, callerChangeAtOrder: inp.callerChangeAtOrder ?? null });
   const gamesCharted = tendencies.gamesOf(plays).map((g) => g.gameId);
 

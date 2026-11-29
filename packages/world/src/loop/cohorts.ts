@@ -7,6 +7,9 @@ import type { PersonRecord, RandomStream } from '@gm/schema';
 import type { PersonNameSource } from '../generation/content.ts';
 import type { LiveWorld, StepHandler } from './types.ts';
 
+/** Stream a newcomer's home region is drawn from, scoped by cohort kind, class type and slot. */
+export const STREAM_HOME_REGION = 'world.cohort_home_region';
+
 export const GENERATED_COHORTS: readonly cohorts.CohortKind[] = ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'];
 
 export interface CohortBinding {
@@ -15,7 +18,11 @@ export interface CohortBinding {
   readonly names: PersonNameSource;
   /** Position code to weight for new players (the real roster mix). */
   readonly positionMix: Readonly<Record<string, number>>;
-  /** Region a newcomer is from, drawn by the caller's tables (G-18 hometowns). */
+  /**
+   * Region a newcomer is from, drawn by the caller's tables (G-18 hometowns: the app draws a state code, which
+   * recruiting areas read). Drawn from its own stream per person (STREAM_HOME_REGION), so the person's other
+   * draws do not depend on the table.
+   */
   readonly homeRegion: (s: RandomStream) => string;
   readonly packNames?: cohorts.PackNameIndex;
   readonly nameDraw?: cohorts.NameDraw;
@@ -68,7 +75,7 @@ export function cohortStep(b: CohortBinding): StepHandler {
         made.set(slot, personId);
         const age = cohorts.entryAge(kind, s) - younger;
         const classKey = { classYear: season, classType: tag === '' ? `${kind}:${attempt}` : `${kind}:${tag}:${attempt}`, slotIndex: slot };
-        const homeRegion = b.homeRegion(s);
+        const homeRegion = b.homeRegion(stream(world.seed, STREAM_HOME_REGION, scoped([classKey.classType, season, slot])));
         if (!makeup.plays) {
           return generator.generateNonPlayer({ personId, roles: makeup.roles, group: makeup.group, ageYears: age, seasonYear: season, classKey, homeRegion, hometown: null, name: b.names(s, season - age) }, r0);
         }

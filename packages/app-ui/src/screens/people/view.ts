@@ -90,8 +90,26 @@ export interface UiLockerRoom {
   readonly lostRoom: { readonly causeKeys: readonly string[] } | null;
 }
 
+/** L5.1.2 meetings and L5.1.3 requests from the boss above the user's head chair (app-services play ownerOfficeView). */
+export interface UiOwnerOffice {
+  readonly bossName: string;
+  readonly bossKind: 'owner' | 'athletic_director';
+  readonly cadence: 'weekly' | 'monthly';
+  readonly nextMeetingWeek: number;
+  /** L5.3.3 one-line read in words. */
+  readonly standing: string;
+  readonly meeting: { readonly id: number; readonly items: readonly { readonly itemId: number; readonly kind: 'fourth_down' | 'loss'; readonly gameId: number; readonly answer: string | null }[] } | null;
+  readonly request: { readonly id: number; readonly kind: string; readonly subjectName: string | null } | null;
+  readonly answers: readonly string[];
+  readonly responses: readonly string[];
+  /** The learned page: labels from what he has done (L5.1.1). */
+  readonly learned: readonly string[];
+  readonly history: readonly { readonly kind: string; readonly key: string; readonly because: string }[];
+}
+
 export interface UiOwner {
   readonly clubId: number;
+  readonly office?: UiOwnerOffice | null;
   readonly owner: { readonly personId: number | null; readonly name: string | null; readonly goalKeys: readonly string[]; readonly confidence: UiRead | null; readonly comments: readonly { readonly date: D; readonly textKey: string; readonly eventId: number }[]; readonly nextMeeting: D | null };
   readonly gm: {
     readonly personId: number | null; readonly name: string | null; readonly relationship: UiRead | null;
@@ -106,4 +124,6 @@ export type PeopleIntent =
   | { kind: 'reevaluate'; personId: number }
   | { kind: 'note'; personId: number; text: string }
   | { kind: 'meeting'; personId: number; subjectKey: string }
-  | { kind: 'open'; to: string };
+  | { kind: 'open'; to: string }
+  | { kind: 'ownerAnswer'; itemId: number; answer: string }
+  | { kind: 'ownerRespond'; response: string };
