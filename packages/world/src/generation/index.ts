@@ -23,6 +23,6 @@ export {
   type PlacementKind, type Placement, type PlacementPorts, type PlacementReport, type BackgroundFact, type UserPlacement,
 } from './placement.ts';
 export {
-  CONTENT_VERSION, RULE_KEYS, levelNumbers, rosterTierShares, tierFromProgram, makeNameSource, makeHomeRegionSource, defaultContent,
+  CONTENT_VERSION, RULE_KEYS, levelNumbers, rosterTierShares, tierFromProgram, makeNameSource, makeHomeRegionSource, makeHomeStateSource, defaultContent,
   type RuleLookup, type DefaultContentInput, type RawContent,
 } from './default-content.ts';

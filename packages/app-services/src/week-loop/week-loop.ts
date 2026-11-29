@@ -75,6 +75,11 @@ export interface WeekLoopOptions {
    * kept on the block's report. Without it the week counts the block's exposures and team reps only.
    */
   readonly runPractice?: (block: Block, info: { readonly gMinus: number; readonly delegated: boolean }) => unknown;
+  /**
+   * The user's own breakdown tags of the opponent, by play ref (S3.3.1 rule 4: the staff uses his tags as he entered
+   * them). From the career's staff work desk (`opponentTagsOf`); null or absent leaves the staff's charting alone.
+   */
+  readonly userTags?: (opponentId: number) => ReadonlyMap<string, preparation.UserTags> | null;
 }
 
 export type WeekReport =
@@ -318,9 +323,11 @@ export class SeatWeekLoop {
     const gamesWanted = gamesAvailable.slice(Math.max(0, gamesAvailable.length - wanted));
     const { lateHours } = tendencies.breakdownJobs([...gamesWanted].reverse(), ['offense', 'defense'], this.staff.qc, hours);
     const disguise = this.staff.disguise;
+    const userTags = this.o.userTags?.(opponentId) ?? null;
     const report = preparation.buildScoutingReport({
       opponentId, season, film, staff: this.staff.qc, hoursUntilPlanDay: hours,
       charting: { tagger: { skill: this.staff.taggerSkill }, disguise: () => disguise },
+      ...(userTags ? { userTags } : {}),
     }, depth, this.rng('scouting'));
     this.studyDone = {
       opponentId, gamesAvailable, gamesWanted, report, partial: report.gamesCharted.length < gamesWanted.length, lateHours,

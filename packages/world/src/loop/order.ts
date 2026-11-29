@@ -53,6 +53,33 @@ export interface PassOptions {
 /** Thrown when the season point is asked for before the season's weekly passes are done. */
 export class SeasonNotOverError extends Error {}
 
+/** The context a step runs with: streams keyed by step, season and week; events logged under the pass's source. */
+function stepContext(world: LiveWorld, step: StepId, source: 'sim' | 'history_run', tiers: ReadonlyMap<number, WorldTier>): StepContext {
+  return {
+    world, step, source,
+    tierOfTeam: (teamId) => tiers.get(teamId) ?? FAR_TIER,
+    open: (name, scope = []) => stream(world.seed, name, [step, world.date.seasonYear, world.week, ...scope]),
+    emit: (input) => {
+      const r = world.log.emit({ ...input, source });
+      if (!r.ok) throw new Error(`step ${step}: event ${input.type} refused (${r.code}): ${r.reason}`);
+      return r.event;
+    },
+    markOutOfFootball: (personId) => { if (!world.outOfFootballSince.has(personId)) world.outOfFootballSince.set(personId, world.date.seasonYear); },
+  };
+}
+
+/**
+ * One part of a step run between weekly passes, with the calendar standing still: the user's job hunt before his
+ * first season (the hiring winter has no game weeks). It is folded into the pass hash like any step, under `label`,
+ * so two worlds that ran different side passes never share a hash.
+ */
+export function runSidePass(world: LiveWorld, step: StepId, label: string, handler: StepHandler): StepDigest {
+  const firstId = world.log.nextId;
+  const digest: StepDigest = handler(stepContext(world, step, 'sim', new Map(world.tiers))) ?? {};
+  world.passHash = history.chainHash(world.passHash, { side: label, step, season: world.date.seasonYear, day: world.date.dayIndex, week: world.week, firstId, nextId: world.log.nextId, digest });
+  return digest;
+}
+
 function runSteps(world: LiveWorld, systems: WorldSystems, order: readonly StepId[], opts: PassOptions): void {
   const source = opts.source ?? 'sim';
   // X12.1.1 edge case: a tier change takes effect at the start of a pass, never inside one.
@@ -61,17 +88,7 @@ function runSteps(world: LiveWorld, systems: WorldSystems, order: readonly StepI
   const tiers = new Map(world.tiers);
   for (const step of order) {
     const firstId = world.log.nextId;
-    const ctx: StepContext = {
-      world, step, source,
-      tierOfTeam: (teamId) => tiers.get(teamId) ?? FAR_TIER,
-      open: (name, scope = []) => stream(world.seed, name, [step, world.date.seasonYear, world.week, ...scope]),
-      emit: (input) => {
-        const r = world.log.emit({ ...input, source });
-        if (!r.ok) throw new Error(`step ${step}: event ${input.type} refused (${r.code}): ${r.reason}`);
-        return r.event;
-      },
-      markOutOfFootball: (personId) => { if (!world.outOfFootballSince.has(personId)) world.outOfFootballSince.set(personId, world.date.seasonYear); },
-    };
+    const ctx = stepContext(world, step, source, tiers);
     const digest: StepDigest = systems[step](ctx) ?? {};
     world.passHash = history.chainHash(world.passHash, {
       step, season: world.date.seasonYear, day: world.date.dayIndex, week: world.week, firstId, nextId: world.log.nextId, digest,

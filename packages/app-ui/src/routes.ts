@@ -35,6 +35,7 @@ import { printRoute, SCREEN_ID as PRINT_SCREEN_ID } from './screens/print/index.
 import { decisionLogRoutes } from './screens/decision-log/index.ts';
 import { glossaryRoutes } from './screens/glossary/index.ts';
 import { notebookRoutes } from './screens/notebook/index.ts';
+import { staffWorkRoute, STAFF_WORK_SCREEN_ID } from './screens/staff-work/index.ts';
 import { interviewRoutes } from './screens/interviews/index.ts';
 import { gameManagementRoute, GAME_MANAGEMENT_SCREEN_ID } from './screens/game-management/index.ts';
 
@@ -101,6 +102,8 @@ export interface RouteSources {
   readonly glossary?: Args<typeof glossaryRoutes>[0];
   /** E11 coach's notebook. */
   readonly notebook?: Args<typeof notebookRoutes>[0];
+  /** S3.1.1 staff work below head coach (O7.3.1). */
+  readonly staffWork?: { readonly getModel: Args<typeof staffWorkRoute>[0]; readonly form: Args<typeof staffWorkRoute>[1]; readonly onCommand: Args<typeof staffWorkRoute>[2] };
   /** S6.4.1 interviews: the user sits one (coach.interview) and hires his staff (people.hiring). */
   readonly interviews?: Args<typeof interviewRoutes>[0];
   /**
@@ -161,6 +164,7 @@ export function buildRoutes(s: RouteSources): RouteTable {
   if (s.decisionLog) putAll(decisionLogRoutes(s.decisionLog));
   if (s.glossary) putAll(glossaryRoutes(s.glossary));
   if (s.notebook) putAll(notebookRoutes(s.notebook));
+  if (s.staffWork) put(STAFF_WORK_SCREEN_ID, staffWorkRoute(s.staffWork.getModel, s.staffWork.form, s.staffWork.onCommand));
   if (s.interviews) putAll(interviewRoutes(s.interviews));
   if (s.gameplan) { put(PLAN_SCREEN_ID, gamePlanRoute(s.gameplan)); put(SHEET_SCREEN_ID, callSheetRoute(s.gameplan)); }
   if (s.gameManagement && !s.gameCalling) put(GAME_MANAGEMENT_SCREEN_ID, gameManagementRoute(s.gameManagement.load, s.gameManagement.keyOf, s.gameManagement.pick));

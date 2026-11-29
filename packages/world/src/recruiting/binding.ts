@@ -54,6 +54,12 @@ export interface RecruitingBinding {
    * `act` on each recruiting Wednesday before the week resolves. Absent (history runs), every program is AI.
    */
   readonly user?: (world: LiveWorld) => UserRecruiting | undefined;
+  /**
+   * State code of each reference location (reference-locations.json `state`). A program's region is the state of
+   * the location its place borrows its climate from, the code prospects' home regions and area pieces use; absent,
+   * or a location without a state, the place's broad region.
+   */
+  readonly stateOfLocation?: ReadonlyMap<string, string>;
 }
 
 /** What the composition root gives for the user's program in one pass. */
@@ -144,15 +150,24 @@ export function passBinding(ctx: StepContext, b: RecruitingBinding, levels: read
   const regionOfTeam = new Map<number, string>();
   for (const t of teams) {
     const placeId = world.placeOfTeam.get(t.id);
-    regionOfTeam.set(t.id, world.places.find((p) => p.id === placeId)?.region ?? '');
+    const place = world.places.find((p) => p.id === placeId);
+    regionOfTeam.set(t.id, place ? b.stateOfLocation?.get(place.climateId) ?? place.region : '');
   }
   const staffOf = new Map<number, { head: number | null; staff: number[] }>();
+  const roomCoach = new Map<number, Map<string, number>>();
   for (const j of [...world.jobs.values()].sort((x, y) => x.id - y.id)) {
     if (j.holderPersonId === null) continue;
     const e = staffOf.get(j.teamId) ?? { head: null, staff: [] };
     if (j.positionId === HEAD_COACH) e.head = j.holderPersonId;
     else if (j.recruitsOffCampus && !e.staff.includes(j.holderPersonId)) e.staff.push(j.holderPersonId);
     staffOf.set(j.teamId, e);
+    // The coach of each room recruits its prospects too (fact F-recruiting-area-0002); first seat by job id.
+    const group = j.positionGroup === 'specialists' ? 'ST' : j.positionGroup;
+    if (j.positionId !== HEAD_COACH && j.recruitsOffCampus && (recruiting.POSITION_GROUPS as readonly string[]).includes(group)) {
+      const rooms = roomCoach.get(j.teamId) ?? new Map<string, number>();
+      if (!rooms.has(group)) rooms.set(group, j.holderPersonId);
+      roomCoach.set(j.teamId, rooms);
+    }
   }
   // Rooms by position group now, and the players who will still be eligible in the class's first season.
   const room = new Map<number, Record<string, { have: number; returning: number }>>();
@@ -236,6 +251,7 @@ export function passBinding(ctx: StepContext, b: RecruitingBinding, levels: read
     // T4.8.1, T5.1.1: the class plan fits the world roster limit (RC-11).
     rosterLimit: (teamId) => specOf(b.turnover, world, teamId).rosterLimit,
     homeRegionOf: (staffId) => world.people.get(staffId)?.life?.homeRegion || undefined,
+    positionCoachOf: (teamId, position) => roomCoach.get(teamId)?.get(position) ?? null,
   };
   const ruleCache = new Map<number, RuleSet>();
   const rctx: recruiting.RecruitingContext & { setClass(y: number): void } = {

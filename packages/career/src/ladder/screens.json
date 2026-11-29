@@ -39,6 +39,7 @@
     "film.statistics": { "kind": "staff" },
     "film.tagging": { "kind": "staff" },
     "people.staff": { "kind": "staff" },
+    "people.staff_work": { "kind": "staff" },
     "people.hiring": { "kind": "staff" },
     "people.coach": { "kind": "staff" },
     "people.delegation": { "kind": "staff", "minBand": "7" },
@@ -97,5 +98,5 @@
     "duty:S3.6.3": ["people.media"],
     "duty:S3.7.1": ["*"]
   },
-  "selfCommands": ["market.apply", "market.answer_offer", "market.year_out", "career.export", "finance.plan", "finance.answer_offer", "life.template"]
+  "selfCommands": ["market.apply", "market.wait", "market.answer_offer", "market.year_out", "career.export", "finance.plan", "finance.answer_offer", "life.template"]
 }
