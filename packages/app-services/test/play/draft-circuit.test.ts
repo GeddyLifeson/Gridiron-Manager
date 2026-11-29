@@ -6,9 +6,10 @@ import { describe, it, expect } from 'vitest';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import {
   CareerYear, seatDraftRoomView, clubPower, openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed,
-  staffDraftOrder, userCircuit, FACILITY_VISITS, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS, VISIT_DEADLINE_DAYS,
+  staffDraftOrder, userCircuit, visitReport, FACILITY_VISITS, INTERVIEW_LINES, LINE_SAMPLES, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS, VISIT_DEADLINE_DAYS,
 } from '../../src/play/index.ts';
 import { staffOf } from '../../src/play/team-delegation.ts';
+import { interview, PRESENTATION_SD } from '../../src/play/visit-interviews.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
 import { WORLD_EVENT_TYPES } from '../../src/newgame/event-types.ts';
@@ -101,7 +102,30 @@ describe('the pro staff\'s draft circuit', () => {
     const pool = turnover.draftPreview(world, y.turnoverBinding, 'pro')!.pool;
     expect(facilityVisit(y.circuitContext(), pool[0]!, VISIT_DEADLINE_DAYS - 1)).toBe('out_of_window');
     const free = Array.from({ length: PRO_DAY_FIRST_DAYS - VISIT_DEADLINE_DAYS + 1 }, (_, i) => VISIT_DEADLINE_DAYS + i).filter((d) => !userCircuit(y.circuitContext())!.busyDays.includes(d));
-    for (let i = 0; i < FACILITY_VISITS; i++) expect(facilityVisit(y.circuitContext(), pool[i]!, free[i]!)).toBe('ok');
+    // Interviews (M4.3.3): at most 3 known lines; the default asks board work, bad-play review and the incident.
+    expect(facilityVisit(y.circuitContext(), pool[0]!, free[0]!, ['board', 'film_review', 'incident', 'work'])).toBe('bad_lines');
+    expect(facilityVisit(y.circuitContext(), pool[0]!, free[0]!, ['whiteboard'])).toBe('bad_lines');
+    expect(facilityVisit(y.circuitContext(), pool[0]!, free[0]!, ['install', 'work', 'team'])).toBe('ok');
+    for (let i = 1; i < FACILITY_VISITS; i++) expect(facilityVisit(y.circuitContext(), pool[i]!, free[i]!)).toBe('ok');
+    const rep0 = visitReport(y.circuitContext(), pool[0]!)!;
+    expect(rep0.interviews[0]!.notes.length).toBe(6);
+    expect(Object.keys(rep0.mental).sort()).toEqual(['assignment_discipline', 'processing_speed']); // facets stay words (X1)
+    const rep1 = visitReport(y.circuitContext(), pool[1]!)!;
+    expect(rep1.interviews[0]!.lines).toEqual(['board', 'film_review', 'incident']);
+    expect(Object.keys(rep1.mental).sort()).toEqual(['composure', 'football_intelligence', 'play_recognition']);
+    expect(userCircuit(y.circuitContext())!.visited.find((v) => v.personId === pool[0])!.notes).toEqual(rep0.interviews[0]!.notes);
+    expect(new Set(INTERVIEW_LINES.flatMap((l) => LINE_SAMPLES[l].map((k) => k.id))).size).toBe(12);
+    // D5.1.1 rule 5: prospects present themselves well on work habits; mental attributes are looked at without lean.
+    let lift = 0, flat = 0;
+    for (const id of pool) {
+      const r = interview(world, pool, id, me, 20, ['work', 'board']);
+      const p = world.people.get(id)!;
+      lift += r.items.find((x) => x.id === 'work_habits')!.value - p.traitBlock.facets.work_habits!;
+      flat += r.items.find((x) => x.id === 'football_intelligence')!.value - p.playing!.attributes.football_intelligence!;
+    }
+    expect(lift / pool.length).toBeGreaterThan(PRESENTATION_SD * 50 / 6 - 3);
+    expect(lift / pool.length).toBeLessThan(PRESENTATION_SD * 50 / 6 + 3);
+    expect(Math.abs(flat / pool.length)).toBeLessThan(3);
     expect(visitsUsed(circuitState(world)!)).toBe(FACILITY_VISITS);
     expect(facilityVisit(y.circuitContext(), pool[FACILITY_VISITS]!, free[FACILITY_VISITS]!)).toBe('visits_full');
     // Grades: only for prospects he watched, on the scale.

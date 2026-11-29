@@ -18,7 +18,8 @@
 //   DC-03 local prospects (uncapped visits, F-draft-circuit-0002) wait for club and school geography.
 //   DC-04 private workouts run after the last pro day up to the eve of the draft (the NFL "at any location"
 //         date was not readable).
-//   DC-05 a facility visit adds no grade evidence (no drills allowed); it is kept as a record for interviews.
+//   DC-05 a facility visit adds no whole-player grade evidence (no drills allowed); its interview looks at
+//         mental attributes and character (visit-interviews.ts, DC-08 to DC-11).
 //   DC-06 every look is one workout-class item of `predraft.testingSessions` sessions at the user's median
 //         evaluation skill (as the scouting desk, CY-10); the prior is the public look.
 //   DC-07 the user's hand-in grade is his own (on the decimal scale); a prospect he did not grade has no grade
@@ -31,6 +32,7 @@ import { turnover, type loop } from '@gm/world';
 import { positions } from '@gm/career';
 import { staffOf } from './team-delegation.ts';
 import { clubPower } from './team-roster-moves.ts';
+import { interview, mentalBands, pickLines, type InterviewRecord } from './visit-interviews.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -94,6 +96,8 @@ export interface CircuitState {
   readonly forty: Readonly<Record<string, number | null>>;
   /** Prospect id -> the user's handed-in grade on the decimal scale (DC-07). */
   readonly userGrades: Readonly<Record<string, number>>;
+  /** Prospect id -> interviews at facility visits (M4.3.3). Absent in circuits saved before interviews. */
+  readonly interviews?: Readonly<Record<string, readonly InterviewRecord[]>>;
 }
 
 export interface CircuitContext {
@@ -235,7 +239,7 @@ function userSeat(w: LiveWorld, teamId: number): positions.Seat | null {
   return staffOf(w, teamId, 'pro')?.seats.find((s) => s.holderPersonId === w.userPersonId) ?? null;
 }
 
-export type CircuitResult = 'ok' | 'no_circuit' | 'not_on_staff' | 'unknown' | 'day_taken' | 'out_of_window' | 'visits_full' | 'not_watched' | 'bad_grade';
+export type CircuitResult = 'ok' | 'no_circuit' | 'not_on_staff' | 'unknown' | 'day_taken' | 'out_of_window' | 'visits_full' | 'not_watched' | 'bad_grade' | 'bad_lines';
 
 function userStart(ctx: CircuitContext): { st: CircuitState; seat: positions.Seat; me: number } | CircuitResult {
   const st = openCircuit(ctx);
@@ -274,17 +278,45 @@ export function visitsUsed(st: CircuitState): number {
   return new Set(st.trips.filter((t) => t.kind === 'visit').map((t) => t.target)).size;
 }
 
-/** The user brings a prospect to the facility on `daysOut` (interviews and physical, no drills: DC-05). */
-export function facilityVisit(ctx: CircuitContext, personId: number, daysOut: number): CircuitResult {
+/**
+ * The user brings a prospect to the facility on `daysOut` (interviews and physical, no drills: DC-05) and
+ * interviews him along the lines he picks (up to 3 of the 6, M4.3.3; none picked means DC-09's default).
+ */
+export function facilityVisit(ctx: CircuitContext, personId: number, daysOut: number, lines?: readonly string[]): CircuitResult {
   const u = userStart(ctx);
   if (typeof u === 'string') return u;
-  if (!poolOf(ctx)?.pool.includes(personId)) return 'unknown';
+  const pool = poolOf(ctx)?.pool ?? [];
+  if (!pool.includes(personId)) return 'unknown';
+  const picked = pickLines(lines);
+  if (!picked) return 'bad_lines';
   if (!(daysOut >= VISIT_DEADLINE_DAYS && daysOut <= PRO_DAY_FIRST_DAYS)) return 'out_of_window';
   if (busy(u.st, u.me).has(daysOut)) return 'day_taken';
   const already = u.st.trips.some((t) => t.kind === 'visit' && t.target === personId);
   if (!already && visitsUsed(u.st) >= FACILITY_VISITS) return 'visits_full';
-  ctx.world.systemState.set(DRAFT_CIRCUIT_KEY, { ...u.st, trips: [...u.st.trips, { kind: 'visit', by: u.me, daysOut, target: personId }] });
+  const rec = interview(ctx.world, pool, personId, u.me, daysOut, picked);
+  const interviews = { ...(u.st.interviews ?? {}) };
+  interviews[String(personId)] = [...(interviews[String(personId)] ?? []), rec];
+  ctx.world.systemState.set(DRAFT_CIRCUIT_KEY, { ...u.st, trips: [...u.st.trips, { kind: 'visit', by: u.me, daysOut, target: personId }], interviews });
   return 'ok';
+}
+
+/** What the club learned of a prospect at its visits: behaviour in words and mental-attribute bands (never a facet number). */
+export interface VisitReport {
+  readonly personId: number;
+  readonly interviews: readonly { readonly daysOut: number; readonly by: number; readonly lines: readonly string[]; readonly notes: readonly string[] }[];
+  readonly mental: Readonly<Record<string, { readonly mean: number; readonly low: number; readonly high: number; readonly looks: number }>>;
+}
+
+export function visitReport(ctx: CircuitContext, personId: number): VisitReport | null {
+  const st = circuitState(ctx.world);
+  if (!st || st.teamId !== ctx.teamId) return null;
+  const recs = st.interviews?.[String(personId)] ?? [];
+  if (recs.length === 0) return null;
+  return {
+    personId,
+    interviews: recs.map((r) => ({ daysOut: r.daysOut, by: r.by, lines: r.lines, notes: r.notes })),
+    mental: mentalBands(ctx.world, poolOf(ctx)?.pool ?? [], personId, recs),
+  };
 }
 
 /** The user hands in (or with null withdraws) his grade of a prospect he watched, on the decimal scale. */
@@ -390,6 +422,8 @@ export interface UserCircuitView {
   readonly window: { readonly proDayFirst: number; readonly proDayLast: number; readonly visitDeadline: number };
   /** Prospects the user saw: measured forty, his grade if handed in. */
   readonly seen: readonly { readonly personId: number; readonly fortyS: number | null; readonly myGrade: number | null }[];
+  /** Prospects the club has brought in, with the interview notes (M4.3.3). */
+  readonly visited: readonly { readonly personId: number; readonly daysOut: number; readonly notes: readonly string[] }[];
 }
 
 /** The user's circuit: the pro days (with how many of his group's prospects each holds), his days and visits. */
@@ -408,5 +442,9 @@ export function userCircuit(ctx: CircuitContext): UserCircuitView | null {
     visitsUsed: visitsUsed(u.st), visitsMax: FACILITY_VISITS,
     window: { proDayFirst: PRO_DAY_FIRST_DAYS, proDayLast: PRO_DAY_LAST_DAYS, visitDeadline: VISIT_DEADLINE_DAYS },
     seen: seen.map((id) => ({ personId: id, fortyS: u.st.forty[String(id)] ?? null, myGrade: u.st.userGrades[String(id)] ?? null })),
+    visited: u.st.trips.filter((t) => t.kind === 'visit').map((t) => ({
+      personId: Number(t.target), daysOut: t.daysOut,
+      notes: (u.st.interviews?.[String(t.target)] ?? []).filter((r) => r.daysOut === t.daysOut && r.by === t.by).flatMap((r) => r.notes),
+    })),
   };
 }
