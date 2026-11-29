@@ -231,7 +231,9 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
           const j = world.jobs.get(o.seatId);
           return { team: teamName(world, o.teamId), level: t(`level.${o.level}`), title: j && known(j.catalogueId) ? cat.job(j.catalogueId).title : '', payCents: j ? wmoney.seatPay(world, j) : null };
         },
-        applications, interviews: [], offers: [], signs: [], today, dateText,
+        // E4.4.1 signs from the world's record of his seat (own: news; his head coach's, heard on staff, E4.7.1).
+        signs: turnover.userSecurityOf(world).signs.map((x) => ({ sign: x.sign, date: { seasonYear: x.season, dayIndex: x.dayIndex }, source: x.about === 'own' ? 'news' as const : 'staff' as const })),
+        applications, interviews: [], offers: [], today, dateText,
       };
     },
     finance: (rights) => {
