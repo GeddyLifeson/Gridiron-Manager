@@ -298,7 +298,25 @@ function MovePiece({ pieceKey, from, staff, button, onIntent }: {
   );
 }
 
-function AreaTab({ view, readOnly, onIntent }: { view: RecruitingUi; readOnly: boolean; onIntent(i: RecruitingIntent): void }) {
+function AreaRequests({ a, day }: { a: NonNullable<RecruitingUi['areas']>; day: DayLabel }) {
+  const rows = a.requests ?? [];
+  if (rows.length === 0 && a.assign !== 'suggest') return null;
+  return (
+    <section style={box} className="rb-area-requests">
+      <h3>{rb('rb.areas.requestsTitle')}</h3>
+      <p style={muted}>{rb('rb.areas.requestsNote')}</p>
+      <ul>{rows.map((r) => (
+        <li key={r.id} data-request={r.id} data-answer={r.answer}>
+          {rb('rb.areas.request', { date: day(r.day), asker: r.askedBy, pieces: r.pieces.join(', '), to: r.toStaff })}{' '}
+          {r.answer === 'pending' ? rb('rb.areas.answer.pending')
+            : rb(`rb.areas.answer.${r.answer}`, { head: r.answeredBy ?? '', date: r.answeredDay === null ? '' : day(r.answeredDay), reason: r.reason ? rb(`rb.areas.reason.${r.reason}`) : '' })}
+        </li>
+      ))}</ul>
+    </section>
+  );
+}
+
+function AreaTab({ view, readOnly, day, onIntent }: { view: RecruitingUi; readOnly: boolean; day: DayLabel; onIntent(i: RecruitingIntent): void }) {
   const a = view.areas ?? null;
   const canMove = !readOnly && a !== null && a.assign !== 'none';
   return (
@@ -345,6 +363,7 @@ function AreaTab({ view, readOnly, onIntent }: { view: RecruitingUi; readOnly: b
               <ul>{a.uncovered.map((u) => <li key={u.region} data-uncovered={u.region}>{rb('rb.areas.uncovered', { region: u.region, prospects: u.prospects })}</li>)}</ul>
             )}
           </section>
+          <AreaRequests a={a} day={day} />
         </>
       ) : null}
     </>
@@ -408,7 +427,7 @@ export function RecruitingScreen({ view, tab, cardId, readOnly, dayLabel, onTab,
       ) : null}
       {tab === 'calendar' ? <CalendarTab view={view} day={day} /> : null}
       {tab === 'numbers' ? <NumbersTab view={view} /> : null}
-      {tab === 'area' ? <AreaTab view={view} readOnly={readOnly} onIntent={onIntent} /> : null}
+      {tab === 'area' ? <AreaTab view={view} readOnly={readOnly} day={day} onIntent={onIntent} /> : null}
       {tab === 'violations' ? <ViolationsTab view={view} day={day} /> : null}
       {tab === 'portal' ? <PortalTab view={view} day={day} /> : null}
     </div>

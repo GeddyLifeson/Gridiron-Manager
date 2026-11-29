@@ -105,6 +105,23 @@ describe('team screens over the career year', () => {
     const piece = from.pieces[0]!.key;
     expect(seatAssignArea(args, to.staffId, [piece])).toMatchObject({ ok: true, kind: 'done' });
     expect(seatRecruitingAreasView(args)!.staff.find((s) => s.staffId === to.staffId)!.pieces.map((p) => p.key)).toContain(piece);
+    // An assistant's move is a suggestion: it goes to the head coach's inbox and the AI head coach answers it on the
+    // next recruiting day by the tie rule (RB-05): moved only when the piece is in the taker's home region.
+    const taker = areas.staff.find((s) => s.staffId !== to.staffId && recruitingRights(world, seat, s.staffId).plan === 'suggest')!;
+    const asst = { ...args, userPersonId: taker.staffId };
+    expect(seatRecruitingAreasView(asst)!.assign).toBe('suggest');
+    expect(seatAssignArea(asst, taker.staffId, [piece])).toMatchObject({ ok: true, kind: 'request' });
+    expect(seatRecruitingAreasView(asst)!.requests).toMatchObject([{ pieces: [piece], answer: 'pending' }]);
+    expect(seatRecruitingAreasView(asst)!.staff.find((s) => s.staffId === to.staffId)!.pieces.map((p) => p.key)).toContain(piece);
+    const asked = y.recruiting.lastDay!.day;
+    for (let i = 0; i < 20 && y.recruiting.areaRequests[0]!.answer === 'pending'; i++) y.delegateWeek();
+    const answered = seatRecruitingAreasView(asst)!.requests[0]!;
+    expect(answered.answeredDay!).toBeGreaterThan(asked);
+    const home = (world.people.get(taker.staffId) as { life?: { homeRegion?: string } } | undefined)?.life?.homeRegion;
+    const accepted = home === lrec.parsePiece(piece).region;
+    expect(answered).toMatchObject({ answer: accepted ? 'accepted' : 'declined', reason: accepted ? 'home_ties' : 'no_ties' });
+    const holder = accepted ? taker.staffId : to.staffId;
+    expect(wrec.recruitingOf(world).state.areas![seat]![holder]).toContain(piece);
     const r = wrec.recruitingOf(world);
     const open = Object.values(r.state.prospects).filter((p) => p.classYear === y.recruiting.lastDay!.classYear && r.state.status[p.personId]?.status === 'open');
     expect(open.length).toBeGreaterThan(0);
