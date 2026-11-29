@@ -5,7 +5,7 @@ export { MODULE, PARAMS, param, RULE_KEY } from './params.ts';
 export { DRAFT_PICK_TRADED, PLAYER_TERMS, PLAYER_RETIRED, ELIGIBILITY_ENDED, PLAYER_DRAFTED, PLAYER_SIGNED, LEFT_UNSIGNED, TURNOVER_EVENT_TYPES } from './events.ts';
 export {
   levelOfTeam, specOf, positionTargets, gradeContext, rosteredSet, ageIn,
-  type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type GradeContext, type GradeContextOptions, type Phase, type PolicyContext,
+  type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type RelationshipPort, type GradeContext, type GradeContextOptions, type Phase, type PolicyContext,
 } from './binding.ts';
 export { CIRCUIT_GROUP_OF, circuitGroupsOf, proDayOf, circuitCalendar, clubCircuitLooks, userClub, type CircuitCalendar } from './circuit.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
@@ -23,7 +23,7 @@ export {
   type UserSign, type UserExit, type UserReview, type UserSeason, type UserSecurityState, type SeatRead,
 } from './user-security.ts';
 export { hiringRulesOf, userPermission, type PermissionRead } from './permission.ts';
-export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, type WorkTotals, type WorkRecordPort, type StaffReview } from './staff-review.ts';
+export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, jobStandard, driftedAreas, spreadOf, placed, STANDARD_MIN_GROUP, STANDARD_MIN_TEAMS, type WorkTotals, type WorkRecordPort, type StaffReview, type Spread, type StandardEntry, type JobStandard } from './staff-review.ts';
 export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,

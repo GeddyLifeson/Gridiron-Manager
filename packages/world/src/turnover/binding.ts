@@ -144,7 +144,15 @@ export interface TurnoverBinding {
    * reviews of assistants. Absent: nobody is reviewed on his work (history runs, worlds with no career).
    */
   readonly workRecord?: WorkRecordPort;
+  /**
+   * Optional (E4.2.2 relationship term, monthly; L5.1.2 owner meetings): the decider's relationship with the head
+   * coach he judges, 0 to 100 (the L1.1.1 record's trust), or null when no record is kept. A career binds the
+   * relationship store here; the history runs keep no records, so they bind nothing and the term never runs.
+   */
+  readonly relationship?: RelationshipPort;
 }
+
+export type RelationshipPort = (world: LiveWorld, deciderPersonId: number, subjectPersonId: number) => number | null;
 
 /** One player's development year as plain data, so another thread can run it (D7, D8). */
 export interface DevelopmentJob {
@@ -304,12 +312,9 @@ export interface GradeContextOptions {
   readonly prospects?: readonly number[];
   /** The clubs that draft from that pool (`draftingClubs`): only their staffs go on the circuit. */
   readonly circuitTeams?: ReadonlySet<number>;
-  /** Leniency, looks and raw draws shared across contexts of one pass (GradeShare). */
-  readonly share?: GradeShare;
 }
 
-export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>, opts: GradeContextOptions = {}): GradeContext {
-  const share = opts.share;
+export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>, opts: GradeContextOptions = {}, share?: GradeShare): GradeContext {
   const cache = new Map<number, Map<number, { mean: number; variance: number }>>();
   const pub = new Map<number, number>();
   const leniency = share?.leniency ?? new Map<number, number>();

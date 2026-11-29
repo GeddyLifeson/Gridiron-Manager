@@ -29,9 +29,14 @@ export { FreeAgentMarket, askOf, type MarketPhase, type Terms, type OwnExpiring,
 export { PARAMS as LIVE_MARKET_PARAMS, liveParam } from './live-market-params.ts';
 // The staff work week (S3.1.1; gap audit 2026-11-29 item 1): every staff's duties graded against the season's film.
 export {
-  runStaffWorkWeek, userTasks, userForm, handIn, workRecordOf, staffWorkState, openWeek, filmWeek, STAFF_WORK_KEY,
+  runStaffWorkWeek, userTasks, userForm, handIn, workRecordOf, staffWorkState, openWeek, filmWeek, opponentTagsOf, tagsFromRow, STAFF_WORK_KEY,
   type StaffWeekContext, type StaffWorkState, type SeasonFilm, type OpenWeek, type OpenTeamWeek, type UserWeek, type UserProduct, type FamilyRecord, type HandInResult,
+  type UserPlan, type UserPlanTask,
 } from './staff-work-desk.ts';
+export {
+  staffWorkView, staffFormView, staffWorkCommand,
+  type StaffWorkView, type StaffFormView, type StaffWorkCommand, type StaffTaskRow, type StaffGradeRow, type StaffFormKind,
+} from './staff-work-view.ts';
 export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, fieldedDecision, type SeatDay, type LiveSeatOptions, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
 // The pro staff's draft circuit (gap audit 2026-11-29 item 4): pro days, private workouts, facility visits, staff grades.
 export {
@@ -39,9 +44,11 @@ export {
   DRAFT_CIRCUIT_KEY, FACILITY_VISITS, VISIT_DEADLINE_DAYS, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS,
   type CircuitState, type CircuitContext, type CircuitResult, type ProDay, type Trip, type TripKind, type Look, type ProDayLine, type UserCircuitView, type VisitReport, type CircuitScreenView, type CircuitProspectLine,
 } from './draft-circuit.ts';
-export { INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, type InterviewLine, type InterviewRecord } from './visit-interviews.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
+export { LOCKER_ROOM_KEY, CRISIS_CATALOGUE, lockerRoomState, lockerRoomView, lockerRoomWeek, queueTalks, giveTalks, talkMoraleNow, credibility, type QueuedTalks, type TalkRecord, type LockerRoomState, type LockerRoomView, type LockerWeek } from './locker-room.ts';
+export { ownerWeek, answerOwnerItem, respondToOwner, ownerOfficeView, ownerOfficeOf, ownerRelationship, userHeadChair, loggedItems, resultsVsExpectation, bossRecord, OWNER_OFFICE_KEY, type OwnerOfficeView, type OwnerOfficeState, type OfficeItem, type OfficeMeeting, type OfficeRequest, type OfficeHistoryRow } from './owner-office.ts';
 export { seatOptionsOf } from './seat-options.ts';
 export { SEAT_RECORDS_KEY, seatRecordsOf, appendSeatGame, seatRecordsFor, seatSeasonLine, seatCareerReport, type SeatRecordStore, type StoredSeatGame } from './seat-records.ts';
+export { INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, type InterviewLine, type InterviewRecord } from './visit-interviews.ts';

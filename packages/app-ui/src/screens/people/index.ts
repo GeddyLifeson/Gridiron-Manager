@@ -3,7 +3,7 @@
 // `putAll(peopleRoutes(s.people))` in buildRoutes (CR-G72-4).
 import { createElement } from 'react';
 import { screenById, type RouteEntry, type RouteTable } from '../../shell/index.ts';
-import { CoachCardScreen, LockerRoomScreen, OwnerScreen, PlayerCardScreen, RosterScreen, StaffScreen } from './PeopleScreens.tsx';
+import { CoachCardScreen, LockerRoomScreen, OwnerLive, OwnerScreen, PlayerCardScreen, RosterScreen, StaffScreen } from './PeopleScreens.tsx';
 import { CARD_TABS, type CardTab, type PeopleIntent, type TextOf, type UiCard, type UiCoachCard, type UiLockerRoom, type UiOwner, type UiRoster, type UiStaff } from './view.ts';
 
 export * from './PeopleScreens.tsx';
@@ -56,7 +56,7 @@ export function peopleRoutes(host: PeopleHost): RouteTable {
     [PEOPLE_SCREEN_IDS.lockerRoom]: {
       render: (p) => createElement(LockerRoomScreen, { view: host.lockerRoom(), text, ...(host.name ? { names: host.name } : {}), onIntent: sink(p.navigate) }),
     },
-    [PEOPLE_SCREEN_IDS.owner]: { render: (p) => createElement(OwnerScreen, { view: host.owner(), text, readOnly: p.readOnly, onIntent: sink(p.navigate) }) },
+    [PEOPLE_SCREEN_IDS.owner]: { render: (p) => createElement(OwnerLive, { load: () => host.owner(), text, readOnly: p.readOnly, onIntent: sink(p.navigate) }) },
   };
 }
 
