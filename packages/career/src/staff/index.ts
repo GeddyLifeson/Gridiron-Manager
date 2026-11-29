@@ -8,6 +8,7 @@ export * from './network.ts';
 export * from './hiring.ts';
 export * from './contracts.ts';
 export * from './manage.ts';
+export * from './remarks.ts';
 export * from './leaving.ts';
 export * from './violations.ts';
 export * from './slots.ts';
