@@ -131,6 +131,19 @@ const LAST_DOWN_OPTIONS: DecisionRequest['options'] = [
   { optionId: 'field_goal', labelKey: 'console.fieldGoal' },
 ];
 
+/**
+ * A last down of the user's side as his staff priced it when the flow asked (I5.1.2, N3.1.2): the analyst's line as the
+ * decision bar shows it, the line before his lean, and the same last down priced with the host's true chances. Truth
+ * values are for the decision record and the relationship records only; nothing on screen reads them.
+ */
+export interface LastDownNote {
+  readonly requestId: number;
+  readonly situation: GameSituation;
+  readonly advice: staffAi.AdvisorResult;
+  /** Priced with the true chances (truth view). Null without an adviser. */
+  readonly truth: staffAi.FourthDownPrice | null;
+}
+
 export class GameCallingSession {
   game: GameState;
   readonly events: GameEvent[] = [];
@@ -170,6 +183,8 @@ export class GameCallingSession {
   private simTarget: { target: SimulateTarget; offense: Side; period: number } | null = null;
   private timeoutWanted = false;
   private readonly lastDowns = new Map<number, staffAi.LastDownChoice>();
+  /** Each last down of the user's side as the staff priced it, by request id (decision-record.ts reads them). */
+  readonly lastDownNotes = new Map<number, LastDownNote>();
   private readonly timedOutReqs = new Set<number>();
 
   constructor(o: GameSessionOptions) {
@@ -196,7 +211,7 @@ export class GameCallingSession {
         ...(seat.sheets ? { sheets: seat.sheets } : {}), ...(seat.conservative ? { conservative: (v: staffAi.DecisionView) => seat.conservative!(v) } : {}),
       });
       this.staffDecider = dec;
-      user = { side: o.userSide, decide: (view) => (this.holdFor(view) ? null : dec.decide(view)) };
+      user = { side: o.userSide, decide: (view) => { this.noteLastDown(view); return this.holdFor(view) ? null : dec.decide(view); } };
       if (o.staff.watch) {
         this.watchMode = o.staff.watch.mode ?? 'watch';
         this.stopRules = o.staff.watch.stopRules ?? defaultStopRules();
@@ -481,7 +496,32 @@ export class GameCallingSession {
     return true;
   }
 
+  /** The head coach's own go, punt or field goal for a last down his coordinator called, if he made it. */
+  headCoachLastDown(requestId: number): staffAi.LastDownChoice | null { return this.lastDowns.get(requestId) ?? null; }
+
+  /** The analyst's line on the last down the console is open on, for the decision bar (I5.1.2). Null otherwise. */
+  get pendingAdvice(): staffAi.AdvisorResult | null {
+    const p = this.pending;
+    return p ? this.lastDownNotes.get(p.request.requestId)?.advice ?? null : null;
+  }
+
+  /**
+   * K6.2.2, I5.1.2: the first time the flow asks the user's side for a last-down call, the analyst prices it (with his
+   * error and his lean) and the adviser prices it again with the true chances, for the decision record.
+   */
+  private noteLastDown(view: staffAi.DecisionView): void {
+    const seat = this.o.staff?.seat;
+    if (!seat || !this.chart || this.lastDownNotes.has(view.request.requestId)) return;
+    if (!staffAi.isLastDownFor(view, this.o.userSide, this.deps.rules.num('series.downs'))) return;
+    const advice = staffAi.advisorLine(this.chart, view, seat.manager, (scope) => seat.draws(['advisor', ...scope]));
+    const truth = seat.adviser ? staffAi.priceView(seat.adviser, view, seat.adviser.truth(view)) : null;
+    this.lastDownNotes.set(view.request.requestId, { requestId: view.request.requestId, situation: view.situation, advice, truth });
+  }
+
   // ---- The head coach's staff (item 2b): who calls what, taking a unit and handing it back. ----
+
+  /** The staff chart in force now (the units he holds taken by him), or null with no staff. */
+  get staffChart(): staffAi.StaffChart | null { return this.chart; }
 
   /** True when the session runs the user's side through his staff. */
   get hasStaff(): boolean { return this.staffDecider !== null; }

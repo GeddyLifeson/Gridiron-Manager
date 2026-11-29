@@ -14,3 +14,4 @@ export * from './simulate.ts';
 export * from './violations.ts';
 export * from './preferences.ts';
 export * from './lean.ts';
+export * from './adviser.ts';

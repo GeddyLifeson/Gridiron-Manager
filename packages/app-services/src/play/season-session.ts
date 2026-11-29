@@ -37,6 +37,9 @@ import {
   type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
 } from '../commands/game-calling/index.ts';
 import { sheetCaller, type SheetCallerOptions } from '../commands/game-calling/sheet-caller.ts';
+import { seatAdviserConfig } from '../commands/game-calling/adviser.ts';
+import { gameRecord, gameWitnesses, type GameRecord, type GameRecordOptions } from '../commands/game-calling/decision-record.ts';
+import type { Witness } from '../relationships/index.ts';
 import { seatTeamFromDepth, simPlayerFromPerson, type SeatDepth } from './seat-depth.ts';
 import { FilmArchive, packFilm, type PackedGame } from '../week-loop/film.ts';
 import { createGameKit, filmOf, jobOfContext, playWithKit, type GameKit, type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress } from './other-games.ts';
@@ -76,6 +79,15 @@ export type GameHost = Pick<GameSessionOptions, 'console' | 'resolve'>
 export const ALL_UNITS: readonly SeatUnit[] = SEAT_UNITS;
 
 /** The seat's game in the coming step. */
+/** A finished seat game's decision record, built once the career knows the date (decision-record.ts). */
+export interface SeatGameRecord {
+  readonly gameId: number;
+  /** The head coach of the seat's staff chart: the person the records are about. */
+  readonly coachId: number;
+  readonly witnesses: readonly Witness[];
+  build(o: Omit<GameRecordOptions, 'coachId'>): GameRecord;
+}
+
 export interface SeatGame {
   readonly context: GameContext;
   readonly side: 0 | 1;
@@ -195,6 +207,8 @@ export class SeasonPlay {
   private readonly port: ReturnType<typeof seasons.realGamePort>;
   private readonly seatOutcomes = new Map<number, GameOutcome>();
   private open: OpenGame | null = null;
+  /** The seat's finished games whose decision records the career has not taken yet (`takeGameRecords`). */
+  private pendingRecords: SeatGameRecord[] = [];
   private dry: { state: SeasonState; game: SeatGame | null; others: readonly GameContext[] } | null = null;
   /** Games of the coming step already played elsewhere (a worker pool), by game id; the step takes them. */
   private readonly ready = new Map<number, OtherGameResult>();
@@ -475,6 +489,7 @@ export class SeasonPlay {
     if (!g.session.final) throw new Error('season session: the game is not final');
     const outcome = this.outcomeOfSession(g.context, g.input, g.session);
     this.seatOutcomes.set(g.context.fixture.gameId, outcome);
+    this.noteRecord(g.context.fixture.gameId, g.input, g.session);
     this.open = null;
     this.advance();
     return outcome;
@@ -504,6 +519,7 @@ export class SeasonPlay {
       session.start();
       if (!session.final) throw new Error('season session: the staff-run game stopped before the end');
       outcome = this.outcomeOfSession(seat.context, input, session);
+      this.noteRecord(seat.context.fixture.gameId, input, session);
     }
     this.seatOutcomes.set(seat.context.fixture.gameId, outcome);
     this.advance();
@@ -522,11 +538,32 @@ export class SeasonPlay {
       sheets, lineup, geometry: deps.geometry,
       draw: (scope) => stream(seed, 'coachAI', ['seat_staff_sheet', seat.context.fixture.gameId, ...scope]).uniform(),
     }) : chartDecider;
+    // The analyst's fourth-down line (I5.1.2): the chart adviser, league chances as the stand-in truth (chances.ts).
+    const adviser = seatAdviserConfig({ side: seat.side, deps, home: seat.home });
     return {
       chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed }),
-      ...chartCallerStaff(decider, lineup),
+      ...chartCallerStaff(decider, lineup, adviser),
+      adviser,
       draws: (scope) => stream(seed, 'coachAI', ['seat_staff', seat.context.fixture.gameId, ...scope]),
     };
+  }
+
+  private noteRecord(gameId: number, input: GameInput, session: GameCallingSession): void {
+    const chart = session.staffChart;
+    const coachId = chart?.userId ?? null;
+    if (!chart || coachId === null) return;
+    const witnesses = gameWitnesses(input, session.userSide, chart);
+    this.pendingRecords.push({ gameId, coachId, witnesses, build: (o) => gameRecord(session, { ...o, coachId }) });
+  }
+
+  /**
+   * The seat's games finished since the last call, each with what its decision record needs (head-coach-nuance game
+   * wiring job B). The career writes the judgments into the world (`career-year.ts`). Taking them clears the list.
+   */
+  takeGameRecords(): SeatGameRecord[] {
+    const r = this.pendingRecords;
+    this.pendingRecords = [];
+    return r;
   }
 
   private outcomeOfSession(context: GameContext, input: GameInput, session: GameCallingSession): GameOutcome {
