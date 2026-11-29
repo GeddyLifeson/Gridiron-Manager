@@ -4,126 +4,189 @@
 //
 // How a book is made, in order:
 // 1. Start from the level's starter book (the menus every staff could install).
-// 2. Family lean: the plays at the core of his offensive and defensive family are called more, plays the family
-//    does not use are called less (FAMILY_LEAN, each row with its F14 basis).
-// 3. His own taste: some non-core plays are cut from his book, the rest re-weighted, and a few become his pet
-//    plays (called much more). Real books differ coach to coach inside one family; the sizes are Assumption.
-// 4. His coaching tree: plays his mentors' books held that his lacks may come back, and a mentor's pet plays are
-//    carried on (K2.5.2 mentor systems; F14.1.1 rule 2 "what he brings to a new staff").
+// 2. Family lean: sourced multipliers inside menus (a wide zone offense runs outside zone 1.69 times the league)
+//    and on whole call kinds (an Air Raid throws 0.71 of its plays, a flexbone 0.17; kindWeights on the book).
+// 3. His own taste: each entry re-weighted by the measured coach-to-coach spread, then his offensive book cut to
+//    the size real staffs carry (about 30 core plays a week; an Air Raid 20; a flexbone's eight plays make 78% of
+//    its snaps). Core plays are never cut. A few plays become his pets, called as often as real favourites are.
+// 4. His coaching tree: plays his mentors' books held that his lacks come back at the measured tree carry rate,
+//    and a mentor's pet plays are carried on (K2.5.2 mentor systems).
 // The same person, mentors and seed give the same book on every machine (stream keyed by the caller). Content is
 // data (P1.1.1): no clock, no platform random.
-import type { RandomStream } from '@gm/schema';
+// Every number below is read from a fact row in coach-book-facts.json (Marlon 2026-11-29: "Get sourced percentages
+// then", "No source means find the source"). Status is computed from each row's sources (Q6.1.2), never typed.
+import { FactFile, computeStatus, type FactRow, type RandomStream } from '@gm/schema';
 import type { Basis } from '../starter/types.ts';
 import type { BookEntry, StarterBook } from './books.ts';
+import factsJson from './coach-book-facts.json' with { type: 'json' };
 
-/** Within-menu multipliers by family id (the ids coach-ai's population draws, F14.2 and F14.3). */
+export const COACH_BOOK_FACTS: readonly FactRow[] = FactFile.parse(factsJson).rows;
+const FACT_BY_ID = new Map(COACH_BOOK_FACTS.map((r) => [r.id, r] as const));
+export function coachBookFact(id: string): FactRow {
+  const r = FACT_BY_ID.get(id);
+  if (r === undefined) throw new Error(`coach-books: unknown fact ${id}`);
+  return r;
+}
+const fv = (id: string): number => {
+  const v = coachBookFact(id).value;
+  if (typeof v !== 'number') throw new Error(`coach-books: fact ${id} has no number`);
+  return v;
+};
+/** Basis rows have no Unverified word; a row with no read source is shown as an Assumption (flagged either way). */
+const basisStatus = (st: ReturnType<typeof computeStatus>): Basis['status'] => (st === 'Unverified' ? 'Assumption' : st);
+const factBasis = (id: string): Basis => ({ claim: coachBookFact(id).statement, status: basisStatus(computeStatus(coachBookFact(id))), sources: [id] });
+
+/** FBS dropback share 2022-2025 (F-measured-rate-0318, register in facts/measured-rate.json): the college baseline the
+ *  family pass shares are divided by. */
+const FBS_PASS = 0.4977;
+const FBS_PASS_FACT = 'F-measured-rate-0318';
+
+/** A sourced multiplier on some plays or calls inside their menus, or on a whole call kind. */
+export interface Lean {
+  readonly x: number;
+  /** The fact row the multiplier is read from. */
+  readonly fact: string;
+}
+export interface IdLean extends Lean { readonly ids: readonly string[] }
+
+/** What a family does to a book (F14.2, F14.3), every size from a fact row. */
 export interface FamilyLean {
-  /** Plays at the family's core: weight times `core`. */
+  /** The family's concept list as F14 states it, mapped onto the game's plays: never cut from his book. */
   readonly core: readonly string[];
-  /** Plays the family rarely uses: weight times `rare`. */
-  readonly rare: readonly string[];
+  /** Multipliers inside menus (a run concept inside the run menu, a pressure inside a coverage menu). */
+  readonly leans: readonly IdLean[];
+  /** Multipliers on whole call kinds (offense kinds or coverage families): how often he picks that menu at all. */
+  readonly kinds: Readonly<Record<string, Lean>>;
+  /** Non-situational offensive plays his book carries; the rest are cut. Omitted: no cut (no source for a count). */
+  readonly bookSize?: Lean;
   readonly basis: Basis;
 }
 
-/** Book-making sizes. Every value is a design value (Assumption): no source counts plays per coach's book. */
+/** Book-making sizes, each read from a fact row (COACH_BOOK_FACTS). */
 export const COACH_BOOK_PARAMS = {
-  core: 2.5,
-  rare: 0.3,
-  /** Chance a non-core, non-situational entry is cut from his book. */
-  cutChance: 0.25,
-  /** Every menu keeps at least this many `any` entries (or all it had, if fewer). */
-  minPerMenu: 2,
-  /** Spread of his own weight on each kept entry: times (1 + sd z), held between min and max (no transcendental math in core). */
-  tasteSd: 0.35,
-  tasteMin: 0.4,
-  tasteMax: 2.5,
-  /** Pet plays: how many on offense and defense, and their weight multiplier. */
-  petsOffense: 3,
-  petsDefense: 2,
-  pet: 3,
-  /** Mentor carry-over: chance a mentor's play missing from his book returns, and a mentor pet's multiplier. */
-  mentorReturn: 0.5,
-  mentorPet: 2,
+  /** A weekly game plan is built around about 30 core plays (F-playbook-0014, Verified). */
+  bookSize: fv('F-playbook-0014'),
+  /** At least two calls per situation (F-playbook-0023): every menu keeps two `any` entries (or all it had). */
+  minPerMenu: fv('F-playbook-0023'),
+  /** Coach-to-coach relative spread of concept rates (F-playbook-0017): his weight on each kept entry is times
+   *  (1 + sd z), held within three standard deviations (no transcendental math in core). */
+  tasteSd: fv('F-playbook-0017'),
+  tasteMin: 1 - 3 * fv('F-playbook-0017'),
+  tasteMax: 1 + 3 * fv('F-playbook-0017'),
+  /** Pet plays: Navy's top four plays carry its offense (F-playbook-0013); a favourite run is called 1.63 times the
+   *  league rate (F-playbook-0004); one coverage carries a one-high defense, 74.7% vs 31.0% (2.41, F-playbook-0018). */
+  petsOffense: 4,
+  petsDefense: 1,
+  petOffense: fv('F-playbook-0004'),
+  petDefense: 74.7 / 31.0,
+  /** Tree carry-over: six of seven outside-zone-heavy offenses had Mike Shanahan ties (F-playbook-0022). */
+  mentorReturn: fv('F-playbook-0022'),
 } as const;
 
 export const COACH_BOOK_BASIS: readonly Basis[] = [
   { claim: 'Every AI coordinator and head coach holds one system per side, drawn from the shipped families with generated variations', status: 'Rulebook only', sources: ['bible F14.1.1'] },
-  { claim: 'Book sizes: cut chance, taste spread, pet plays and mentor carry-over are design values; no source counts plays per coach', status: 'Assumption', sources: [] },
+  ...['F-playbook-0013', 'F-playbook-0004', 'F-playbook-0014', 'F-playbook-0017', 'F-playbook-0018', 'F-playbook-0022', 'F-playbook-0023'].map(factBasis),
+  { claim: `Family pass shares are divided by the FBS dropback share ${FBS_PASS} (${FBS_PASS_FACT})`, status: '1 of 3', sources: [FBS_PASS_FACT] },
+  { claim: 'Defensive books are not cut to a size: no source counts the calls on a defensive game plan (searched 2026-11-29)', status: 'Assumption', sources: [] },
 ];
 
-const SF = 'research/scheme-sources/systems-and-families.md';
+const PASS_KINDS = ['quick_pass', 'dropback_pass', 'play_action', 'movement_pass', 'screen', 'rpo'] as const;
+/** Run and pass kind leans from a family's pass share against the FBS share. */
+function shareKinds(passShare: number, fact: string): Record<string, Lean> {
+  const out: Record<string, Lean> = { run: { x: (1 - passShare) / (1 - FBS_PASS), fact } };
+  for (const k of PASS_KINDS) out[k] = { x: passShare / FBS_PASS, fact };
+  return out;
+}
 
-/** Family leans. Each core list is the family's concept list as F14 states it, mapped onto the plays the game has. */
+/** Family leans. Core lists are each family's concept list as F14 states it; every multiplier is a fact row. */
 export const FAMILY_LEAN: Readonly<Record<string, FamilyLean>> = {
   'family.off.air-raid': {
     core: ['pass_mesh', 'quick_stick', 'pass_y_cross', 'pass_shallow_cross', 'dropback_four_verticals', 'screen_bubble', 'screen_now'],
-    rare: ['run_power_right', 'run_counter_right', 'run_wide_zone_right', 'movement_naked_boot', 'run_buck_sweep_right'],
-    basis: { claim: 'Air raid: mesh, Y-stick, Y-cross, shallow, four verticals and fast screens repped until automatic, few runs (F14.2.3)', status: 'Verified', sources: [SF, 'SF-D', 'SF-W', 'SF-Y'] },
+    leans: [],
+    kinds: shareKinds(fv('F-playbook-0009'), 'F-playbook-0009'),
+    bookSize: { x: fv('F-playbook-0015'), fact: 'F-playbook-0015' },
+    basis: factBasis('F-playbook-0009'),
   },
   'family.off.wide-zone-play-action': {
     core: ['run_wide_zone_right', 'movement_boot_flood', 'movement_naked_boot', 'play_action_deep_cross', 'pa_pop_pass'],
-    rare: ['dropback_four_verticals', 'quick_empty_stick', 'rpo_stick'],
-    basis: { claim: 'Wide zone system: outside zone base run with boot, keeper and play action off the same first steps (F14.2.2)', status: 'Verified', sources: ['ringer-shanahan', 'sumer-shanahan', 'yahoo-outsidezone'] },
+    leans: [{ ids: ['run_wide_zone_right'], x: fv('F-playbook-0003'), fact: 'F-playbook-0003' }],
+    kinds: { play_action: { x: fv('F-playbook-0002'), fact: 'F-playbook-0002' }, rpo: { x: fv('F-playbook-0007'), fact: 'F-playbook-0007' } },
+    basis: factBasis('F-playbook-0003'),
   },
   'family.off.pro-style': {
     core: ['run_power_right', 'run_counter_right', 'run_duo_right', 'play_action_deep_cross', 'pass_dagger'],
-    rare: ['quick_empty_stick', 'rpo_stick', 'rpo_glance'],
-    basis: { claim: 'Gap system: power, counter and duo with heavy personnel, max-protect play action and deep shots (F14.2.2)', status: '1 of 3', sources: [SF, 'sumer-shanahan'] },
+    leans: [{ ids: ['run_inside_zone_right', 'run_duo_right'], x: fv('F-playbook-0004'), fact: 'F-playbook-0004' }, { ids: ['run_wide_zone_right'], x: fv('F-playbook-0005'), fact: 'F-playbook-0005' }],
+    kinds: {},
+    basis: factBasis('F-playbook-0005'),
   },
   'family.off.power-spread': {
     core: ['run_power_right', 'run_counter_right', 'run_duo_right', 'rpo_zone_bubble'],
-    rare: ['movement_naked_boot', 'pass_yankee'],
-    basis: { claim: 'Power spread: gap runs from the gun with the quarterback as a runner (F14.2.3 rule 3)', status: '1 of 3', sources: [SF, 'SF-AF'] },
+    leans: [],
+    kinds: shareKinds(fv('F-playbook-0012'), 'F-playbook-0012'),
+    basis: factBasis('F-playbook-0012'),
   },
   'family.off.tempo-spread': {
     core: ['run_inside_zone_right', 'run_split_zone_right', 'rpo_zone_bubble', 'rpo_glance', 'rpo_stick', 'screen_bubble', 'screen_tunnel'],
-    rare: ['run_iso_right', 'movement_naked_boot', 'pass_yankee'],
-    basis: { claim: 'Tempo spread: a small menu of runs with RPOs attached, signalled from the sideline (F14.2.3 rule 1)', status: '1 of 3', sources: [SF, 'SF-D'] },
+    leans: [],
+    kinds: shareKinds(fv('F-playbook-0011'), 'F-playbook-0011'),
+    basis: factBasis('F-playbook-0011'),
   },
   'family.off.spread-option': {
     core: ['run_inside_zone_right', 'run_split_zone_right', 'rpo_zone_bubble', 'rpo_glance'],
-    rare: ['pass_yankee', 'pass_mills', 'movement_naked_boot'],
-    basis: { claim: 'Spread option: the quarterback is a runner on reads; zone runs with reads and RPOs (F14.2.3 rule 3)', status: '1 of 3', sources: [SF, 'SF-AF'] },
+    leans: [],
+    kinds: shareKinds(fv('F-playbook-0011'), 'F-playbook-0011'),
+    basis: factBasis('F-playbook-0011'),
   },
   'family.off.triple-option': {
     core: ['run_dart_right', 'run_iso_right', 'run_power_right', 'play_action_deep_cross'],
-    rare: ['dropback_four_verticals', 'pass_mesh', 'pass_y_cross', 'quick_empty_stick', 'screen_bubble'],
-    basis: { claim: 'Option families: rare passing, built on play action against defenders committed to the run (F14.2.4)', status: '2 of 3', sources: [SF, 'SF-AE', 'SF-D'] },
+    leans: [],
+    kinds: shareKinds(fv('F-playbook-0010'), 'F-playbook-0010'),
+    bookSize: { x: fv('F-playbook-0013'), fact: 'F-playbook-0013' },
+    basis: factBasis('F-playbook-0010'),
   },
   'family.off.pro-passing': {
     core: ['pass_curl_flat', 'pass_shallow_cross', 'pass_y_cross', 'pass_dagger', 'quick_stick', 'pass_snag'],
-    rare: ['run_buck_sweep_right', 'rpo_glance'],
-    basis: { claim: 'Pro passing families: short and intermediate timing throws tied to the drop (West Coast) and concept words used from many formations (F14.2.1)', status: 'Verified', sources: [SF, 'SF-E', 'SF-F', 'SF-D'] },
+    leans: [],
+    // Kansas City under Andy Reid: screens 0.125 vs 0.092 of passes, play action 0.180 vs 0.213 (F-playbook-0008).
+    kinds: { screen: { x: fv('F-playbook-0008'), fact: 'F-playbook-0008' }, play_action: { x: 0.180 / 0.213, fact: 'F-playbook-0008' } },
+    basis: factBasis('F-playbook-0008'),
   },
   'family.off.spread-rpo': {
     core: ['rpo_zone_bubble', 'rpo_glance', 'rpo_stick', 'run_inside_zone_right', 'screen_bubble'],
-    rare: ['run_iso_right', 'movement_naked_boot'],
-    basis: { claim: 'Spread RPO: runs with RPOs attached from the gun (F14.2.3 rules 1 and 3)', status: '1 of 3', sources: [SF, 'SF-D'] },
+    leans: [],
+    kinds: { rpo: { x: fv('F-playbook-0006'), fact: 'F-playbook-0006' } },
+    basis: factBasis('F-playbook-0006'),
   },
   'family.def.four-down-one-high': {
     core: ['def_cover3_sky', 'def_cover3_match', 'def_nickel_cover3', 'def_cover1_man_free', 'def_cover1_robber'],
-    rare: ['def_cover6_qqh', 'def_cover4_palms'],
-    basis: { claim: 'Four-down one-high: Cover 3 and Cover 1 with a safety in the box (F14.3.1)', status: '1 of 3', sources: [SF, 'SF-AR'] },
+    leans: [],
+    kinds: { cover3: { x: fv('F-playbook-0018'), fact: 'F-playbook-0018' } },
+    basis: factBasis('F-playbook-0018'),
   },
   'family.def.two-high-split-field': {
     core: ['def_cover4_quarters', 'def_nickel_cover4', 'def_cover4_palms', 'def_cover6_qqh', 'def_creeper_field_edge'],
-    rare: ['def_cover0_six_man', 'def_cover1_five_man'],
-    basis: { claim: 'Two-high split field: quarters with side checks and Cover 6, safeties who fit the run (F14.3.1)', status: '2 of 3', sources: [SF, 'SF-Q', 'SF-M'] },
+    leans: [],
+    kinds: { cover4: { x: fv('F-playbook-0019'), fact: 'F-playbook-0019' }, cover6: { x: fv('F-playbook-0019'), fact: 'F-playbook-0019' } },
+    basis: factBasis('F-playbook-0019'),
   },
   'family.def.odd-front': {
     core: ['def_34_cover3', 'def_cover3_fire_zone', 'def_cover3_fire_zone_weak', 'def_cover3_fire3_sim'],
-    rare: ['def_tampa2'],
-    basis: { claim: 'Odd front, two-gap: three linemen head up and zone pressure from either edge (F14.3.1; the pressure part is Unverified there)', status: '1 of 3', sources: [SF, 'SF-AQ'] },
+    // Zone pressure (Minnesota under Brian Flores: most zone, most five-man pressure, F-playbook-0021).
+    leans: [{ ids: ['def_cover3_fire_zone', 'def_cover3_fire_zone_weak', 'def_cover3_fire3_sim', 'def_sim_mug_cover3'], x: fv('F-playbook-0021'), fact: 'F-playbook-0021' }],
+    kinds: {},
+    basis: factBasis('F-playbook-0021'),
   },
   'family.def.pressure-man': {
     core: ['def_cover1_five_man', 'def_cover1_slot_blitz', 'def_cover0_six_man', 'def_sim_mug_cover1_rat'],
-    rare: ['def_cover2_zone', 'def_tampa2', 'def_cover6_qqh'],
-    basis: { claim: 'Pressure man: Cover 1 and Cover 0 with five and six man pressures (F14.3.1, no source read there)', status: 'Assumption', sources: [] },
+    leans: [{ ids: ['def_cover1_five_man', 'def_cover1_slot_blitz', 'def_sim_mug_cover1_rat'], x: fv('F-playbook-0021'), fact: 'F-playbook-0021' }],
+    kinds: { cover1: { x: fv('F-playbook-0020'), fact: 'F-playbook-0020' }, cover0: { x: fv('F-playbook-0021'), fact: 'F-playbook-0021' } },
+    basis: factBasis('F-playbook-0020'),
   },
   'family.def.three-safety': {
     core: ['def_cover3_match', 'def_cover4_quarters', 'def_cover3_cloud', 'def_creeper_safety_insert'],
-    rare: ['def_cover0_six_man', 'def_goal_line_65'],
-    basis: { claim: 'College three-safety structure: a third safety who adds from depth, match and quarters looks, any of the linebackers and safeties as the fourth or fifth rusher (F14.3.2)', status: '1 of 3', sources: [SF] },
+    leans: [],
+    kinds: {},
+    basis: { claim: 'College three-safety structure: no published usage shares found (searched 2026-11-29), so no lean is applied', status: 'Assumption', sources: [] },
   },
 };
 
@@ -134,6 +197,9 @@ export interface CoachBook extends StarterBook {
   readonly defenseFamily: string;
   /** Plays and calls he goes back to most (ids). His staff and his opponents' film see these again and again. */
   readonly pets: readonly string[];
+  /** Multipliers on how often he picks each call kind (offense kinds and coverage families), from his families'
+   *  sourced rates; 1 where no row moves it. The caller applies them when it chooses a menu. */
+  readonly kindWeights: Readonly<Record<string, number>>;
 }
 
 export interface CoachBookInput {
@@ -149,40 +215,44 @@ export interface CoachBookInput {
 }
 
 type Menus = Readonly<Partial<Record<string, readonly BookEntry[]>>>;
+const isAny = (e: BookEntry): boolean => (e.when ?? 'any') === 'any';
 
-function lean(entries: readonly BookEntry[], f: readonly (FamilyLean | undefined)[]): BookEntry[] {
-  const P = COACH_BOOK_PARAMS;
+function lean(entries: readonly BookEntry[], l: FamilyLean | undefined): BookEntry[] {
   return entries.map((e) => {
     let w = e.weight;
-    for (const l of f) {
-      if (l === undefined) continue;
-      if (l.core.includes(e.id)) w *= P.core;
-      else if (l.rare.includes(e.id)) w *= P.rare;
-    }
+    for (const g of l?.leans ?? []) if (g.ids.includes(e.id)) w *= g.x;
     return { ...e, weight: w };
   });
 }
 
-const isCore = (id: string, f: readonly (FamilyLean | undefined)[]): boolean => f.some((l) => l !== undefined && l.core.includes(id));
-
-/** Cut and re-weight one menu by his taste. Situational entries are never cut (a staff always has a goal-line call). */
-function taste(entries: readonly BookEntry[], f: readonly (FamilyLean | undefined)[], s: RandomStream): BookEntry[] {
+/** His own weight on every entry: times (1 + sd z), held within three SDs. One draw per entry, in menu order. */
+function taste(m: Record<string, BookEntry[]>, s: RandomStream): Record<string, BookEntry[]> {
   const P = COACH_BOOK_PARAMS;
-  const anyCount = entries.filter((e) => (e.when ?? 'any') === 'any').length;
-  const keepAtLeast = Math.min(P.minPerMenu, anyCount);
-  let keptAny = 0;
-  const out: BookEntry[] = [];
-  // Draw for every entry in menu order, cut or not, so one entry's fate never shifts another's draw.
-  const draws = entries.map(() => ({ cut: s.uniform(), z: s.normal() }));
-  const remainingAny = (i: number): number => entries.slice(i + 1).filter((e) => (e.when ?? 'any') === 'any').length;
-  entries.forEach((e, i) => {
-    const d = draws[i]!;
-    const situational = (e.when ?? 'any') !== 'any';
-    const mustKeep = !situational && keptAny + remainingAny(i) < keepAtLeast;
-    if (!situational && !mustKeep && !isCore(e.id, f) && d.cut < P.cutChance) return;
-    if (!situational) keptAny++;
-    out.push({ ...e, weight: e.weight * Math.min(P.tasteMax, Math.max(P.tasteMin, 1 + P.tasteSd * d.z)) });
-  });
+  const out: Record<string, BookEntry[]> = {};
+  for (const k of Object.keys(m).sort()) out[k] = m[k]!.map((e) => ({ ...e, weight: e.weight * Math.min(P.tasteMax, Math.max(P.tasteMin, 1 + P.tasteSd * s.normal())) }));
+  return out;
+}
+
+/** Cut non-core `any` entries, lowest draw first, until the book holds `size` distinct `any` plays. Situational
+ *  entries are never cut (a staff always has a goal-line call) and every menu keeps `minPerMenu` `any` entries. */
+function cutToSize(m: Record<string, BookEntry[]>, size: number, core: readonly string[], s: RandomStream): Record<string, BookEntry[]> {
+  const P = COACH_BOOK_PARAMS;
+  const keys = Object.keys(m).sort();
+  // One draw per entry in menu order, cut or not, so one entry's fate never shifts another's draw.
+  const cand: { key: string; id: string; u: number }[] = [];
+  for (const k of keys) for (const e of m[k]!) { const u = s.uniform(); if (isAny(e) && !core.includes(e.id)) cand.push({ key: k, id: e.id, u }); }
+  cand.sort((a, b) => a.u - b.u || (a.key < b.key ? -1 : a.key > b.key ? 1 : a.id < b.id ? -1 : 1));
+  const cut = new Set<string>();
+  const kept = (k: string): BookEntry[] => m[k]!.filter((e) => !cut.has(`${k}|${e.id}`));
+  const distinct = (): number => new Set(keys.flatMap((k) => kept(k).filter(isAny).map((e) => e.id))).size;
+  for (const c of cand) {
+    if (distinct() <= size) break;
+    const floor = Math.min(P.minPerMenu, m[c.key]!.filter(isAny).length);
+    if (kept(c.key).filter(isAny).length <= floor) continue;
+    cut.add(`${c.key}|${c.id}`);
+  }
+  const out: Record<string, BookEntry[]> = {};
+  for (const k of keys) out[k] = kept(k);
   return out;
 }
 
@@ -195,7 +265,7 @@ function mapMenus(m: Menus, fn: (key: string, entries: readonly BookEntry[]) => 
 /** Pick `n` distinct `any` entries as pets, by weight, from the given menus. */
 function pickPets(menus: readonly (readonly BookEntry[])[], n: number, s: RandomStream): string[] {
   const pool = new Map<string, number>();
-  for (const menu of menus) for (const e of menu) if ((e.when ?? 'any') === 'any') pool.set(e.id, Math.max(pool.get(e.id) ?? 0, e.weight));
+  for (const menu of menus) for (const e of menu) if (isAny(e)) pool.set(e.id, Math.max(pool.get(e.id) ?? 0, e.weight));
   const ids = [...pool.keys()].sort();
   const pets: string[] = [];
   for (let k = 0; k < n && ids.length > 0; k++) {
@@ -210,7 +280,7 @@ function pickPets(menus: readonly (readonly BookEntry[])[], n: number, s: Random
   return pets;
 }
 
-/** Mentor carry-over: missing plays from a mentor's same menu may return; his pets are boosted. */
+/** Mentor carry-over: missing plays from a mentor's same menu may return. */
 function carry(key: string, mine: readonly BookEntry[], mentorMenus: readonly Menus[], base: Menus, s: RandomStream): BookEntry[] {
   const P = COACH_BOOK_PARAMS;
   const have = new Set(mine.map((e) => e.id));
@@ -235,26 +305,31 @@ const boost = (menus: Record<string, BookEntry[]>, ids: ReadonlySet<string>, k: 
 export function coachBook(input: CoachBookInput): CoachBook {
   const P = COACH_BOOK_PARAMS;
   const s = input.stream;
-  const offF = [FAMILY_LEAN[input.offenseFamily]];
-  const defF = [FAMILY_LEAN[input.defenseFamily]];
+  const offF = FAMILY_LEAN[input.offenseFamily];
+  const defF = FAMILY_LEAN[input.defenseFamily];
   const mentors = input.mentors ?? [];
   const baseOff: Menus = { ...input.base.offense, runMiddle: input.base.runMiddle };
 
-  let offense = mapMenus(baseOff, (_k, e) => taste(lean(e, offF), offF, s));
-  let defense = mapMenus(input.base.defense, (_k, e) => taste(lean(e, defF), defF, s));
+  let offense = cutToSize(taste(mapMenus(baseOff, (_k, e) => lean(e, offF)), s), offF?.bookSize?.x ?? P.bookSize, offF?.core ?? [], s);
+  let defense = taste(mapMenus(input.base.defense, (_k, e) => lean(e, defF)), s);
   if (mentors.length > 0) {
     offense = mapMenus(offense, (k, e) => carry(k, e, mentors.map((m) => ({ ...m.offense, runMiddle: m.runMiddle })), baseOff, s));
     defense = mapMenus(defense, (k, e) => carry(k, e, mentors.map((m) => m.defense), input.base.defense, s));
+    // A protege runs his mentor's pet plays the way the mentor did (F-playbook-0022 tree carry-over).
     const inherited = new Set(mentors.flatMap((m) => m.pets));
-    boost(offense, inherited, P.mentorPet);
-    boost(defense, inherited, P.mentorPet);
+    boost(offense, inherited, P.petOffense);
+    boost(defense, inherited, P.petDefense);
   }
-  const pets = [...pickPets(Object.values(offense), P.petsOffense, s), ...pickPets(Object.values(defense), P.petsDefense, s)];
-  boost(offense, new Set(pets), P.pet);
-  boost(defense, new Set(pets), P.pet);
+  const offPets = pickPets(Object.values(offense), P.petsOffense, s);
+  const defPets = pickPets(Object.values(defense), P.petsDefense, s);
+  boost(offense, new Set(offPets), P.petOffense);
+  boost(defense, new Set(defPets), P.petDefense);
+
+  const kindWeights: Record<string, number> = {};
+  for (const l of [offF, defF]) for (const [k, v] of Object.entries(l?.kinds ?? {})) kindWeights[k] = (kindWeights[k] ?? 1) * v.x;
 
   const { runMiddle, ...offenseKinds } = offense;
-  const familyBasis = [...offF, ...defF].flatMap((l) => (l === undefined ? [] : [l.basis]));
+  const familyBasis = [offF, defF].flatMap((l) => (l === undefined ? [] : [l.basis]));
   return {
     id: `coach.${input.personId}`,
     name: `Coach ${input.personId}'s book`,
@@ -265,7 +340,8 @@ export function coachBook(input: CoachBookInput): CoachBook {
     ownerPersonId: input.personId,
     offenseFamily: input.offenseFamily,
     defenseFamily: input.defenseFamily,
-    pets,
+    pets: [...offPets, ...defPets],
+    kindWeights,
   };
 }
 
