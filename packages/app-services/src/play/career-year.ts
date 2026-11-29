@@ -37,6 +37,7 @@ import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
+import { giveTalks, lockerRoomView, lockerRoomWeek, queueTalks, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
 import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 import { openCircuit, type CircuitContext } from './draft-circuit.ts';
@@ -159,7 +160,7 @@ export class CareerYear {
   /** The seat competition's roster engine state (G-15), built from the world on first use and each new league year. */
   private rosterState: roster.LeagueRosters | null = null;
   /** Practices and seat games folded into the scouting desk by the last pass. */
-  private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number } = { practices: [], gamesSeen: 0 };
+  private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number; locker: LockerWeek | null } = { practices: [], gamesSeen: 0, locker: null };
   /** The user's staff week graded at the last pass (S3.1.1), or null when he holds no seat with duties. */
   lastStaffWeek: UserWeek | null = null;
 
@@ -374,7 +375,11 @@ export class CareerYear {
   /** Practice rule lookup at the seat's level (league rules, week and practice key rows). */
   practiceRules(): (key: string) => number | undefined { return practiceRules((k) => this.bound.binding.rule(this.level, k), this.level); }
   /** What the last weekly pass fed the staff's eye: practices run and seat games seen. */
-  get lastWeek(): { readonly practices: readonly PracticeRecord[]; readonly gamesSeen: number } { return this.lastPass; }
+  get lastWeek(): { readonly practices: readonly PracticeRecord[]; readonly gamesSeen: number; readonly locker: LockerWeek | null } { return this.lastPass; }
+  /** Queue the pregame theme and postgame tone for the next seat game (I1.6.1, I10.2.1). */
+  queueTalks(q: Partial<QueuedTalks>): QueuedTalks { return queueTalks(this.world, q); }
+  /** The talks given, open crises and their history on the user's team. */
+  lockerRoom(): LockerRoomView { return lockerRoomView(this.world, this.seatTeamId); }
 
   private newSeason(): SeasonPlay {
     const year = this.world.date.seasonYear;
@@ -566,7 +571,12 @@ export class CareerYear {
     this.recordJudgments();
     const seen = this.inject();
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
-    this.lastPass = { practices, gamesSeen: seen.length };
+    // The locker room (audit item 8): the talks queued for each seat game are given and scored, then the
+    // room's week (losing the room, L2.5.2) and the crisis engine's week (L9.1) run on the user's team.
+    const coachId = this.world.userPersonId;
+    if (coachId !== null) for (const id of seen) giveTalks(this.world, this.seatTeamId, coachId, id);
+    const locker = lockerRoomWeek(this.world, this.seatTeamId, this.level);
+    this.lastPass = { practices, gamesSeen: seen.length, locker };
     // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
     ownerWeek(this.world);
     // The staff work week (S3.1.1): the week just worked is graded against the film, and the coming week opens.

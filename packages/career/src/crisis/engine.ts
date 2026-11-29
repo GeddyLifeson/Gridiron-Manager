@@ -217,8 +217,13 @@ export function proposeTriggers(state: CrisisState, triggers: readonly Trigger[]
   }
 }
 
+/**
+ * Every crisis event type carries witness rule `team` (events.ts) and the history log refuses a row whose
+ * witness kind differs from its type's rule, so the row is always team-witnessed. Whether the crisis has gone
+ * public is the `public` field of the stage payload, which the news reads (L6).
+ */
 function witnessesOf(c: Crisis): EventDraft['witnesses'] {
-  return c.public ? { kind: 'public' } : { kind: 'team', teamId: c.teamId };
+  return { kind: 'team', teamId: c.teamId };
 }
 
 function subjectsOf(c: Crisis): EventDraft['subjects'] {

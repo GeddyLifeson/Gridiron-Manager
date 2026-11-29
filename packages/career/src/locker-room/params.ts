@@ -66,7 +66,7 @@ const ROWS: readonly Row[] = [
   ['specialist.tryoutTrust', -10, -30, 0, 'trust', 'bible', 'L2.3.2'],
   ['specialist.kickConfidenceEffect', 0, 0, 0, 'ratio', 'bible', 'L2.3.2 (kick_confidence_effect default 0, no evidence)'],
   // L2.5.1 players-only meetings and public complaints
-  ['trouble.meeting.losingStreak', 3, 1, 10, 'games', 'bible', 'L2.5.1'],
+  ['trouble.meeting.losingStreak', 3, 1, 10, 'games', 'bible', 'L2.5.1; Conflict with news reports: players-only meetings after 1 loss (Dolphins 2025, Bengals defense), 4 (Falcons 2015) and 6 (Cowboys); no frequency data (research/locker-room-talk-sources-2026-11-29.md (project research file, 2026-11-29) item 10)'],
   ['trouble.meeting.captainInfluenceAbove', 70, 0, 100, 'influence', 'bible', 'L2.5.1'],
   ['trouble.meeting.positiveTrustAbove', 55, 0, 100, 'trust', 'bible', 'L2.5.1'],
   ['trouble.meeting.warningTrustBelow', 40, 0, 100, 'trust', 'bible', 'L2.5.1'],
