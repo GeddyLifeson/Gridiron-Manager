@@ -1771,6 +1771,12 @@ function needsHead(c: Cycle, teamId: number): boolean {
   return job.holderPersonId === null || job.holding === 'interim';
 }
 
+/** A head coach seated outside a pass (the user's named first job, E1.6.2) starts as hired, as at the first run (E4.2.1 rule 1). */
+export function startHeadState(world: LiveWorld, teamId: number, personId: number): void {
+  const st = coachState(world);
+  st.heads.set(teamId, newHead(personId, 'hired', 'steady', st.heads.get(teamId)));
+}
+
 /** The first time the step runs: every sitting head coach starts as hired (E4.2.1 rule 1). */
 function seed(c: Cycle): void {
   for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {

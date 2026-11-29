@@ -31,7 +31,7 @@ export {
   STREAM_BOOKS, STREAM_FAMILY, BOOK_MENTORS, bookLevelOf, familiesOf, mentorsOf, personBook, systemBook, callersOf, sideBookOf, teamBookOf, teamBook, bookToLearn,
   type BookLevel, type CallSide, type TeamCallers,
 } from './books.ts';
-export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, competitionsLowestFirst, firstJobChairs, openFirstJobs } from './first-job.ts';
+export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, competitionsLowestFirst, firstJobChairs, openFirstJobs, namedChairOf, seatNamedFirstJob, type NamedChair } from './first-job.ts';
 export {
   STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
   type RoomChecks, type UserTeachingState, type RoomTeaching,
