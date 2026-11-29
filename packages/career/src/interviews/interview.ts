@@ -247,7 +247,9 @@ export function shortlistScore(a: Applicant): number {
 
 /** Who gets interviewed: the best `shortlist.*` by shortlist score, ties by person id. */
 export function shortlist(op: Opening, pool: readonly Applicant[]): readonly Applicant[] {
-  return [...pool].sort((a, b) => shortlistScore(b) - shortlistScore(a) || a.personId - b.personId).slice(0, shortlistSize(op.group));
+  // Each score is computed once, not once per comparison (a full world's entry pool is thousands long).
+  const scored = pool.map((a) => ({ a, s: shortlistScore(a) }));
+  return scored.sort((x, y) => y.s - x.s || x.a.personId - y.a.personId).slice(0, shortlistSize(op.group)).map((x) => x.a);
 }
 
 /** Fit stretched to spread like graded work (params fit.centre, fit.stretch), 0..1. */
