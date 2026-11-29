@@ -23,3 +23,11 @@ export { encodeDeskValue, decodeDeskValue, DESK_SAVE_VERSION } from './desk-save
 export { seatRosterMovesView, seatRosterIntent, seatPowerInput, clubPower, headCoachOf, userHeadsClub, seatWeek, submittedList, GAME_DAY_LIST_KEY, STREAM_POWER, type SeatRosterArgs, type SeatRosterIntent, type SeatRosterOutcome } from './team-roster-moves.ts';
 export { seatRecruitingView, seatRecruitingIntent, recruitingRights, type SeatRecruitingArgs, type SeatRecruitingIntent, type BoardFilter } from './team-recruiting.ts';
 export { OffseasonDesk, seatGmPower, seatDraftRoomView, seatSigningsView, type OffseasonDeskSave, type OffseasonList, type SeatDraftArgs, type SigningLine, type SeatSigningsView } from './offseason-desk.ts';
+// The staff work week (S3.1.1; gap audit 2026-11-29 item 1): every staff's duties graded against the season's film.
+export {
+  runStaffWorkWeek, userTasks, userForm, handIn, workRecordOf, staffWorkState, openWeek, filmWeek, STAFF_WORK_KEY,
+  type StaffWeekContext, type StaffWorkState, type SeasonFilm, type OpenWeek, type OpenTeamWeek, type UserWeek, type UserProduct, type FamilyRecord, type HandInResult,
+} from './staff-work-desk.ts';
+export { LiveSeat, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, type SeatDay, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
+export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
+export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';

@@ -3,7 +3,7 @@
 // The world is a trimmed cut of the real content (4 clubs, 4 schools) so the real engine runs in seconds.
 import { describe, expect, it } from 'vitest';
 import * as career from '@gm/career';
-import { contracts, generation, loop, season } from '@gm/world';
+import { contracts, generation, loop, season, turnover } from '@gm/world';
 import { newgame } from '../../src/index.ts';
 
 function trimmed(clubs: number, schools: number): newgame.AppWorldContent {
@@ -103,7 +103,23 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(started.world.teams.length).toBe(8);
     // The contracts step runs in the history: the pro clubs hold player contracts (C6, PR 273 wired).
     expect(contracts.contractsOf(started.world).active.length).toBeGreaterThan(0);
-    expect(loop.worldHash(started.world)).toBe(started.start.worldHash);
+    // The start's hash is the history's; the career world also holds him now (X10.4.2), so its own hash differs.
+    expect(loop.worldHash(started.world)).not.toBe(started.start.worldHash);
+    // He is in the world as one more person with a past, holding no job: his first job comes by fit (Marlon 2026-11-29).
+    const me = started.start.coach.personId;
+    expect(started.world.userPersonId).toBe(me);
+    expect(started.world.people.get(me)?.origin).toBe('user');
+    expect([...started.world.jobs.values()].some((j) => j.holderPersonId === me)).toBe(false);
+    const chairs = started.start.firstJobChairs ?? [];
+    expect(chairs.length).toBeGreaterThan(0);
+    for (const c of chairs) { const j = started.world.jobs.get(c.seatId)!; expect(j.callsPlays).toBe(true); expect(j.holderPersonId).toBeNull(); }
+    expect(turnover.userJobsOf(started.world).held.map((h) => h.seatId).sort()).toEqual(chairs.map((c) => c.seatId).sort());
+    // His background (a college player who stayed on) is logged; facts inside this short history name real staffs and give ties.
+    const facts = started.world.log.ofType(loop.USER_BACKGROUND);
+    expect(facts.length).toBeGreaterThan(0);
+    const last = started.world.seasons.at(-1)!.seasonYear;
+    const inside = facts.filter((e) => e.payload.in_world === true && e.where.teamId !== null);
+    expect(turnover.userTies(started.world, last).size > 0).toBe(inside.length > 0);
     expect(generation.decodeWorldCode(started.start.worldCode).ok).toBe(true);
     // No team named: the coach takes an entry seat at a college program, drawn from the seeds.
     expect(choices.firstTeamId).toBeNull();
@@ -124,6 +140,8 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(again.start.worldHash).toBe(started.start.worldHash);
     expect(again.start.seatTeamId).toBe(started.start.seatTeamId);
     expect(again.start.coach.personId).toBe(started.start.coach.personId);
+    expect(again.start.firstJobChairs).toEqual(started.start.firstJobChairs);
+    expect(loop.worldHash(again.world)).toBe(loop.worldHash(started.world));
     expect(newgame.rebuildMismatch(recipe, again.start)).toBeNull();
   });
 
@@ -200,7 +218,12 @@ describe('the worker protocol', { timeout: 300_000 }, () => {
     expect(r.seasonsRun).toBe(1);
     const started = await client.start({ ...career.coach.choicesFromOrigin('college_player_staying_on', 'college', 7), name: { first: 'Pat', last: 'Doe' } }, 'career-1');
     expect(started.ok).toBe(true);
-    if (started.ok) expect(loop.worldHash(started.world)).toBe(started.start.worldHash);
+    // The revived career world holds him (placed at the start); the start keeps the history's hash.
+    if (started.ok) {
+      expect(started.world.userPersonId).toBe(started.start.coach.personId);
+      expect(started.world.people.get(started.start.coach.personId)?.origin).toBe('user');
+      expect(turnover.userJobsOf(started.world).held.length).toBe(started.start.firstJobChairs?.length);
+    }
     // A cancel rejects what was pending and leaves a fresh worker that answers.
     const pending = client.run(CHOICE, 0, () => {});
     client.cancel();

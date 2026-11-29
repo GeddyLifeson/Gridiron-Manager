@@ -79,6 +79,12 @@ const ROWS = [
   ['judge.sepSdBaseYd', 1.2, 0.6, 2, 'yd', 'bible', 'J7.3.1', EST],
   ['judge.sepSdPerZYd', 0.25, 0, 0.5, 'yd/z', 'bible', 'J7.3.1', EST],
   ['judge.sepSdFloorYd', 0.3, 0.1, 0.6, 'yd', 'bible', 'J7.3.1', EST],
+  // How much of his own accuracy he prices into a throw's chance when he judges it. 1 = he knows his miss exactly,
+  // so a weak passer turns down every deep read and a strong one takes them all: at quarterbacks one generated sd
+  // apart (56 v 44) air yards per attempt were 12.3 against 6.6, while real passer-seasons differ by 0.64 yd (true sd,
+  // nflverse pbp 2022 to 2024, split-half) and completion over expected by 2.1 points. Real passers' depth is a
+  // tendency far more than a skill: the weak one still throws the read, and misses. Assumption, fitted to that spread.
+  ['judge.ownAccShare', 0.25, 0, 1, 'ratio', 'assumption', 'J7.3.1', EST],
   // What he assumes about a defender he is watching. League-typical guesses, never the defender's true values.
   // Tuned from 7.5 (Assumption): he rated every trailing defender slower than the receiver, so a man a step behind
   // fell out of the play in his head on any throw over a second in the air.
