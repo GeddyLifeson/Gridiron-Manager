@@ -4,7 +4,7 @@
 // fit gives each club's rating. Prints the true team spread (rating variance less the fit's sampling variance),
 // the home edge, the one-game noise and the points per census ISS (rating against the mean primary technique of
 // the 22 starters, the talent-census metric). Compare with research/tuning/margins.md section 7 (4 to 5 points).
-// Usage: npx tsx scripts/world-team-probe.ts [games=544] [procs=4] [seed=00000000000000a1] [level=pro] [bodies=placeholder|only] [<param>=<n> ...]
+// Usage: npx tsx scripts/world-team-probe.ts [games=544] [procs=4] [seed=00000000000000a1] [level=pro] [bodies=placeholder|only|none] [<param>=<n> ...]
 // Env PROBE_WORLD_GAMES=<file>: appends one JSON line per game (home, away club index, scores).
 import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -79,8 +79,11 @@ function rosterOf(c: Club, side: 0 | 1): any {
       for (const a of Object.keys(sp.attributes)) at[a] = pick.playing.attributes[a] ?? sp.attributes[a];
       // bodies=placeholder keeps the generated grades on the placeholder's 74 in / 220 lb / 4.6 body; bodies=only keeps the
       // placeholder's 50 grades on the generated body and tests (which half carries a difference against the gate).
-      if (opt.bodies !== 'only') sp.attributes = at;
-      if (opt.bodies !== 'placeholder') { sp.heightIn = pick.playing.heightIn; sp.weightLb = pick.playing.weightLb; if (pick.playing.tests) sp.tests = pick.playing.tests; }
+      if (opt.bodies !== 'only' && opt.bodies !== 'none') sp.attributes = at;
+      // bodyPart=size|tests copies only height and weight, or only the timed tests; bodySlots=<regex> on "<unit>:<i>" limits the body to those slots.
+      const bodyHere = opt.bodies !== 'placeholder' && opt.bodies !== 'none' && (!opt.bodySlots || new RegExp(opt.bodySlots).test(`${unit}:${k}`));
+      if (bodyHere && opt.bodyPart !== 'tests') { sp.heightIn = pick.playing.heightIn; sp.weightLb = pick.playing.weightLb; }
+      if (bodyHere && opt.bodyPart !== 'size' && pick.playing.tests) sp.tests = pick.playing.tests;
     });
     (team.__used ??= {})[unit] = [...used];
   }
@@ -91,6 +94,13 @@ function rosterOf(c: Club, side: 0 | 1): any {
   return team;
 }
 
+// DUMP_BODY=1: mean forty, ten split, height and weight by unit slot over all clubs (generated bodies against the placeholder's 4.6 / 220).
+if (process.env.DUMP_BODY) {
+  for (const unit of ['offense', 'defense']) for (let k = 0; k < 11; k++) { const v = clubData.map((c) => { const t = rosterOf(c, 0); return t.players.find((p: any) => p.playerId === t.depth[unit][k]); });
+    const m = (f: (p: any) => number) => (v.reduce((a, p) => a + f(p), 0) / v.length).toFixed(2);
+    console.log(`${unit}:${k} ${WANT[unit]![k]!.join('/')} forty ${m((p) => p.tests.fortyS)} ten ${m((p) => p.tests.tenSplitS)} in ${m((p) => p.heightIn)} lb ${m((p) => p.weightLb)}`); }
+  process.exit(0);
+}
 // DUMP=1: mean of every attribute by unit slot over all clubs (what the engine reads, against the placeholder's 50).
 if (process.env.DUMP) {
   const acc: Record<string, Record<string, number[]>> = {};

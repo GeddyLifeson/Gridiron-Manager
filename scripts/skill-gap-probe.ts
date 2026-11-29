@@ -1,6 +1,6 @@
 // Skill gap probe: real tick-engine games between placeholder rosters of unequal skill. Prints the mean margin
 // (team A minus team B, sides alternated so the home edge cancels) and, with detail=1, each offense's rates.
-// Usage: npx tsx scripts/skill-gap-probe.ts <ruleSetId> <issA> <issB> <games> [detail=1] [label=text]
+// Usage: npx tsx scripts/skill-gap-probe.ts <ruleSetId> <issA> <issB> <games> [detail=1] [label=text] [bodies=profile]
 //   attr=<regex>   only the matching attributes take issA and issB; the rest sit at base (default 50)
 //   not=<regex>    every attribute takes issA and issB except the matching ones, which sit at base
 //   base=<iss>     the level of the attributes held equal
@@ -33,7 +33,7 @@ const only = opt.attr ? new RegExp(opt.attr) : null;
 const not = opt.not ? new RegExp(opt.not) : null;
 const base = Number(opt.base ?? '50');
 function team(side: 0 | 1, iss: number) {
-  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS) as any;
+  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, opt.bodies === 'profile' ? 'profile' : 'flat') as any;
   // slot=<unit>:<index>[,...] limits attr= to those team slots (offense:5 is the quarterback, kick:10 the kicker).
   const slots = opt.slot ? new Set(opt.slot.split(',').map((x) => { const [u, k] = x.split(':'); return t.depth[u!]![Number(k)]; })) : null;
   if (only) for (const p of t.players) for (const k of Object.keys(p.attributes)) if (only.test(k) && (!opt.pos || new RegExp(opt.pos).test(p.position)) && (!slots || slots.has(p.playerId))) p.attributes[k] = iss;
