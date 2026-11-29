@@ -11,10 +11,13 @@ const ROWS: readonly Row[] = [
   // X12.1.3 rule 1: no edge above 30 to anyone at tier 1 or 2.
   ['inactive.edgeStrength', 30, 0, 100, 'index', 'bible', 'X12.1.3', 'X12.1.3 rule 1 starting strength'],
   ['inactive.nearTier', 2, 1, 3, 'index', 'bible', 'X12.1.3', 'X12.1.3 rule 1: tier 1 or 2'],
-  // X12.1.3 rule 2: only over 65; the yearly chance is the real male period life table (data/mortality.json, facts/mortality.json).
-  ['death.minAge', 65, 50, 80, 'y', 'bible', 'X12.1.3', 'X12.1.3 rule 2 starting age: only people over this age'],
+  // X12.1.3 rule 2 as amended by MA-83: retired people of every age from 15 (was: only over 65); the yearly
+  // chance is the real male period life table (data/mortality.json, facts/mortality.json).
+  ['death.minAge', 14, 0, 80, 'y', 'bible', 'X12.1.3', 'X12.1.3 rule 2 starting age (MA-83): only people over this age; 14 = the first table age (15) and up'],
   // The age table is an Assumption until sourced (X12.1.3 open question, research owed): a yearly chance
   // that starts at `base` in the first eligible year and grows by `growth` each year, capped below 1.
+  // Real tables are not monotone at young ages (1980: q25 0.00201 > q30 0.00189); the rise check starts here.
+  ['death.riseFromAge', 30, 15, 65, 'y', 'bible', 'X12.1.3', 'MA-83: the yearly chance must rise with age from this age on'],
   ['death.cap', 0.95, 0.5, 0.99, 'ratio', 'assumption', 'X12.1.3', 'Highest yearly chance; below 1 so no age is a certain end. Above the sourced table (q110 at most 0.74), so it never bites'],
   // Hall of Fame in the world's past (loop/hall.ts; C9.3.1, E5.6.3).
   ['hall.proOpensAfterSeasons', 43, 0, 100, 'seasons', 'assumption', 'C9.3.1', 'Real pro hall first class 1963 (2 of 3) minus league formation 1920 (1 of 3): 43. Flagged until the formation year has two more sources'],
