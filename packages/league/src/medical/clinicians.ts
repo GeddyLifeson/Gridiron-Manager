@@ -219,7 +219,7 @@ export interface LoadRead {
 /**
  * D10 practice planning: the player's projected load against his tolerance as the sports science staff
  * estimates it. The estimate carries his error (smaller with skill); a cautious director draws the amber
- * and red lines lower. The true share is the D10 load over tolerance, computed by the caller.
+ * and red lines lower. The true share is the player's acute:chronic workload ratio (D10 load this week over his recent average), computed by the caller; the bands are the published 1.3 and 1.5 lines (F-medcal-0007).
  */
 export function loadRead(p: ClinicianProfile | null, trueShare: number, s: RandomStream): LoadRead {
   const who = p ?? vacantProfile('sports_science_director');

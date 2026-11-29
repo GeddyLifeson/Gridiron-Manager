@@ -1180,26 +1180,26 @@
   },
   {
    "name": "league.medical.clinic.loadAmber",
-   "value": 0.9,
-   "min": 0,
-   "max": 2,
-   "unit": "ratio",
-   "belongsTo": "league.medical",
-   "basis": "assumption",
-   "leaf": "D10",
-   "constrainedBy": "Estimated load share of tolerance where sports science calls amber. Test \"clinicians\"",
-   "status": "starting"
-  },
-  {
-   "name": "league.medical.clinic.loadRed",
-   "value": 1.1,
+   "value": 1.3,
    "min": 0,
    "max": 3,
    "unit": "ratio",
    "belongsTo": "league.medical",
    "basis": "assumption",
    "leaf": "D10",
-   "constrainedBy": "Estimated load share of tolerance where sports science calls red. Test \"clinicians\"",
+   "constrainedBy": "Acute:chronic workload ratio above the 0.8-1.3 \"sweet spot\" (F-medcal-0007, Verified; weak predictor per F-medcal-0008). Test \"clinicians\"",
+   "status": "starting"
+  },
+  {
+   "name": "league.medical.clinic.loadRed",
+   "value": 1.5,
+   "min": 0,
+   "max": 3,
+   "unit": "ratio",
+   "belongsTo": "league.medical",
+   "basis": "assumption",
+   "leaf": "D10",
+   "constrainedBy": "Acute:chronic workload ratio danger zone above 1.5 (F-medcal-0007, Verified; weak predictor per F-medcal-0008). Test \"clinicians\"",
    "status": "starting"
   },
   {
