@@ -12,8 +12,8 @@
 // practice resolver then gives the flagged players its correction bonus on that period's knowledge and technique
 // work (league practice resolve.ts). A player who is in no such period (or is not on the practice roster under
 // the film's id) is not flagged, and the item waits for the next practice.
-// Not here (DECISIONS.md): the D9 knowledge repair of a meeting (D9 knowledge is not in the season yet), and the
-// engine effect "a corrected error repeats less over the next four games", which needs PlayInput.repeat (PR 468).
+// Not here (DECISIONS.md): the D9 knowledge repair of a meeting (D9 knowledge is not in the season yet). The engine
+// effect "a corrected error repeats less over the next four games" is the film room's repeatScales (film-room.ts).
 import { practice as pr } from '@gm/league';
 import type { Correction, CorrectionFix } from '../read-models/film/index.ts';
 
