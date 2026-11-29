@@ -24,7 +24,7 @@ const ROWS: readonly Row[] = [
   ['corr.decoysPerCause', 2, 0, 4, 'count', 'bible', 'S5.2.2 decoys; count from fact F-seat-0001 (three options per item: Vyas & Supe 2008, Tarrant 2009, Rodriguez 2005)'],
   ['corr.baseCut', 0.4, 0, 1, 'ratio', 'assumption', 'S5.2.2 rule 2 (a right correction lowers the repeat chance; size chosen here)'],
   ['corr.composureFloor', 0.4, 0, 1, 'ratio', 'assumption', 'S5.2.2 rule 2 (scaled by composure; share kept at zero composure)'],
-  ['corr.styleMatch', 1, 0, 1, 'ratio', 'assumption', 'S5.2.2 rule 2 (way of giving fits the learning style)'],
+  ['corr.styleMatch', 1, 0, 1, 'ratio', 'bible', 'S5.2.2 rule 2 as amended by MA-92: no learning-style effect, a fit and a miss are both 1 (fact F-seat-0002, Verified)'],
   ['corr.styleMiss', 1, 0, 1, 'ratio', 'bible', 'S5.2.2 rule 2 (way of giving does not fit the learning style): set equal to a fit, no adequate evidence that matching a learning style helps (fact F-seat-0002, Pashler et al. 2008)'],
   ['corr.crowding', 0.5, 0, 2, 'ratio', 'assumption', 'S5.2.2 rule 4 (too many at once lower the effect of each)'],
   ['corr.hesitantChance', 0.3, 0, 1, 'probability', 'assumption', 'S5.2.2 rule 3 (a wrong correction may make the player hesitant)'],

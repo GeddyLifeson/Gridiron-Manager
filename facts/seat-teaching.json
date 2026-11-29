@@ -70,16 +70,51 @@
      "primary": true,
      "quote": "there is no adequate evidence base to justify incorporating learning-styles assessments into general educational practice.",
      "value": 0
+    },
+    {
+     "citation": "Aslaksen K, Lorås H. The Modality-Specific Learning Style Hypothesis: A Mini-Review. Front Psychol 2018;9:1538 (https://doi.org/10.3389/fpsyg.2018.01538)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "aslaksen-loras-2018",
+     "primary": true,
+     "quote": "Across studies that have applied these methodological criteria, the overall effect sizes were very low and non-significant, indicating that there is still no replicable statistical evidence for enhanced learning outcome by aligning instruction to modality-specific learning styles.",
+     "value": 0
+    },
+    {
+     "citation": "Rogowsky BA, Calhoun BM, Tallal P. Providing Instruction Based on Students' Learning Style Preferences Does Not Improve Learning. Front Psychol 2020;11:164 (https://doi.org/10.3389/fpsyg.2020.00164)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "rogowsky-2020",
+     "primary": true,
+     "quote": "Consistent with earlier findings with adults, results failed to find a significant relationship between auditory or visual learning style preference and comprehension.",
+     "value": 0
+    },
+    {
+     "citation": "Husmann PR, O'Loughlin VD. Another Nail in the Coffin for Learning Styles? Disparities among Undergraduate Anatomy Students' Study Strategies, Class Performance, and Reported VARK Learning Styles. Anat Sci Educ 2019;12(1):6-19 (https://doi.org/10.1002/ase.1777)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "husmann-oloughlin-2019",
+     "primary": true,
+     "quote": "However, the alignment of these study strategies with VARK results had no correlation with anatomy course outcomes.",
+     "value": 0
     }
    ],
    "usedBy": [],
-   "notes": "Read 2026-11-29 through the cloud web fetch. One primary review read; a second (Rogowsky et al. 2015 or Husmann & O'Loughlin 2019) is still to read for Verified.",
-   "status": "Rulebook only",
+   "notes": "Read 2026-11-29: Pashler through cloud web fetch; Aslaksen & Loras, Rogowsky et al. and Husmann & O'Loughlin abstracts through PubMed (E-utilities). Four independent groups: two reviews, one matched/mismatched experiment (Pashler's design), one course-outcome study.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "Rulebook only",
      "reason": "First load by the below-HC seat thread from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Three more independent sources read (Aslaksen & Loras 2018, Rogowsky et al. 2020, Husmann & O'Loughlin 2019)."
     }
    ]
   }
