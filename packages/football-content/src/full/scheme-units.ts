@@ -118,6 +118,13 @@ export function collegeOffense(offense: Readonly<Record<string, number>>): Recor
   return out;
 }
 
+/** How a level's staff uses a charted pro profile (a lookup, never a branch on the level word, P1.3.3). */
+const OFFENSE_AT_LEVEL: Readonly<Record<'pro' | 'college', (o: Readonly<Record<string, number>>) => Record<string, number>>> = {
+  pro: (o) => ({ ...o }),
+  college: collegeOffense,
+};
+const LEVEL_FACTS: Readonly<Record<'pro' | 'college', readonly string[]>> = { pro: [], college: ['F-personnel-0011', 'F-personnel-0012'] };
+
 export interface OffenseUnits {
   /** Groupings used at least one snap a game, most used first (the base). */
   readonly groupings: readonly { readonly personnel: string; readonly share: number }[];
@@ -146,12 +153,12 @@ export function offenseUnits(family: string, level: 'pro' | 'college', s: Random
   }
   const profiles = offensePool(pool);
   const p = profiles[s.int(0, profiles.length - 1)]!;
-  const shares = level === 'college' ? collegeOffense(p.offense) : { ...p.offense };
+  const shares = OFFENSE_AT_LEVEL[level](p.offense);
   const groupings = Object.entries(shares).filter(([c, v]) => /^\d\d$/.test(c) && personnelParts(c).receivers >= 0 && v >= UNIT_FLOOR)
     .map(([c, v]) => ({ k: c, personnel: c, share: Math.round(v * 10000) / 10000 })).sort(byShare).map(({ personnel, share }) => ({ personnel, share }));
   const basis = [factBasis('F-personnel-0013'), factBasis('F-personnel-0010'), factBasis('F-personnel-0001'),
     ...(pool === 'fullback' ? [factBasis('F-personnel-0004')] : []),
-    ...(level === 'college' ? [factBasis('F-personnel-0011'), factBasis('F-personnel-0012')] : []),
+    ...LEVEL_FACTS[level].map(factBasis),
     { claim: `Pool rule (design): ${pool} profiles${pool === 'fullback' ? ' have two backs in their most used grouping after 11' : ' split the rest at the median 11 share'}`, status: 'Assumption' as const, sources: ['F14.2.2'] }];
   return { groupings, profile: label(p), basis };
 }
