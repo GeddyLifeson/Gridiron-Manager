@@ -48,6 +48,8 @@ const TODAY = Number(arg('today', String(new Date().getUTCFullYear())));
 // world hash, and the run ends on the same hash as an unbroken one (test/loop/checkpoint.test.ts).
 const CHECKPOINT_EVERY = Number(arg('checkpoint-every', '0'));
 const RESUME = process.argv.includes('--resume');
+const RESOLVER = arg('resolver', 'reference') as 'tick' | 'reference';
+if (RESOLVER !== 'tick' && RESOLVER !== 'reference') throw new Error(`--resolver must be tick or reference, not ${RESOLVER}`);
 // --bundle (main's flag) is the default now (--code=bundle); still accepted so older command lines work.
 const CHECKPOINT = join(OUT, 'checkpoint.v8');
 
@@ -74,7 +76,8 @@ if (GAMES === 'real') {
   // The week pool lives in @gm/headless, whose entry point does not export it yet; loaded by path, as the
   // fixture loads the names helpers.
   const wp = await import(new URL('../../../../headless/src/week-pool/index.ts', import.meta.url).href);
-  const source = wp.realWeekRef();
+  // History seasons play on the reference resolver; the user's own games keep the tick engine (ruling 2026-11-29).
+  const source = wp.realWeekRef({ resolver: RESOLVER });
   let bundle: { module: unknown; workerPath: string; dispose(): void } | null = null;
   if (CODE === 'bundle') {
     const b = await import(new URL('../../../../headless/src/week-pool/bundle.ts', import.meta.url).href);
@@ -137,7 +140,7 @@ const head = {
   // Output format of this folder. The bake refuses a format it does not know: bump on any field change.
   formatVersion: 1,
   kind: GAMES === 'real' ? 'MASTER DATA RUN' : 'DRY RUN WITH THE TEST DOUBLE GAME PORT: NOT FOR BAKING',
-  seedHex: SEED, size: SIZE, firstSeasonYear: s.firstSeasonYear, seasons: SEASONS, games: GAMES, code: GAMES === 'real' ? CODE : null, bundled: GAMES === 'real' && CODE === 'bundle', workers: GAMES === 'real' ? WORKERS : 0,
+  seedHex: SEED, size: SIZE, firstSeasonYear: s.firstSeasonYear, seasons: SEASONS, games: GAMES, code: GAMES === 'real' ? CODE : null, resolver: GAMES === 'real' ? RESOLVER : null, bundled: GAMES === 'real' && CODE === 'bundle', workers: GAMES === 'real' ? WORKERS : 0,
   lostClubsFraction: LOST, worldCode: generation.worldCode(s, 'gridiron-manager', content.contentVersion), teams: w.teams.length, proClubsWithLost: proClubs,
   peopleAtFounding: w.people.size, buildMs: Math.round(buildMs), unbound,
   medicalRuleFallbacks: { pro: medicalRules.pro.fallbackKeys, college: medicalRules.college.fallbackKeys },

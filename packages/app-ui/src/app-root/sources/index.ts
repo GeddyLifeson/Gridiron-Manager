@@ -5,6 +5,8 @@ import type { RouteSources } from '../../routes.ts';
 import { leagueSources, type HubSourceInput } from './league.ts';
 import { footballSources, playDesignerSource, type FootballHubInput } from './football.ts';
 import { scoutingSources } from './scouting.ts';
+import { careerScreens } from '@gm/app-services';
+import { careerSources, notebookSource } from './career.ts';
 
 export { leagueSources, legendsQuery, type HubSourceInput } from './league.ts';
 export { scoutingSources, scoutingView } from './scouting.ts';
@@ -19,5 +21,18 @@ export function hubSources(input: HubSourceInput & FootballHubInput): Partial<Ro
     ...(input.football ? footballSources(input.football, { onChange: input.changed, print: input.print }) : {}),
     ...(input.designer ? playDesignerSource(input.designer, input.changed) : {}),
     ...scoutingSources(input.season),
+    ...coachSources(input),
   };
+}
+
+/**
+ * The coach's own screens (career, job market, contract, record, money, life, the Office list and the notebook)
+ * over the generated world he plays in. A quick start has no world, so these stay unmounted there.
+ */
+export function coachSources(input: HubSourceInput & FootballHubInput, makeHost: (w: NonNullable<HubSourceInput['world']>) => careerScreens.CareerHost = careerScreens.careerHost): Partial<RouteSources> {
+  const world = input.world;
+  if (!world || world.userPersonId === null) return {};
+  const host = makeHost(world);
+  const notebook = notebookSource(host, { ...(input.changed ? { redraw: input.changed } : {}) });
+  return { ...careerSources(host, input.changed), ...(notebook ? { notebook } : {}) };
 }

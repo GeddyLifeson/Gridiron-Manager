@@ -75,7 +75,9 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   });
   const schedule = opts.schedule ? opts.schedule(base) : base;
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
-  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy() };
+  // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
+  const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
+  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb }) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
@@ -83,7 +85,6 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     ? recruiting.movesWithRecruiting(rb, turnover.rosterMovesStep({ ...binding, policy: recruiting.lettersPolicy(binding.policy) }))
     : turnover.rosterMovesStep(binding);
   // Contracts open after the year's draft and signings are on rosters (C6, C8.3.1; today's rules throughout, MO-02).
-  const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
   const moves = contracts.contractsStep(cb, roster);
   const systems = loop.systemsFrom({
     lifecycle: loop.lifecycleStep({ content, names, built: world }),
