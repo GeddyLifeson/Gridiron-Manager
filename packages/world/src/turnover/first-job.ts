@@ -100,7 +100,7 @@ export function openFirstJobs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS, excl
     // A coach who held other chairs keeps them; one left with none goes to the pool like any coach between jobs.
     if ([...world.jobs.values()].some((x) => x.holderPersonId === out)) continue;
     if (!pool.includes(out)) pool.push(out);
-    st.careers.set(out, { lastRung: j.rung, side: j.side === 'defense' ? 'defense' : 'offense', outSince: world.date.seasonYear });
+    st.careers.set(out, { lastRung: j.rung, side: j.side === 'defense' ? 'defense' : 'offense', outSince: world.date.seasonYear, leftTeam: j.teamId });
   }
   world.pools.set(COACH_POOL, pool);
   const held: HeldChair[] = chairs.map((j) => ({ seatId: j.id, teamId: j.teamId, untilTick: s.tick + FIRST_JOB_HOLD_PASSES }));

@@ -72,7 +72,11 @@ interface HeadState {
   expected: number;
 }
 
-interface CareerNote { lastRung: number; side: Side; outSince: number | null }
+interface CareerNote {
+  lastRung: number; side: Side; outSince: number | null;
+  /** The team whose chair he left to open it for the user's first job (first-job.ts): that staff does not take him back this season. */
+  leftTeam?: number;
+}
 
 /** What the step carries from pass to pass (`LiveWorld.systemState`). Plain data and maps. */
 export interface CoachState {
@@ -1106,7 +1110,9 @@ function seatPool(c: Cycle, s: positions.Staff, seatId: number, headId: number, 
     vias.set(id, r.via);
     fresh.push(id);
   }
-  const outside = [...poolIds(c).filter((id) => rung <= 2 || (c.st.careers.get(id)?.lastRung ?? 0) >= rung - param('coach.stepsBelow')), ...fresh].filter((id) => !taken.has(id));
+  // A coach who left this staff's chair to open it for the user's first job moved on: he is not its candidate this season.
+  const leftHere = (id: number): boolean => { const n = c.st.careers.get(id); return n?.leftTeam === job.teamId && n.outSince === c.season; };
+  const outside = [...poolIds(c).filter((id) => (rung <= 2 || (c.st.careers.get(id)?.lastRung ?? 0) >= rung - param('coach.stepsBelow')) && !leftHere(id)), ...fresh].filter((id) => !taken.has(id));
   const ids = [...new Set([...inside, ...outside])].sort((a, b) => a - b);
   if (ids.length === 0) return null;
   // Referrals, shortlist, interview with the seat's own panel, offers (career/interviews).
