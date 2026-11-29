@@ -160,7 +160,8 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   } : {};
   const systems = loop.systemsFrom({
     lifecycle: loop.lifecycleStep({ content, names, hometown: app.hometown, built: world }),
-    games: loop.gamesStep(schedule, games),
+    // Camp injuries before each season's first games, in a living world whose health step is bound (world/health camp.ts).
+    games: loop.gamesStep(schedule, games, opts.livingWorld ? { beforeGames: health.campDraw(healthBinding(app)) } : {}),
     leaving: loop.leavingStep(),
     compaction: loop.slimStep(),
     hall: loop.hallStep({ halls: loop.defaultHalls({ pro: 'pro', college: 'college' }, lookup.pro('standings.tie_win_value') ?? 0.5) }),

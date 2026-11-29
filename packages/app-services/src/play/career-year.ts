@@ -262,7 +262,8 @@ export class CareerYear {
       const key = `${w.date.seasonYear}:${g.gameId}:${seedHex}`;
       if (this.ahead.has(key)) continue;
       const teams = this.worldTeams({ game: g, seasonYear: w.date.seasonYear, week: w.week, seedHex, ruleSetId: comp.ruleSetId, tier: 1, world: w } as loop.GameRequest);
-      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const } : {}) });
+      const surfaceType = teams ? seasons.gameday.homeSurfaceOf(w, g.homeTeamId) : null;
+      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const, ...(surfaceType ? { surfaceType } : {}) } : {}) });
       keys.push(key);
       sigs.push(teamSig(teams));
     }
@@ -547,6 +548,8 @@ export class CareerYear {
     if (taken.games === 0) return;
     const key = loop.GAME_INJURIES_KEY;
     const w = this.world;
+    // A report from a week the world has moved past (or one its health step never saw) is kept, not overwritten.
+    loop.stashLateInjuries(w);
     const prev = w.systemState.get(key) as loop.WeekInjuries | undefined;
     const same = prev && prev.seasonYear === w.date.seasonYear && prev.week === w.week ? prev : null;
     // Game ids of the season session are its own numbering; the health step reads only person, team and the injury.

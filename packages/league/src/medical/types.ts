@@ -54,6 +54,8 @@ export interface InjuryEvent {
   readonly fromPlayingThrough: boolean;
   /** A minor injury the player may keep to himself (D11.6.2). Major ones are always seen. */
   readonly hideable: boolean;
+  /** True recovery days fixed by the caller (a long injury on a row with no severe diagnosis); else drawn from the row. */
+  readonly recoveryDays?: number;
 }
 
 export interface CaseTruth {
