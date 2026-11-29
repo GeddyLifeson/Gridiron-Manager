@@ -23,8 +23,9 @@
 // record (participation.ts; definitions sourced there) once his team has played the N games after the promise.
 // The rest of the L1.3.1 starting set (part 9; definitions and sources in research/promise-remaining-definitions-2026-11-29.md):
 // - compete: first-team reps (first unit, depth index 0, outside walkthrough periods) in at least
-//   promise.competePractices practices, counted over the practice blocks of the first practice week after the promise
-//   (the window is an Assumption; L1.3.1 names no window). Judged once that week's practices have run.
+//   promise.competePractices practices, counted over the practice blocks of the first practice week after the promise,
+//   or its first promise.competePractices blocks when that week holds fewer (a staff week resolves one block). The
+//   window is an Assumption (L1.3.1 names none). Judged once the window's practices have run.
 // - speak_to_gm (pro): the user raises him in the weekly roster meeting (L5.2.3, roster-meeting.ts) by the next
 //   meeting, a week on (L5.2.3: the meeting is weekly).
 // - redshirt / no_redshirt (college, seasons model only): his regular-season appearances this season against the
@@ -255,10 +256,14 @@ function otherFacts(world: LiveWorld, teamId: number, p: players.LedgerPromise, 
       const id = String(p.toPersonId);
       const after = (ctx.practices ?? []).filter((r) => r.dayIndex !== undefined && r.firstTeam !== undefined
         && (r.seasonYear > p.madeOn.seasonYear || (r.seasonYear === p.madeOn.seasonYear && r.dayIndex >= p.madeOn.dayIndex)));
-      if (!after.length) return {};
+      const need = players.PARAMS.params.find((r) => r.name === 'promise.competePractices')!.value;
+      if (after.length < need) return {};
       const first = after[0]!;
       const week = after.filter((r) => r.seasonYear === first.seasonYear && r.week === first.week);
-      return { firstTeamPracticeReps: week.filter((r) => (r.firstTeam?.[id] ?? 0) > 0).length };
+      // The first practice week after the promise, or its first `need` practices when that week holds fewer
+      // (a staff week resolves one representative block).
+      const window = week.length >= need ? week : after.slice(0, need);
+      return { firstTeamPracticeReps: window.filter((r) => (r.firstTeam?.[id] ?? 0) > 0).length };
     }
     case 'speak_to_gm': return { raisedInRosterMeeting: raisedSince(world, p.toPersonId, p.madeOn) };
     case 'redshirt': case 'no_redshirt': {
