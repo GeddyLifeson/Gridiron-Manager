@@ -14,6 +14,7 @@ export { footballSources, playDesignerSource, gameplanCommand, type FootballHubI
 export { sourceTextIds } from './text.ts';
 export { weekSources } from './week.ts';
 export { filmSources } from './film.ts';
+export { staffWorkSource, type StaffWorkSource } from './staff-work.ts';
 
 export function hubSources(input: HubSourceInput & FootballHubInput): Partial<RouteSources> {
   return {
