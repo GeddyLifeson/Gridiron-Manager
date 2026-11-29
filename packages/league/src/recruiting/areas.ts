@@ -12,8 +12,19 @@ import { P } from './params.ts';
 import { regionShare } from './pool.ts';
 import type { ProgramInfo, Prospect, RecruitingState } from './types.ts';
 import regionsJson from './data/regions.json' with { type: 'json' };
+import centersJson from './data/state-centers.json' with { type: 'json' };
 
 const STATES = (regionsJson as unknown as { states: string[] }).states;
+const CENTERS = centersJson as unknown as { states: string[]; km: number[][] };
+
+/**
+ * Great-circle km between two states' 2020 Census centers of population (F-recruiting-area-0011,
+ * data/state-centers.json). Unknown codes are treated as far away.
+ */
+export function stateKm(a: string, b: string): number {
+  const i = CENTERS.states.indexOf(a), j = CENTERS.states.indexOf(b);
+  return i < 0 || j < 0 ? Number.POSITIVE_INFINITY : CENTERS.km[i]![j]!;
+}
 
 /** One staff member's area: piece keys, sorted. */
 export type Area = readonly string[];
@@ -64,40 +75,79 @@ export function pieceCovers(piece: Piece, p: Prospect): boolean {
   return (coach === null ? 0 : sliceOf(coach, piece.parts)) === piece.part;
 }
 
+/** The split sizes (facts F-recruiting-area-0008 to 0010, measured from published staff lists). */
+export interface AreaSizes {
+  /** Share of the recruiting assistants who hold a slice of the home state. */
+  readonly homeStaffShare: number;
+  /** States the staff covers, home state included; the rest have no area coach. */
+  readonly statesCovered: number;
+  /** Most coaches given slices of one other state (the program's top talent state away from home). */
+  readonly maxCoachesPerState: number;
+  /** Distance (km between centers of population) at which an away state's pull is halved (fact 0012). */
+  readonly halfPullKm: number;
+}
+
+export function areaSizes(): AreaSizes {
+  return { homeStaffShare: P('area.homeStaffShare'), statesCovered: P('area.statesCovered'), maxCoachesPerState: P('area.maxCoachesPerState'), halfPullKm: P('area.halfPullKm') };
+}
+
+const shareOf = (region: string): number => regionShare('ALL' as Parameters<typeof regionShare>[0], region);
+
 /**
- * The pieces a program splits the country into (fact 0006): the home state into `area.homeParts` slices
- * (never more than the recruiters), every other state into as many slices as its talent share needs to stay
- * under `area.pieceShareMax`. Weight is the state's talent share over its slices; home slices weigh more
- * because the program recruits its home state hardest.
+ * How hard a program pulls on an away state: its talent share, falling off with distance from home as
+ * 1 / (1 + (km / halfPullKm)^2), so a state `halfPullKm` away counts half (fact 0012, fitted to the
+ * published lists). A program with no home state on the map pulls on talent alone.
  */
-export function piecesFor(homeRegion: string, recruiters: number): { key: string; weight: number }[] {
+export function awayPull(homeRegion: string, region: string, halfPullKm: number): number {
+  if (!STATES.includes(homeRegion) || halfPullKm <= 0) return shareOf(region);
+  const r = stateKm(homeRegion, region) / halfPullKm;
+  return shareOf(region) / (1 + r * r);
+}
+
+/**
+ * The pieces a program splits the country into. The home state goes to `homeStaffShare` of the recruiters,
+ * one slice each (fact 0008). The other covered states are the ones it pulls hardest (talent share of college
+ * players, regions.json, over distance, `awayPull`), up to `statesCovered` with home (fact 0009). The top one
+ * is split among `maxCoachesPerState` coaches and each other state among a number of coaches in proportion to its pull,
+ * at least one (fact 0010). A piece weighs its state's share over its slices.
+ */
+export function piecesFor(homeRegion: string, recruiters: number, sizes: AreaSizes = areaSizes()): { key: string; weight: number }[] {
   const out: { key: string; weight: number }[] = [];
-  for (const region of STATES) {
-    const share = regionShare('ALL' as Parameters<typeof regionShare>[0], region);
-    const home = region === homeRegion;
-    const parts = home
-      ? Math.max(1, Math.min(recruiters, P('area.homeParts')))
-      : Math.max(1, Math.min(P('area.maxParts'), Math.ceil(share / P('area.pieceShareMax'))));
-    const weight = (share / parts) * (home ? P('area.homeWeight') : 1);
-    for (let part = 0; part < parts; part++) out.push({ key: pieceKey({ region, part, parts }), weight });
+  const push = (region: string, parts: number): void => {
+    for (let part = 0; part < parts; part++) out.push({ key: pieceKey({ region, part, parts }), weight: shareOf(region) / parts });
+  };
+  const hasHome = STATES.includes(homeRegion);
+  if (hasHome) push(homeRegion, Math.max(1, Math.min(recruiters, Math.round(sizes.homeStaffShare * recruiters))));
+  const pull = (region: string): number => awayPull(homeRegion, region, sizes.halfPullKm);
+  const away = STATES.filter((r) => r !== homeRegion)
+    .sort((x, y) => pull(y) - pull(x) || (x < y ? -1 : x > y ? 1 : 0))
+    .slice(0, Math.max(0, sizes.statesCovered - (hasHome ? 1 : 0)));
+  const top = away.length > 0 ? pull(away[0]!) : 0;
+  for (const region of away) {
+    const k = top > 0 ? Math.round((sizes.maxCoachesPerState * pull(region)) / top) : 1;
+    push(region, Math.max(1, Math.min(recruiters, sizes.maxCoachesPerState, k)));
   }
   return out.sort((a, b) => b.weight - a.weight || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
 /**
- * The head coach's area plan (facts 0001, 0003, 0006, 0007). Every assistant who recruits gets an area.
+ * The head coach's area plan (facts 0001, 0003, 0006 to 0010). Every assistant who recruits gets an area.
  * A coach still on staff keeps the pieces he had; a coach with a home region (where he grew up or coached
  * high school) is given the biggest open piece there first; the rest go, biggest first, to the coach with
- * the lightest load. No random draw: the same staff always gets the same plan.
+ * the lightest load who holds no slice of that state yet. No random draw: the same staff always gets the
+ * same plan.
  */
-export function planAreas(prog: ProgramInfo, previous: AreaMap | undefined, homeRegionOf?: (staffId: number) => string | undefined): AreaMap {
+export function planAreas(prog: ProgramInfo, previous: AreaMap | undefined, homeRegionOf?: (staffId: number) => string | undefined, sizes: AreaSizes = areaSizes()): AreaMap {
   const recruiters = prog.staffIds.filter((s) => s !== prog.headCoachId);
   if (recruiters.length === 0) return {};
-  const pieces = piecesFor(prog.region, recruiters.length);
+  const pieces = piecesFor(prog.region, recruiters.length, sizes);
   const weightOf = new Map(pieces.map((p) => [p.key, p.weight]));
   const owner = new Map<string, number>();
   const load = new Map<number, number>(recruiters.map((s) => [s, 0]));
-  const give = (key: string, staffId: number): void => { owner.set(key, staffId); load.set(staffId, load.get(staffId)! + weightOf.get(key)!); };
+  const holds = new Map<number, Set<string>>(recruiters.map((s) => [s, new Set<string>()]));
+  const give = (key: string, staffId: number): void => {
+    owner.set(key, staffId); load.set(staffId, load.get(staffId)! + weightOf.get(key)!); holds.get(staffId)!.add(parsePiece(key).region);
+  };
   for (const s of recruiters) for (const key of previous?.[s] ?? []) if (weightOf.has(key) && !owner.has(key)) give(key, s);
   if (homeRegionOf) {
     for (const s of recruiters) {
@@ -109,8 +159,11 @@ export function planAreas(prog: ProgramInfo, previous: AreaMap | undefined, home
   }
   for (const p of pieces) {
     if (owner.has(p.key)) continue;
-    let best = recruiters[0]!;
-    for (const s of recruiters) if (load.get(s)! < load.get(best)! || (load.get(s) === load.get(best) && s < best)) best = s;
+    const region = parsePiece(p.key).region;
+    const free = recruiters.filter((s) => !holds.get(s)!.has(region));
+    const pool = free.length > 0 ? free : recruiters;
+    let best = pool[0]!;
+    for (const s of pool) if (load.get(s)! < load.get(best)! || (load.get(s) === load.get(best) && s < best)) best = s;
     give(p.key, best);
   }
   const out: Record<number, string[]> = {};
