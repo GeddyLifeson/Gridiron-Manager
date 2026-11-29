@@ -383,6 +383,493 @@
      "reason": "Loaded from pages read 2026-11-29 (WebFetch tool; quotes are as returned by the fetch tool, pages not saved locally)."
     }
    ]
+  },
+  {
+   "id": "F-recruiting-area-0008",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "About three quarters of a staff's area assistants hold a piece of the home state: 75 of 97 across 10 published lists (per program 3 of 10 at Michigan to 10 of 10 at Arkansas and Miami).",
+   "unit": "share of area assistants",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "notes": "Measured by this thread from 10 published staff lists (one per program; research/recruiting-area-lists.json, recomputed with a second script). Quotes are as returned by the WebFetch tool, pages not saved locally. Years marked c. in the research file are inferred from page content.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Measured from 10 published lists, 7 independent publishers; each list is one program's own assignment."
+    }
+   ],
+   "sources": [
+    {
+     "citation": "gopack.com (NC State Athletics), NC State staff recruiting areas (2019, https://gopack.com/news/2019/2/4/-homegrown-wolfpack-football-announces-recruiting-responsibilities)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "gopack",
+     "primary": true,
+     "quote": "has announced the geographical recruiting areas that each member of his 2019 coaching staff will cover"
+    },
+    {
+     "citation": "Sports Illustrated (WVSportsNow), West Virginia staff recruiting areas (2019, https://wvsportsnow.com/inside-the-assistant-coaches-and-their-designated-recruiting-areas/ (also https://www.si.com/college/westvirginia/football/inside-the-assistant-coaches-and-their-designated-recruiting-areas))",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "West Virginia head coach Neal Brown announced his assistant coaches and their responsibilities Monday morning."
+    },
+    {
+     "citation": "Rivals (AuburnSports), Auburn staff recruiting areas (2020, https://auburn.rivals.com/news/updated-recruiting-areas-for-auburn-coaches)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Auburn has had several personnel changes since the end of the 2019 season."
+    },
+    {
+     "citation": "Rivals (HawgBeat), Arkansas staff recruiting areas (2021 (per project owner; date not shown on fetched page; article says 'under Sam Pittman'), https://arkansas.rivals.com/news/recruiting-territories-for-each-arkansas-razorback-assistant-coach)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "The Arkansas Razorbacks plan to follow a similar recruiting footprint under Sam Pittman"
+    },
+    {
+     "citation": "Rivals (Part 1 offense, Part 2 defense), Alabama staff recruiting areas (2022-23 (class of 2023 referenced; no date on page), https://alabama.rivals.com/news/alabama-crimson-tide-part-1-new-recruiting-territories ; https://alabama.rivals.com/news/alabama-crimson-tide-part-2-new-recruiting-territories)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Alabama Crimson Tide: Part 1 New recruiting territories (title; page has no intro text)"
+    },
+    {
+     "citation": "247Sports (Mark Brennan), Penn State staff recruiting areas (2018 (content refers to 2018 season; no date on page), https://247sports.com/college/penn-state/ContentGallery/Penn-State-football-assistant-coaches-and-their-recruiting-territories-119186193/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "Get back up to speed with where James Franklin's assistants are recruiting"
+    },
+    {
+     "citation": "247Sports, Miami (FL) staff recruiting areas (c.2020 (inferred: Lashlee OC, NCAA dead period; no date on page), https://247sports.com/college/miami/LongFormArticle/The-recruiting-territories-for-Miamis-assistant-coaches--147451261/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "The recruiting territories for Miami's assistant coaches (title)"
+    },
+    {
+     "citation": "On3 (Maize&BlueReview/Michigan Wolverines), Michigan staff recruiting areas (2024 (covers 2024 cycle, 2025 targets; no date on page), https://www.on3.com/teams/michigan-wolverines/news/michigan-recruiting-overview-of-assistant-coaches-on-the-recruiting-trail)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "on3",
+     "primary": false,
+     "quote": "The Wolverine takes a dive deep on the recruiting efforts of the assistant coaches"
+    },
+    {
+     "citation": "Tomahawk Nation (SB Nation), Florida State staff recruiting areas (2018, https://www.tomahawknation.com/florida-state-football-recruiting-fsu-class-commit-visit-offer/2018/3/7/17090300/florida-state-football-coach-recruiting-territories-area-fsu-georgia)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "tomahawk",
+     "primary": false,
+     "quote": "how will coaches on Willie Taggart's new Florida State [staff divide recruiting territories]"
+    },
+    {
+     "citation": "GatorCountry (Gator Country), Florida staff recruiting areas (c.2017 (not stated; staff names place it 2016-2017), https://www.gatorcountry.com/feature/recruiting-territories-for-the-florida-gators-coaching-staff/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gatorcountry",
+     "primary": false,
+     "quote": "The evaluation period is officially open for schools so they can now send coaches out to evaluate prospects at their schools."
+    }
+   ]
+  },
+  {
+   "id": "F-recruiting-area-0009",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "A staff's recruiting areas cover a median of 12 states (range 5 to 28 across 10 published lists); the rest of the country has no area coach.",
+   "unit": "states covered",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "notes": "Measured by this thread from 10 published staff lists (one per program; research/recruiting-area-lists.json, recomputed with a second script). Quotes are as returned by the WebFetch tool, pages not saved locally. Years marked c. in the research file are inferred from page content.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Measured from 10 published lists, 7 independent publishers; each list is one program's own assignment."
+    }
+   ],
+   "sources": [
+    {
+     "citation": "gopack.com (NC State Athletics), NC State staff recruiting areas (2019, https://gopack.com/news/2019/2/4/-homegrown-wolfpack-football-announces-recruiting-responsibilities)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "gopack",
+     "primary": true,
+     "quote": "has announced the geographical recruiting areas that each member of his 2019 coaching staff will cover"
+    },
+    {
+     "citation": "Sports Illustrated (WVSportsNow), West Virginia staff recruiting areas (2019, https://wvsportsnow.com/inside-the-assistant-coaches-and-their-designated-recruiting-areas/ (also https://www.si.com/college/westvirginia/football/inside-the-assistant-coaches-and-their-designated-recruiting-areas))",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "West Virginia head coach Neal Brown announced his assistant coaches and their responsibilities Monday morning."
+    },
+    {
+     "citation": "Rivals (AuburnSports), Auburn staff recruiting areas (2020, https://auburn.rivals.com/news/updated-recruiting-areas-for-auburn-coaches)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Auburn has had several personnel changes since the end of the 2019 season."
+    },
+    {
+     "citation": "Rivals (HawgBeat), Arkansas staff recruiting areas (2021 (per project owner; date not shown on fetched page; article says 'under Sam Pittman'), https://arkansas.rivals.com/news/recruiting-territories-for-each-arkansas-razorback-assistant-coach)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "The Arkansas Razorbacks plan to follow a similar recruiting footprint under Sam Pittman"
+    },
+    {
+     "citation": "Rivals (Part 1 offense, Part 2 defense), Alabama staff recruiting areas (2022-23 (class of 2023 referenced; no date on page), https://alabama.rivals.com/news/alabama-crimson-tide-part-1-new-recruiting-territories ; https://alabama.rivals.com/news/alabama-crimson-tide-part-2-new-recruiting-territories)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Alabama Crimson Tide: Part 1 New recruiting territories (title; page has no intro text)"
+    },
+    {
+     "citation": "247Sports (Mark Brennan), Penn State staff recruiting areas (2018 (content refers to 2018 season; no date on page), https://247sports.com/college/penn-state/ContentGallery/Penn-State-football-assistant-coaches-and-their-recruiting-territories-119186193/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "Get back up to speed with where James Franklin's assistants are recruiting"
+    },
+    {
+     "citation": "247Sports, Miami (FL) staff recruiting areas (c.2020 (inferred: Lashlee OC, NCAA dead period; no date on page), https://247sports.com/college/miami/LongFormArticle/The-recruiting-territories-for-Miamis-assistant-coaches--147451261/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "The recruiting territories for Miami's assistant coaches (title)"
+    },
+    {
+     "citation": "On3 (Maize&BlueReview/Michigan Wolverines), Michigan staff recruiting areas (2024 (covers 2024 cycle, 2025 targets; no date on page), https://www.on3.com/teams/michigan-wolverines/news/michigan-recruiting-overview-of-assistant-coaches-on-the-recruiting-trail)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "on3",
+     "primary": false,
+     "quote": "The Wolverine takes a dive deep on the recruiting efforts of the assistant coaches"
+    },
+    {
+     "citation": "Tomahawk Nation (SB Nation), Florida State staff recruiting areas (2018, https://www.tomahawknation.com/florida-state-football-recruiting-fsu-class-commit-visit-offer/2018/3/7/17090300/florida-state-football-coach-recruiting-territories-area-fsu-georgia)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "tomahawk",
+     "primary": false,
+     "quote": "how will coaches on Willie Taggart's new Florida State [staff divide recruiting territories]"
+    },
+    {
+     "citation": "GatorCountry (Gator Country), Florida staff recruiting areas (c.2017 (not stated; staff names place it 2016-2017), https://www.gatorcountry.com/feature/recruiting-territories-for-the-florida-gators-coaching-staff/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gatorcountry",
+     "primary": false,
+     "quote": "The evaluation period is officially open for schools so they can now send coaches out to evaluate prospects at their schools."
+    }
+   ]
+  },
+  {
+   "id": "F-recruiting-area-0010",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "The most coaches sharing one state away from home is a median of 5 across 10 published lists (range 1 to 9; Georgia and Florida at Auburn, Georgia at Florida State, Texas at Arkansas 7). Emergent checks the default plan meets: a median of 3 states per assistant and about 4 to 5 away states split among two or more coaches.",
+   "unit": "coaches per state",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "notes": "Measured by this thread from 10 published staff lists (one per program; research/recruiting-area-lists.json, recomputed with a second script). Quotes are as returned by the WebFetch tool, pages not saved locally. Years marked c. in the research file are inferred from page content.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Measured from 10 published lists, 7 independent publishers; each list is one program's own assignment."
+    }
+   ],
+   "sources": [
+    {
+     "citation": "gopack.com (NC State Athletics), NC State staff recruiting areas (2019, https://gopack.com/news/2019/2/4/-homegrown-wolfpack-football-announces-recruiting-responsibilities)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "gopack",
+     "primary": true,
+     "quote": "has announced the geographical recruiting areas that each member of his 2019 coaching staff will cover"
+    },
+    {
+     "citation": "Sports Illustrated (WVSportsNow), West Virginia staff recruiting areas (2019, https://wvsportsnow.com/inside-the-assistant-coaches-and-their-designated-recruiting-areas/ (also https://www.si.com/college/westvirginia/football/inside-the-assistant-coaches-and-their-designated-recruiting-areas))",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "West Virginia head coach Neal Brown announced his assistant coaches and their responsibilities Monday morning."
+    },
+    {
+     "citation": "Rivals (AuburnSports), Auburn staff recruiting areas (2020, https://auburn.rivals.com/news/updated-recruiting-areas-for-auburn-coaches)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Auburn has had several personnel changes since the end of the 2019 season."
+    },
+    {
+     "citation": "Rivals (HawgBeat), Arkansas staff recruiting areas (2021 (per project owner; date not shown on fetched page; article says 'under Sam Pittman'), https://arkansas.rivals.com/news/recruiting-territories-for-each-arkansas-razorback-assistant-coach)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "The Arkansas Razorbacks plan to follow a similar recruiting footprint under Sam Pittman"
+    },
+    {
+     "citation": "Rivals (Part 1 offense, Part 2 defense), Alabama staff recruiting areas (2022-23 (class of 2023 referenced; no date on page), https://alabama.rivals.com/news/alabama-crimson-tide-part-1-new-recruiting-territories ; https://alabama.rivals.com/news/alabama-crimson-tide-part-2-new-recruiting-territories)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Alabama Crimson Tide: Part 1 New recruiting territories (title; page has no intro text)"
+    },
+    {
+     "citation": "247Sports (Mark Brennan), Penn State staff recruiting areas (2018 (content refers to 2018 season; no date on page), https://247sports.com/college/penn-state/ContentGallery/Penn-State-football-assistant-coaches-and-their-recruiting-territories-119186193/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "Get back up to speed with where James Franklin's assistants are recruiting"
+    },
+    {
+     "citation": "247Sports, Miami (FL) staff recruiting areas (c.2020 (inferred: Lashlee OC, NCAA dead period; no date on page), https://247sports.com/college/miami/LongFormArticle/The-recruiting-territories-for-Miamis-assistant-coaches--147451261/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "The recruiting territories for Miami's assistant coaches (title)"
+    },
+    {
+     "citation": "On3 (Maize&BlueReview/Michigan Wolverines), Michigan staff recruiting areas (2024 (covers 2024 cycle, 2025 targets; no date on page), https://www.on3.com/teams/michigan-wolverines/news/michigan-recruiting-overview-of-assistant-coaches-on-the-recruiting-trail)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "on3",
+     "primary": false,
+     "quote": "The Wolverine takes a dive deep on the recruiting efforts of the assistant coaches"
+    },
+    {
+     "citation": "Tomahawk Nation (SB Nation), Florida State staff recruiting areas (2018, https://www.tomahawknation.com/florida-state-football-recruiting-fsu-class-commit-visit-offer/2018/3/7/17090300/florida-state-football-coach-recruiting-territories-area-fsu-georgia)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "tomahawk",
+     "primary": false,
+     "quote": "how will coaches on Willie Taggart's new Florida State [staff divide recruiting territories]"
+    },
+    {
+     "citation": "GatorCountry (Gator Country), Florida staff recruiting areas (c.2017 (not stated; staff names place it 2016-2017), https://www.gatorcountry.com/feature/recruiting-territories-for-the-florida-gators-coaching-staff/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gatorcountry",
+     "primary": false,
+     "quote": "The evaluation period is officially open for schools so they can now send coaches out to evaluate prospects at their schools."
+    }
+   ]
+  },
+  {
+   "id": "F-recruiting-area-0011",
+   "level": "both",
+   "domain": "physical",
+   "statement": "Distance between two states for recruiting is the great-circle distance between their 2020 Census centers of population (US Census Bureau, CenPop2020_Mean_ST.txt), e.g. Florida to Georgia 656 km, Arkansas to Texas 642 km, Michigan to Florida 1,687 km.",
+   "unit": "km",
+   "validFor": "2020-",
+   "usedBy": [],
+   "notes": "census.gov is refused by the build container's proxy, so the Census file was read through three published copies (research/state-centers/), each made from the Census file by a different party. build-state-centers.ts refuses to build unless all copies agree to six decimals and on population for every state; 49 states and DC are in all three, Alaska and Hawaii in two (copy c is contiguous states only). Earth radius 6371.0088 km (IUGG mean radius).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Three independent copies of the Census Bureau file agree on every value."
+    }
+   ],
+   "sources": [
+    {
+     "citation": "US Census Bureau 2020 centers of population by state, copy in FarzinAhmadi/disease-surveillance-hub states_data.csv (https://raw.githubusercontent.com/FarzinAhmadi/disease-surveillance-hub/HEAD/states_data.csv)",
+     "locator": "research/state-centers/copy-a-disease-surveillance-hub.csv, all 52 rows",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "copy-farzinahmadi",
+     "primary": false,
+     "quote": "STATEFP,STNAME,POPULATION,LATITUDE,LONGITUDE / 1,Alabama,5024279,33.016191,-86.753353"
+    },
+    {
+     "citation": "USpopcenters R package (CRAN, CC0, Nik Krieger) data/state2020.rda, documented source https://www2.census.gov/geo/docs/reference/cenpop2020/CenPop2020_Mean_ST.txt (https://raw.githubusercontent.com/cran/USpopcenters/HEAD/data/state2020.rda)",
+     "locator": "research/state-centers/copy-b-USpopcenters-state2020.csv (decoded with pyreadr), all 52 rows",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "copy-uspopcenters",
+     "primary": false,
+     "quote": "Centers of population of US states according to the 2020 census"
+    },
+    {
+     "citation": "graphty-org/graphty-monorepo graph-samples/data/contiguous-usa.ts, generated from CenPop2020_Mean_ST.txt (sha256 af37e0d6...2f06 recorded in the file) (https://raw.githubusercontent.com/graphty-org/graphty-monorepo/HEAD/graph-samples/data/contiguous-usa.ts)",
+     "locator": "research/state-centers/copy-c-graphty-contiguous-usa.ts.txt, 48 states and DC",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "copy-graphty",
+     "primary": false,
+     "quote": "latitude and longitude are each state's 2020 center of population"
+    }
+   ]
+  },
+  {
+   "id": "F-recruiting-area-0012",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "A program's pull on an away state is its talent share over 1 + (km / 900)^2: a state 900 km from home counts half. Fitted to the 10 published staff lists: the default plan then puts coaches where the lists do for 57% of away-state assignments (talent alone: 39%); each leave-one-out fit picks 900 km (one picks 800), held-out match 56%.",
+   "unit": "km",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "notes": "Fitted by this thread (packages/league/test/recruiting/tools/area-fit.ts --sweep) on the lists of F-recruiting-area-0010 and the distances of F-recruiting-area-0011. Match = sum over each list's away states (not home, not national) of min(coaches in model, coaches in list) / coaches in list. Decay shapes 1/(1+r), 1/(1+r^2), 1/(1+r^3) all match 55 to 58%; the squared form is used. Grid 300 to 2000 km by 50, plateau 850 to 1050.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Fitted to 10 lists from 7 independent publishers, Census distances."
+    }
+   ],
+   "sources": [
+    {
+     "citation": "gopack.com (NC State Athletics), NC State staff recruiting areas (2019, https://gopack.com/news/2019/2/4/-homegrown-wolfpack-football-announces-recruiting-responsibilities)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "gopack",
+     "primary": true,
+     "quote": "has announced the geographical recruiting areas that each member of his 2019 coaching staff will cover"
+    },
+    {
+     "citation": "Sports Illustrated (WVSportsNow), West Virginia staff recruiting areas (2019, https://wvsportsnow.com/inside-the-assistant-coaches-and-their-designated-recruiting-areas/ (also https://www.si.com/college/westvirginia/football/inside-the-assistant-coaches-and-their-designated-recruiting-areas))",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "West Virginia head coach Neal Brown announced his assistant coaches and their responsibilities Monday morning."
+    },
+    {
+     "citation": "Rivals (AuburnSports), Auburn staff recruiting areas (2020, https://auburn.rivals.com/news/updated-recruiting-areas-for-auburn-coaches)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Auburn has had several personnel changes since the end of the 2019 season."
+    },
+    {
+     "citation": "Rivals (HawgBeat), Arkansas staff recruiting areas (2021 (per project owner; date not shown on fetched page; article says 'under Sam Pittman'), https://arkansas.rivals.com/news/recruiting-territories-for-each-arkansas-razorback-assistant-coach)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "The Arkansas Razorbacks plan to follow a similar recruiting footprint under Sam Pittman"
+    },
+    {
+     "citation": "Rivals (Part 1 offense, Part 2 defense), Alabama staff recruiting areas (2022-23 (class of 2023 referenced; no date on page), https://alabama.rivals.com/news/alabama-crimson-tide-part-1-new-recruiting-territories ; https://alabama.rivals.com/news/alabama-crimson-tide-part-2-new-recruiting-territories)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rivals",
+     "primary": false,
+     "quote": "Alabama Crimson Tide: Part 1 New recruiting territories (title; page has no intro text)"
+    },
+    {
+     "citation": "247Sports (Mark Brennan), Penn State staff recruiting areas (2018 (content refers to 2018 season; no date on page), https://247sports.com/college/penn-state/ContentGallery/Penn-State-football-assistant-coaches-and-their-recruiting-territories-119186193/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "Get back up to speed with where James Franklin's assistants are recruiting"
+    },
+    {
+     "citation": "247Sports, Miami (FL) staff recruiting areas (c.2020 (inferred: Lashlee OC, NCAA dead period; no date on page), https://247sports.com/college/miami/LongFormArticle/The-recruiting-territories-for-Miamis-assistant-coaches--147451261/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "247sports",
+     "primary": false,
+     "quote": "The recruiting territories for Miami's assistant coaches (title)"
+    },
+    {
+     "citation": "On3 (Maize&BlueReview/Michigan Wolverines), Michigan staff recruiting areas (2024 (covers 2024 cycle, 2025 targets; no date on page), https://www.on3.com/teams/michigan-wolverines/news/michigan-recruiting-overview-of-assistant-coaches-on-the-recruiting-trail)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "on3",
+     "primary": false,
+     "quote": "The Wolverine takes a dive deep on the recruiting efforts of the assistant coaches"
+    },
+    {
+     "citation": "Tomahawk Nation (SB Nation), Florida State staff recruiting areas (2018, https://www.tomahawknation.com/florida-state-football-recruiting-fsu-class-commit-visit-offer/2018/3/7/17090300/florida-state-football-coach-recruiting-territories-area-fsu-georgia)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "tomahawk",
+     "primary": false,
+     "quote": "how will coaches on Willie Taggart's new Florida State [staff divide recruiting territories]"
+    },
+    {
+     "citation": "GatorCountry (Gator Country), Florida staff recruiting areas (c.2017 (not stated; staff names place it 2016-2017), https://www.gatorcountry.com/feature/recruiting-territories-for-the-florida-gators-coaching-staff/)",
+     "locator": "full list of assistants and areas, tallied in research/recruiting-area-lists.json",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gatorcountry",
+     "primary": false,
+     "quote": "The evaluation period is officially open for schools so they can now send coaches out to evaluate prospects at their schools."
+    }
+   ]
   }
  ]
 }

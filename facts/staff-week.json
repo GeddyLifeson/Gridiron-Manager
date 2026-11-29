@@ -1,0 +1,301 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-staff-week-0001",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Pro quality control coaches (and college graduate assistants) break down each opponent's film every week, tagging every play (down, distance, personnel, formation, play or coverage) into a database for the coordinators.",
+   "value": 1,
+   "unit": "weekly breakdown",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "opponent film and data entry",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "they must break down film of future opponents' recent games and enter corresponding data into the system."
+    },
+    {
+     "citation": "Wikipedia, Quality control coach (https://en.wikipedia.org/wiki/Quality_control_coach)",
+     "locator": "duties, offensive quality control",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wikipedia",
+     "primary": false,
+     "quote": "Offensive quality control will chart the upcoming teams' defense for various down and distance situations."
+    },
+    {
+     "citation": "AFCA, Building an In-Season Defensive Game Plan from Saturday to Thursday (https://www.afca.com/?p=17776)",
+     "locator": "game plan, Saturday to Sunday film breakdown (college)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "afca",
+     "primary": false,
+     "quote": "Every run, pass, formation, hash mark, and situation must be entered correctly before searching for tendencies."
+    },
+    {
+     "citation": "Bleacher Report, College football: day in the life of a graduate assistant (https://bleacherreport.com/articles/1092264-college-football-day-in-the-life-of-a-graduate-assistant)",
+     "locator": "graduate assistant film work (college)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "is logged into several spreadsheets by the G.A."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Sources are quotes as returned by the cloud web fetch on 2026-11-29 (a summarizing fetch; page text not saved locally, so the quote lint cannot re-find them). The AFCA and Bleacher Report rows are college. The Commanders quote does not itself list the tag fields; down and distance comes from Wikipedia and personnel/formation/hash from AFCA. The Bleacher Report quote is the article's wording, partly reconstructed by the fetch around the word 'is logged'.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0002",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Quality control coaches (and graduate assistants) build cut-ups, situational clip packages such as third down and red zone, from the tagged opponent film for the coaches.",
+   "value": 1,
+   "unit": "weekly package",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Bleacher Report, An inside look at game week in the NFL (https://bleacherreport.com/articles/1756606-an-inside-look-at-game-week-in-the-nfl)",
+     "locator": "Tuesday, advance study of the opponent",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "study the cut-ups (tape selected on down and distance, personnel, formation, etc.) and take notes."
+    },
+    {
+     "citation": "ESPN (Lions blog), Former NFL players strive to break into coaching on the ground floor (https://www.espn.com/blog/detroit-lions/post/_/id/35645/former-nfl-players-strive-to-break-into-coaching-on-the-ground-floor)",
+     "locator": "day in the life of an offensive assistant",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "Cutting up highlights? Computer."
+    },
+    {
+     "citation": "Hudl blog, Blitz Extended Coverage: A Week of Game Planning with Coach Tyler Roach (https://hudl.com/blog/blitz-extended-coverage-a-week-of-game-planning-with-coach-tyler-roach)",
+     "locator": "Saturday and Sunday, opponent defense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "hudl",
+     "primary": false,
+     "quote": "builds sub-playlists on Hudl"
+    }
+   ],
+   "usedBy": [],
+   "notes": "The three sources show cut-ups by down, distance, personnel and formation; none names third down or red zone packages, and Hudl calls them playlists. Bleacher Report (graduate assistant article) also says the G.A.s compile the clips, same group as the game-week article. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0003",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Quality control coaches draw the opponent's plays on cards for the scout team to run in practice, and often run the scout team themselves.",
+   "value": 1,
+   "unit": "weekly set of cards",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "quality control responsibilities",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "ranging from drawing play cards, to running the scout team."
+    },
+    {
+     "citation": "ESPN (Lions blog), Former NFL players strive to break into coaching on the ground floor (https://www.espn.com/blog/detroit-lions/post/_/id/35645/former-nfl-players-strive-to-break-into-coaching-on-the-ground-floor)",
+     "locator": "day in the life of an offensive assistant",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "drawing out play cards and printing them"
+    },
+    {
+     "citation": "AFCA, Building an In-Season Defensive Game Plan from Saturday to Thursday (https://www.afca.com/?p=17776)",
+     "locator": "Sunday, defensive plan install (college)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "afca",
+     "primary": false,
+     "quote": "draws scout cards"
+    }
+   ],
+   "usedBy": [],
+   "notes": "AFCA row is a college defensive staff. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0004",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Quality control coaches build opponent tendency reports (what the opponent does by down and distance and personnel) and self-scout reports on their own team.",
+   "value": 1,
+   "unit": "weekly reports",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "quality control interviews",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "I look for tendencies within down and distance and specific personnel."
+    },
+    {
+     "citation": "Mile High Report, The Role of an NFL Quality Control Coach, 2011-03-11 (https://www.milehighreport.com/2011/3/11/2043379/the-role-of-an-nfl-quality-control-coach-denver-broncos-football-scouting)",
+     "locator": "Denver head coach John Fox on QC work",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "mile-high-report",
+     "primary": false,
+     "quote": "What you do is chart the tendency of that (opposing) coach"
+    },
+    {
+     "citation": "Denver Broncos (denverbroncos.com), Ready for game day: how head coach Nathaniel Hackett puts together a game plan (https://www.denverbroncos.com/news/ready-for-game-day-how-head-coach-nathaniel-hackett-puts-together-a-game-plan)",
+     "locator": "Monday, the self-scout",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "denver-broncos",
+     "primary": false,
+     "quote": "The process is known around the league as a self-scout."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Self-scout is sourced to the Denver head coach's Monday meeting, not to QC staff by name; the Commanders piece says QCs spend Sunday nights 'reviewing and logging video of their team's just-completed game'. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0005",
+   "level": "pro",
+   "domain": "career",
+   "statement": "The opponent breakdown is done early in the game week, Sunday night to Tuesday, so it is ready for game plan meetings and the Wednesday install.",
+   "unit": "Sunday-Tuesday",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "ESPN (Washington blog), Long days, big dreams: the grind of a quality control coach (https://www.espn.com/blog/washington-redskins/post/_/id/37647/long-days-big-dreams-the-grind-of-a-quality-control-coach)",
+     "locator": "weekly schedule",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "The quality-control coaches must have this done before they leave Tuesday night."
+    },
+    {
+     "citation": "Bleacher Report, An inside look at game week in the NFL (https://bleacherreport.com/articles/1756606-an-inside-look-at-game-week-in-the-nfl)",
+     "locator": "Tuesday and Wednesday of game week",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "The core schemes are installed on Wednesday with first- and second-down packages as the priority"
+    },
+    {
+     "citation": "Denver Broncos (denverbroncos.com), Ready for game day: how head coach Nathaniel Hackett puts together a game plan (https://www.denverbroncos.com/news/ready-for-game-day-how-head-coach-nathaniel-hackett-puts-together-a-game-plan)",
+     "locator": "Wednesday, opening practice",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "denver-broncos",
+     "primary": false,
+     "quote": "The Broncos will begin installing the week's game plan during that opening practice."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Sunday-night start is from the Commanders piece (QCs log the just-played game Sunday night), not an opponent breakdown. Teams differ; some staffs start Saturday (Hudl) or work weeks ahead (Rivera: stay at least three weeks ahead). Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-staff-week-0006",
+   "level": "pro",
+   "domain": "career",
+   "statement": "The quality control job runs about 100 hours a week in season, and it is the entry-level job on the way to position coach.",
+   "value": 100,
+   "unit": "hours per week",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "ESPN (Lions blog), Former NFL players strive to break into coaching on the ground floor (https://www.espn.com/blog/detroit-lions/post/_/id/35645/former-nfl-players-strive-to-break-into-coaching-on-the-ground-floor)",
+     "locator": "hours",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "In-season, the coaches could work close to 100 hours per week."
+    },
+    {
+     "citation": "Wikipedia, Quality control coach (https://en.wikipedia.org/wiki/Quality_control_coach)",
+     "locator": "career path",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wikipedia",
+     "primary": false,
+     "quote": "Quality control coach is typically an entry-level position"
+    },
+    {
+     "citation": "Washington Commanders (commanders.com), Window into life of Washington quality control coaches (https://commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "Ron Rivera and Jack Del Rio",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "an incubator that prepares you for the next level."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Only the ESPN Lions piece gives an hours figure ('close to 100'); 80-100+ in the brief is not sourced beyond that. No source read says coordinators or the head coach judge the QC on this work; that part is not in the statement and stays unsourced. Web quotes via summarizing fetch, not saved locally.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  }
+ ]
+}

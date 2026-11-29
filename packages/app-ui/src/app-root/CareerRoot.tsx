@@ -9,7 +9,7 @@ import { DEFAULT_KEYMAP, type Binding } from '../shell/keymap.ts';
 import { buildRoutes } from '../routes.ts';
 import { CallSheet, GameConsole, type ConsoleViewModel } from '../screens/game-calling/GameConsole.tsx';
 import { RoleReportPanel, SeasonLinePanel, SeatPanel, type RoleReportPanelView, type SeatCommandOut, type SeatPanelView } from '../screens/seats/SeatPanel.tsx';
-import { gameCalling } from '@gm/app-services';
+import { gameCalling, type settings as appSettings } from '@gm/app-services';
 import { homeFromSeason, recordText } from './today.ts';
 import { FinalPanel, PlayLog, StaffStrip, keyForIn, useLiveSession } from './ConsoleHost.tsx';
 import { rt } from './text.ts';
@@ -18,6 +18,7 @@ import { InGameDesk } from '../screens/game-calling/InGameDesk.tsx';
 import { ct } from '../screens/game-calling/GameConsole.tsx';
 import { deskAdd, deskSearch, searchAsked } from './desk.ts';
 import { teamSources } from './sources/team.ts';
+import { settingsSources, shellDisplayOf } from './sources/settings.ts';
 import type { CareerPort, GameSession, SeasonToday, WeekProgress } from './port.ts';
 import type { SoundStage } from '../audio/stage/index.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
@@ -28,6 +29,8 @@ export interface CareerRootProps {
   readonly soundStage?: SoundStage | null;
   /** Clock for the live session in milliseconds (outside the core); the browser's performance clock by default. */
   readonly now?: () => number;
+  /** The app's settings store (O5.3): feeds the settings screen and the shell's display and sound. */
+  readonly settings?: appSettings.SettingsStore | null;
 }
 
 /** The season panel beside every screen: record, last result, the seat's table, and the staff option. */
@@ -120,8 +123,10 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
   );
 }
 
-export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStage = null, now }: CareerRootProps): ReactNode {
+export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStage = null, now, settings = null }: CareerRootProps): ReactNode {
   const [version, bump] = useReducer((n: number) => n + 1, 0);
+  const settingsSource = useMemo(() => (settings ? settingsSources(settings, { onApplied: bump }) : {}), [settings]);
+  const settingValues = useMemo(() => settings?.all() ?? null, [settings, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const [session, setSession] = useState<GameSession | null>(null);
   // The week's other games while a worker pool plays them; null when nothing is running.
   const [progress, setProgress] = useState<WeekProgress | null>(null);
@@ -172,6 +177,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   const routes: RouteTable = useMemo(() => {
     const t = buildRoutes({
       ...teamSources(port, bump),
+      ...settingsSource,
       ...port.sources?.(),
       ...port.routeSources?.(bump),
       home: { view: () => homeFromSeason(port.today(), 0, port.week?.() ?? null), dispatch: (i) => { if (i.kind === 'advance') step(i.target); } },
@@ -188,7 +194,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     const todayRoute = t['office.today'];
     if (todayRoute) t['office.today'] = { render: (p) => <>{status}{todayRoute.render(p)}</> };
     return t;
-  }, [port, session, bindings, now, soundStage, step, done, version, status]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [port, session, bindings, now, soundStage, step, done, version, status, settingsSource]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const context: ShellContext = {
     teamName: today.teamName, record: recordText(today.record), phaseLabel: today.stageLabel,
@@ -197,7 +203,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   return (
     <Shell
       key={shellKey} routes={routes} context={context} initialPath="/office/today" onAdvance={advance} soundStage={soundStage}
-      display={{ theme: 'classic' }}
+      display={settingValues ? shellDisplayOf(settingValues) : { theme: 'classic' }} {...(settingValues ? { audioSettings: settingValues } : {})}
       // The console takes the whole width on game day (O2.1.1 fixed layout); the season panel returns after the game.
       sidePanel={gameDay ? undefined : <SeasonPanel today={today} canDelegate={today.nextGame !== null && progress === null} onDelegate={delegate} onOffseason={progress === null ? offseason : undefined} />}
     />

@@ -35,8 +35,13 @@ export interface LiveWorldMeta {
 }
 
 const PARTS = ['meta', 'world', 'season', 'injected'] as const;
-/** Desk parts (practice, the staff's eye, the user's recruiting): written always, optional on read for saves written before them. */
-const DESK_PARTS = ['practice', 'scouting', 'recruiting', 'rosters'] as const;
+/**
+ * Optional parts, optional on read for saves written before them: the desks (practice, the staff's eye, the user's
+ * recruiting), written always, and the season's book callers (coach books, F14.1.1), written when the year has them, and the league's roster state (G-15) once built.
+ * A part CareerYear.save() returns but this list leaves out is lost on reload (the season's games then call from the
+ * starter book and the world drifts a week later), so keep the two lists in step.
+ */
+const OPTIONAL_PARTS = ['practice', 'scouting', 'recruiting', 'bookCallers', 'rosters'] as const;
 
 /** Entries per row of a big world field. One JSON string per field overflows the engine's string limit after a season. */
 export const LIVE_WORLD_CHUNK = 2000;
@@ -95,11 +100,10 @@ export async function writeCareerYear(driver: SqlDriver, y: CareerYear, codec: s
     version: LIVE_WORLD_SAVE_VERSION, seatTeamId: s.seatTeamId, seasonYear: v.seasonYear, worldWeek: v.worldWeek, seasons: v.seasons, worldHash: v.worldHash,
   };
   const w = worldRows(s.world);
-  const desk: Record<(typeof DESK_PARTS)[number], unknown> = { practice: s.practice, scouting: s.scouting, recruiting: s.recruiting, rosters: s.rosters ?? null };
   const rows = [
     { part: 'meta', json: JSON.stringify(meta) }, { part: 'world', json: JSON.stringify(w.manifest) },
     { part: 'season', json: JSON.stringify(s.season) }, { part: 'injected', json: JSON.stringify(s.injected) },
-    ...DESK_PARTS.map((part) => ({ part, json: JSON.stringify(desk[part]) })),
+    ...OPTIONAL_PARTS.filter((part) => s[part] !== undefined).map((part) => ({ part, json: JSON.stringify(s[part]) })),
   ];
   const blobs: { part: string; rawLength: number; blob: Uint8Array }[] = [];
   for (const r of w.rows) {
@@ -154,7 +158,7 @@ export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOption
   const save: CareerYearSave = {
     version: 1, seatTeamId: meta.seatTeamId,
     world: worldOf(JSON.parse(p.get('world')!), p), season: JSON.parse(p.get('season')!), injected: JSON.parse(p.get('injected')!) as number[],
-    ...Object.fromEntries(DESK_PARTS.filter((d) => p.has(d)).map((d) => [d, JSON.parse(p.get(d)!)])),
+    ...Object.fromEntries(OPTIONAL_PARTS.filter((d) => p.has(d)).map((d) => [d, JSON.parse(p.get(d)!)])),
   };
   const y = CareerYear.restore(o, save);
   const hash = y.view().worldHash;
