@@ -76,6 +76,9 @@ const ROWS: readonly Row[] = [
   ['user.reach', 2, 0, 9, 'rungs', 'bible', 'E2.3.3', 'Rungs above his own chair he may apply for: coordinators come mostly from position coaches, head coaches mostly from coordinators (F-user-reach-0001, Verified; the rung mapping is ours)'],
   ['user.holdPasses', 3, 1, 10, 'weekly passes', 'bible', 'E2.3.3', 'A reachable chair waits this long for his application: head coach searches run about two to three weeks (F-user-reach-0002, Verified); assistant chairs use the same hold (F-user-reach-0004, Assumption)'],
   ['user.panelPasses', 2, 1, 10, 'weekly passes', 'assumption', 'K7.6.1', 'A chair whose panel he leads as a coordinator waits this long for his pick before the head coach goes ahead (F-user-reach-0003, Assumption)'],
+  // Permission to interview and the head coach interview staff plan (C11.6.1, L4.2.1, E2.4.3). Facts in facts/coach-exit.json.
+  ['user.lateralRefuseShare', 1, 0, 1, 'probability', 'assumption', 'L4.2.1', 'Share of lateral interview requests his club refuses where the league lets it: no count exists, clubs block lateral moves "almost every offseason" (F-coach-exit-0006, Assumption)'],
+  ['coach.headSegments', 6, 1, 6, 'segments', 'bible', 'E2.4.3', 'Segments of a head coach interview (roster plan, staff, system, board work, game management, culture); the staff plan weighs one of them'],
 ];
 
 export const PARAMS: ParamFile = {

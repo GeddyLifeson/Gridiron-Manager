@@ -23,6 +23,7 @@ import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import { WORLD_EVENT_TYPES } from '../newgame/event-types.ts';
+import { coachStateOf, ensureCoachState } from '../read-models/career/coach-state.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
 import { decodePlain, encodePlain } from './plain.ts';
@@ -282,6 +283,17 @@ export class CareerYear {
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
     this.lastPass = { practices, gamesSeen: seen.length };
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
+    this.noteCoachFile();
+  }
+
+  /**
+   * E3.3: once his coach file exists, look at it after every world pass, so a job he lost or left this week is
+   * settled in the week it ended (exit-money.ts), not when his screens next open. A world nobody opened his
+   * screens in (tests, the bare new game) is left as it is.
+   */
+  private noteCoachFile(): void {
+    const u = this.world.userPersonId;
+    if (u !== null && coachStateOf(this.world, u)) ensureCoachState(this.world, u);
   }
 
   /**
