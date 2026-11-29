@@ -216,6 +216,14 @@ position as the league's best. Nothing here is tuned to hit the targets.
   room for the five-day match window (Art. 9 s.3). The first measure without this read gave 27 sheets in one league year,
   every one matched, against 0 to 1 a year in the real league. `aiKeep.offerSheetMargin` is then the share by which the
   bidder's own walk-away number must top that offer.
+- AK-07. The franchise tag reads the position's top salaries in the league year just played, scaled to this year's
+  cap (C6.4.3 rule 3, a one-year cap-percentage average: the world keeps only the contracts still active). Reading
+  this league year's salaries before the market opened priced every tag near the minimum (top five DE salaries all
+  $1.2M in a 75-player pool), so 21-30 clubs tagged a year.
+- AK-08. AI clubs tender a restricted player only where his walk-away number tops the tender by `aiKeep.rfaTenderMargin`.
+  Exclusive-rights tenders keep no margin, but the world tenders 220-480 a year against a real floor of about 36
+  (F-dmkt-0017): the pool itself is too big, since world veterans sign mostly one-year deals (world-market-pay
+  finding), not a keep-terms threshold. Flagged, not tuned.
 - AK-06. `gmPolicy({ probe })` reports each AI club's best tag ratio and each tendered player's best offer-sheet ratio,
   so one measure counts tags and sheets for any threshold. Calibration only; play never reads it.
 - TM-01 (C11.6.2, L8.2.5, FM-05). Other clubs' players the user's club reached before the window ride in `UserBoards.earlyContacts`; when the market opens the moves step commits each as the user's own act (`early_contact_player`, source user) into the compliance pipeline, so detection, cases and penalties are the league ladder's, as for AI general managers. The act is committed, never decided, and its gain is 0 wins.

@@ -160,9 +160,12 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
   };
 
   /** C6.4.3: salaries at a position in this league year, best first (the tag's top-N average). */
-  const salariesAt = (pc: PolicyContext, position: string): number[] => [...contractMap(pc).values()]
-    .filter((k) => lastYear(k) >= pc.season && pc.world.people.get(k.personId)?.playing?.position === position)
-    .map((k) => salaryIn(k, pc.season)).sort((a, b) => b - a);
+  // C6.4.3 rule 3, Art. 10 (AK-07): the tag reads the position's salaries in the league year just played, which
+  // still hold the contracts now expiring. This league year's own salaries are mostly rookie deals until the
+  // market opens, so reading them priced every tag near the minimum.
+  const salariesAt = (pc: PolicyContext, position: string, year = pc.season - 1): number[] => [...contractMap(pc).values()]
+    .filter((k) => k.terms.years.some((y) => y.leagueYear === year) && pc.world.people.get(k.personId)?.playing?.position === position)
+    .map((k) => salaryIn(k, year)).sort((a, b) => b - a);
   const contractMap = (pc: PolicyContext): Map<number, PlayerContract> => {
     const cyc = cycleOf(pc);
     if (!cyc.contracts) cyc.contracts = new Map(contractsOf(pc.world).active.map((c) => [c.personId, c]));
@@ -742,7 +745,10 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
         const prior = salaryIn(c, lastYear(c));
         const x: market.ExpiringPlayer = { personId: id, priorClubId: teamId, accruedSeasons: p.eligibility.pro.accruedSeasons, creditedSeasons: p.eligibility.pro.creditedSeasons, draftRound: null, priorParagraph5Cents: prior, priorYearSalaryCents: prior, expiringIsRookieContract: c.terms.form === 'rookie' };
         const cls = market.freeAgentClass(x.accruedSeasons, mr);
-        const tag = tags ? Math.max(cap.averageOfRanks(salariesAt(pc, p.position), 1, rules.num('tag.franchise_top_n')), Math.round((prior * rules.num('tag.prior_salary_pct')) / 100)) : Infinity;
+        // The cap-percentage average (rule 3), from the one prior year the world still holds, at this year's cap.
+        const capNow = capAt(pc.world, teamId, pc.season), capPrior = capAt(pc.world, teamId, pc.season - 1);
+        const capScale = capNow !== undefined && capPrior !== undefined && capPrior > 0 ? capNow / capPrior : 1;
+        const tag = tags ? Math.max(Math.round(cap.averageOfRanks(salariesAt(pc, p.position), 1, rules.num('tag.franchise_top_n')) * capScale), Math.round((prior * rules.num('tag.prior_salary_pct')) / 100)) : Infinity;
         cands.push({ id, walk, scale: m.scaleCents, tag, cls, x });
       }
       const share = param('aiKeep.tagMarketShare');
@@ -759,7 +765,8 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       if (tagged) { out.push({ personId: tagged.id, how: 'franchise', apyCents: tagged.tag, years: 1, guaranteedYears: 1 }); tagsLeft--; }
       for (const k of cands) {
         if (k.id === tagged?.id) continue;
-        // AK-02: a restricted or exclusive-rights player gets the highest tender his club's walk-away number pays for.
+        // AK-02: a restricted or exclusive-rights player gets the highest tender his club's walk-away number pays for
+        // (AK-08: a restricted player's by the margin `aiKeep.rfaTenderMargin`).
         // The founding window (X10.2, first 5 seasons) has everyone at 0 accrued seasons, so exclusive-rights tenders
         // crowd those years; measures read only the seasons after it (AK-04).
         if (k.cls === 'exclusive_rights') {
@@ -768,7 +775,7 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
           if (k.walk >= sal) out.push({ personId: k.id, how: 'erfa_tender', apyCents: sal, years: 1, guaranteedYears: 0 });
         } else if (k.cls === 'restricted' && mr.tenders) {
           const lv = [...market.RFA_LEVELS].filter((l) => l !== 'first_round_waived').map((l) => ({ l, sal: market.tenderSalary(l, k.x, mr, rules) }))
-            .filter((q) => q.sal <= k.walk).sort((a, b) => b.sal - a.sal)[0];
+            .filter((q) => q.sal * (1 + param('aiKeep.rfaTenderMargin')) <= k.walk).sort((a, b) => b.sal - a.sal)[0];
           if (opts.probe) opts.probe({ season: pc.season, teamId, kind: 'rfa_tender', ratio: k.walk / Math.min(...[...market.RFA_LEVELS].filter((l) => l !== 'first_round_waived').map((l) => market.tenderSalary(l, k.x, mr, rules))), compRound: null });
           // C8.1.1 rule 4: the pick the level yields if he leaves on an offer sheet (world players carry no draft round).
           const compRound = lv?.l === 'first_round' ? 1 : lv?.l === 'second_round' ? 2 : lv?.l === 'original_round' ? k.x.draftRound : null;
