@@ -153,7 +153,7 @@ describe('football desk with drawn plays', () => {
     const r = desk.runGameplan('offense', { kind: 'add_entry', boxId: box.id, entry: desk.sheetEntry(entry.id) });
     expect(r.ok).toBe(true);
     const cfg = desk.consoleConfig('5', BINDINGS);
-    const onConsole = cfg.sheets.offense.boxes.flatMap((b) => b.entries).find((e) => e.call.unit === 'offense' && e.call.playContentId === 'design:d1@v1');
+    const onConsole = cfg.sheets.offense!.boxes.flatMap((b) => b.entries).find((e) => e.call.unit === 'offense' && e.call.playContentId === 'design:d1@v1');
     expect(onConsole).toBeDefined();
     const inGame = desk.consoleEntry(entry.id, 'in_game/x', true)!;
     expect(inGame.readiness).toBe('shaky');
