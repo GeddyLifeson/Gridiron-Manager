@@ -60,3 +60,25 @@ export const ENGINE_MATCHUP: Readonly<Record<string, EngineMatchupSlopes>> = {
   'college:tick': { rosterIss: 30.4, convertLogitPerIss: [0.046, 0.039, 0.051, 0.058, 0.043, 0.057, 0.070], puntEndYdPerIss: [0, 0.08, 0.16, 0.20, 0.23, 0.23] },
   'college:reference': { rosterIss: 30.4, convertLogitPerIss: [0.029, 0.028, 0.018, 0.025, 0.019, 0.015, 0.021], puntEndYdPerIss: [0, 0, 0, 0, 0, 0] },
 };
+
+/**
+ * The tick engine's measured kick block shares (J9.4.3), which the analytic make chance (ball.estimateMakeChance) does
+ * not contain: a field goal or kicked try is made only if it is not blocked. `fgDistYd` are kick distances (line plus
+ * 17), `fgBlocked` the blocked share at each (linear between, flat past the ends), `tryBlocked` the kicked try's.
+ * Measured with scripts/kick-block-probe.ts (real captured kick snaps replayed at set distances, 1,200 kicks a point;
+ * research/tuning/kick-blocks/README.md). Real (nflverse 2022-25): FG 0-29 0.43%, 30-39 1.76%, 40-49 2.26%, 50-54
+ * 3.14%, 55-59 2.64%; tries 0.78%. Re-measure when the kick, protection or block model changes.
+ */
+export interface EngineKickBlocks {
+  readonly fgDistYd: readonly number[];
+  readonly fgBlocked: readonly number[];
+  readonly tryBlocked: number;
+}
+
+export const ENGINE_KICK_BLOCKS: Readonly<Record<'pro' | 'college', EngineKickBlocks>> = {
+  // Branch claude/project-thread-vbu2tr committed values (fg.launchDeg 33.5, launchPerYd 0.7, launchMinDeg 32.5, block.b0 -2.4).
+  pro: { fgDistYd: [20, 25, 30, 35, 40, 45, 50, 55], fgBlocked: [0.0025, 0.005, 0.01, 0.0092, 0.0192, 0.0333, 0.0325, 0.03], tryBlocked: 0.0075 },
+  // Same values, college_2026 rules, measured on branch claude/project-thread-p8uj0r (2026-11-29). College real rates by
+  // distance are not yet sourced; this is the engine's own response, which is what the truth view needs.
+  college: { fgDistYd: [20, 25, 30, 35, 40, 45, 50, 55], fgBlocked: [0.0142, 0.0108, 0.0142, 0.0158, 0.02, 0.0325, 0.0367, 0.0392], tryBlocked: 0.0142 },
+};

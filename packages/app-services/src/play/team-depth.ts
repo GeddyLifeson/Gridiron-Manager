@@ -8,15 +8,33 @@
 // the host passes the staff's own order (observed grades). Roster changes since the chart was saved: a player who
 // left drops off every list; a newcomer is on the roster pickers and the backups of nothing until placed.
 import { depth } from '@gm/league';
-import type { loop } from '@gm/world';
+import { stream } from '@gm/engine-core';
+import { full } from '@gm/football-content';
+import { turnover, type loop } from '@gm/world';
 import { applyDepthEdit, buildDepthChartView, type DepthChartInput, type PlayerCard } from '../read-models/depth-chart/index.ts';
-import { groupOfPosition, openingChart, STANDARD_UNITS, type ChartPlayer } from '../read-models/depth-chart/units.ts';
+import { groupOfPosition, openingChart, schemeUnitDefs, type ChartPlayer, type TeamUnits } from '../read-models/depth-chart/units.ts';
 import type { DepthChartView, DepthEdit } from '../read-models/depth-chart/types.ts';
 import { ruleSetValues } from '@gm/rules-data';
 import { ruleSetOf } from './team-cap.ts';
 import type { SeatDepth } from './seat-depth.ts';
 
 type LiveWorld = loop.LiveWorld;
+
+/** Stream of a caller's personnel usage draw (keyed by the caller, his side and level: it follows him between jobs). */
+export const STREAM_UNITS = 'world.coach.units';
+
+/**
+ * The club's units from its callers' systems (F14.1.1: below the head coach a caller works in the boss's system, so
+ * the families are the head coach's; the usage is the caller's own, drawn once per caller, side and level). A club
+ * with no coach in a chair keeps the standard units on that side's draw from a neutral key.
+ */
+export function teamUnits(w: LiveWorld, teamId: number): TeamUnits {
+  const c = turnover.callersOf(w, teamId);
+  const system = c.head ?? c.offense ?? c.defense;
+  const fam = system === null ? { offense: 'family.off.pro-style', defense: 'family.def.four-down-one-high' } : turnover.familiesOf(w, system, c.level);
+  const key = (side: string, id: number | null) => stream(w.seed, STREAM_UNITS, [id ?? -1 - teamId, side, c.level, fam[side as 'offense' | 'defense']]);
+  return schemeUnitDefs(full.offenseUnits(fam.offense, c.level, key('offense', c.offense)), full.defenseUnits(fam.defense, key('defense', c.defense)));
+}
 
 /** `LiveWorld.systemState` key of the user's depth chart. */
 export const DEPTH_CHART_KEY = 'career.depthChart';
@@ -49,13 +67,26 @@ function onRosterOnly(chart: depth.DepthChart, roster: ReadonlySet<number>): dep
 }
 
 /** The seat club's chart: the saved one (cleaned of departed players) or the staff's opening chart. */
-export function seatChart(w: LiveWorld, teamId: number, o: SeatDepthOptions = {}): depth.DepthChart {
+export function seatChart(w: LiveWorld, teamId: number, o: SeatDepthOptions = {}, defs: readonly depth.UnitDef[] = teamUnits(w, teamId).defs): depth.DepthChart {
   const roster = rosterOf(w, teamId);
-  const saved = w.systemState.get(DEPTH_CHART_KEY) as StoredChart | undefined;
-  if (saved && saved.teamId === teamId) return onRosterOnly(saved.chart, new Set(roster));
   const rank = o.rank ?? ((id: number) => service(personOf(w, id)));
   const players: ChartPlayer[] = roster.map((id) => ({ personId: id, position: personOf(w, id)?.playing?.position ?? '', rank: rank(id) }));
-  return openingChart(teamId, w.week, players);
+  const opening = () => openingChart(teamId, w.week, players, defs);
+  const saved = w.systemState.get(DEPTH_CHART_KEY) as StoredChart | undefined;
+  if (!saved || saved.teamId !== teamId) return opening();
+  // A new caller can bring units the saved chart never had, or the same unit id with other jobs (a 3-4 base after a
+  // 4-3): the staff fills those, the user's lists stand where the unit's jobs are unchanged, and units the system no
+  // longer has are dropped.
+  const kept = onRosterOnly(saved.chart, new Set(roster));
+  const sameJobs = (d: depth.UnitDef) => {
+    const have = kept.units[d.unitId];
+    if (have === undefined) return false;
+    const want = (d.base === undefined ? d.jobs : d.jobs.filter((x) => x.mapsTo !== undefined)).map((x) => x.job).sort();
+    return Object.keys(have).sort().join() === want.join();
+  };
+  const fill = defs.every(sameJobs) ? {} : opening().units;
+  const units = Object.fromEntries(defs.map((d) => [d.unitId, sameJobs(d) ? kept.units[d.unitId]! : fill[d.unitId] ?? {}]));
+  return { ...kept, units };
 }
 
 function people(w: LiveWorld, teamId: number): depth.DepthPerson[] {
@@ -77,8 +108,9 @@ function cards(w: LiveWorld, teamId: number): PlayerCard[] {
 /** The read model's input for the seat club; `ruleSetId` is the season's rule set (`substitution.max_players`, B2). */
 export function seatDepthInput(w: LiveWorld, teamId: number, level: 'pro' | 'college', ruleSetId: string, o: SeatDepthOptions = {}): DepthChartInput {
   const today = w.date.dayIndex;
+  const defs = teamUnits(w, teamId).defs;
   return {
-    clubId: teamId, chart: seatChart(w, teamId, o), defs: STANDARD_UNITS, people: people(w, teamId), cards: cards(w, teamId),
+    clubId: teamId, chart: seatChart(w, teamId, o, defs), defs, people: people(w, teamId), cards: cards(w, teamId),
     rules: depth.depthRules(ruleSetOf(ruleSetValues(ruleSetId), level)), actives: null, battles: [], today, openerDay: today, locked: false,
   };
 }
@@ -98,5 +130,6 @@ export function editSeatDepth(w: LiveWorld, teamId: number, level: 'pro' | 'coll
 
 /** What the season session plays the seat's games from. */
 export function seatDepthOf(w: LiveWorld, teamId: number, o: SeatDepthOptions = {}): SeatDepth {
-  return { chart: seatChart(w, teamId, o), defs: STANDARD_UNITS, people: people(w, teamId), actives: null };
+  const defs = teamUnits(w, teamId).defs;
+  return { chart: seatChart(w, teamId, o, defs), defs, people: people(w, teamId), actives: null };
 }
