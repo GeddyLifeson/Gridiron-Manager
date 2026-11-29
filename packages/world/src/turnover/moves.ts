@@ -17,8 +17,9 @@ import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms } from './binding.ts';
 import { hasEligibility } from './development.ts';
-import { ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED, PLAYER_TERMS } from './events.ts';
+import { DRAFT_PICK_TRADED, ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED, PLAYER_TERMS } from './events.ts';
 import { param, RULE_KEY } from './params.ts';
+import { aiTradeUp, poolChart, recordFuturePicks, tradedPicksOf, type DraftTradeBoard } from './draft-trades.ts';
 
 export const POOL = { proEntry: 'pro_entry_pool', recruits: 'recruit_class', walkOns: 'college_walk_on' } as const;
 export const FREE_AGENT_PREFIX = 'free_agents:';
@@ -345,10 +346,12 @@ function draftOrder(world: LiveWorld, b: TurnoverBinding, level: Level, season: 
   const slots = order.map((teamId, i) => ({ pick: i + 1, teamId, tier: champion.includes(teamId) ? 1 : 0 }))
     .sort((x, y) => x.tier - y.tier || shares.get(x.teamId)! - shares.get(y.teamId)! || x.pick - y.pick)
     .map((s, i) => ({ ...s, pick: i + 1 }));
-  // C7.2.1 rule 5: picks the league took for discipline (L8.2.5 orders) are gone from this draft.
-  const created = applyForfeits(world, draft.createLedger(season, order, rules, 0));
-  // C7.2.3: picks the user's club traded in the draft room (this year's or a later year's) belong to their new owner.
-  const owners = b.policy?.userBoards?.(world)?.pickOwners ?? {};
+  // C7.2.1 rule 5: picks the league took for discipline (L8.2.5 orders) are gone from this draft. The ledger runs
+  // to the C7.2.1 horizon so trades may move future picks (DT-04).
+  const created = applyForfeits(world, draft.createLedger(season, order, rules));
+  // C7.2.3: picks traded in earlier drafts (world record, DT-05) and picks the user's club traded in the draft
+  // room (this year's or a later year's) belong to their new owner.
+  const owners = { ...tradedPicksOf(world).owners, ...(b.policy?.userBoards?.(world)?.pickOwners ?? {}) };
   const ledger = Object.keys(owners).length === 0 ? created
     : { ...created, picks: created.picks.map((p) => (owners[p.id] !== undefined && order.includes(owners[p.id]!) ? { ...p, ownerClubId: owners[p.id]! } : p)) };
   const selections = draft.selectionOrder(slots, shares as Map<number, number>, ledger, rules);
@@ -406,7 +409,7 @@ export function pendingFreeAgents(world: LiveWorld, b: TurnoverBinding): { reado
 }
 
 function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<number, number>): number[] {
-  const { rules, ledger, selections } = draftOrder(c.world, c.b, level, c.season, order, shares);
+  const { rules, ledger: ledger0, selections } = draftOrder(c.world, c.b, level, c.season, order, shares);
   const pool = take(c.world, POOL.proEntry).filter((id) => available(c.world, id));
   const drafted: number[] = [];
   const draftedSet = new Set<number>();
@@ -416,9 +419,24 @@ function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<
   const u = c.b.policy?.userBoards?.(c.world);
   const live = u?.draftResult && order.includes(u.teamId) ? new Map(u.draftResult.map((d) => [d.overall, d])) : null;
   const inPool = new Set(pool);
-  for (const s of selections) {
+  // DT-01: without a live room at this level, AI clubs trade picks among themselves before each pick (the room
+  // already ran its own trades, recorded in pickOwners). The user's club trades only in the room.
+  let ledger = ledger0;
+  const trades = live ? null : tradeBoard(c, level, selections, rules, pool, u && order.includes(u.teamId) ? u.teamId : null);
+  for (let i = 0; i < selections.length; i++) {
+    const s = selections[i]!;
+    if (trades) {
+      const t = aiTradeUp(trades, { ledger, at: i, used: (k) => k < i, taken: draftedSet }, `w${c.season}-${level}-${i}`);
+      const r = t ? draft.tradePicks(ledger, t) : null;
+      if (t && r?.ok) {
+        ledger = r.ledger;
+        bump(c, 'draft_trade');
+        const future = t.firstGives.filter((id) => (draft.pickById(ledger, id)?.year ?? c.season) > c.season).length;
+        c.ctx.emit({ type: DRAFT_PICK_TRADED, date: c.world.date, payload: { team: t.clubs[0], withTeam: t.clubs[1], overall: s.overall, round: s.round, picks: t.firstGives.length, futurePicks: future, gave: t.firstGives.join(',') }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(t.clubs[0]) });
+      }
+    }
     const fixed = live?.get(s.overall);
-    const clubId = fixed && order.includes(fixed.clubId) ? fixed.clubId : s.ownerClubId;
+    const clubId = fixed && order.includes(fixed.clubId) ? fixed.clubId : draft.pickById(ledger, s.pickId)?.ownerClubId ?? s.ownerClubId;
     const id = fixed && inPool.has(fixed.personId) && !draftedSet.has(fixed.personId) ? fixed.personId
       : best(c, clubId, pool.filter((x) => !draftedSet.has(x)), { kind: 'draft', round: s.round, rounds });
     if (id === null) break;
@@ -429,9 +447,28 @@ function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<
     c.ctx.emit({ type: PLAYER_DRAFTED, date: c.world.date, subjects: [pid(id)], payload: { round: s.round, overall: s.overall, team: clubId }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(clubId) });
     bump(c, 'drafted');
   }
+  recordFuturePicks(c.world, c.season, ledger);
   const und = cohorts.formUndraftedPool(pool, drafted, c.season, c.world.date, c.ctx.source);
   c.ctx.emit({ type: und.emit.type, date: und.emit.date, payload: und.emit.payload, witnesses: und.emit.witnesses, tier: und.emit.tier });
   return und.ids;
+}
+
+/** DT-01: the fixed boards the AI trade rule reads for one draft (each club's grade order, the public order, the chart). */
+function tradeBoard(c: Cycle, level: Level, order: readonly draft.Selection[], rules: RuleSet, pool: readonly number[], userTeam: number | null): DraftTradeBoard {
+  const g = c.grades;
+  const boards = new Map<number, number[]>();
+  const consensus = [...pool].sort((a, b) => g.publicGrade(b) - g.publicGrade(a) || a - b);
+  return {
+    rules, order, consensus,
+    chart: poolChart(consensus.map((id) => g.publicGrade(id)), order.length, param('draftTrade.chartFloorValue')),
+    gradeOf: (club, id) => g.grade(club, id),
+    boardOf: (club) => {
+      let x = boards.get(club);
+      if (!x) { x = [...pool].sort((a, b) => g.grade(club, b) - g.grade(club, a) || a - b); boards.set(club, x); }
+      return x;
+    },
+    exclude: new Set(userTeam === null ? [] : [userTeam]),
+  };
 }
 
 /** One pro league's offseason. */

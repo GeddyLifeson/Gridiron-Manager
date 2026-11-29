@@ -192,6 +192,15 @@ Still above real, most in the middle tier. What is left: low-paid veterans near 
 growth (D7 expectations in the horizon) outweighs a small salary, and the 8-club world prices the best of a handful of players at a
 position as the league's best. Nothing here is tuned to hit the targets.
 
+## AI draft trades and future picks (draft-trades.ts, thread "Add AI draft trades and FA moves", 2026-11-29)
+
+- DT-01 (C7.2.3, K7.3). Before each AI pick, a club picking later may move up into the slot; the buyer with the largest grade gap wins, ties to the earlier slot. The world's moves step and the live draft room use the same rule. The user's club never trades here (only in the room, LD-06). Each trade emits `draft_pick_traded` (public).
+- DT-02. The buyer moves up when his top player stands `draftTrade.moveUpGradeGap` above the player the public board expects at his own slot and the public board ranks that player inside `draftTrade.goneBeforeFactor` times the selections between the clock and his slot (he fears losing him). Assumptions.
+- DT-03. The club on the clock moves down only when its top `draftTrade.moveDownAlikeCount` players sit within `draftTrade.moveDownAlikeBand` of each other (rule 2 "several players it grades alike"). Assumptions.
+- DT-04. The price is the pool chart value of the slot times 1 + `draftTrade.premium`. The buyer pays with his own pick, then his next picks this year, then future years' (earliest year, earliest round first), at most `draftTrade.maxPicksInPackage` picks. F-dmkt-0013 (22.2 percent over published charts, 1 of 3) is not used: the world prices on its own pool chart.
+- DT-05. The ledger now runs to the C7.2.1 horizon (3 drafts ahead) instead of this year only. Future picks whose owner changed are kept in `systemState` key `draft_picks` (pick id to owner) and applied to every later draft's ledger, with the room's `pickOwners` on top. The chart is `poolChart` (LD-02's, moved here so room and world price alike).
+- Calibration (2026-11-29): `goneBeforeFactor` is the binding knob (at 1 almost every buyer failed it; the grade gap and band barely bind). At 3, a 32-club test world drafted 42, 23, 37 and 28 trades in four drafts, mean 32.5, against real 28 (2024, F-dmkt-0002 Verified), 43 (2023, 2 of 3) and 41 (2026, 1 of 3). Measure: `DRAFT_TRADES=1 DRAFT_TRADES_SEASONS=4 npx vitest run packages/world/test/turnover/draft-trades.test.ts`. Flagged: the knobs are assumptions fitted to one target; round-by-round shares (2024: 5 / 11 / 12 by day) not yet compared.
+
 ## Acceptance runs (K7, 10/30/50 seasons)
 
 `test/turnover/acceptance.test.ts`, skipped unless `GM_WORLD_ACCEPTANCE=10,30,50`. Results on the trimmed test world are in the PR.

@@ -57,8 +57,15 @@ describe('the user lists in the offseason moves (gmPolicy user)', () => {
     expect(turnover.draftPreview(g.w, g.binding, 'pro')).toBeNull(); // the moves ran
     const picks = movesOf(g.w, from, turnover.PLAYER_DRAFTED);
     const drafted = g.w.log.rows().slice(from).filter((e) => e.type === turnover.PLAYER_DRAFTED);
-    // The order is the preview's: overall pick n went to the club the preview put at n.
-    drafted.forEach((e) => expect(e.payload.team).toBe(pre.selections[(e.payload.overall as number) - 1]!.ownerClubId));
+    // The order is the preview's: overall pick n went to the club the preview put at n, or to whoever that pick
+    // was traded to during the draft (DT-01: AI clubs trade among themselves; the user's club never does here).
+    const owner = new Map(pre.selections.map((sel) => [sel.pickId, sel.ownerClubId]));
+    for (const t of g.w.log.rows().slice(from).filter((e) => e.type === turnover.DRAFT_PICK_TRADED)) {
+      expect([t.payload.team, t.payload.withTeam]).not.toContain(seat);
+      owner.set(pre.selections[(t.payload.overall as number) - 1]!.pickId, t.payload.team as number);
+      for (const id of String(t.payload.gave).split(',')) owner.set(id, t.payload.withTeam as number);
+    }
+    drafted.forEach((e) => expect(e.payload.team).toBe(owner.get(pre.selections[(e.payload.overall as number) - 1]!.pickId)));
     expect(drafted.filter((e) => !pre.pool.includes(e.subjects[0]!.id))).toEqual([]);
     // With final say every one of his picks is the top of his board still there.
     expect(picks.some(([t]) => t === seat)).toBe(true);
