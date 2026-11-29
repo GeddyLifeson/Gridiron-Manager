@@ -819,6 +819,30 @@
    "status": "starting"
   },
   {
+   "name": "league.development.reps.practiceCreditScale.starter",
+   "value": 0.7,
+   "min": 0,
+   "max": 10,
+   "unit": "ratio",
+   "belongsTo": "league.development",
+   "basis": "assumption",
+   "leaf": "D7.7.1",
+   "constrainedBy": "Scales a practice week's D7.2.1 credited reps so the staff's standard week gives the default in-season practice part for a starter (reps.default.inSeason.starter x reps.inSeasonTechniqueShare); measured by the app-services practice-reps calibration test (first-unit players as starters, the rest as backups)",
+   "status": "starting"
+  },
+  {
+   "name": "league.development.reps.practiceCreditScale.backup",
+   "value": 0.61,
+   "min": 0,
+   "max": 10,
+   "unit": "ratio",
+   "belongsTo": "league.development",
+   "basis": "assumption",
+   "leaf": "D7.7.1",
+   "constrainedBy": "Scales a practice week's D7.2.1 credited reps so the staff's standard week gives the default in-season practice part for a backup (reps.default.inSeason.backup x reps.inSeasonTechniqueShare); measured by the app-services practice-reps calibration test (first-unit players as starters, the rest as backups)",
+   "status": "starting"
+  },
+  {
    "name": "league.development.reps.default.offseasonProgram.starter",
    "value": 30,
    "min": 0,
