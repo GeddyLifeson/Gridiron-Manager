@@ -15,7 +15,7 @@ import { isActive } from '../loop/lifecycle.ts';
 import { RELEASED } from '../loop/events.ts';
 import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
-import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding } from './binding.ts';
+import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms } from './binding.ts';
 import { hasEligibility } from './development.ts';
 import { ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED } from './events.ts';
 import { param, RULE_KEY } from './params.ts';
@@ -113,14 +113,19 @@ function best(c: Cycle, teamId: number, ids: readonly number[], phase: Phase): n
   return top;
 }
 
-function sign(c: Cycle, teamId: number, id: number, kind: string): void {
+/** Agreed terms as flat event payload fields the contracts step reads (C8.3). */
+function termsPayload(t: AgreedTerms): Record<string, number> {
+  return { termsApyCents: t.apyCents, termsYears: t.years, termsGuaranteedYears: t.guaranteedYears };
+}
+
+function sign(c: Cycle, teamId: number, id: number, kind: string, terms: Record<string, number> = {}): void {
   const p = c.world.people.get(id)!;
   if (hasEligibility(c.b.rule, levelOfTeam(c.world, teamId)) && p.playing && p.playing.eligibility.college.clockStartYear === null) {
     const e = p.playing.eligibility;
     c.world.people.set(id, { ...p, playing: { ...p.playing, eligibility: { ...e, college: { ...e.college, clockStartYear: c.season } } } });
   }
   c.world.rosters.set(teamId, [...(c.world.rosters.get(teamId) ?? []), id]);
-  c.ctx.emit({ type: PLAYER_SIGNED, date: c.world.date, subjects: [pid(id)], payload: { kind, team: teamId }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(teamId) });
+  c.ctx.emit({ type: PLAYER_SIGNED, date: c.world.date, subjects: [pid(id)], payload: { kind, team: teamId, ...terms }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(teamId) });
   bump(c, `signed_${kind}`);
 }
 
@@ -332,7 +337,11 @@ function draftOrder(world: LiveWorld, b: TurnoverBinding, level: Level, season: 
     .sort((x, y) => x.tier - y.tier || shares.get(x.teamId)! - shares.get(y.teamId)! || x.pick - y.pick)
     .map((s, i) => ({ ...s, pick: i + 1 }));
   // C7.2.1 rule 5: picks the league took for discipline (L8.2.5 orders) are gone from this draft.
-  const ledger = applyForfeits(world, draft.createLedger(season, order, rules, 0));
+  const created = applyForfeits(world, draft.createLedger(season, order, rules, 0));
+  // C7.2.3: picks the user's club traded in the draft room (this year's or a later year's) belong to their new owner.
+  const owners = b.policy?.userBoards?.(world)?.pickOwners ?? {};
+  const ledger = Object.keys(owners).length === 0 ? created
+    : { ...created, picks: created.picks.map((p) => (owners[p.id] !== undefined && order.includes(owners[p.id]!) ? { ...p, ownerClubId: owners[p.id]! } : p)) };
   const selections = draft.selectionOrder(slots, shares as Map<number, number>, ledger, rules);
   return { rules, ledger, selections };
 }
@@ -393,14 +402,22 @@ function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<
   const drafted: number[] = [];
   const draftedSet = new Set<number>();
   const rounds = rules.num(RULE_KEY.draftRounds);
+  // C7.3.1: a draft the user's club ran live in the draft room is this level's draft, slot by slot. A slot it
+  // does not cover, or a player no longer free, falls back to the club's own choice.
+  const u = c.b.policy?.userBoards?.(c.world);
+  const live = u?.draftResult && order.includes(u.teamId) ? new Map(u.draftResult.map((d) => [d.overall, d])) : null;
+  const inPool = new Set(pool);
   for (const s of selections) {
-    const id = best(c, s.ownerClubId, pool.filter((x) => !draftedSet.has(x)), { kind: 'draft', round: s.round, rounds });
+    const fixed = live?.get(s.overall);
+    const clubId = fixed && order.includes(fixed.clubId) ? fixed.clubId : s.ownerClubId;
+    const id = fixed && inPool.has(fixed.personId) && !draftedSet.has(fixed.personId) ? fixed.personId
+      : best(c, clubId, pool.filter((x) => !draftedSet.has(x)), { kind: 'draft', round: s.round, rounds });
     if (id === null) break;
     drafted.push(id);
     draftedSet.add(id);
     c.draftedRound.set(id, s.round);
-    c.world.rosters.set(s.ownerClubId, [...(c.world.rosters.get(s.ownerClubId) ?? []), id]);
-    c.ctx.emit({ type: PLAYER_DRAFTED, date: c.world.date, subjects: [pid(id)], payload: { round: s.round, overall: s.overall, team: s.ownerClubId }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(s.ownerClubId) });
+    c.world.rosters.set(clubId, [...(c.world.rosters.get(clubId) ?? []), id]);
+    c.ctx.emit({ type: PLAYER_DRAFTED, date: c.world.date, subjects: [pid(id)], payload: { round: s.round, overall: s.overall, team: clubId }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(clubId) });
     bump(c, 'drafted');
   }
   const und = cohorts.formUndraftedPool(pool, drafted, c.season, c.world.date, c.ctx.source);
@@ -421,8 +438,30 @@ function proOffseason(c: Cycle, level: Level): void {
     const roster = new Set(c.world.rosters.get(teamId) ?? []);
     for (const id of c.b.policy?.letWalk?.(c, teamId) ?? []) if (roster.has(id)) release(c, teamId, id, 'contract_expired');
   }
+  // C8.1.1, Art. 10: the user's club kept these expiring players at the terms it set (tag, tender, new deal); the
+  // contracts step opens their new contracts at those terms.
+  const u = c.b.policy?.userBoards?.(c.world);
+  if (u && teams.includes(u.teamId)) {
+    const roster = new Set(c.world.rosters.get(u.teamId) ?? []);
+    for (const k of u.keep ?? []) {
+      if (!roster.has(k.personId)) continue;
+      c.ctx.emit({ type: PLAYER_SIGNED, date: c.world.date, subjects: [pid(k.personId)], payload: { kind: k.how, team: u.teamId, ...termsPayload(k) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(u.teamId) });
+      bump(c, `kept_${k.how}`);
+    }
+  }
   const rounds = c.b.rule(level, RULE_KEY.draftRounds) ?? 0;
   const offseason = c.b.rule(level, RULE_KEY.offseasonLimit) ?? specOf(c.b, c.world, teams[0]!).rosterLimit;
+  // C8.2.1: agreements the user's club reached in the negotiating window post when the market opens, ahead of
+  // every other signing (window.postAgreement already settled backouts and cap room before they got here).
+  if (u && teams.includes(u.teamId)) {
+    const open = new Set(freeAgents(c));
+    for (const a of u.agreements ?? []) {
+      if (!open.has(a.personId) || (c.world.rosters.get(u.teamId) ?? []).length >= offseason - rounds) continue;
+      dropFromPools(c.world, a.personId);
+      sign(c, u.teamId, a.personId, 'free_agent', termsPayload(a));
+      bump(c, 'window_agreement');
+    }
+  }
   // K7.7.1: a general manager may reach a free agent before the market opens (C11.6.2 tampering) and sign him
   // ahead of the order. The act, its detection and its penalty are the L8.2.5 pipeline's.
   earlyContacts(c, order, offseason - rounds);

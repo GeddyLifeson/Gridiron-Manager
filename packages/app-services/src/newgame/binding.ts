@@ -64,7 +64,7 @@ export interface SystemsOptions {
   readonly unboundReason?: string;
 }
 
-export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding }
+export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding; readonly contracts: contracts.ContractsBinding }
 
 /** Every built system bound to an existing world: the draft binding, and the career's after its start. */
 export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundSystems {
@@ -106,5 +106,5 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     development: turnover.developmentStep(binding),
     moves,
   }, opts.unboundReason ?? 'owning system not built yet');
-  return { systems, schedule, binding };
+  return { systems, schedule, binding, contracts: cb };
 }

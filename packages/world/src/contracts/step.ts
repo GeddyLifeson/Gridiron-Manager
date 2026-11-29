@@ -75,7 +75,9 @@ export type Signing =
   | { readonly kind: 'drafted'; readonly round: number }
   | { readonly kind: 'undrafted' }
   | { readonly kind: 'free_agent'; readonly suitors: number }
-  | { readonly kind: 'veteran' };
+  | { readonly kind: 'veteran' }
+  /** C8.3: terms the user's club set (a window agreement, a tag, a tender or a new deal); the contract opens at them. */
+  | { readonly kind: 'agreed'; readonly apyCents: number; readonly years: number; readonly guaranteedYears: number; readonly free: boolean };
 
 interface Run {
   readonly world: LiveWorld;
@@ -172,6 +174,18 @@ function openClub(r: Run, teamId: number, rules: RuleSet, capCents: number, keep
     committed += years[0]!.baseSalary.amountCents;
     out.push(newContract(r, id, teamId, 'rookie', years));
   }
+  // Agreed terms next: the deal the user's club struck is the contract (C8.3). Each year at least the minimum.
+  const market_: number[] = [];
+  for (const id of vets) {
+    const sg = r.signings.get(id);
+    if (sg?.kind !== 'agreed') { market_.push(id); continue; }
+    const n = Math.max(1, Math.round(sg.years));
+    const years = Array.from({ length: n }, (_, k) => contractYear(year + k, Math.max(minimum(id, k), Math.round(sg.apyCents)), k < sg.guaranteedYears ? FULL : NONE));
+    committed += years[0]!.baseSalary.amountCents;
+    out.push(newContract(r, id, teamId, Math.round(sg.apyCents) <= minimum(id) ? 'minimum' : 'veteran', years));
+    if (sg.free) r.freeAgentApy.push({ personId: id, teamId, apyCents: Math.round(sg.apyCents) });
+  }
+  vets.splice(0, vets.length, ...market_);
   const curve = ageCurve();
   const priced = vets.map((id) => {
     const p = world.people.get(id)!;
@@ -443,7 +457,9 @@ export function contractsStep(b: ContractsBinding, inner: StepHandler): StepHand
           if (e.type === PLAYER_DRAFTED && typeof payload.round === 'number') signings.set(subject.id, { kind: 'drafted', round: payload.round });
           if (e.type === PLAYER_SIGNED && payload.kind === 'undrafted') signings.set(subject.id, { kind: 'undrafted' });
           // The roster already holds him; his suitors are counted now, before the next club signs anyone (PC-12).
-          if (e.type === PLAYER_SIGNED && payload.kind === 'free_agent' && typeof payload.team === 'number') {
+          if (e.type === PLAYER_SIGNED && typeof payload.termsApyCents === 'number' && typeof payload.termsYears === 'number') {
+            signings.set(subject.id, { kind: 'agreed', apyCents: payload.termsApyCents, years: payload.termsYears, guaranteedYears: typeof payload.termsGuaranteedYears === 'number' ? payload.termsGuaranteedYears : 0, free: payload.kind === 'free_agent' });
+          } else if (e.type === PLAYER_SIGNED && payload.kind === 'free_agent' && typeof payload.team === 'number') {
             signings.set(subject.id, { kind: 'free_agent', suitors: suitorsAt(ctx.world, b, (grades ??= gradeContext(ctx.world, rosteredSet(ctx.world))), subject.id, payload.team) });
           }
         }

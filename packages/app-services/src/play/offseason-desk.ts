@@ -16,13 +16,19 @@ import { authorityFor, type Authority } from '../read-models/draft-room/authorit
 import { buildDraftRoomView, type DraftProspect } from '../read-models/draft-room/model.ts';
 import type { DraftRoomView } from '../read-models/draft-room/types.ts';
 import { clubPower, userHeadsClub } from './team-roster-moves.ts';
+import { FreeAgentMarket, type FaMarketSave } from './fa-market.ts';
+import { LiveDraftRoom, type LiveDraftSave } from './live-draft.ts';
 
 export interface OffseasonDeskSave {
-  readonly version: 1;
+  readonly version: 1 | 2;
   readonly season: number;
   readonly draftBoard: readonly number[];
   readonly signings: readonly number[];
   readonly delegated: readonly gm.PowerField[];
+  /** Version 2: the free agent market of the window (tags, tenders, talks). */
+  readonly market?: FaMarketSave;
+  /** Version 2: the draft run live in the draft room this league year. */
+  readonly liveDraft?: LiveDraftSave | null;
 }
 
 export type OffseasonList = 'draft' | 'signings';
@@ -49,19 +55,43 @@ export class OffseasonDesk {
   private draftBoard: number[] = [];
   private signings: number[] = [];
   private delegatedFields = new Set<gm.PowerField>();
+  /** The free agent market of the window (C8): tags, tenders, re-signings and talks with agents. */
+  market = new FreeAgentMarket();
+  private live: LiveDraftRoom | null = null;
+  private liveSave: LiveDraftSave | null = null;
 
   static restore(save: OffseasonDeskSave): OffseasonDesk {
-    if (save.version !== 1) throw new Error(`offseason desk: save version ${String(save.version)} is not supported`);
+    if (save.version !== 1 && save.version !== 2) throw new Error(`offseason desk: save version ${String(save.version)} is not supported`);
     const d = new OffseasonDesk();
     d.season = save.season;
     d.draftBoard = [...save.draftBoard];
     d.signings = [...save.signings];
     d.delegatedFields = new Set(save.delegated);
+    if (save.market) d.market = FreeAgentMarket.restore(save.market);
+    d.liveSave = save.liveDraft ?? null;
     return d;
   }
 
   save(): OffseasonDeskSave {
-    return { version: 1, season: this.season, draftBoard: [...this.draftBoard], signings: [...this.signings], delegated: [...this.delegatedFields].sort() };
+    return {
+      version: 2, season: this.season, draftBoard: [...this.draftBoard], signings: [...this.signings], delegated: [...this.delegatedFields].sort(),
+      market: this.market.save(), liveDraft: this.live?.save() ?? this.liveSave,
+    };
+  }
+
+  /**
+   * C7.3.1: the live draft room of this league year, opened on first use (the draft starts with pick 1 on the
+   * clock). Null when no draft is coming at the seat's level.
+   */
+  liveDraft(w: loop.LiveWorld, binding: turnover.TurnoverBinding, teamId: number): LiveDraftRoom | null {
+    if (this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId) return this.live;
+    if (this.liveSave && this.liveSave.season === w.date.seasonYear && this.liveSave.teamId === teamId) {
+      this.live = LiveDraftRoom.restore(this.liveSave, w, binding);
+      this.liveSave = null;
+      if (this.live) return this.live;
+    }
+    this.live = LiveDraftRoom.open(w, binding, teamId);
+    return this.live;
   }
 
   private forYear(season: number): void {
@@ -117,8 +147,15 @@ export class OffseasonDesk {
     };
     const d = voice(this.draftBoard, 'final_say_draft');
     const s = voice(this.signings, 'final_say_roster');
-    if (!d && !s) return null;
-    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}) };
+    // C7.3.1: a draft run live to its end is the draft; the picks that changed hands go with it (C7.2.3).
+    const live = this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId ? this.live : null;
+    const ran = live?.complete ? { draftResult: live.result() } : {};
+    const owners = live ? live.pickOwners() : {};
+    const traded = Object.keys(owners).length > 0 ? { pickOwners: owners } : {};
+    // C8, L5.2.1: tags, tenders and agreements bind the club only when the user holds the contracts field.
+    const fa = this.authority(w, teamId, userPersonId, 'final_say_contracts') === 'decide' ? this.market.boards(w.date.seasonYear) : {};
+    if (!d && !s && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0) return null;
+    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...ran, ...traded, ...fa };
   }
 }
 
