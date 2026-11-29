@@ -228,9 +228,14 @@ const report = loop.runHistory(w, systems, {
   seasons: SEASONS, schedule, alreadyDone,
   onSeason: (summary, done) => {
     const now = performance.now();
+    // With node --expose-gc, also the live heap after a full collection and the memory outside the heap
+    // (typed array stores, buffers): heapMB alone counts garbage not yet collected. Read-only; the hash is the same.
+    const gcNow = (globalThis as { gc?: () => void }).gc;
+    let live: { liveMB: number; externalMB: number } | Record<string, never> = {};
+    if (gcNow) { gcNow(); const m = process.memoryUsage(); live = { liveMB: Math.round(m.heapUsed / 1e6), externalMB: Math.round(m.external / 1e6) }; }
     const row = {
       season: summary.seasonYear, done, ms: Math.round(now - last), steps: Object.fromEntries(Object.entries(timing).map(([k, v]) => [k, Math.round(v)])),
-      heapMB: Math.round(process.memoryUsage().heapUsed / 1e6), people: w.people.size, logRows: w.log.rows().length,
+      heapMB: Math.round(process.memoryUsage().heapUsed / 1e6), ...live, people: w.people.size, logRows: w.log.rows().length,
       teamsActive: w.teams.filter((t) => loop.isActive(w, t.id, summary.seasonYear)).length, hallMembers: w.hall.members.length,
       games: summary.games, points: summary.points, passPlays: summary.passPlays, runPlays: summary.runPlays,
       champions: summary.champions, peopleByStatus: summary.people, pools: summary.pools,

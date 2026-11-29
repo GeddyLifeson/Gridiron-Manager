@@ -41,7 +41,8 @@ export const DUTY_EVIDENCE: Readonly<Record<DutyFamilyId, readonly DutyEvidence[
   position_meetings: [{ family: 'teaching' }],
   player_grades: [{ family: 'evaluations' }],
   depth_chart: [{ family: 'evaluations' }, { family: 'conduct' }],
-  recruiting: [{ family: 'evaluations' }, { family: 'conduct' }],
+  // MA-88: an assistant's area class (signed of offered against his staff) is a unit result of the recruiting duty.
+  recruiting: [{ family: 'evaluations' }, { family: 'conduct' }, { family: 'unit_results' }],
   plan_slice: [{ family: 'work_products' }, { family: 'unit_results', fromRung: 7 }],
   side_game_plan: [{ family: 'work_products' }, { family: 'unit_results', fromRung: 7 }],
   play_calling: [{ family: 'decisions' }, { family: 'unit_results' }],
