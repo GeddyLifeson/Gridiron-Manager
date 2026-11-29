@@ -23,6 +23,7 @@ function stubWorld(o: interviews.Opening = opening): loop.LiveWorld {
     people: new Map<number, unknown>([[8, { name: { first: 'Pat', last: 'Owner' } }]]), teams: [{ id: 2, identity: { name: 'Eastport' } }],
     jobs: new Map([[SEAT, { id: SEAT, teamId: 2, rung: 7, catalogueId: 'none', positionId: 'pos:head_coach', holderPersonId: null }]]),
     systemState: new Map<string, unknown>([[turnover.USER_JOBS_KEY, state]]), seasons: [], staffSeasons: [], status: new Map(),
+    log: { ofType: () => [] }, // staff plan options read his background ties from the log
   } as unknown as loop.LiveWorld;
 }
 
