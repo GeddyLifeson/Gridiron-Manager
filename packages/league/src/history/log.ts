@@ -103,10 +103,10 @@ export class EventLog {
   /** Rebuild a log from saved rows, re-running every check and recomputing the season hashes. */
   static fromRows(rows: readonly (WorldEvent | string)[], opts: EventLogOptions, packBeforeYear?: number): EventLog {
     const log = new EventLog(opts);
-    let n = 0;
     for (const r0 of rows) {
-      // Storage only: with `packBeforeYear`, rows older than it go back to text as the log refills.
-      if (packBeforeYear !== undefined && ++n % 10000 === 0) log.packBefore(packBeforeYear);
+      // Storage only: with `packBeforeYear`, rows older than it go back to text as the log refills (the
+      // pack cursor only moves forward, so this costs one check per row).
+      if (packBeforeYear !== undefined) log.packBefore(packBeforeYear);
       // A row saved as its JSON text (`rawRows` of a packed log) is parsed one at a time.
       const r = typeof r0 === 'string' ? (JSON.parse(r0) as WorldEvent) : r0;
       const res = log.#append(r, true);
