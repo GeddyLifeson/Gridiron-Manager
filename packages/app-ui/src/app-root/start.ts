@@ -50,6 +50,11 @@ export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleC
    * the next season with a fresh port. The coach's desk of this season comes with it.
    */
   readonly onOffseason?: (desk: CareerDeskSave, onProgress?: (p: { readonly done: number; readonly total: number }) => void) => void | Promise<void>;
+  /**
+   * His first job moved the season to his new team before a game was played (career year `jobHuntPass`): the host
+   * opens the year again so every screen is built for that team.
+   */
+  readonly onSeatMoved?: () => void;
 };
 
 export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, host: CareerHost): CareerPort {
@@ -73,7 +78,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // on the call sheet is the sheet called on game day.
   const football = new play.FootballDesk({ teamId: sp.seatTeamId, ruleSetId: s.ruleSetId, level: s.level });
   if (s.restoreDesk) football.restore(s.restoreDesk.football);
-  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, onOffseason, ...rest } = host;
+  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, onOffseason, onSeatMoved, ...rest } = host;
   // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
   const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
   const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
@@ -126,7 +131,13 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   });
   if (s.restoreDesk) designer.restore(s.restoreDesk.designer);
   deskKey = `${football.version}:${designer.saveVersion}`;
-  const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.() });
+  // His first-job hunt (S2, S6): one turn of the hiring winter per "wait"; a job taken before kickoff moves the season.
+  const year = s.year;
+  const jobHunt = year ? {
+    wait: () => { if (year.jobHuntPass().seatMoved) onSeatMoved?.(); else changed(); },
+    hunting: () => { const h = year.huntState(); return !h.hired && (h.held > 0 || h.live > 0); },
+  } : undefined;
+  const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.(), ...(jobHunt ? { jobHunt } : {}) });
   // The offseason: only once the season is final, and only for a career year (a bare season has no world to run on).
   const offseason = s.year && onOffseason ? {
     offseason: (onProgress?: (p: { readonly done: number; readonly total: number }) => void) => {

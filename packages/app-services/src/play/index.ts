@@ -4,7 +4,7 @@ export {
   createOtherGameRunner, createWorldGameRunner, inlinePool, workerPool, serveWeekWorker, jobOfContext,
   type OtherGameJob, type WorldGameJob, type OtherGameResult, type WeekPool, type WeekProgress, type PoolWorker, type WorkerRequest, type WorkerReply,
 } from './other-games.ts';
-export { CareerYear, seasonSeedHex, type CareerYearOptions, type CareerYearSave, type CareerYearView } from './career-year.ts';
+export { CareerYear, seasonSeedHex, type CareerYearOptions, type CareerYearSave, type CareerYearView, type JobHuntState } from './career-year.ts';
 export { encodePlain, decodePlain } from './plain.ts';
 export { PracticeDesk, practiceRules, assignContextOf, STAFF_WEEK, PRACTICE_SHAPES, type PracticePlan, type PlanCheck, type PracticeRecord, type PracticeDeskSave, type PracticeLevel } from './practice-desk.ts';
 export { ScoutingDesk, GAME_SNAPS, type ScoutingDeskSave, type ObservedPlayer } from './scouting-desk.ts';
