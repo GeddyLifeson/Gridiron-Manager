@@ -232,7 +232,8 @@ export class CareerYear {
     for (const t of this.season.built.spec.teams) {
       const w = byKey.get(this.season.keyOf(t.id));
       if (w !== undefined) this.teamMap.set(t.id, w);
-    }
+    }    // The seat's games field the world's own people from here on (draft, signings, development and injuries reach them).
+    this.season.useWorldRosters(this.world, (id) => this.worldTeamOf(id));
   }
 
   /** Who called for each world team at the season's start (saved, so the season's games replay the same). */
