@@ -225,6 +225,11 @@ export interface RunOptions {
   readonly deciderFor: (clubId: ClubId, late: boolean) => DraftDecider | null;
   /** Start time of each draft day (C4.2.5 via the calendar). */
   readonly dayStartSec: (day: number) => number;
+  /**
+   * C7.2.3: called once for each selection when it comes on the clock, before its club decides; it may return
+   * the state after a trade (another club moving up into the slot). Absent, no trades happen in the run.
+   */
+  readonly beforePick?: (s: DraftState) => DraftState;
 }
 
 /**
@@ -233,6 +238,7 @@ export interface RunOptions {
  */
 export function runDraft(s0: DraftState, opt: RunOptions, rules: RuleSet): { state: DraftState; awaitingUser: boolean } {
   let s = s0;
+  let hooked = -1;
   for (;;) {
     if (isComplete(s)) return { state: s, awaitingUser: false };
     const late = [...s.expired].sort((a, b) => a - b)[0];
@@ -255,6 +261,7 @@ export function runDraft(s0: DraftState, opt: RunOptions, rules: RuleSet): { sta
       continue;
     }
     if (s.onClock === null) return { state: s, awaitingUser: true };
+    if (opt.beforePick && hooked !== s.onClock) { hooked = s.onClock; s = opt.beforePick(s); continue; }
     const club = ownerOf(s, s.onClock);
     const d = opt.deciderFor(club, false);
     if (!d) return { state: s, awaitingUser: true };

@@ -40,16 +40,20 @@ export function practiceSourceFor(seat: SeatWorld): { getModel: () => PracticePl
   };
 }
 
-/** The recruiting board (college careers): acts queue on the desk for the next recruiting day. */
+/** The recruiting board (college careers): acts queue on the desk for the next recruiting day; the Area tab reads and moves the staff's areas (RB-04). */
 export function recruitingHostFor(seat: SeatWorld, onChange?: () => void): RecruitingHost | null {
   const year = seat.year;
   if (!year || seat.level !== 'college') return null;
   const args: play.SeatRecruitingArgs = { year, teamId: seat.teamId, userPersonId: seat.userPersonId };
   let filter: play.BoardFilter = {};
   return {
-    view: (list) => play.seatRecruitingView(args, list, filter) as unknown as RecruitingUi | null,
+    view: (list) => {
+      const board = play.seatRecruitingView(args, list, filter);
+      return board ? ({ ...board, areas: play.seatRecruitingAreasView(args) } as unknown as RecruitingUi) : null;
+    },
     dispatch: (i: RecruitingIntent) => {
       if (i.kind === 'filter') filter = { position: i.position, region: i.region, source: i.source };
+      else if (i.kind === 'assign_area') play.seatAssignArea(args, i.toStaffId, i.pieces);
       else if (i.kind === 'act' || i.kind === 'film' || i.kind === 'offer' || i.kind === 'grade') play.seatRecruitingIntent(args, i);
       else return;
       onChange?.();

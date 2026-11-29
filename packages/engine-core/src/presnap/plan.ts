@@ -70,6 +70,12 @@ export interface PresnapSide {
    * offside, encroachment, neutral zone), clipped to `foul.team{Off,Def}PresnapMin/Max`. Absent: 1.
    */
   readonly foulTeamMult?: number;
+  /**
+   * J4.6.1 a unit the coaches sent out short or long (the call's players were not eleven): team slots whose player
+   * never came on, and whether a twelfth man stayed on. Applied on top of the J5.1.1 draws, which are still taken.
+   * Absent: none.
+   */
+  readonly fielded?: { readonly missing: readonly number[]; readonly extra: boolean };
 }
 
 export interface PresnapDefense extends PresnapSide {
@@ -329,6 +335,9 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
         mentalErrors.push({ slot, cause: 'knowledge', form: u < pErr * p['sub.extraShare']! ? 'substitution_extra' : 'substitution_missing' });
       }
     }
+    // J4.6.1 the unit as the coaches sent it: a man who never came on is missing; a twelfth man draws the flag.
+    for (const ts of S.fielded?.missing ?? []) { const slot = side * SLOTS_PER_TEAM + ts; if (!missing.includes(slot)) missing.push(slot); }
+    if (S.fielded?.extra) { if (side === 0) offenseExtra = true; else defenseExtra = true; }
   }
 
   // --- Offensive spots (J5.2.1) with alignment errors (J4.5.3).
