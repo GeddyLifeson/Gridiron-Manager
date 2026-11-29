@@ -89,3 +89,18 @@ Coordinator slots let go 9.9% a year (0015); in the game boss reviews plus K7.6.
 
 Still unmodelled: 6 of 34 real firings came after one season on the staff (the two-season rule forbids it);
 `floor_slope` 0.3 and the two-season rule itself have no source.
+
+### Final verification, floor 60.5 (`floor_base` 45.5), `season_read_sd` 20 (real turnover digest, same seed)
+| season reviewed | kept | role reduced | not renewed | share not renewed |
+|---|---|---|---|---|
+| 1 | 853 | 317 | 0 | 0% |
+| 2 | 847 | 195 | 93 | 8.2% |
+| 3 | 869 | 235 | 31 | 2.7% |
+| 4 | 820 | 236 | 57 | 5.1% |
+| 5 | 846 | 230 | 41 | 3.7% |
+| 6 | 840 | 209 | 54 | 4.9% |
+
+Seasons 3-6: 183 of 4468 reviews = **4.1%** (target 4.3%). Season 2 still runs high (8.2%): the first two-strike
+review meets the whole founding staff, including its persistent low graders. Coordinators: boss reviews about 4%
+plus K7.6.1 `coordinator_fired` 2-6 a season over 96 coordinator slots (about 3.6%) = about 7.7%, under the 9.9%
+of F-assistant-review-0015. `role_reduced` runs about 20% a season and has no effect yet (owed from PR 448).
