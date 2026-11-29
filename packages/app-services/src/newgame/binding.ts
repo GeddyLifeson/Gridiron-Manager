@@ -107,7 +107,7 @@ export function withUserCutdown(policy: turnover.RosterPolicy, user: (world: loo
   };
 }
 
-export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding }
+export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding; readonly contracts: contracts.ContractsBinding }
 
 /** Every built system bound to an existing world: the draft binding, and the career's after its start. */
 export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundSystems {
@@ -171,7 +171,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     moves,
     ...living,
   }, opts.unboundReason ?? 'owning system not built yet');
-  return { systems, schedule, binding };
+  return { systems, schedule, binding, contracts: cb };
 }
 
 let catalogue: medical.Catalogue | null = null;

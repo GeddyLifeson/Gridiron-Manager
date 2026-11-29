@@ -23,6 +23,9 @@ export { encodeDeskValue, decodeDeskValue, DESK_SAVE_VERSION } from './desk-save
 export { seatRosterMovesView, seatRosterIntent, seatPowerInput, clubPower, headCoachOf, userHeadsClub, seatWeek, submittedList, GAME_DAY_LIST_KEY, STREAM_POWER, type SeatRosterArgs, type SeatRosterIntent, type SeatRosterOutcome } from './team-roster-moves.ts';
 export { seatRecruitingView, seatRecruitingIntent, recruitingRights, type SeatRecruitingArgs, type SeatRecruitingIntent, type BoardFilter } from './team-recruiting.ts';
 export { OffseasonDesk, seatGmPower, seatDraftRoomView, seatSigningsView, type OffseasonDeskSave, type OffseasonList, type SeatDraftArgs, type SigningLine, type SeatSigningsView } from './offseason-desk.ts';
+export { LiveDraftRoom, poolChart, type LiveDraftSave, type ProposalAnswer } from './live-draft.ts';
+export { FreeAgentMarket, askOf, type MarketPhase, type Terms, type OwnExpiring, type MarketPlayer, type Talk, type OfferReply, type FaMarketSave, type MarketCtx } from './fa-market.ts';
+export { PARAMS as LIVE_MARKET_PARAMS, liveParam } from './live-market-params.ts';
 // The staff work week (S3.1.1; gap audit 2026-11-29 item 1): every staff's duties graded against the season's film.
 export {
   runStaffWorkWeek, userTasks, userForm, handIn, workRecordOf, staffWorkState, openWeek, filmWeek, STAFF_WORK_KEY,

@@ -17,7 +17,7 @@
 // job on the seat team its games are the staff's (delegated) and he calls none; at the next season the seat
 // follows the team where he holds his highest chair, or stays where it was when he holds none (a year out).
 import { deriveSeed, seedToHex } from '@gm/engine-core';
-import { loop, season as seasons, turnover } from '@gm/world';
+import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
@@ -348,6 +348,9 @@ export class CareerYear {
 
   /** The turnover binding the world's moves step runs with (the draft room reads the coming draft through it). */
   get turnoverBinding(): turnover.TurnoverBinding { return this.bound.binding; }
+
+  /** The contracts binding (C6, C8.3.1): the free agent market prices asks and cap room through it. */
+  get contractsBinding(): contracts.ContractsBinding { return this.bound.contracts; }
 
   /**
    * The offseason window (audit item 7): the world stands at week 0 of a new season with its moves step (free

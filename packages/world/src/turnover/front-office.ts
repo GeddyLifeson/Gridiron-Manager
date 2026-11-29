@@ -18,7 +18,7 @@ import { gm } from '@gm/front-office';
 import { cap, development, market } from '@gm/league';
 import { isSuspended } from '../compliance/penalties.ts';
 import { complianceOf, complianceRules, dispositionOf, generalManagerOf, partyOf, publicBelief, setCompliance, sinkFor, STREAM_CONDUCT, streamFor } from '../compliance/binding.ts';
-import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy } from './binding.ts';
+import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy, type UserVoice, type UserBoards } from './binding.ts';
 import { POOL, ruleSetOf } from './moves.ts';
 import { ruleSetFor, type ContractsBinding } from '../contracts/binding.ts';
 import { marketPrice, positionValueWeights, publicPercentiles, sourcedScale } from '../contracts/scale.ts';
@@ -92,22 +92,7 @@ interface CycleState {
   readonly census: Map<string, readonly number[]>;
 }
 
-/**
- * One list of the user's (M3.6.2, L5.2.1): his order, best first, and how it counts. `decide`: he holds the
- * field, so his order is the club's (the first legal name on it is the choice; past his list the personnel
- * man's board fills). `advise`: someone else holds it, so his order is a voice the holder's general manager
- * blends at his coach voice weight (K7.1.1 rule 3, M3.6.2 rule 2), the same blend `gm.buildBoard` uses.
- */
-export interface UserVoice { readonly order: readonly number[]; readonly mode: 'decide' | 'advise' }
-
-/** The user's club and his lists for the coming offseason's moves (the draft room and free agency screens). */
-export interface UserBoards {
-  readonly teamId: number;
-  /** C7 picks (L5.2.1 `final_say_draft`). */
-  readonly draft?: UserVoice;
-  /** C8 signings: free agents and undrafted players (L5.2.1 `final_say_roster`, M3 "signings"). */
-  readonly signings?: UserVoice;
-}
+export type { UserVoice, UserBoards, DraftedSlot, AgreedTerms, KeptPlayer } from './binding.ts';
 
 /** What the front office reads from the contracts module, when the world holds contracts. */
 export interface GmPolicyOptions {
@@ -697,13 +682,20 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       }, t.ctx);
       return result.keep;
     },
+    userBoards: (world) => opts.user?.(world) ?? null,
     letWalk(pc, teamId) {
-      if (!isPro(pc, teamId) || gmOut(pc, teamId) || contractMap(pc).size === 0) return null;
+      if (!isPro(pc, teamId) || contractMap(pc).size === 0) return null;
+      // C8.1.1, Art. 10: the user's club settled its expiring players in the window (tags, tenders, new deals);
+      // everyone it did not keep walks.
+      const u = opts.user?.(pc.world);
+      const kept = u && u.teamId === teamId && u.keep ? new Set(u.keep.map((k) => k.personId)) : null;
+      if (kept === null && gmOut(pc, teamId)) return null;
       const t = teamOf(pc, teamId);
       const out: number[] = [];
       for (const id of pc.world.rosters.get(teamId) ?? []) {
         const c = contractMap(pc).get(id);
         if (!c || c.teamId !== teamId || lastYear(c) >= pc.season || !pc.world.people.get(id)?.playing) continue;
+        if (kept !== null) { if (!kept.has(id)) out.push(id); continue; }
         // K7.4.1 rule 3: he re-signs up to his walk-away number (TO-27: wins at the going rate above the minimum).
         const m = marketLine(pc, teamId, id);
         const walk = gm.walkAwayCents(t.profile, view(pc, teamId, id), t.ctx, Math.max(1, m.years)) + m.minimumCents;
