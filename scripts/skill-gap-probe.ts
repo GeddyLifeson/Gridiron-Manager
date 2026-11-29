@@ -4,6 +4,7 @@
 //   attr=<regex>   only the matching attributes take issA and issB; the rest sit at base (default 50)
 //   not=<regex>    every attribute takes issA and issB except the matching ones, which sit at base
 //   base=<iss>     the level of the attributes held equal
+//   slot=<unit>:<i>  attr= applies only to these team slots, comma separated (offense:5 is the quarterback)
 //   <param>=<n>    any name with a dot is a parameter override, for example contest.passBlock.skillGain=0.1
 //   procs=<n>     split the games over n child processes (same seeds as one process, so results are identical)
 // Env PROBE_GAMES=<file>: appends one JSON line per game (margin, points, scrimmage yards, turnovers, third downs, drives with
@@ -33,7 +34,9 @@ const not = opt.not ? new RegExp(opt.not) : null;
 const base = Number(opt.base ?? '50');
 function team(side: 0 | 1, iss: number) {
   const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS) as any;
-  if (only) for (const p of t.players) for (const k of Object.keys(p.attributes)) if (only.test(k) && (!opt.pos || new RegExp(opt.pos).test(p.position))) p.attributes[k] = iss;
+  // slot=<unit>:<index>[,...] limits attr= to those team slots (offense:5 is the quarterback, kick:10 the kicker).
+  const slots = opt.slot ? new Set(opt.slot.split(',').map((x) => { const [u, k] = x.split(':'); return t.depth[u!]![Number(k)]; })) : null;
+  if (only) for (const p of t.players) for (const k of Object.keys(p.attributes)) if (only.test(k) && (!opt.pos || new RegExp(opt.pos).test(p.position)) && (!slots || slots.has(p.playerId))) p.attributes[k] = iss;
   if (not) for (const p of t.players) for (const k of Object.keys(p.attributes)) if (not.test(k)) p.attributes[k] = base;
   return t;
 }
@@ -80,12 +83,15 @@ for (let i = i0; i < i1; i++) {
     else if (e.type === 'fumble') add(teamOf(e.playerId ?? e.carrierId), 'ev:fumble');
   }
   const gy = [0, 0], gt = [0, 0], gp = [0, 0];
+  // Margin (A minus B) at the first snap of each period, and scrimmage plays per team by period: game-script check.
+  const qm: number[] = [], qp: number[][] = [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0]];
   const dr: Record<string, { t: number; start: number; min: number; td: number; fg: number }> = {}; const g3 = [0, 0], g3c = [0, 0];
   res.records.forEach((rec: any, k: number) => {
     const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null);
     const offA = (r.offense === 0) !== flip; const t = offA ? 0 : 1;
     for (const f of r.penalties) add(((f.side === 0) !== flip) ? 0 : 1, 'pen');
     for (const f of r.penalties) add(((f.side === 0) !== flip) ? 0 : 1, 'penYd', f.yards);
+    { const per = Math.min(5, r.period ?? 1); const mA = offA ? r.scoreOffense - r.scoreDefense : r.scoreDefense - r.scoreOffense; while (qm.length < per - 1) qm.push(mA); if (r.playKind === 'scrimmage' && !r.kickKind && !r.noPlay) qp[t]![per - 1]!++; }
     if (r.noPlay) { add(t, 'noPlay'); return; }
     add(t, 'kind:' + r.playKind + ':' + r.resultType);
     // Returns, by the returning side (the kicking play's defense): count and yards per punt and kickoff return.
@@ -116,7 +122,7 @@ for (let i = i0; i < i1; i++) {
     if (r.fumbleLost) add(t, 'fumL'); if (r.touchdown) add(t, 'td'); if (r.firstDown) add(t, 'fd');
   });
   const sa = flip ? sc[1] : sc[0], sb = flip ? sc[0] : sc[1];
-  if (process.env.PROBE_GAMES) appendFileSync(process.env.PROBE_GAMES, JSON.stringify({ i, m: sa - sb, pts: [sa, sb], yd: gy, to: gt, pl: gp, d3: g3, c3: g3c, dr: Object.values(dr) }) + '\n');
+  if (process.env.PROBE_GAMES) appendFileSync(process.env.PROBE_GAMES, JSON.stringify({ i, m: sa - sb, pts: [sa, sb], yd: gy, to: gt, pl: gp, d3: g3, c3: g3c, dr: Object.values(dr), qm, qp }) + '\n');
   sumM += sa - sb; sumM2 += (sa - sb) ** 2; pa += sa; pb += sb; if (sa > sb) wins++;
 }
 if (child) { process.stdout.write(JSON.stringify({ sumM, sumM2, pa, pb, wins, T })); process.exit(0); }
