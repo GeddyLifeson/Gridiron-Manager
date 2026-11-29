@@ -1,7 +1,6 @@
 // The new-game flow (Marlon 2026-11-26; X10.1, X10.3, E1.7): coach, history length, the history played
 // with progress, the review in the legends browser, rerun with a fresh seed, then the career start.
 export { appWorldContent, type AppWorldContent } from './content.ts';
-export { WORLD_EVENT_TYPES, worldLogInput } from './event-types.ts';
 export { bindDraft, draftSetup, type DraftSetupInput, type DraftParts, type BindingOptions } from './binding.ts';
 export { FALLBACK_BAKED, MEASURED_SECONDS_PER_SEASON_SMALL, bakedFingerprint, type BakedHistory, type LeagueShape } from './baked.ts';
 export {
@@ -14,3 +13,4 @@ export {
   createHandler, workerClient, serveWorker, inlineClient,
   type CoachOptions, type HandlerOptions, type Request, type Message, type StartReply, type WorkerLike, type StartOutcome, type StartedWorld, type NewGameClient,
 } from './client.ts';
+export { WORLD_EVENT_TYPES, worldLogInput } from './event-types.ts';

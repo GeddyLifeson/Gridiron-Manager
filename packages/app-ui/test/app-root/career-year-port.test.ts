@@ -29,7 +29,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: newgame.WORLD_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...newgame.worldLogInput() });
 }
 
 describe('the app runs the career year', () => {

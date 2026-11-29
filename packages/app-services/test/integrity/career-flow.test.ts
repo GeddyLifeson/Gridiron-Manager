@@ -12,7 +12,7 @@ import { afterAll, describe, it, expect } from 'vitest';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
-import { WORLD_EVENT_TYPES } from '../../src/newgame/event-types.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 import { FlowMap, type Expected } from './flows.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
@@ -37,7 +37,7 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   'practice.runs': { status: 'pass' },
   'practice.world': { status: 'break', owner: 'gap audit item 2 (teaching and practice have no effect); no fix thread named' },
   'scouting.observes': { status: 'pass' },
-  'roster.seat-games': { status: 'break', owner: 'PR 429 (play the user games with real world rosters)' },
+  'roster.seat-games': { status: 'pass' },
   'offseason.development': { status: 'pass' },
   'offseason.draft': { status: 'pass' },
   'offseason.free-agency': { status: 'pass' },
@@ -60,7 +60,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: WORLD_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 const teamOfPerson = (w: loop.LiveWorld): Map<number, number> => {

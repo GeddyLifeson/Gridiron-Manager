@@ -13,7 +13,7 @@
 //
 // Decisions (DECISIONS.md CY-01 to CY-05, CY-17, CY-18): pass and run play counts of the injected games are 0 (the
 // season session keeps box scores, not play kinds); the season seed is derived from the world seed and the
-// year. Job security (E4, CY-19/CY-20): the coaching market can fire him or hire him away. While he holds no
+// year. Job security (E4, CY-17/CY-18): the coaching market can fire him or hire him away. While he holds no
 // job on the seat team its games are the staff's (delegated) and he calls none; at the next season the seat
 // follows the team where he holds his highest chair, or stays where it was when he holds none (a year out).
 import { deriveSeed, seedToHex } from '@gm/engine-core';
@@ -110,7 +110,7 @@ export function seasonSeedHex(world: loop.LiveWorld, year: number): string {
 
 export class CareerYear {
   readonly world: loop.LiveWorld;
-  /** The team the season session plays: the user's team (CY-20: it follows his job at a new season). */
+  /** The team the season session plays: the user's team (CY-18: it follows his job at a new season). */
   seatTeamId: number;
   seatCompetitionId: number;
   season: SeasonPlay;
@@ -168,46 +168,6 @@ export class CareerYear {
     if (!season) this.bindBooks();
   }
 
-  /**
-   * Whether the user holds a job on the seat team (E4, CY-19). False after a firing or a move to another
-   * team; the seat's games are then the staff's and the console calls none of them.
-   */
-  onSeatStaff(): boolean {
-    const u = this.world.userPersonId;
-    if (u === null) return true; // a career world always has him; a bare test world plays as before
-    for (const j of this.world.jobs.values()) if (j.holderPersonId === u && j.teamId === this.seatTeamId) return true;
-    return false;
-  }
-
-  /** Whether the console may call the seat's games: only while he works for the seat team. */
-  get canCallGames(): boolean { return this.onSeatStaff(); }
-
-  /** The team of his highest chair (head coach first, then rung), or null with no job. */
-  private jobTeam(): number | null {
-    const u = this.world.userPersonId;
-    if (u === null) return null;
-    let best: { teamId: number; rung: number; id: number } | null = null;
-    for (const j of this.world.jobs.values()) {
-      if (j.holderPersonId !== u) continue;
-      const rung = j.positionId === 'pos:head_coach' ? Number.MAX_SAFE_INTEGER : j.rung;
-      if (!best || rung > best.rung || (rung === best.rung && j.id < best.id)) best = { teamId: j.teamId, rung, id: j.id };
-    }
-    return best?.teamId ?? null;
-  }
-
-  /**
-   * CY-20: at a new season the seat moves to the team where he now works. A team the season content has no
-   * row for (no season-session league) keeps the old seat, delegated.
-   */
-  private followJob(): void {
-    const to = this.jobTeam();
-    if (to === null || to === this.seatTeamId) return;
-    try { contentKeyOfWorldTeam(this.content, this.world, to); } catch { return; }
-    this.seatTeamId = to;
-    this.seatCompetitionId = competitionOf(this.world, to);
-    this.scouting = new ScoutingDesk(); // the staff's eye on a new roster starts empty (D6)
-  }
-
   /** Every step of the season, however it is driven (the app's worker pool included), runs the world's pass. */
   private hook(): void {
     this.season.onStep = () => this.worldPass();
@@ -256,6 +216,46 @@ export class CareerYear {
     const played = await pool.runWorld(jobs, onProgress);
     played.forEach((p, i) => this.ahead.set(keys[i]!, p));
     return played.length;
+  }
+
+  /**
+   * Whether the user holds a job on the seat team (E4, CY-17). False after a firing or a move to another
+   * team; the seat's games are then the staff's and the console calls none of them.
+   */
+  onSeatStaff(): boolean {
+    const u = this.world.userPersonId;
+    if (u === null) return true; // a career world always has him; a bare test world plays as before
+    for (const j of this.world.jobs.values()) if (j.holderPersonId === u && j.teamId === this.seatTeamId) return true;
+    return false;
+  }
+
+  /** Whether the console may call the seat's games: only while he works for the seat team. */
+  get canCallGames(): boolean { return this.onSeatStaff(); }
+
+  /** The team of his highest chair (head coach first, then rung), or null with no job. */
+  private jobTeam(): number | null {
+    const u = this.world.userPersonId;
+    if (u === null) return null;
+    let best: { teamId: number; rung: number; id: number } | null = null;
+    for (const j of this.world.jobs.values()) {
+      if (j.holderPersonId !== u) continue;
+      const rung = j.positionId === 'pos:head_coach' ? Number.MAX_SAFE_INTEGER : j.rung;
+      if (!best || rung > best.rung || (rung === best.rung && j.id < best.id)) best = { teamId: j.teamId, rung, id: j.id };
+    }
+    return best?.teamId ?? null;
+  }
+
+  /**
+   * CY-18: at a new season the seat moves to the team where he now works. A team the season content has no
+   * row for (no season-session league) keeps the old seat, delegated.
+   */
+  private followJob(): void {
+    const to = this.jobTeam();
+    if (to === null || to === this.seatTeamId) return;
+    try { contentKeyOfWorldTeam(this.content, this.world, to); } catch { return; }
+    this.seatTeamId = to;
+    this.seatCompetitionId = competitionOf(this.world, to);
+    this.scouting = new ScoutingDesk(); // the staff's eye on a new roster starts empty (D6)
   }
 
   /** The career's first year, on the world the new game built. */
@@ -307,7 +307,8 @@ export class CareerYear {
     for (const t of this.season.built.spec.teams) {
       const w = byKey.get(this.season.keyOf(t.id));
       if (w !== undefined) this.teamMap.set(t.id, w);
-    }
+    }    // The seat's games field the world's own people from here on (draft, signings, development and injuries reach them).
+    this.season.useWorldRosters(this.world, (id) => this.worldTeamOf(id));
   }
 
   /** The roster rules of the seat's level, from the league rules file the season is built on (C5). */
@@ -458,8 +459,8 @@ export class CareerYear {
    */
   advanceWeek(): boolean {
     if (this.over()) return false;
-    // Out of work at the seat team (fired, or gone to another job): the staff plays its games (CY-19).
-    if (!this.onSeatStaff() && this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance(); // its step runs the world's pass
+    // Out of work at the seat team (fired, or gone to another job): the staff plays its games (CY-17). The step runs the world's pass.
+    if (!this.onSeatStaff() && this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance();
     return !this.over();
   }
 
