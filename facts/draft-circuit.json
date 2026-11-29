@@ -459,11 +459,8 @@
    "level": "pro",
    "domain": "career",
    "statement": "A club's local day (local pro day) at its facility hosts about 25 to 60 area prospects, none counting against the 30 visits.",
-   "value": [
-    25,
-    60
-   ],
-   "unit": "prospects per local day",
+   "value": 25,
+   "unit": "prospects per local day, low end of the 25 to 60 range",
    "validFor": "2024-2026",
    "sources": [
     {
