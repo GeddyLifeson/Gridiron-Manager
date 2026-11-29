@@ -1180,9 +1180,17 @@ function userStaffPass(c: Cycle): void {
 // did not apply for fills as usual once the hold ends. All of it is user-only: a world with no user, or a
 // user who never applies, runs as before apart from the held chairs' later fill.
 
-/** Assumption (no source for a user hold): weekly passes a reachable chair waits for his application. */
+/**
+ * Weekly passes a reachable chair waits for his application. Research 2026-11-29 (research/coach-hiring-reach-hold-2026-11-29.md):
+ * NFL head searches after the January 2026 vacancies took 8 to 27 days, median 16; college about 17 days. Not yet a
+ * fact row (sources read through a summarizer; re-check quotes first). Assistant chairs: no source.
+ */
 export const USER_HOLD_PASSES = 3;
-/** Assumption: rungs above his own he may apply for (S1 ladder: coaches step up one or two rungs at a time). */
+/**
+ * Rungs above his own he may apply for. Research 2026-11-29 (same file): coordinators mostly come from position
+ * coaches and head coaches mostly from coordinators; position coach straight to head coach is rare. Not yet a fact row.
+ * Head chairs use the K8.4.2 long-list rule instead (holdHeadsForUser).
+ */
 export const USER_REACH = 2;
 /** `LiveWorld.systemState` key of his applications and the held chairs. */
 export const USER_JOBS_KEY = 'world.turnover.userJobs';
