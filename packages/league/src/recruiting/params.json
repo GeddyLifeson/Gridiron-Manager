@@ -2156,6 +2156,10 @@
 "assumption",
 "K2.8.2",
 "Perceived penalty of a contact breach"
-]
+],
+["area.homeParts", 4, 1, 8, "count", "assumption", "T4.6.1", "Slices of the home state, split among several assistants (F-recruiting-area-0006). Assumption pending counts from published assignment lists: flagged"],
+["area.maxParts", 3, 1, 6, "count", "assumption", "T4.6.1", "Most slices any other state is split into (big talent states split among several coaches, F-recruiting-area-0006). Assumption: flagged"],
+["area.pieceShareMax", 0.03, 0.01, 0.2, "ratio", "assumption", "T4.6.1", "A state above this share of college players is split into slices (Texas, Florida, Georgia, California, F-recruiting-area-0006). Assumption: flagged"],
+["area.homeWeight", 3, 1, 6, "ratio", "assumption", "T4.6.1", "Workload weight of a home state slice against its talent share: the program recruits home hardest. Assumption: flagged"]
 ]
 }
