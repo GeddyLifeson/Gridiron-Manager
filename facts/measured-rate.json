@@ -11919,6 +11919,43 @@
      "reason": "Computed 2026-11-29; one source. Engine at contest.tackle.beta0 2.45 on profile bodies fails 12.7% of attempts."
     }
    ]
+  },
+  {
+   "id": "F-measured-rate-0508",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Club spread, defense against offense: true sd of points allowed is 0.62 of the true sd of points scored (pro, 2018-2024; offense about 3.6 points a game, defense about 2.2). Calibration target for the world probe's offense/defense refit.",
+   "value": 0.62,
+   "unit": "ratio",
+   "validFor": "2018-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular season 2018-2024, team-season points for and against; odd/even-week split-half true sd, computed by the project",
+     "locator": "research/tuning/margins.md section 19; fit-tools/pts_spread.py: offense 3.60, defense 2.25 (0.63); EPA/play 0.065 v 0.040 (0.62)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false
+    },
+    {
+     "citation": "ESPN scoreboard API (site.api.espn.com), every regular-season NFL score 2018-2024; opponent-adjusted offense and defense ratings per season, true sd = rating variance less sampling variance, computed by the project",
+     "locator": "research/tuning/margins.md section 20; fit-tools/offdef_espn.py on research/tuning/data/espn-nfl-reg-scores-2002-2024.jsonl: offense 3.65, defense 2.18 (0.60); split-half 3.57 v 2.04 (0.57)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29: two independent score collections (nflverse 0.63; ESPN 0.60 opponent-adjusted, 0.57 split-half) for 2018-2024. Football Perspective (notes) agrees in direction and method but does not give the ratio, so it is not counted. Row value 0.62 is the middle of the two estimates."
+    }
+   ],
+   "notes": "Direction check, not a third number: Neil Paine, 'Another note on the relative impact of offense vs. defense on scoring', Football Perspective, 2013-05-08: relaimpo on team points by game since 1978 against offensive and opposing defensive SRS: offense 57.8%, defense 42.2% of explained variance. The same raw-rating method on ESPN 2002-2012 gives 61.5% v 38.5% (agrees); true-sd ratio for 2002-2009 on ESPN 0.71, falling to 0.60 in 2018-2024."
   }
  ]
 }
