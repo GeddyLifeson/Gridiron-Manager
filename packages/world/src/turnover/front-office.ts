@@ -18,13 +18,14 @@ import { gm } from '@gm/front-office';
 import { cap, development, market } from '@gm/league';
 import { isSuspended } from '../compliance/penalties.ts';
 import { complianceOf, complianceRules, dispositionOf, generalManagerOf, partyOf, publicBelief, setCompliance, sinkFor, STREAM_CONDUCT, streamFor } from '../compliance/binding.ts';
-import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy } from './binding.ts';
+import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy, type UserVoice, type UserBoards } from './binding.ts';
 import { POOL, ruleSetOf } from './moves.ts';
 import { ruleSetFor, type ContractsBinding } from '../contracts/binding.ts';
 import { marketPrice, positionValueWeights, publicPercentiles, sourcedScale } from '../contracts/scale.ts';
 import { contractsOf, lastYear, salaryIn, type PlayerContract } from '../contracts/state.ts';
 import { capFromRules } from '../money/club.ts';
 import { param } from './params.ts';
+import type { LiveWorld } from '../loop/types.ts';
 
 export const STREAM_GM = 'world.frontoffice.gm';
 export const STREAM_DRAW = 'world.frontoffice.draw';
@@ -91,10 +92,31 @@ interface CycleState {
   readonly census: Map<string, readonly number[]>;
 }
 
+export type { UserVoice, UserBoards, DraftedSlot, AgreedTerms, KeptPlayer } from './binding.ts';
+
 /** What the front office reads from the contracts module, when the world holds contracts. */
 export interface GmPolicyOptions {
   /** The contracts binding: its rules give a free agent's minimum salary (C6.4.1). */
   readonly contracts?: ContractsBinding;
+  /** The user's club and lists (a career); null or absent in the off-screen world and the history run. */
+  readonly user?: (world: LiveWorld) => UserBoards | null | undefined;
+}
+
+/**
+ * K7.1.1 rule 3 and M3.6.2 rule 2: the general manager's order with the coach's ranking blended in at weight
+ * `w`, as `gm.buildBoard` blends it. The coach's ranks are his order over the candidates still in `own`; a
+ * player he did not rank keeps the general manager's place. Equal places go to the coach's man, then to the
+ * general manager's own order.
+ */
+export function blendCoachRank(own: readonly number[], coachOrder: readonly number[], w: number): number[] {
+  const inOwn = new Set(own);
+  const coach = new Map<number, number>();
+  for (const id of coachOrder) if (inOwn.has(id) && !coach.has(id)) coach.set(id, coach.size + 1);
+  if (coach.size === 0) return [...own];
+  return own
+    .map((id, i) => { const c = coach.get(id); return { id, own: i + 1, blended: c === undefined ? i + 1 : (1 - w) * (i + 1) + w * c, pushed: c === undefined ? 0 : w }; })
+    .sort((a, b) => a.blended - b.blended || b.pushed - a.pushed || a.own - b.own)
+    .map((x) => x.id);
 }
 
 const PROSPECTS = new WeakMap<View, gm.Prospect>();
@@ -535,6 +557,25 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
     return { views, dead };
   };
 
+  /** The user's list for this choice when `teamId` is his club (UserBoards), else null. */
+  const userVoice = (pc: PolicyContext, teamId: number, phase: Phase): UserVoice | null => {
+    const u = opts.user?.(pc.world);
+    if (!u || u.teamId !== teamId) return null;
+    const v = phase.kind === 'draft' ? u.draft : phase.kind === 'free_agent' || phase.kind === 'undrafted' ? u.signings : undefined;
+    return v && v.order.length > 0 ? v : null;
+  };
+
+  // CBA Art. 13 s.2 (F-cap-0084, Verified): no club may sign a player whose salary puts it over the
+  // cap. This league year's room after the roster as it stands, against his C8.3.1 market price (a drafted or
+  // undrafted rookie at his minimum). Without contracts bound there is no cap to break.
+  const fitsCap = (pc: PolicyContext, teamId: number, id: number): boolean => {
+    const cs = capState(pc, teamId, pc.world.rosters.get(teamId) ?? []);
+    if (!cs) return true;
+    const credited = pc.world.people.get(id)?.playing?.eligibility.pro.creditedSeasons ?? 0;
+    const price = credited === 0 ? marketLine(pc, teamId, id).minimumCents : marketLine(pc, teamId, id).apyCents;
+    return cs.roomCents >= price;
+  };
+
   const isPro = (pc: PolicyContext, teamId: number) => pc.b.rule(levelOfTeam(pc.world, teamId), 'eligibility.seasons_of_competition') === undefined;
 
   const rookieYears = (pc: PolicyContext, level: Level, round: number | null): number => {
@@ -545,23 +586,35 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
 
   return {
     pick(pc, teamId, candidates, phase: Phase) {
-      if (!isPro(pc, teamId) || candidates.length === 0 || gmOut(pc, teamId)) return null;
+      if (!isPro(pc, teamId) || candidates.length === 0) return null;
+      const voice = userVoice(pc, teamId, phase);
+      // L5.2.1: with final say the user's list is the decision. The first name still there that the club may
+      // legally take is the choice (M3.6.2 acceptance: an insisted signing that is legal always happens).
+      if (voice?.mode === 'decide') {
+        const open = new Set(candidates);
+        for (const id of voice.order) if (open.has(id) && (phase.kind === 'draft' || fitsCap(pc, teamId, id))) return id;
+      }
+      if (gmOut(pc, teamId)) return null;
       const t = teamOf(pc, teamId);
       const needs = needsOf(pc, teamId, t);
       const pool = candidates.map((id) => view(pc, teamId, id));
       const level = levelOfTeam(pc.world, teamId);
+      const heard = (ids: readonly number[]): readonly number[] => (voice?.mode === 'advise' ? blendCoachRank(ids, voice.order, t.profile.coachVoiceWeight) : ids);
       if (phase.kind === 'draft') {
         const prospects = pool.map(prospectOf);
-        return gm.buildBoard(t.profile, prospects, needs, t.ctx, phase.round ?? 1, phase.rounds ?? 1, rookieYears(pc, level, phase.round ?? 1))[0]?.personId ?? null;
+        const board = gm.buildBoard(t.profile, prospects, needs, t.ctx, phase.round ?? 1, phase.rounds ?? 1, rookieYears(pc, level, phase.round ?? 1)).map((r) => r.personId);
+        return heard(board)[0] ?? null;
       }
-      if (phase.kind === 'undrafted') return gm.undraftedBoard(t.profile, pool, needs, t.ctx)[0] ?? null;
+      if (phase.kind === 'undrafted') return heard(gm.undraftedBoard(t.profile, pool, needs, t.ctx))[0] ?? null;
       // K7.4.2: he targets only players worth more than replacement, and (rule 1) offers no more than his
       // walk-away number: a player whose C8.3.1 market price is above it signs elsewhere or waits (TO-29).
-      // With none left he signs nobody.
-      return affordable(pc, teamId, faBoard(pc, teamId, pool, needs, t).ranked)[0]?.personId ?? 'pass';
+      // With none left he signs nobody. The coach's voice reorders his targets, never past his walk-away.
+      return heard(affordable(pc, teamId, faBoard(pc, teamId, pool, needs, t).ranked).map((x) => x.personId))[0] ?? 'pass';
     },
     earlyContact(pc, teamId, candidates, slot) {
       if (!isPro(pc, teamId) || candidates.length === 0 || gmOut(pc, teamId)) return null;
+      // With final say on signings the user decides whom his club reaches; the general manager does not act for him.
+      if (userVoice(pc, teamId, { kind: 'free_agent' })?.mode === 'decide') return null;
       // K7.7.1 needs a person who can act: no general manager in the seat, no act.
       const gmId = generalManagerOf(pc.world, teamId);
       if (gmId === null) return null;
@@ -629,13 +682,20 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       }, t.ctx);
       return result.keep;
     },
+    userBoards: (world) => opts.user?.(world) ?? null,
     letWalk(pc, teamId) {
-      if (!isPro(pc, teamId) || gmOut(pc, teamId) || contractMap(pc).size === 0) return null;
+      if (!isPro(pc, teamId) || contractMap(pc).size === 0) return null;
+      // C8.1.1, Art. 10: the user's club settled its expiring players in the window (tags, tenders, new deals);
+      // everyone it did not keep walks.
+      const u = opts.user?.(pc.world);
+      const kept = u && u.teamId === teamId && u.keep ? new Set(u.keep.map((k) => k.personId)) : null;
+      if (kept === null && gmOut(pc, teamId)) return null;
       const t = teamOf(pc, teamId);
       const out: number[] = [];
       for (const id of pc.world.rosters.get(teamId) ?? []) {
         const c = contractMap(pc).get(id);
         if (!c || c.teamId !== teamId || lastYear(c) >= pc.season || !pc.world.people.get(id)?.playing) continue;
+        if (kept !== null) { if (!kept.has(id)) out.push(id); continue; }
         // K7.4.1 rule 3: he re-signs up to his walk-away number (TO-27: wins at the going rate above the minimum).
         const m = marketLine(pc, teamId, id);
         const walk = gm.walkAwayCents(t.profile, view(pc, teamId, id), t.ctx, Math.max(1, m.years)) + m.minimumCents;

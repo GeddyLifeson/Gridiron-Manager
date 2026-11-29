@@ -34,6 +34,7 @@ const ROWS: readonly ParamRow[] = [
   ['interact.coverContactGapYd', 0.75, 0, 1.5, 'yd', A, 'J6.1.2', 'on a kickoff, a block on a man covering the kick starts when the body circles are this close (arm\'s reach from the set-up zone)'],
   ['interact.breakGapYd', 1.5, 0.5, 3, 'yd', A, 'J6.1.2', 'a block ends when the bodies are this far apart'],
   ['interact.wonRecoveryS', 1.5, 0.5, 4, 's', A, 'J6.1.2', 'defender out of the play after A = +1 (pancake or locked out)'],
+  ['interact.puntWhiffRate', 0.03, 0, 0.5, 'share', A, 'J9.4.3', 'chance a punt-shield protector misses a rusher the first time he meets him before the kick; fitted to punt blocks by rush count (PFF puntRushers, NFL Big Data Bowl 2022)'],
   ['interact.shedFreeS', 0.6, 0.1, 2, 's', A, 'J6.1.2', 'no blocker can pick him up again this soon after a shed'],
   ['interact.coverHoldS', 1.5, 0.2, 3, 's', A, 'J6.1.2', 'a block on a man covering a kick holds him up this long at an even contest (a hold-up, not a sustained block)'],
   ['interact.helpClearYd', 2.5, 1, 5, 'yd', A, 'J6.2.1', 'a pass protector with a free rusher of his own this near does not join a double team'],

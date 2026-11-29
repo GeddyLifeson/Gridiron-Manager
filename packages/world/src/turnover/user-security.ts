@@ -58,6 +58,8 @@ export interface UserSeason {
   /** His highest rung on the team at the season's end (E5.7.1: how far his name carries). */
   readonly rung: number;
   readonly headCoach: boolean;
+  /** The side of that chair (E5.2.2 "unit" results): absent on records written before it was kept. */
+  readonly side?: 'offense' | 'defense' | 'special_teams' | 'head_coach' | 'front_office';
   readonly games: number;
   readonly wins: number;
   readonly expectedWins: number;
