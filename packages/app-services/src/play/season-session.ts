@@ -28,11 +28,18 @@
 // Not here yet: AI preparation (K3) and generated rosters. The teams are the real game's neutral placeholder rosters.
 import { season as seasons } from '@gm/world';
 import { postseason, standings } from '@gm/league';
-import { field } from '@gm/engine-core';
+import { field, seedFromHex, stream } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
 import { ep } from '@gm/models';
 import type { DriveRecord, GameDeps, GameInput, PersonRecord, PlayRecord, SimPlayer } from '@gm/schema';
-import { GameCallingSession, type GameSessionOptions, type LineupFor } from '../commands/game-calling/index.ts';
+import {
+  DEFAULT_KEEP, GameCallingSession, SEAT_UNITS, chartCallerStaff, placeholderStaffChart,
+  type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
+} from '../commands/game-calling/index.ts';
+import { sheetCaller, type SheetCallerOptions } from '../commands/game-calling/sheet-caller.ts';
+import { seatAdviserConfig } from '../commands/game-calling/adviser.ts';
+import { gameRecord, gameWitnesses, type GameRecord, type GameRecordOptions } from '../commands/game-calling/decision-record.ts';
+import type { Witness } from '../relationships/index.ts';
 import { seatTeamFromDepth, simPlayerFromPerson, type SeatDepth } from './seat-depth.ts';
 import { FilmArchive, packFilm, type PackedGame } from '../week-loop/film.ts';
 import { createGameKit, filmOf, jobOfContext, playWithKit, type GameKit, type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress } from './other-games.ts';
@@ -59,9 +66,28 @@ export type GameHost = Pick<GameSessionOptions, 'console' | 'resolve'>
   & {
     /** Wraps the game's resolver (presentation live `liveTap`, so the field gets each play's trajectory). */
     readonly tapResolver?: (resolver: GameDeps['resolver']) => GameDeps['resolver'];
+    /**
+     * Units the head coach keeps before the game (item 2b). Default: game management only; each coordinator calls
+     * his own unit (Marlon 2026-11-26 19:15 UTC). `ALL_UNITS` is the console-only game where he calls everything.
+     */
+    readonly keep?: readonly SeatUnit[];
+    /** How the staff's snaps are paced for watching (I9.4.1). Default: real speed with the default stop rules. Null: no pacing. */
+    readonly watch?: WatchOptions | null;
   };
 
+/** Every unit: the head coach calls the whole game himself. */
+export const ALL_UNITS: readonly SeatUnit[] = SEAT_UNITS;
+
 /** The seat's game in the coming step. */
+/** A finished seat game's decision record, built once the career knows the date (decision-record.ts). */
+export interface SeatGameRecord {
+  readonly gameId: number;
+  /** The head coach of the seat's staff chart: the person the records are about. */
+  readonly coachId: number;
+  readonly witnesses: readonly Witness[];
+  build(o: Omit<GameRecordOptions, 'coachId'>): GameRecord;
+}
+
 export interface SeatGame {
   readonly context: GameContext;
   readonly side: 0 | 1;
@@ -79,6 +105,12 @@ export interface SeasonPlaySave {
   /** The film archive (week-loop/film.ts); missing in saves made before it. */
   readonly film?: readonly PackedGame[];
 }
+
+/** The console setup of a game the staff plays whole: no sheets, since the head coach holds nothing in it. */
+const STAFF_ONLY_CONSOLE: GameSessionOptions['console'] = {
+  sheets: {}, keys: {}, cadences: [], singlePress: false, guards: { challenge: false, lateTimeout: false },
+  defaultTempo: 'huddle', defaultRelay: 'radio', radioCutoffTenths: null,
+};
 
 /** Stand-in result of a dry run: one point for the home side, so no postseason game is tied. Never kept. */
 const DRY: GameOutcome = { points: [1, 0], touchdowns: [0, 0], overtime: false, stateHash: '', plays: 0, lines: [] };
@@ -175,6 +207,8 @@ export class SeasonPlay {
   private readonly port: ReturnType<typeof seasons.realGamePort>;
   private readonly seatOutcomes = new Map<number, GameOutcome>();
   private open: OpenGame | null = null;
+  /** The seat's finished games whose decision records the career has not taken yet (`takeGameRecords`). */
+  private pendingRecords: SeatGameRecord[] = [];
   private dry: { state: SeasonState; game: SeatGame | null; others: readonly GameContext[] } | null = null;
   /** Games of the coming step already played elsewhere (a worker pool), by game id; the step takes them. */
   private readonly ready = new Map<number, OtherGameResult>();
@@ -379,6 +413,35 @@ export class SeasonPlay {
     this.seatDepth = d === null || d.playerOf || !this.playerOf ? d : { ...d, playerOf: this.playerOf };
   }
 
+  /**
+   * The seat's drawn plays (the football desk's `designedPlay`): content ids the shipped content does not hold are
+   * looked up here when the seat's game is on the console. Null: shipped content only.
+   */
+  seatPlays: seasons.StarterContentOptions['extraPlays'] | null = null;
+
+  /**
+   * The seat's console setup for a game (the football desk's call sheets). Set: the seat's coordinators call the
+   * scrimmage snaps from those sheets, on the console and in a staff-run game. Null: they call from the level's chart.
+   */
+  seatConsole: ((gameId: string) => GameSessionOptions['console']) | null = null;
+
+  /** The seat's game on the console, or null between games. */
+  get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
+
+  /**
+   * What the play test bench runs on (O3.1.4): the next seat game's teams, environment, field, rules and
+   * parameters, and the resolver for a designed play. Null when the seat has no game in the coming step.
+   * The season's rosters are placeholders (G-17), so no player's true values reach the bench.
+   */
+  benchSetup(): { readonly input: GameInput; readonly deps: GameDeps; readonly side: 0 | 1; readonly lineup: LineupFor; readonly opponentLineup: LineupFor } | null {
+    const seat = this.nextSeatGame();
+    if (!seat) return null;
+    const { input, lineup } = this.seatInput(seat);
+    const other = seat.side === 0 ? 1 : 0;
+    const roster = seasons.chart.depthRoster(input.teams[other].depth);
+    return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
+  }
+
   /** The seat's game input for the coming step: the all-AI input, with the seat team from the depth chart when one is set. */
   private seatInput(seat: SeatGame): { input: GameInput; lineup: LineupFor } {
     const input = seasons.fixtureInput(this.port.game, seat.context.fixture, seat.context.seedHex);
@@ -403,9 +466,17 @@ export class SeasonPlay {
     if (this.seatOutcomes.has(seat.context.fixture.gameId)) throw new Error(`season session: game ${seat.context.fixture.gameId} is already played`);
     const { input, lineup } = this.seatInput(seat);
     const { tapResolver, ...sessionHost } = host;
-    const base = this.port.game.deps(input);
+    // Plays the seat drew in the play designer run in the tick engine by their playbook id, including plays
+    // published while this game is on (the lookup is read at each snap).
+    const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
     const deps = tapResolver ? { ...base, resolver: tapResolver(base.resolver) } : base;
-    const session = new GameCallingSession({ ...sessionHost, input, deps, userSide: seat.side, lineup });
+    const { keep, watch, ...rest } = sessionHost;
+    // With the seat's call sheets set, the coordinators call from the sheet the console holds now (a play drawn during
+    // the game included).
+    let live: GameCallingSession | null = null;
+    const sheets = this.seatConsole ? () => live?.driver.state.cfg.sheets ?? rest.console.sheets : null;
+    const staff = { seat: this.seatStaff(seat, deps, lineup, sheets), keep: keep ?? DEFAULT_KEEP, ...(watch === null ? {} : { watch: watch ?? { mode: 'watch' as const } }) };
+    const session = live = new GameCallingSession({ ...rest, input, deps, userSide: seat.side, lineup, staff });
     session.start();
     this.open = { context: seat.context, input, session };
     return session;
@@ -416,30 +487,94 @@ export class SeasonPlay {
     const g = this.open;
     if (!g) throw new Error('season session: no game is open');
     if (!g.session.final) throw new Error('season session: the game is not final');
-    const records: PlayRecord[] = [];
-    const drives: DriveRecord[] = [];
-    for (const e of g.session.events) {
-      if (e.type === 'play_resolved') records.push(e.record);
-      else if (e.type === 'drive_ended') drives.push(e.drive);
-    }
-    const outcome = seasons.outcomeOf(this.port.game, g.context.fixture, g.input, { final: g.session.game, events: g.session.events, records, drives }, this.statsModule);
+    const outcome = this.outcomeOfSession(g.context, g.input, g.session);
     this.seatOutcomes.set(g.context.fixture.gameId, outcome);
-    this.fileFilm(g.context, records);
+    this.noteRecord(g.context.fixture.gameId, g.input, g.session);
     this.open = null;
     this.advance();
     return outcome;
   }
 
-  /** The staff plays the seat's game of the coming step (the chart caller on both sides), then the rest of the step. */
+  /**
+   * The seat's staff plays its game of the coming step, then the rest of the step (K6.4.1): every unit with the
+   * coordinator who holds it, game management with the assistant head coach. The opponent is the chart caller.
+   */
   delegateGame(): GameOutcome {
     if (this.open) throw new Error('season session: a game is open on the console');
     const seat = this.nextSeatGame();
     if (!seat) throw new Error('season session: the seat has no game in the coming step');
-    // With a depth chart the staff play the seat's own team; without one, the all-AI input. Either way it is filmed.
-    const outcome = this.playFilmed(seat.context, this.seatDepth === null ? undefined : this.seatInput(seat).input);
+    let outcome: GameOutcome;
+    // Without a depth chart or call sheets the staff play the all-AI input (filmed through the pool). With either, the
+    // seat's own coordinators run the game through the staff session: each calls his unit, every unit handed over,
+    // and with the sheets they call from the head coach's call sheet, drawn plays included.
+    if (this.seatDepth === null && this.seatConsole === null) outcome = this.playFilmed(seat.context);
+    else {
+      const { input, lineup } = this.seatInput(seat);
+      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
+      const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
+      const session = new GameCallingSession({
+        input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
+        staff: { seat: this.seatStaff(seat, deps, lineup, own ? () => own : null), keep: [] },
+      });
+      session.start();
+      if (!session.final) throw new Error('season session: the staff-run game stopped before the end');
+      outcome = this.outcomeOfSession(seat.context, input, session);
+      this.noteRecord(seat.context.fixture.gameId, input, session);
+    }
     this.seatOutcomes.set(seat.context.fixture.gameId, outcome);
     this.advance();
     return outcome;
+  }
+
+  /**
+   * The seat's staff for a game: PLACEHOLDER coordinators generated from the season seed, each calling through the
+   * level's chart caller until the staff's K3 week reaches the game. The user is the head coach.
+   */
+  private seatStaff(seat: SeatGame, deps: GameDeps, lineup: LineupFor, sheets: SheetCallerOptions['sheets'] | null = null): SeatStaff {
+    const level = deps.rules.level === 'college' ? 'college' as const : 'pro' as const;
+    const seed = seedFromHex(this.options.seedHex);
+    const chartDecider = deps.deciders[seat.side];
+    const decider = sheets ? sheetCaller(chartDecider, {
+      sheets, lineup, geometry: deps.geometry,
+      draw: (scope) => stream(seed, 'coachAI', ['seat_staff_sheet', seat.context.fixture.gameId, ...scope]).uniform(),
+    }) : chartDecider;
+    // The analyst's fourth-down line (I5.1.2): the chart adviser, league chances as the stand-in truth (chances.ts).
+    const adviser = seatAdviserConfig({ side: seat.side, deps, home: seat.home });
+    return {
+      chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed }),
+      ...chartCallerStaff(decider, lineup, adviser),
+      adviser,
+      draws: (scope) => stream(seed, 'coachAI', ['seat_staff', seat.context.fixture.gameId, ...scope]),
+    };
+  }
+
+  private noteRecord(gameId: number, input: GameInput, session: GameCallingSession): void {
+    const chart = session.staffChart;
+    const coachId = chart?.userId ?? null;
+    if (!chart || coachId === null) return;
+    const witnesses = gameWitnesses(input, session.userSide, chart);
+    this.pendingRecords.push({ gameId, coachId, witnesses, build: (o) => gameRecord(session, { ...o, coachId }) });
+  }
+
+  /**
+   * The seat's games finished since the last call, each with what its decision record needs (head-coach-nuance game
+   * wiring job B). The career writes the judgments into the world (`career-year.ts`). Taking them clears the list.
+   */
+  takeGameRecords(): SeatGameRecord[] {
+    const r = this.pendingRecords;
+    this.pendingRecords = [];
+    return r;
+  }
+
+  private outcomeOfSession(context: GameContext, input: GameInput, session: GameCallingSession): GameOutcome {
+    const records: PlayRecord[] = [];
+    const drives: DriveRecord[] = [];
+    for (const e of session.events) {
+      if (e.type === 'play_resolved') records.push(e.record);
+      else if (e.type === 'drive_ended') drives.push(e.drive);
+    }
+    this.fileFilm(context, records);
+    return seasons.outcomeOf(this.port.game, context.fixture, input, { final: session.game, events: session.events, records, drives }, this.statsModule);
   }
 
   /** The season's ports: the recorded seat outcome for the seat's game, the real game for every other. */

@@ -5,7 +5,7 @@
 // bands (`sleepBand`, `loadBand`); no number of his fatigue reaches the view beyond hours.
 import { life } from '@gm/career';
 import { t } from './text.ts';
-import type { LifeView } from './types.ts';
+import type { LifeView, WeekBillView } from './types.ts';
 
 export interface LifeInput {
   readonly rights: readonly string[];
@@ -22,6 +22,19 @@ export interface LifeInput {
   readonly realism: life.LifeRealism;
   /** How many latest checkup lines to show. */
   readonly checkupsShown?: number;
+  /** The week's blocks and asks with his choices, and debts carried from earlier weeks (item 4). */
+  readonly bill?: BillInput;
+}
+
+/** What `life.billWeek` takes, plus the debts carried in from earlier weeks. */
+export interface BillInput {
+  readonly baseHours: number;
+  readonly blocks: readonly life.WorkBlock[];
+  readonly choices: Readonly<Record<string, life.BlockChoice>>;
+  readonly strength: Readonly<Record<life.BlockKind, number>>;
+  readonly asks?: readonly life.Ask[];
+  readonly answers?: Readonly<Record<string, life.AskAnswer>>;
+  readonly carried: readonly life.Debt[];
 }
 
 type Trend = 'better' | 'same' | 'worse';
@@ -81,6 +94,40 @@ export function familyRows(events: LifeInput['events']): LifeView['family'][numb
     }));
 }
 
+/** Quality as a word: the view never shows the number (O6 words-over-numbers). */
+function doneWord(q: number): string {
+  return t(q <= 0 ? 'bill.done.not' : q >= 1 ? 'bill.done.full' : q >= 0.75 ? 'bill.done.well' : 'bill.done.part');
+}
+
+function debtLine(d: life.Debt): string {
+  return t(`bill.debt.${d.kind}`, { week: d.dueWeek, from: d.incurredWeek });
+}
+
+/** Item 4: the week's bill (life.billWeek) in words, with the debts that fall due this week and those still waiting. */
+export function billView(b: BillInput, week: number): WeekBillView | null {
+  if (b.blocks.length === 0 && (b.asks ?? []).length === 0 && b.carried.length === 0) return null;
+  const bill = life.billWeek({ week, baseHours: b.baseHours, blocks: b.blocks, choices: b.choices, strength: b.strength, asks: b.asks, answers: b.answers });
+  const { due, waiting } = life.dueIn([...b.carried, ...bill.debts], week);
+  const asks = b.asks ?? [];
+  return {
+    workHours: round1(bill.workHours),
+    load: t(`bill.load.${life.loadBand(bill.workHours)}`),
+    worn: life.overloadFactor(bill.workHours) < 1 ? t('bill.worn') : null,
+    blocks: b.blocks.map((k) => {
+      const c = b.choices[k.id] ?? { by: 'skip' as const };
+      return { id: k.id, what: t(`bill.block.${k.kind}`, { hours: round1(k.hours) }), by: t(`bill.by.${c.by}`), done: doneWord(bill.quality[k.id] ?? 0) };
+    }),
+    asks: bill.standing.map((r, i) => {
+      const a = asks[i]!;
+      const answer = b.answers?.[a.id] ?? 'no';
+      const cost = r.coachHours > 0 ? t('bill.cost.hours', { hours: round1(r.coachHours) }) : r.standing < 0 ? t('bill.cost.standing', { from: t(`bill.from.${a.from}`) }) : t('bill.cost.none');
+      return { id: a.id, from: t(`bill.from.${a.from}`), answer: t(`bill.answer.${answer}`), cost };
+    }),
+    due: due.map(debtLine),
+    waiting: [...waiting].sort((p, q) => p.dueWeek - q.dueWeek).map(debtLine),
+  };
+}
+
 export function buildLifeView(x: LifeInput): LifeView {
   const totals = x.result.week.totals;
   return {
@@ -94,5 +141,6 @@ export function buildLifeView(x: LifeInput): LifeView {
     family: x.household.members.length === 0 ? [] : familyRows(x.events),
     template: x.template.map((r) => ({ task: r.task, hours: r.hours })),
     effects: effectLines(x.result, x.realism),
+    bill: x.bill ? billView(x.bill, x.week) : null,
   };
 }

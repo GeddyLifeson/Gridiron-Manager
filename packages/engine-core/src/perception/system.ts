@@ -31,6 +31,9 @@ const R_UNKNOWN = 0, R_RUN = 1, R_PASS = 2, R_SCREEN = 3, R_DRAW = 4;
 const G_HEADING = 0, G_SLOT = 1, G_BALL = 2, G_POINT = 3, G_HOLD = 4;
 const MAX_CALLS = 64;
 /** Index of the ball in a key list. */
+/** The heard call that carries the kick-touch fact (football-lang reads facts as `fact.<name>` calls). */
+const KICK_TOUCHED_FACT = 'fact.kickTouchedByReceivers';
+
 export const KEY_BALL = -1;
 
 /**
@@ -136,6 +139,10 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
   // Calls on their way (J3.6.1).
   const callSlot = new Int8Array(MAX_CALLS), callTick = new Int32Array(MAX_CALLS), callName: string[] = new Array<string>(MAX_CALLS).fill('');
   let calls = 0;
+  // Public facts of a kick (J3.6.1 signals): the receivers touching the ball is seen and called across the field.
+  // Each player has it after his key delay; it is how the language's `ballTouchedByReceivers` condition reads.
+  let touchTick = -1, eventScan = 0;
+  const touchHeard = new Uint8Array(SLOT_COUNT);
   let P: PerceptionParams | null = null, cosCentralSq = 0;
 
   const push = (w: TickWorld): void => {
@@ -211,6 +218,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
     const cosCentral = dCos(p.centralHalfAngleDeg! * DEG);
     cosCentralSq = cosCentral * cosCentral;
     periOn.fill(0);
+    touchTick = -1; eventScan = 0; touchHeard.fill(0);
     const frame = w.frame, dir = frame.attackDir, pl = w.players;
     head = 0;
     // J3.1.1 edge case: at the snap the buffer is filled with the pre-snap picture.
@@ -288,6 +296,18 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
         views[callSlot[c]!]!.heardCalls.push(callName[c]!);
         calls--; callSlot[c] = callSlot[calls]!; callTick[c] = callTick[calls]!; callName[c] = callName[calls]!;
       } else c++;
+    }
+    if (touchTick < 0) {
+      for (; eventScan < w.events.length; eventScan++) {
+        const e = w.events[eventScan]!;
+        if (e.type === 'kick_touch' && e.kind === 'touched_by_receivers') { touchTick = tick; break; }
+      }
+    }
+    if (touchTick >= 0) {
+      for (let s = 0; s < SLOT_COUNT; s++) {
+        if (touchHeard[s] === 1 || tick < touchTick + Math.ceil(delayNow[s]! / TICK_S - 1e-9)) continue;
+        touchHeard[s] = 1; views[s]!.heardCalls.push(KICK_TOUCHED_FACT);
+      }
     }
     const staleDrop = Math.floor(p.staleDropS! / TICK_S + 1e-9);
     const cap = p.delayCapS!;

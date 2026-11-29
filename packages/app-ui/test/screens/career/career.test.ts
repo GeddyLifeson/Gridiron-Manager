@@ -100,6 +100,17 @@ describe('G-85 coach screens (O4.6, O7.6.1)', () => {
     expect(html(createElement(LifeScreen, { view: lifeView() }))).toContain('data-effect="tired_takes_in_less"');
   });
 
+  it('life shows the week as a bill when the week holds blocks or asks (head-coach-nuance item 4)', () => {
+    expect(html(createElement(LifeScreen, { view: lifeView() }))).not.toContain('data-bill');
+    const bill = {
+      workHours: 72, load: 'a heavy week', worn: 'Worse for it.', due: ['A room slips (due week 12)'], waiting: [],
+      blocks: [{ id: 'b1', what: 'Position room meeting (4 h)', by: 'nobody', done: 'not done' }],
+      asks: [{ id: 'a1', from: 'the owner', answer: 'no', cost: 'standing with the owner' }],
+    };
+    const page = html(createElement(LifeScreen, { view: { ...lifeView(), bill } }));
+    for (const s of ['data-bill', 'data-worn', 'data-block="b1"', 'data-ask="a1"', '72 hours worked, a heavy week', 'A room slips']) expect(page).toContain(s);
+  });
+
   it('a scripted career moves through four rungs and two levels on these screens alone (O7.6.1 acceptance, by route)', () => {
     const path = ['job:college.graduate_assistant@college', 'job:college.quality_control.offense@college', 'job:pro.position_coach.qb@pro', 'job:pro.coordinator.offense@pro', 'job:pro.head_coach@pro'];
     const open = opener();

@@ -194,7 +194,7 @@ export const PARAMS: ParamFile = {
     ]),
     // J6.5.1 step 3 names the inputs of the contested softmax and its ordering, not the weights.
     ...group('contested catch softmax', 'J6.5.1', CATCH, [
-      ['contested.catch0', 0.4, -1, 2, 'score', 'a'], // tuned from 0.6 against J15.4.1 completion by depth (1 of 3)
+      ['contested.catch0', 0.9, -1, 2, 'score', 'a'], // tuned from 0.4 with the miss-based placement error: contested targets are caught 48% short, 43% intermediate, 31% deep (FTN charting 2023 to 2024, 1 of 3)
       ['contested.catchDz', 0.5, 0.1, 1.2, 'score/z', 'a'],
       ['contested.catchPlacement', -1.0, -3.0, 0, 'score per unit error', 'a'],
       ['contested.catchHit', -0.6, -2.0, 0, 'score', 'a'],
@@ -204,7 +204,7 @@ export const PARAMS: ParamFile = {
       ['contested.breakupTrail', -0.2, -3, 1, 'score', 'a'], // tuned from -0.8 against J15.4.1 completion by depth (1 of 3): a trailing defender in reach still plays the hands
       ['contested.breakupBlind', -0.6, -2, 0, 'score', 'a'],
       ['contested.breakupDz', -0.3, -1.0, 0, 'score/z', 'a'],
-      ['contested.int0', -2.8, -4, 0, 'score', 'a'], // tuned from -2.2 against J15.4.1 interceptions per attempt (2 of 3)
+      ['contested.int0', -3.4, -4, 0, 'score', 'a'], // tuned from -2.2, then -2.8, against J15.4.1 interceptions per attempt 0.0228 (2 of 3): 50 v 50 gave 2.9%, now 2.35% (96 games)
       ['contested.intBallSkills', 0.4, 0, 1.2, 'score/z', 'a'],
       ['contested.intInPhase', 0.3, -1, 2, 'score', 'a'],
       ['contested.intUndercut', 1.2, 0, 3, 'score', 'a'],

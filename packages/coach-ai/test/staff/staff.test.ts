@@ -6,12 +6,13 @@ import { flow } from '@gm/engine-game';
 import { compliance } from '@gm/league';
 import paramsJson from '../../src/staff/params.json' with { type: 'json' };
 import {
-  ADVANCE_STOPS, DUTY, FRESH_HISTORY, PARAMS, P, adviceDelayTenths, adviceForPlay, advisorLine, asked, blockTask, chartLook,
+  ADVANCE_STOPS, DUTY, FRESH_HISTORY, PARAMS, P, adviceDelayTenths, adviceForPlay, advisorLine, asked, leanedAdvisorLine, blockTask, chartLook,
   chartProblems, chartWithErrors, completeness, createStaffDecider, decisionOwners, dutyFor, effectiveHours, instructionConflicts,
   lateChance, mislabelChance, motionsQuality, ownPlayerBiasZ, ownerOf, planWeek, produce, proposalChance, quietWeeks, respond,
   speakChance, staffBlockResolver, stopsAdvance, tagErrorChance, unasked, unloggedDecisions, voice, weeklyHours, workOrder, workload,
   type AnyCall, type CandorHistory, type ChartedRow, type Decision, type DecisionView, type Observation, type OverrideAction,
   type StaffChart, type StaffDeciderConfig, type StandingInstruction, type UserSeat,
+  type ManagerPort,
 } from '../../src/staff/index.ts';
 import {
   AHC, ANALYST, DC, GAME_READY, GEOMETRY, LAST_DOWN, OC, QB_COACH, SEED, STC, USER, conservative, draws, fakeCaller, fakeManager,
@@ -362,6 +363,27 @@ describe('K6.2.2 the advisor', () => {
     expect(withAnalyst.delayTenths).toBeLessThanOrEqual(40);
     const none = advisorLine(fullStaff({ assignments: {} }), v, m, draws);
     expect(none).toMatchObject({ analystId: null, delayTenths: 0, line: { close: true } });
+  });
+  it('on fourth down a risk-taking analyst leans his own estimates toward going for it; the true line is kept (item 1)', () => {
+    const v = view({ situation: { down: 4, distanceYd: 2 } });
+    const est = [{ optionId: 'punt', wp: 0.52 }, { optionId: 'go', wp: 0.505 }];
+    const m: ManagerPort = { ...fakeManager(newLog()), advise: () => ({ optionId: 'punt', margin: 0, close: false, estimates: est }) };
+    const bold = fullStaff({}, [staffer(ANALYST, 'positionCoach', { seat: 'booth', facets: { riskTolerance: 100 } })]);
+    const r = advisorLine(bold, v, m, draws);
+    expect(r.lean).toBeCloseTo(P('lean_fourth_max'), 10);
+    expect(r.unleaned).toMatchObject({ optionId: 'punt' });
+    expect(r.line!.optionId).toBe('go');
+    expect(r.line!.margin).toBeCloseTo(0.505 + r.lean - 0.52, 10);
+    expect(r.line!.close).toBe(true);
+    // A middling man has no lean; off fourth down nobody leans.
+    expect(advisorLine(fullStaff(), v, m, draws)).toMatchObject({ lean: 0, line: { optionId: 'punt' } });
+    expect(advisorLine(bold, view({ situation: { down: 3 } }), m, draws)).toMatchObject({ lean: 0, line: { optionId: 'punt' } });
+  });
+  it('leanedAdvisorLine leaves a line without estimates or without a go option as it was', () => {
+    const plain = { optionId: 'kick', margin: 0.01, close: false };
+    expect(leanedAdvisorLine(plain, 0.05)).toBe(plain);
+    const noGo = { ...plain, estimates: [{ optionId: 'kick', wp: 0.6 }, { optionId: 'two_point', wp: 0.59 }] };
+    expect(leanedAdvisorLine(noGo, 0.05)).toBe(noGo);
   });
   it('a delegated game manager decides with his own values and the advisor beside him', () => {
     const log = newLog();

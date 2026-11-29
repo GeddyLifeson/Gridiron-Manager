@@ -31,6 +31,7 @@ const ROWS: readonly ParamRow[] = [
   ['keyRead.meshS', 1.0, 0.5, 2, 's', A, 'J3.2.2', 'a quarterback who still has the ball this long after the snap is dropping'],
   // J6 engagements as bodies (Interact stage).
   ['interact.contactGapYd', 0.25, 0, 1, 'yd', A, 'J6.1.2', 'a block starts when the body circles are this close'],
+  ['interact.coverContactGapYd', 0.75, 0, 1.5, 'yd', A, 'J6.1.2', 'on a kickoff, a block on a man covering the kick starts when the body circles are this close (arm\'s reach from the set-up zone)'],
   ['interact.breakGapYd', 1.5, 0.5, 3, 'yd', A, 'J6.1.2', 'a block ends when the bodies are this far apart'],
   ['interact.wonRecoveryS', 1.5, 0.5, 4, 's', A, 'J6.1.2', 'defender out of the play after A = +1 (pancake or locked out)'],
   ['interact.shedFreeS', 0.6, 0.1, 2, 's', A, 'J6.1.2', 'no blocker can pick him up again this soon after a shed'],

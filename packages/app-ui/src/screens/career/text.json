@@ -28,5 +28,6 @@
   "life.hours": "Hours this week", "life.available": "{used} of {available} hours used", "life.sleep": "Sleep", "life.energy": "Energy",
   "trend.better": "getting better", "trend.same": "holding", "trend.worse": "getting worse",
   "life.health": "Health", "life.noHealth": "Nothing to note.", "life.family": "Family", "life.noFamily": "No events.", "life.owed": "Owed: {what}",
-  "life.template": "Default week", "life.changeTemplate": "Change default week", "life.effects": "What your state is affecting now", "life.noEffects": "Nothing."
+  "life.template": "Default week", "life.changeTemplate": "Change default week", "life.effects": "What your state is affecting now", "life.noEffects": "Nothing.",
+  "life.bill": "The week's bill", "life.billHours": "{hours} hours worked, {load}", "life.billAsks": "Asked of you", "life.billAsk": "{from}: {answer}, cost {cost}", "life.billDue": "Falling due this week", "life.billWaiting": "Still to come"
 }

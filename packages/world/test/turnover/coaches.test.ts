@@ -49,9 +49,15 @@ describe('off-screen coach turnover (E2.3.4, E4.3, K7.6.1, K8.4.2)', () => {
   const moves = g.sys.moves;
   (g.sys as Record<string, unknown>).moves = (ctx: Parameters<typeof moves>[0]) => { const d = moves(ctx); if (d) digests.push(d as Record<string, unknown>); return d; };
   const problems: string[] = [];
+  const waited = new Map<number, number>();
+  const entrySizes: number[] = [];
   for (let i = 0; i < SEASONS; i++) {
     loop.runSeason(g.w, g.sys, testSchedule);
     problems.push(...staffProblems(g.w).map((p) => `season ${i + 1}: ${p}`));
+    const entry = new Set(g.w.pools.get(turnover.ENTRY_POOL) ?? []);
+    entrySizes.push(entry.size);
+    for (const id of [...waited.keys()]) if (!entry.has(id)) waited.delete(id);
+    for (const id of entry) waited.set(id, (waited.get(id) ?? 0) + 1);
   }
   const openings = turnover.coachOpenings(g.w);
   const by = (reason: string) => openings.filter((o) => o.reason === reason).reduce((a, o) => a + o.count, 0);
@@ -79,6 +85,11 @@ describe('off-screen coach turnover (E2.3.4, E4.3, K7.6.1, K8.4.2)', () => {
   it('feeds the entrant count from exits (E2.3.4 rule 5)', () => {
     const st = turnover.coachState(g.w);
     expect(turnover.coachEntrants(g.w)).toBeGreaterThanOrEqual(st.exits);
+  });
+
+  it('drains entrants never hired after jobCyclesBeforeLeaving seasons (X12.1.2), so the entry pool stays bounded', () => {
+    console.log('entry pool size after each season:', entrySizes);
+    expect(Math.max(0, ...waited.values())).toBeLessThanOrEqual(3);
   });
 
   it('hires people whose views fit the people who interviewed them (Marlon 2026-11-26 14:26)', () => {

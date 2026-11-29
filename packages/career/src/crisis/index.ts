@@ -12,3 +12,4 @@ export * from './warning.ts';
 export * from './response.ts';
 export * from './college.ts';
 export * from './lower-rungs.ts';
+export * from './collisions.ts';

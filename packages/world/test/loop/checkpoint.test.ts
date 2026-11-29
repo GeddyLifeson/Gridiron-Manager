@@ -4,6 +4,7 @@
 import { serialize, deserialize } from 'node:v8';
 import { describe, expect, it } from 'vitest';
 import { loop, miniWorld, testSchedule, testSystems } from '../fixtures.ts';
+import { PeopleTable } from '../../src/loop/people-table.ts';
 
 const SEED = '00000000000000a7';
 
@@ -32,6 +33,33 @@ describe('checkpoint and resume', () => {
       expect(a.fields).toEqual(b.fields);
       expect(a.logRows).toEqual(b.logRows);
     }
+  });
+  it('cold people and packed log rows travel as text and resume to the unbroken hash', () => {
+    const N = 6, k = 4;
+    const systems = () => testSystems({ compaction: loop.slimStep() });
+    const unbroken = miniWorld({ historySeasons: N });
+    loop.runHistory(unbroken, systems(), { seasons: N, schedule: testSchedule });
+    const first = miniWorld({ historySeasons: N });
+    let saved: Buffer | null = null;
+    loop.runHistory(first, systems(), {
+      seasons: N, schedule: testSchedule,
+      onSeason: (_s, done) => {
+        if (done !== k) return;
+        // Storage only: keep a few people cold (the unbroken run keeps them live).
+        const table = first.people as PeopleTable;
+        for (const id of [...first.people.keys()].slice(0, 20)) table.freeze(id);
+        const cp = loop.checkpointData(first, SEED, { done });
+        expect(cp.logRows.some((r) => typeof r === 'string')).toBe(true);
+        saved = serialize(cp);
+        return 'stop';
+      },
+    });
+    const cp = deserialize(saved!) as loop.WorldCheckpoint;
+    const resumed = loop.restoreCheckpoint(miniWorld({ historySeasons: N }), cp, SEED);
+    expect((resumed.people as PeopleTable).isFrozen([...resumed.people.keys()][0]!)).toBe(true);
+    loop.runHistory(resumed, systems(), { seasons: N, schedule: testSchedule, alreadyDone: k });
+    expect(loop.worldHash(resumed)).toBe(loop.worldHash(unbroken));
+    expect(resumed.log.rows()).toEqual(unbroken.log.rows());
   });
   it('refuses another seed, another version, and a world that does not match', () => {
     const w = miniWorld({ historySeasons: 2 });

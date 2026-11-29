@@ -59,7 +59,26 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // The hubs' route sources, built once: the new-game seat hands over the generated world (its history).
   const world = s.live?.world ?? ('world' in s.seat && isStartedWorld(s.seat.world) ? s.seat.world : null);
   // The play designer draws against the season's rule set; a published version is dated by the season (G-90).
-  const designer = new play.PlayDesignerDesk({ ruleSetId: s.ruleSetId, calendarLabel: () => `${s.seasonYear}, ${port.today().stageLabel}`, bookParts: () => football.playbook.parts.values(), onPublish: (p, v) => { football.addDesigned(p, v); changed(); } });
+  // A published play goes in the book and the desk's content book, so it can go on the call sheet and the tick engine
+  // runs it when called (Marlon, 2026-11-26). Drawn during a game, it also goes straight on the console's "Drawn in
+  // game" box, marked shaky (G5.4.1): never repped as a whole. The bench runs on the next seat game.
+  sp.seatPlays = (id) => football.designedPlay(id);
+  // The coordinators call from the head coach's call sheets (the desk's): on the console when they hold a unit, and
+  // in a game the staff play. A host's own console setup is for the console only.
+  sp.seatConsole = (gameId) => football.consoleConfig(gameId, bindings);
+  const onPublish = (p: Parameters<typeof football.addDesigned>[0], v: number): void => {
+    const entry = football.addDesigned(p, v);
+    const session = sp.openSession;
+    if (session && !session.final) {
+      const call = football.consoleEntry(entry.id, `in_game/${entry.id}@v${v}`, true);
+      if (call) session.addCall('offense', call);
+    }
+    changed();
+  };
+  const designer = new play.PlayDesignerDesk({
+    ruleSetId: s.ruleSetId, calendarLabel: () => `${s.seasonYear}, ${port.today().stageLabel}`, bookParts: () => football.playbook.parts.values(),
+    onPublish, inGame: () => sp.openSession !== null && !sp.openSession.final, benchSetup: () => sp.benchSetup(),
+  });
   const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.() });
   const hub = { ...port, sources: () => sources, subscribe: (f: () => void) => { redraws.add(f); return () => { redraws.delete(f); }; } };
   const live = s.live;

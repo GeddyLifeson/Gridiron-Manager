@@ -31,6 +31,7 @@ import type { PlayerMind } from '../player-ai/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
 import { declareDead } from '../tick-resolver/finish.ts';
+import { RUN_BLOCK_ATTRS, RUN_DEFENSE_ATTRS } from '../tick-resolver/interact.ts';
 import {
   accountedDefenders, awarenessChance, bounceBiasYd, clip, competesChance, doNotScoreChance, horizonS, laneNoiseSdYd,
   laneTemperatureYd, pick, pressDurationS, readChance, softmax, turnUpDelayS, zOf,
@@ -88,6 +89,11 @@ export interface ReturnPlan {
   readonly fairCatchAllowed: boolean;
   /** I4.5 returner rule: a punt coming down or bouncing inside this own yard line is left alone. Absent: he fields everything. */
   readonly letGoInsideYd?: number;
+  /**
+   * I4 returner rule for kickoffs: a kick he catches this many yards or more behind his own goal line he downs for the
+   * touchback rather than bringing it out (the touchback beats the expected return). Absent: he brings everything out.
+   */
+  readonly downInEndZoneYd?: number;
 }
 
 /** Tendencies J8.2.2 needs that D3.3.1 does not hold yet (routed to D). Internal skill scale, 50 when absent. */
@@ -199,6 +205,9 @@ export function createCarrier(options: CarrierOptions): Carrier {
   // Per-play state, reset in begin. Typed arrays so nothing is allocated per tick (P6.3.1).
   const ran = new Uint8Array(SLOT_COUNT);
   const rearm = new Int32Array(SLOT_COUNT);
+  // J6.3.1 gap control: a run defender in a block must come off it to tackle. Ticks he stays held after a failed
+  // shed, and whether he is off his block for the rest of the play.
+  const shedHeld = new Int32Array(SLOT_COUNT), shedOff = new Uint8Array(SLOT_COUNT);
   /** A receiver has touched this kick (a muff): the returner's let-it-go rule no longer applies. */
   let receiversTouched = false;
   const hit = new Float64Array(SLOT_COUNT);
@@ -217,7 +226,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
   // Designed run phases: 0 none, 1 press, 2 committed.
   let runPhase = 0, pressUntil = 0, commitTick = 0, choicePx = 0, choicePy = 0, hasChoice = false;
   // The track the assignment gave him when the carry began (fallback designed lane).
-  let trackPx = 0, trackPy = 0, hasTrack = false;
+  let trackPx = 0, trackPy = 0, hasTrack = false, landmark = false;
   // Escape heading after a cut move, play frame.
   let escapeHeading = 0, escapeUntil = 0;
   let prevBallKind = '';
@@ -251,7 +260,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
     options.movement ? options.movement.modeTopSpeed(w, s, M_SPRINT) : w.slots[s]!.movement.vMaxYps;
   const tNow = (w: TickWorld): number => (w.tick + 1) * TICK_S;
   const spot = (x: number, y: number) => ({ x: roundYd(x), y: roundYd(y) });
-  const pairStream = (w: TickWorld, a: number, b: number, type: 'tackle' | 'pile' | 'move' | 'fumble' | 'recovery'): RandomStream => {
+  const pairStream = (w: TickWorld, a: number, b: number, type: 'tackle' | 'pile' | 'move' | 'fumble' | 'recovery' | 'shed'): RandomStream => {
     const ia = w.slots[a]!.playerId, ib = w.slots[b]!.playerId, lo = ia < ib ? ia : ib, hi = ia < ib ? ib : ia;
     const key = `${lo}:${hi}:${type}`;
     let s = pairStreams.get(key);
@@ -270,7 +279,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
 
   function begin(w: TickWorld): void {
     p = carrierParams(w.params); kp = kinParams(w.params); bp = ballParams(w.params); contests = contestsOf();
-    ran.fill(0); rearm.fill(0); hit.fill(0); moveVs.fill(-1); carrierStreams.fill(null); pairStreams.clear();
+    ran.fill(0); rearm.fill(0); shedHeld.fill(0); shedOff.fill(0); hit.fill(0); moveVs.fill(-1); carrierStreams.fill(null); pairStreams.clear();
     carries.length = 0; tackles.length = 0; reads.length = 0; moveLog.length = 0; endings.length = 0; laneLog.length = 0;
     cur = -1; prevBallKind = w.ball.kind; runPhase = 0; hasChoice = false; hasTrack = false; escapeUntil = 0; receiversTouched = false;
   }
@@ -328,6 +337,16 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const it = w.intents[c]!;
     hasTrack = it.target !== null;
     if (it.target !== null) { trackPx = it.target.px; trackPy = it.target.py; }
+    // J8.6.2 return call (F12): a kickoff returner runs the called return up to its landmark, then reads. The landmark
+    // is straight upfield for a middle return and out toward the called side otherwise. A punt returner, with the
+    // coverage on him at the catch, reads from the catch.
+    const rp = play.returnPlan ?? null;
+    landmark = how === 'kick' && rp !== null && w.situation.playKind === 'kickoff';
+    if (landmark && rp !== null) {
+      const gd = goalDir(w, c);
+      hasTrack = true; trackPx = px(w, c) + gd * q['ret.landmarkYd'];
+      trackPy = py(w, c) + (rp.side === 'middle' ? 0 : (rp.side === 'left' ? 1 : -1) * gd * q['ret.landmarkWidthYd']);
+    }
     // J8.6.1 turn-up after a catch.
     turnUntil = w.tick;
     if (how === 'catch') {
@@ -404,7 +423,9 @@ export function createCarrier(options: CarrierOptions): Carrier {
     let designedIdx = -1, escapeIdx = -1;
     if (noisy && (hasChoice || (runPhase !== 1 && hasTrack))) {
       const tx = hasChoice ? choicePx : trackPx, ty = hasChoice ? choicePy : trackPy;
-      if (hyp(tx - cx, ty - cy) > 0.5) { designedIdx = n; laneHead[n++] = dAtan2(ty - cy, tx - cx); }
+      // A returner past his landmark is on his own read (J8.6.2).
+      const passed = landmark && !hasChoice && (tx - cx) * gd < 1;
+      if (!passed && hyp(tx - cx, ty - cy) > 0.5) { designedIdx = n; laneHead[n++] = dAtan2(ty - cy, tx - cx); }
     }
     if (noisy && w.tick < escapeUntil) { escapeIdx = n; laneHead[n++] = escapeHeading; }
     lastDesigned = designedIdx;
@@ -488,7 +509,8 @@ export function createCarrier(options: CarrierOptions): Carrier {
         if (fourthShort && ex >= ltgPx) score += q['style.sticksYd'];
         if (i === designedIdx) {
           const since = runPhase === 2 ? (w.tick - commitTick) * TICK_S : (w.tick - carryTick) * TICK_S;
-          score += q['read.designedBonusYd'] * clip(1 - since / q['read.fadeS'], 0, 1);
+          // A returner keeps to the called return until its landmark (J8.6.2); a designed run fades after the read.
+          score += landmark ? q['ret.callSideYd'] : q['read.designedBonusYd'] * clip(1 - since / q['read.fadeS'], 0, 1);
         }
         if (i === escapeIdx) score += q['move.winYd'];
         if (dnsAware && offense && ex >= goalPx) score -= q['aware.sidelineTermYd'];
@@ -722,9 +744,32 @@ export function createCarrier(options: CarrierOptions): Carrier {
    */
   function tiedUp(w: TickWorld, s: number): boolean {
     const e = w.players.engagement[s]!;
-    if (e < 0) return false;
+    if (e < 0 || shedOff[s] === 1) return false;
+    if (w.tick < shedHeld[s]!) return true;
     const k = e < w.contests.length ? w.contests[e]! : null;
     return !(k !== null && k.type === 'runBlock' && k.defenseSlot === s && contests.runBlock.controlsGap(true, k.advantage));
+  }
+
+  const meanZ = (w: TickWorld, s: number, attrs: readonly string[]): number => {
+    let z = 0;
+    for (const a of attrs) z += zEff(w, s, a);
+    return z / attrs.length;
+  };
+
+  /**
+   * J6.3.1 gap control, the shed: a defender who holds his gap in a block still has to get off the blocker to make
+   * the tackle. One draw each time the carrier reaches him: his shedding against the blocker's sustain, and the
+   * block's advantage (a blocker winning the block keeps him on it). A failed shed holds him for `shed.retryS`.
+   */
+  function comesOff(w: TickWorld, c: number, s: number): boolean {
+    const e = w.players.engagement[s]!;
+    if (e < 0 || shedOff[s] === 1) return true;
+    const k = w.contests[e]!, q = P();
+    const zd = meanZ(w, s, RUN_DEFENSE_ATTRS) - meanZ(w, k.offenseSlot, RUN_BLOCK_ATTRS);
+    const p = clampProbability(logistic(q['shed.beta0'] + q['shed.beta1'] * zd - q['shed.betaA'] * k.advantage));
+    if (pairStream(w, c, s, 'shed').uniform() < p) { shedOff[s] = 1; return true; }
+    shedHeld[s] = w.tick + Math.ceil(q['shed.retryS'] / TICK_S);
+    return false;
   }
 
   function contactsOf(w: TickWorld, c: number, out: Int16Array): number {
@@ -734,6 +779,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
       if (w.slots[s]!.side === side || isDown(w, s) || tiedUp(w, s) || w.tick < rearm[s]!) continue;
       const gap = hyp(w.players.posX[s]! - w.players.posX[c]!, w.players.posY[s]! - w.players.posY[c]!) - w.slots[s]!.movement.bodyRadiusYd - w.slots[c]!.movement.bodyRadiusYd;
       if (gap > q['tackle.contactGapYd']) continue;
+      if (!comesOff(w, c, s)) continue;
       let i = n;
       threatD[s] = gap;
       while (i > 0 && threatD[out[i - 1]!]! > gap) { out[i] = out[i - 1]!; i--; }
@@ -983,7 +1029,13 @@ export function createCarrier(options: CarrierOptions): Carrier {
       rearm[best] = w.tick + Math.ceil(q['recover.retryS'] / TICK_S);
       return;
     }
+    const caughtKind = b.kickKind;
     takeBall(w, best, 'kick_catch');
+    const downYd = plan?.downInEndZoneYd;
+    if (!fair && downYd !== undefined && caughtKind === 'kickoff') {
+      const behind = w.snappingAttackDir === 1 ? b.x - w.geometry.goalLineEastX : w.geometry.goalLineWestX - b.x;
+      if (behind >= downYd) { endings.push({ tick: w.tick, slot: best, kind: 'goDown' }); declareDead(w, 'kneel', t, b.x, b.y, best); return; }
+    }
     if (fair) { endings.push({ tick: w.tick, slot: best, kind: 'fairCatch' }); declareDead(w, 'fair_catch', t, b.x, b.y, best); }
   }
 

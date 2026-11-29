@@ -19,7 +19,7 @@
 import { contract, life, market, positions, wealth } from '@gm/career';
 import { stream } from '@gm/engine-core';
 import type { JobRecord, PersonRecord, TeamRecord, WorldDate } from '@gm/schema';
-import { money as wmoney, type loop } from '@gm/world';
+import { money as wmoney, turnover, type loop } from '@gm/world';
 import type { FinanceInput } from './finance.ts';
 import type { LifeInput } from './life.ts';
 import type { JobMarketInput } from './market.ts';
@@ -54,6 +54,21 @@ export interface CoachLife {
   readonly health: life.HealthRecord;
   readonly household: life.Household;
   readonly history: readonly life.WeekSummary[];
+  /**
+   * This week's blocks and asks with his answers, and the debts carried from earlier weeks (head-coach-nuance item 4).
+   * Absent until the week loop puts work on his desk; the life screen then shows the week's bill.
+   */
+  readonly week?: CoachWeek;
+}
+
+/** The week's desk: what `life.billWeek` reads, less the base hours the boss's culture sets. */
+export interface CoachWeek {
+  readonly blocks: readonly life.WorkBlock[];
+  readonly choices: Readonly<Record<string, life.BlockChoice>>;
+  readonly strength: Readonly<Record<life.BlockKind, number>>;
+  readonly asks: readonly life.Ask[];
+  readonly answers: Readonly<Record<string, life.AskAnswer>>;
+  readonly debts: readonly life.Debt[];
 }
 
 export interface CoachState {
@@ -182,7 +197,9 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
     jobMarket: (rights) => {
       const openings: market.Opening[] = [];
       for (const j of world.jobs.values()) {
-        if (j.holderPersonId !== null || !known(j.catalogueId)) continue;
+        // A head chair someone holds as interim is open to applicants too (K8.4.2).
+        const interimHead = j.positionId === HEAD_COACH && j.holding === 'interim' && j.holderPersonId !== state.personId;
+        if ((j.holderPersonId !== null && !interimHead) || !known(j.catalogueId)) continue;
         const row = cat.job(j.catalogueId);
         if (!row.userHoldable || !row.onLadder) continue;
         const level = levelOf(world, j.teamId);
@@ -196,15 +213,25 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
         });
       }
       openings.sort((a, b) => b.rung - a.rung || a.id - b.id);
+      // Once the world holds chairs for him (turnover userJobs), those are the ones he can apply for, and his
+      // applications are the world's own record of them.
+      const jobs = turnover.userJobsOf(world);
+      const tracked = jobs.tick > 0 || jobs.held.length > 0 || jobs.applications.length > 0;
+      const held = new Set(jobs.held.map((h) => h.seatId));
+      const shown = tracked ? openings.filter((o) => held.has(o.seatId)) : openings;
+      const applications: readonly market.Application[] = tracked ? jobs.applications.map((a) => ({
+        openingId: a.seatId, personId: state.personId, route: 'letter' as const, date: { seasonYear: a.season, dayIndex: 0 }, bossLearned: false,
+        response: a.stage === 'applied' ? 'pending' as const : a.stage === 'not_shortlisted' ? 'declined' as const : 'interview_request' as const,
+      })) : state.market.applications;
       return {
         rights, current: job ? spot(job.rung) : null,
-        window: { open: openings.length > 0, until: null, next: null },
-        openings,
+        window: { open: shown.length > 0, until: null, next: null },
+        openings: shown,
         label: (o) => {
           const j = world.jobs.get(o.seatId);
           return { team: teamName(world, o.teamId), level: t(`level.${o.level}`), title: j && known(j.catalogueId) ? cat.job(j.catalogueId).title : '', payCents: j ? wmoney.seatPay(world, j) : null };
         },
-        applications: state.market.applications, interviews: [], offers: [], signs: [], today, dateText,
+        applications, interviews: [], offers: [], signs: [], today, dateText,
       };
     },
     finance: (rights) => {
@@ -232,6 +259,7 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
         health: state.life.health, household: state.life.household, events: [],
         template: required > 0 ? [{ task: t('task.required'), hours: Math.round(required * 10) / 10 }] : [],
         realism: life.DEFAULT_LIFE_REALISM,
+        ...(state.life.week ? { bill: { ...state.life.week, baseHours: required, carried: state.life.week.debts } } : {}),
       };
     },
   };

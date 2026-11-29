@@ -97,6 +97,13 @@ export const CoachLifeData = z.object({
   family: own(z.array(z.object({ event: text(), date: text(), owed: text().nullable() }).strict())),
   template: TaskHours,
   effects: own(z.array(z.object({ id: text(), line: text() }).strict())),
+  // The week as a bill (plans/head-coach-nuance.md item 4): words only, no block quality number.
+  bill: own(z.object({
+    workHours: hours(), load: text(), worn: text().nullable(),
+    blocks: own(z.array(z.object({ id: text(), what: text(), by: text(), done: text() }).strict())),
+    asks: own(z.array(z.object({ id: text(), from: text(), answer: text(), cost: text() }).strict())),
+    due: own(z.array(z.string())), waiting: own(z.array(z.string())),
+  }).strict()).nullable(),
 }).strict().nullable();
 
 /** By app-services spec name (CAREER_MODELS). */
