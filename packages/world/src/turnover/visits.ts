@@ -5,9 +5,9 @@
 // live here so the user's visits (app-services play/visit-interviews.ts) and the AI clubs' visits ask the same
 // questions with the same noise.
 //
-// Each AI club brings `visit.aiPerClub` non-local prospects, the top of its own board before the visits, and
-// holds a local day for every local prospect (no cap, 0002): locals work out (0012, Verified) and meet the staff
-// (0013, 1 of 3). Its interviewers ask the three lines the M4.3.3 decision names (DC-09). Truth is read only
+// Each AI club brings its own habitual number of non-local prospects (`clubVisitCount`, 0015), the top of its own
+// board before the visits, and holds a local day for every local prospect (no cap, 0002): locals work out (0012,
+// Verified) and meet the staff (0013, Verified). Its interviewers ask the three lines the M4.3.3 decision names (DC-09). Truth is read only
 // through `scouting.observe` (MA-48).
 import { stream } from '@gm/engine-core';
 import { development } from '@gm/league';
@@ -52,9 +52,29 @@ export const FACET_SD = 50 / 6;
 /** One interview look: an observed value with its evidence variance (never the truth). */
 export interface InterviewLook { readonly kind: 'attribute' | 'facet'; readonly id: string; readonly value: number; readonly variance: number }
 
+/**
+ * Reported top-30 visits per club (F-draft-circuit-0015): WalterFootball 2025 (T30 tags, locals and duplicate
+ * lines removed, all 32 clubs) and Pro Football Network 2026 (all 32 clubs), capped at the league's 30 (0001).
+ * Reported counts are a floor (0010), so a club's habit is one of these 64 draws, not their mean.
+ */
+export const REPORTED_VISITS_PER_CLUB: readonly number[] = [
+  22, 16, 13, 21, 19, 17, 13, 19, 14, 15, 15, 20, 16, 13, 0, 18, 16, 7, 2, 9, 11, 27, 15, 14, 14, 19, 30, 19, 15, 16, 22, 20,
+  22, 26, 17, 15, 28, 17, 29, 19, 29, 28, 8, 29, 27, 22, 1, 22, 24, 20, 5, 30, 24, 26, 15, 22, 26, 29, 30, 23, 24, 25, 23, 25,
+];
+
+/**
+ * How many non-locals a club brings in: a club habit, one draw from the reported table that holds for every
+ * season (Steelers 'always use all 30', Packers about 30 a year 2018-2024, Jaguars and Rams near none in
+ * 2025 and 2026: 0015 notes).
+ */
+export function clubVisitCount(world: LiveWorld, teamId: number): number {
+  const u = stream(world.seed, 'world.turnover.visit_habit', [teamId]).uniform();
+  return REPORTED_VISITS_PER_CLUB[Math.min(REPORTED_VISITS_PER_CLUB.length - 1, Math.floor(u * REPORTED_VISITS_PER_CLUB.length))]!;
+}
+
 /** The prospects one AI club sees at its facility this spring. */
 export interface ClubVisits {
-  /** Non-local prospects brought in on the 30 (top of the club's board, `visit.aiPerClub`). */
+  /** Non-local prospects brought in on the 30 (top of the club's board, `clubVisitCount`). */
   readonly visits: ReadonlySet<number>;
   /** Local prospects at the club's local day (uncapped, F-draft-circuit-0002). */
   readonly locals: ReadonlySet<number>;
@@ -68,7 +88,7 @@ export function schoolsOf(cal: CircuitCalendar): ReadonlyMap<number, number> {
 }
 
 /**
- * Who a club brings in (TO-41): every local prospect to its local day, and the `visit.aiPerClub` non-locals its
+ * Who a club brings in (TO-41): every local prospect to its local day, and the `clubVisitCount` non-locals its
  * board ranks highest before the visits (`boardOf`, the club's own grade; ties by id). Clubs bring in players
  * they may draft (Packers Wire 2025: visits for medicals and character on players they target); the top of its
  * own board is our reading of that. Capped by the league's 30 (the param's max).
@@ -81,7 +101,7 @@ export function clubVisits(world: LiveWorld, teamId: number, prospects: readonly
     else others.push({ id, g: boardOf(id) });
   }
   others.sort((a, b) => b.g - a.g || a.id - b.id);
-  return { visits: new Set(others.slice(0, param('visit.aiPerClub')).map((x) => x.id)), locals };
+  return { visits: new Set(others.slice(0, clubVisitCount(world, teamId)).map((x) => x.id)), locals };
 }
 
 /** The interview keys the AI clubs ask about (DC-09 lines), in order. */

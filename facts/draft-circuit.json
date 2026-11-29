@@ -458,7 +458,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "2 of 3. A third reading (an X post summarising the CBS 2026 tracker: 'average number of publicly reported Top 30 visits per team is 15') was seen only as a search snippet and is the same CBS data, so not independent. The CBS 2025 tracker snapshot (mean 9.6) is an early capture. Teams do not disclose all visits (Fantasy Footballers; Walter: 'Teams lie strategically'). No source says how many clubs use all 30. Use varies by club (read 2026-11-29, not counted as sources for the 16): Bills 2012 'used all 30 visits' (buffalobills.com, 2012-04-19); Packers 2018-2024 '190 confirmed reports of players visiting', about 30 a year outside the two virtual years (Packers Wire via Yahoo, 2025-04-05); Rams have 'mostly stopped bringing prospects in' and the Jaguars 'do not host prospects on top-30 visits' (Detroit Free Press via Yahoo, 2025-04-17). AI clubs use 16 (world turnover param visit.aiPerClub) until a full count is found.",
+   "notes": "2 of 3. A third reading (an X post summarising the CBS 2026 tracker: 'average number of publicly reported Top 30 visits per team is 15') was seen only as a search snippet and is the same CBS data, so not independent. The CBS 2025 tracker snapshot (mean 9.6) is an early capture. Teams do not disclose all visits (Fantasy Footballers; Walter: 'Teams lie strategically'). No source says how many clubs use all 30. Use varies by club (read 2026-11-29, not counted as sources for the 16): Bills 2012 'used all 30 visits' (buffalobills.com, 2012-04-19); Packers 2018-2024 '190 confirmed reports of players visiting', about 30 a year outside the two virtual years (Packers Wire via Yahoo, 2025-04-05); Rams have 'mostly stopped bringing prospects in' and the Jaguars 'do not host prospects on top-30 visits' (Detroit Free Press via Yahoo, 2025-04-17). PFN 2026 (all 32 clubs, 716 visits) gives mean 22.4, median 24, a third reading of a different size; read 2026-11-29 but left out of the count because it is a different year from Walter and runs past the cap. Since 2026-11-29 AI clubs draw a per-club habit from the reported table instead of using this mean (F-draft-circuit-0015).",
    "status": "2 of 3",
    "statusHistory": [
     {
@@ -662,6 +662,63 @@
      "date": "2026-11-29",
      "status": "2 of 3",
      "reason": "Computed from 2 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0015",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Clubs' use of the 30 pre-draft facility visits is a club habit spread from none to the full 30: in each public tracker a few clubs report almost none (Jaguars, Rams) and some report about 30 (Steelers), with most between about 13 and 29.",
+   "value": 30,
+   "unit": "visits, top of the per-club range (low end 0)",
+   "validFor": "2018-2026",
+   "sources": [
+    {
+     "citation": "Walter Football, 2025 NFL Draft prospect visits tracker by team, updated 2025-04-23 (https://walterfootball.com/ProspectMeetingsByTeam2025.php)",
+     "locator": "T30 tags per team, all 32 clubs, counted by us",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "walterfootball",
+     "primary": false,
+     "quote": "JAX 0, LAR 2, LAC 7 ... NE 27, PIT 33 unique T30 entries; median 16 (locals and duplicate lines removed)"
+    },
+    {
+     "citation": "Pro Football Network, NFL Draft top 30 visits tracker 2026 (https://www.profootballnetwork.com/nfl-draft-hq/top-30-visits)",
+     "locator": "team headers, 2026 draft",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfn",
+     "primary": false,
+     "quote": "'716 visits across 32 teams'; JAX 1, LAR 5, DET 8 ... PHI 29, PIT 32, MIA 34 (median 24)"
+    },
+    {
+     "citation": "CBS Sports, NFL Draft top 30 visits tracker 2026, 2026-04-11 (https://www.cbssports.com/nfl/news/nfl-draft-top-30-visits-tracker-2026/)",
+     "locator": "24 complete team sections read",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbssports",
+     "primary": false,
+     "quote": "Jaguars 'TBD' (0), Rams 4, Lions 6 ... Panthers and Cowboys 23; median 15"
+    },
+    {
+     "citation": "DK Pittsburgh Sports, Steelers draft visitors, 2018-04-18 (https://www.dkpittsburghsports.com/2018/04/18/steelers-draft-visitors)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "dkps",
+     "primary": false,
+     "quote": "the Steelers always use all 30 of their visits"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Verified 2026-11-29. Trackers undercount (0010), and PFN 2026 lists MIA 34 and PIT 32, past the cap, so it holds some non-T30 visits; the game caps at 30. The Rams and Jaguars may hide rather than skip visits (Fantasy Footballers 2026: they 'do not publicly disclose most of their top-30 visits'; Detroit Free Press 2025: the Jaguars 'do not host'). Club habits hold across years: low clubs (JAX, LAR) and high clubs (PIT) match in Walter 2025, CBS 2026 and PFN 2026; Packers about 30 a year 2018-2024 (Packers Wire 2025). The world gives each AI club one draw from the 64 Walter 2025 and PFN 2026 club counts capped at 30 (visits.ts REPORTED_VISITS_PER_CLUB, mean 19.0), kept every season.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
     }
    ]
   }

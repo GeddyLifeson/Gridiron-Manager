@@ -178,9 +178,9 @@ and lost on cost: the club had paid them far above its own value of them. Causes
   in his groups' prospects, one place a day, on the one pro day calendar both sides draw. Each staff look is one workout
   (`grade.workoutUnits`), pooled with the club's film look by precision before the prior. Nothing is stored; a club's schedule is
   worked out once per grade context.
-- TO-41 (F-draft-circuit-0001/0002 Verified, 0010 2 of 3, 0012 Verified, 0013 1 of 3; the career's DC-05, DC-08 to DC-10). AI
-  clubs' facility visits (visits.ts). Every drafting club but the user's brings in `visit.aiPerClub` (16, the reported mean, a
-  floor) non-local prospects, the top of its own board before the visits, and sees every local prospect (college or hometown in
+- TO-41 (F-draft-circuit-0001/0002 Verified, 0010 2 of 3, 0012 Verified, 0013 Verified, 0015 Verified; the career's DC-05, DC-08 to DC-10). AI
+  clubs' facility visits (visits.ts). Every drafting club but the user's brings in its own habit of non-local prospects
+  (`clubVisitCount`: one draw per club, kept every season, from 64 reported club counts, WalterFootball 2025 and PFN 2026, capped at 30), the top of its own board before the visits, and sees every local prospect (college or hometown in
   its metro, `isLocalTo`) at an uncapped local day, where locals also work out (one more workout pooled). Each seen prospect is
   interviewed on the DC-09 lines (board work, bad-play review, the incident), one D6.4.2 interview unit per key, at
   `grade.aiSkill`, no lean on attributes and the DC-10 lift on presented facets. A visit adds no whole-player look (no drills,
