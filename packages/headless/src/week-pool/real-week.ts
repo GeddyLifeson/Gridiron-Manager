@@ -25,12 +25,21 @@ export interface WeekGameOutcome {
   readonly eventsHash: string;
 }
 
-export interface RealWeekOptions { readonly iss?: number; /** Also hash every game's event list (checks and tests). */ readonly eventsHash?: boolean }
+export interface RealWeekOptions {
+  readonly iss?: number;
+  /** Also hash every game's event list (checks and tests). */
+  readonly eventsHash?: boolean;
+  /** Play resolver; left out, the world's default (tick). History seasons use 'reference' (ruling 2026-11-29). */
+  readonly resolver?: 'tick' | 'reference';
+}
 
 /** Module URL of this file, for a `JobModuleRef`. */
 export const REAL_WEEK_MODULE = new URL('./real-week.ts', import.meta.url).href;
 export function realWeekRef(opts: RealWeekOptions = {}): JobModuleRef {
-  return { module: REAL_WEEK_MODULE, options: { ...(opts.iss === undefined ? {} : { iss: opts.iss }), ...(opts.eventsHash ? { eventsHash: true } : {}) } };
+  return {
+    module: REAL_WEEK_MODULE,
+    options: { ...(opts.iss === undefined ? {} : { iss: opts.iss }), ...(opts.eventsHash ? { eventsHash: true } : {}), ...(opts.resolver ? { resolver: opts.resolver } : {}) },
+  };
 }
 
 export const createJobRunner: CreateJobRunner<WeekGameJob, WeekGameOutcome> = (raw: Json) => {
@@ -39,7 +48,7 @@ export const createJobRunner: CreateJobRunner<WeekGameJob, WeekGameOutcome> = (r
   return (job) => {
     let e = games.get(job.ruleSetId);
     if (!e) {
-      const game = createRealGame(job.ruleSetId, { iss: o.iss });
+      const game = createRealGame(job.ruleSetId, { iss: o.iss, ...(o.resolver ? { resolver: o.resolver } : {}) });
       e = { game, stats: stats.createStatsModule({ geometry: field.fieldGeometry(game.rules), params: game.params }) };
       games.set(job.ruleSetId, e);
     }

@@ -142,5 +142,10 @@ describe('league pages over a college season', { timeout: 600_000 }, () => {
     const today = sp.today();
     for (const row of today.standings) expect(s.lines.find((l) => l.teamId === row.teamId)!.record).toEqual({ w: row.wins, l: row.losses, t: row.ties });
     expect(s.gamesCounted).toBeGreaterThan(0);
+    // The weekly picture: the media poll after week one reaches the page, ranked from 1 with points falling.
+    const poll = s.college!.poll;
+    expect(poll.length).toBeGreaterThan(0);
+    expect(poll[0]!.rank).toBe(1);
+    for (let i = 1; i < poll.length; i++) expect(poll[i]!.points).toBeLessThanOrEqual(poll[i - 1]!.points);
   });
 });
