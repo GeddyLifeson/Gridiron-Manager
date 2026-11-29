@@ -3,12 +3,15 @@
 // names a job itself (league depth/types.ts). Job labels use the engine's slot names where one exists (LT, QB, X,
 // LDE, MIKE, LS, R1, KR ...) so the played game places each starter in his own spot (play/seat-depth.ts).
 //
-// ASSUMPTION (A5.2.1), flagged until a scheme module supplies its own: every club installs 11 personnel as its base
+// Each career club now gets its own units from its callers' systems (`schemeUnitDefs` below, sourced usage in
+// football-content full/scheme-units.ts). STANDARD_UNITS stays as the fallback for a club nobody coaches.
+// FALLBACK ASSUMPTION (A5.2.1): every club installs 11 personnel as its base
 // offense with 12 and 21 packages, a 4-3 base defense with nickel (against 11 and 10 personnel, M2.2.1 rule 3) and
 // dime (third and 7 or more) packages, and the six core special teams units of M2.4.1 rule 2 (kickoff, kickoff
 // return, punt, punt return, field goal and try, field goal block). These are system jobs (M2.1.1 rule 1), not rule
 // values, so no rule fact backs them; the play designer's own packages are not read here yet.
 import { depth } from '@gm/league';
+import { full } from '@gm/football-content';
 
 type G = depth.PositionGroup;
 type J = depth.JobDef;
@@ -59,7 +62,8 @@ const PREFER: Readonly<Record<string, readonly string[]>> = {
   LT: ['OT'], RT: ['OT'], PLT: ['TE'], PRT: ['TE'], LG: ['IOL', 'OT'], RG: ['IOL', 'OT'], C: ['IOL'], PLG: ['IOL', 'OT'], PRG: ['IOL', 'OT'],
   LDE: ['EDGE', 'DT'], RDE: ['EDGE', 'DT'], LDT: ['DT', 'EDGE'], RDT: ['DT', 'EDGE'],
   LCB: ['CB'], RCB: ['CB'], NB: ['CB', 'S'], DB6: ['S', 'CB'], FS: ['S', 'CB'], SS: ['S', 'CB'],
-  RB: ['RB'], FB: ['FB', 'RB', 'TE'], F: ['TE'], Y: ['TE'], H: ['P', 'QB'],
+  RB: ['RB'], FB: ['FB', 'RB', 'TE'], RB3: ['RB', 'FB'], F: ['TE'], Y: ['TE'], TE3: ['TE'], TE4: ['TE', 'OT'], H: ['P', 'QB'],
+  NT: ['DT'], LOLB: ['EDGE', 'LB'], ROLB: ['EDGE', 'LB'], ROV: ['S', 'CB'], X: ['WR'], Z: ['WR'], SLOT: ['WR'], W4: ['WR'], W5: ['WR', 'RB'],
   KR: ['WR', 'RB', 'CB'], PR: ['WR', 'CB', 'RB'],
 };
 
@@ -67,6 +71,89 @@ const PREFER: Readonly<Record<string, readonly string[]>> = {
 export interface ChartPlayer { readonly personId: number; readonly position: string; readonly rank: number }
 
 const BACKUPS = 2;
+
+// ---- Each team's own units, from its callers' systems (football-content full/scheme-units.ts) ----
+
+const OL: J[] = [j('LT', 'ol'), j('LG', 'ol'), j('C', 'ol'), j('RG', 'ol'), j('RT', 'ol')];
+const BACK_JOBS = ['RB', 'FB', 'RB3'] as const, TE_JOBS = ['Y', 'F', 'TE3', 'TE4'] as const, WR_JOBS = ['X', 'Z', 'SLOT', 'W4', 'W5'] as const;
+
+/** The eleven jobs of a personnel grouping ('21': two backs, one tight end, two receivers). */
+export function personnelJobs(code: string): J[] {
+  const p = full.personnelParts(code);
+  return [j('QB', 'qb'), ...BACK_JOBS.slice(0, p.backs).map((x) => j(x, 'rb')), ...WR_JOBS.slice(0, p.receivers).map((x) => j(x, 'wr')),
+    ...TE_JOBS.slice(0, p.tightEnds).map((x) => j(x, 'te')), ...OL];
+}
+
+/** A package's jobs over its base: jobs the base lacks replace, in order, base jobs the package lacks (M2.2.1 rule 2). */
+function packageOf(base: readonly J[], jobs: readonly J[]): J[] {
+  const has = new Set(jobs.map((x) => x.job));
+  const freed = base.filter((x) => !has.has(x.job)).map((x) => x.job);
+  const inBase = new Set(base.map((x) => x.job));
+  let i = 0;
+  return jobs.map((x) => (inBase.has(x.job) ? x : { ...x, mapsTo: freed[i++]! }));
+}
+
+/** Every offensive personnel code (backs, tight ends; receivers the rest of five), split by receivers on the field. */
+const ALL_CODES: string[] = [];
+for (let b = 0; b <= 5; b++) for (let t = 0; b + t <= 5; t++) ALL_CODES.push(`${b}${t}`);
+const SPREAD_CODES = ALL_CODES.filter((c) => full.personnelParts(c).receivers >= 3);
+const HEAVY_CODES = ALL_CODES.filter((c) => full.personnelParts(c).receivers <= 2);
+
+const ODD_BASE: J[] = [j('LDE', 'dl'), j('NT', 'dl'), j('RDE', 'dl'), j('LOLB', 'lb'), j('MIKE', 'lb'), j('WILL', 'lb'), j('ROLB', 'lb'), j('LCB', 'db'), j('RCB', 'db'), j('FS', 'db'), j('SS', 'db')];
+const NICKEL_425: J[] = DEF_BASE.map((x) => (x.job === 'SAM' ? j('NB', 'db') : x));
+const BASE_335: J[] = [j('LDE', 'dl'), j('NT', 'dl'), j('RDE', 'dl'), j('SAM', 'lb'), j('MIKE', 'lb'), j('WILL', 'lb'), j('LCB', 'db'), j('RCB', 'db'), j('FS', 'db'), j('SS', 'db'), j('ROV', 'db')];
+const DIME_TRIGGER: depth.PackageTrigger = { downs: [3], minToGo: 7 };
+
+/** A team's units and how often each was used by the real team-season its callers' usage was drawn from. */
+export interface TeamUnits {
+  readonly defs: readonly depth.UnitDef[];
+  /** Unit id to its share of snaps (offense and defense units; special teams have none). */
+  readonly usage: Readonly<Record<string, number>>;
+  readonly offense: full.OffenseUnits;
+  readonly defense: full.DefenseUnits;
+}
+
+const ST_UNITS = STANDARD_UNITS.filter((d) => depth.unitSide(d.unitId) === 'st');
+
+/**
+ * The depth chart units of a team whose offensive caller works with `off` and defensive caller with `def`: the base
+ * offense is the most used grouping and every other grouping used a snap a game is a package; the defense has its
+ * family's front as base and the packages its real profile used a snap a game. The six core special teams units
+ * of M2.4.1 rule 2 are the same for every team.
+ */
+export function schemeUnitDefs(off: full.OffenseUnits, def: full.DefenseUnits): TeamUnits {
+  const usage: Record<string, number> = {};
+  const defs: depth.UnitDef[] = [];
+  const [first, ...rest] = off.groupings;
+  const baseCode = first?.personnel ?? '11';
+  const baseJobs = personnelJobs(baseCode);
+  defs.push({ unitId: `off:${baseCode}`, jobs: baseJobs });
+  usage[`off:${baseCode}`] = first?.share ?? 1;
+  for (const g of rest) { defs.push({ unitId: `off:${g.personnel}`, base: `off:${baseCode}`, jobs: packageOf(baseJobs, personnelJobs(g.personnel)) }); usage[`off:${g.personnel}`] = g.share; }
+
+  const share = (k: full.DefensePackage) => def.packages.find((x) => x.pkg === k)?.share;
+  const add = (unitId: string, k: full.DefensePackage, d: Omit<depth.UnitDef, 'unitId'>, always = false) => {
+    const v = share(k);
+    if (v === undefined && !always) return false;
+    defs.push({ unitId, ...d }); usage[unitId] = v ?? 0; return true;
+  };
+  if (def.front === 'four' || def.front === 'odd') {
+    const base = def.front === 'four' ? DEF_BASE : ODD_BASE;
+    add('def:base', 'base', { jobs: base }, true);
+    const nickelJobs = base.map((x) => (x.job === (def.front === 'four' ? 'SAM' : 'WILL') ? j('NB', 'db') : x));
+    const hasNickel = add('def:nickel', 'nickel', { base: 'def:base', trigger: { personnel: SPREAD_CODES }, jobs: packageOf(base, nickelJobs) });
+    const over = hasNickel ? nickelJobs : base;
+    add('def:dime', 'dime', { base: hasNickel ? 'def:nickel' : 'def:base', trigger: DIME_TRIGGER, jobs: packageOf(over, over.map((x) => (x.job === 'MIKE' ? j('DB6', 'db') : x))) });
+  } else {
+    const base = def.front === 'nickel_base' ? NICKEL_425 : BASE_335;
+    add('def:nickel', 'nickel', { jobs: base }, true);
+    const heavy = def.front === 'nickel_base' ? base.map((x) => (x.job === 'NB' ? j('SAM', 'lb') : x)) : base.map((x) => (x.job === 'ROV' ? j('RDT', 'dl') : x));
+    add('def:base', 'base', { base: 'def:nickel', trigger: { personnel: HEAVY_CODES }, jobs: packageOf(base, heavy) });
+    const dimeFrom = def.front === 'nickel_base' ? 'MIKE' : 'SAM';
+    add('def:dime', 'dime', { base: 'def:nickel', trigger: DIME_TRIGGER, jobs: packageOf(base, base.map((x) => (x.job === dimeFrom ? j('DB6', 'db') : x))) });
+  }
+  return { defs: [...defs, ...ST_UNITS], usage, offense: off, defense: def };
+}
 
 /**
  * The staff's opening chart (M2.1.1): each base job gets its best-ranked unused player of a preferred position, then
@@ -101,8 +188,13 @@ export function openingChart(teamId: number, week: number, players: readonly Cha
   for (const d of defs.filter((x) => x.base !== undefined && depth.unitSide(x.unitId) !== 'st')) {
     const base = depth.resolveUnit({ teamId, week, units, cascades: {}, emergency: {}, situational: {} }, defs, d.base!).lists;
     const onField = new Set(Object.entries(base).filter(([job]) => d.jobs.some((x) => x.job === job)).map(([, ids]) => ids[0]).filter((x): x is number => x !== undefined));
+    // Starters across the package's own jobs first (two added tight ends are two different men), then backups.
     const lists: Record<string, number[]> = {};
-    for (const job of d.jobs.filter((x) => x.mapsTo !== undefined)) lists[job.job] = pick(job, new Set(onField), none, 1 + BACKUPS);
+    const added = d.jobs.filter((x) => x.mapsTo !== undefined);
+    const used = new Set(onField);
+    for (const job of added) lists[job.job] = pick(job, used, none, 1);
+    const firsts = new Set([...onField, ...Object.values(lists).flat()]);
+    for (const job of added) lists[job.job]!.push(...pick(job, new Set(firsts), none, BACKUPS));
     units[d.unitId] = lists;
   }
   // Special teams: backups before starters; one backup each.
@@ -113,14 +205,16 @@ export function openingChart(teamId: number, week: number, players: readonly Cha
     units[d.unitId] = lists;
   }
   const at = (unitId: string, job: string, i: number) => units[unitId]?.[job]?.[i];
+  const off = defs.find((x) => x.base === undefined && depth.unitSide(x.unitId) === 'off')?.unitId ?? 'off:11';
+  const tightEnd = defs.find((x) => x.unitId === off)?.jobs.find((x) => x.group === 'te')?.job ?? 'Y';
   const emergency: Partial<Record<depth.EmergencyNeed, number>> = {};
   const set = (need: depth.EmergencyNeed, id: number | undefined) => { if (id !== undefined) emergency[need] = id; };
-  set('quarterback', at('off:11', 'QB', 2) ?? at('off:11', 'QB', 1));
-  set('holder', at('off:11', 'QB', 1));
+  set('quarterback', at(off, 'QB', 2) ?? at(off, 'QB', 1));
+  set('holder', at(off, 'QB', 1));
   set('kicker', at('st:punt', 'P', 0));
   set('punter', at('st:kickoff', 'K', 0));
-  set('long_snapper', at('st:punt', 'LS', 1) ?? at('off:11', 'Y', 2));
-  set('sixth_lineman', at('off:11', 'LT', 1));
-  set('seventh_lineman', at('off:11', 'LG', 1));
+  set('long_snapper', at('st:punt', 'LS', 1) ?? at(off, tightEnd, 2));
+  set('sixth_lineman', at(off, 'LT', 1));
+  set('seventh_lineman', at(off, 'LG', 1));
   return { teamId, week, units, cascades: {}, emergency, situational: {} };
 }

@@ -9,6 +9,7 @@ import type { StepHandler } from '../loop/types.ts';
 import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type DevelopmentJob, type RuleRead, type TurnoverBinding } from './binding.ts';
 import { param as genParam } from '../generation/params.ts';
 import { param, RULE_KEY } from './params.ts';
+import { inSeasonWeeklyReps, seasonPracticeReps } from './practice-ledger.ts';
 import { teachingByPlayer } from './teaching.ts';
 
 export const STREAM_DEVELOPMENT = 'world.development';
@@ -35,7 +36,8 @@ export function hasEligibility(rule: RuleRead, level: ReturnType<typeof levelOfT
 /** One development year from its job: the function a batch port must reproduce exactly (G-20 `developYear`). */
 export function developmentJobResult(n: development.DevNumbers, job: DevelopmentJob): PlayingBlock {
   const who: development.PersonForDevelopment = { position: job.position, ageYears: job.ageYears, playing: job.playing, facets: job.facets };
-  return development.developYear(n, DMATH, who, development.teachingYearPlan(n, job.role, job.position, job.teaching ?? 1), (k) => stream(job.seed, STREAM_DEVELOPMENT, [job.personId, job.season, k]));
+  const plan = development.teachingYearPlan(n, job.role, job.position, job.teaching ?? 1, job.inSeasonReps);
+  return development.developYear(n, DMATH, who, plan, (k) => stream(job.seed, STREAM_DEVELOPMENT, [job.personId, job.season, k]));
 }
 
 export function developmentStep(b: TurnoverBinding): StepHandler {
@@ -63,6 +65,8 @@ export function developmentStep(b: TurnoverBinding): StepHandler {
     }
     // D7.3.1: each rostered player's room coach, read before any block changes.
     const teaching = teachingByPlayer(world);
+    // D7.2.1: the seat team's practice reps this season, for the players who took them.
+    const practiced = seasonPracticeReps(world);
     let counted = 0;
     const jobs: DevelopmentJob[] = [];
     const seed = { hi: world.seed.hi, lo: world.seed.lo };
@@ -74,7 +78,13 @@ export function developmentStep(b: TurnoverBinding): StepHandler {
       let playing = p.playing;
       const teamId = teamOf.get(id);
       if (teamId !== undefined) { playing = advanceCounters(playing, season, hasEligibility(b.rule, levelOfTeam(world, teamId)), p.birthDate.seasonYear, starters.has(id)); counted++; }
-      jobs.push({ personId: id, season, seed, position: playing.position, ageYears: ageIn(p, season + 1), playing, facets: p.traitBlock.facets, role: starters.has(id) ? 'starter' : 'backup', ...(teaching.has(id) ? { teaching: teaching.get(id)! } : {}) });
+      const role = starters.has(id) ? 'starter' : 'backup';
+      const ledger = practiced.get(id);
+      jobs.push({
+        personId: id, season, seed, position: playing.position, ageYears: ageIn(p, season + 1), playing, facets: p.traitBlock.facets, role,
+        ...(teaching.has(id) ? { teaching: teaching.get(id)! } : {}),
+        ...(ledger ? { inSeasonReps: inSeasonWeeklyReps(n, playing.position, role, ledger) } : {}),
+      });
     }
     // Each year depends only on its own job, so a batch port (worker threads) gives the same blocks; they are
     // applied in person id order.
