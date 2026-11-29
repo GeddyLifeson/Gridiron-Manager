@@ -56,11 +56,19 @@ describe("AI clubs' facility visits in the world's grades (TO-41)", () => {
   const g = turnover.gradeContext(w, turnover.rosteredSet(w), { prospects, circuitTeams: new Set(pro) });
   const plainCtx = turnover.gradeContext(w, turnover.rosteredSet(w));
 
-  it('brings in the param count of non-locals plus every local, each interviewed', () => {
-    const per = turnover.param('visit.aiPerClub');
+  it('gives each club a lasting visit habit drawn from the reported table (F-draft-circuit-0015)', () => {
+    const counts = pro.map((t) => turnover.clubVisitCount(w, t));
+    expect(pro.map((t) => turnover.clubVisitCount(w, t))).toEqual(counts);
+    for (const c of counts) { expect(c).toBeGreaterThanOrEqual(0); expect(c).toBeLessThanOrEqual(30); expect(turnover.REPORTED_VISITS_PER_CLUB).toContain(c); }
+    expect(new Set(counts).size).toBeGreaterThan(1);
+    expect(turnover.REPORTED_VISITS_PER_CLUB.length).toBe(64);
+  });
+
+  it("brings in the club's count of non-locals plus every local, each interviewed", () => {
     const cal = turnover.circuitCalendar(w, w.date.seasonYear, prospects);
     const schools = turnover.schoolsOf(cal);
     for (const t of pro) {
+      const per = turnover.clubVisitCount(w, t);
       const seen = prospects.filter((id) => g.interview!(t, id) !== null);
       const locals = prospects.filter((id) => turnover.isLocalTo(w, t, id, schools.get(id) ?? null));
       expect(seen.length).toBe(Math.min(per, prospects.length - locals.length) + locals.length);
@@ -103,7 +111,7 @@ describe("AI clubs' facility visits in the world's grades (TO-41)", () => {
     w2.people.set(last, { ...p, hometown: town });
     const g2 = turnover.gradeContext(w2, turnover.rosteredSet(w2), { prospects, circuitTeams: new Set(pro) });
     expect(g2.interview!(club, last)).not.toBeNull();
-    expect(prospects.filter((id) => id !== last && g2.interview!(club, id) !== null).length).toBe(turnover.param('visit.aiPerClub'));
+    expect(prospects.filter((id) => id !== last && g2.interview!(club, id) !== null).length).toBe(turnover.clubVisitCount(w2, club));
     expect(g2.belief(club, last).variance).toBeLessThan(base.belief(club, last).variance);
   });
 });

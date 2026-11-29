@@ -11,7 +11,7 @@ export { CIRCUIT_GROUP_OF, circuitGroupsOf, proDayOf, circuitCalendar, clubCircu
 export { metroOfTeam, metroOfPerson, isLocalTo } from './metro.ts';
 export {
   INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, PRESENTED_FACETS, PRESENTATION_SD, FACET_SD, AI_KEYS,
-  schoolsOf, clubVisits, aiInterview, mentalPart, partUpdate,
+  schoolsOf, clubVisits, clubVisitCount, REPORTED_VISITS_PER_CLUB, aiInterview, mentalPart, partUpdate,
   type InterviewLine, type InterviewKey, type InterviewLook, type ClubVisits,
 } from './visits.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
