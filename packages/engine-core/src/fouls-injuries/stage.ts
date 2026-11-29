@@ -28,6 +28,7 @@ import { dAtan2, dCos, dSqrt, PI } from '../dmath.ts';
 import { kinParams, type KinParams } from '../kinematics/index.ts';
 import { contactNumbers, type ContactNumbers } from '../kinematics/momentum.ts';
 import type { PlayStage } from '../tick/index.ts';
+import { repeatChance, repeatTouches } from '../tick/repeat.ts';
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
 import {
   CONTACT_FORMS, LIVE_FOULS, OPTIONAL_RULE_KEYS, foulsInjuriesParams, type FoulsInjuriesParams, type LiveFoulId,
@@ -223,7 +224,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
   const hazard = (w: TickWorld, foulId: LiveFoulId, s: number, chance: number, howBad: number, t: number, timing: 'live' | 'dead_ball' = 'live'): boolean => {
     if (!ex!.on[foulId]) return false;
     const st = foulStream(w, s, foulId);
-    if (!st.chance(chance)) return false;
+    if (!st.chance(repeatChance(w.slots[s]!, `foul_${foulId}`, chance))) return false;
     commit(w, foulId, s, t, severityOf(howBad, st.uniform(), p!), timing);
     return true;
   };
@@ -490,7 +491,9 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     }
     if (illegal === null) return;
     const st = foulStream(w, o, illegal);
-    if (st.chance(avoidIllegalBlockChance(zt(w, o, 'foul_discipline'), zt(w, o, 'football_intelligence'), q))) {
+    // S5.2.2: a correction for this foul scales the chance he does not pull off (tick/repeat.ts).
+    const avoid = avoidIllegalBlockChance(zt(w, o, 'foul_discipline'), zt(w, o, 'football_intelligence'), q);
+    if (st.chance(repeatTouches(w.slots[o]!, `foul_${illegal}`) ? 1 - repeatChance(w.slots[o]!, `foul_${illegal}`, 1 - avoid) : avoid)) {
       // He pulls off: the block is missed (J10.2.2).
       const i = w.players.engagement[o]!;
       if (i >= 0) w.contests[i]!.advantage = -1;

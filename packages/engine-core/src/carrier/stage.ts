@@ -29,6 +29,7 @@ import { PI, dAtan2, dCos, dExp, dLog, dSin, dSqrt, logistic } from '../dmath.ts
 import { contactNumbers, kinParams, type ContactNumbers, type KinParams } from '../kinematics/index.ts';
 import type { PlayerMind } from '../player-ai/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
+import { repeatChance, repeatTouches } from '../tick/repeat.ts';
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
 import { declareDead } from '../tick-resolver/finish.ts';
 import { RUN_BLOCK_ATTRS, RUN_DEFENSE_ATTRS } from '../tick-resolver/interact.ts';
@@ -901,7 +902,12 @@ export function createCarrier(options: CarrierOptions): Carrier {
       const zD = move === CUT ? sInfo.player.tests.changeOfDirectionZ : zEff(w, s, 'tackling');
       const brokeDown = w.intents[s]!.arrival === 'breakdown';
       const pw = logistic(q['move.beta0'] + q['move.beta1'] * (zC - zD) + (brokeDown ? q['move.brokeDown'] : 0) + (move === HURDLE ? -2 : 0));
-      moveWon = pairStream(w, c, s, 'move').uniform() < clampProbability(pw);
+      // S5.2.2: a correction for losing this move scales the chance of losing it again (tick/repeat.ts), either man.
+      const kind = `lost_move.${MOVES[move]!}`;
+      let pWin = clampProbability(pw);
+      if (repeatTouches(sInfo, kind)) pWin = repeatChance(sInfo, kind, pWin);
+      if (repeatTouches(cInfo, kind)) pWin = 1 - repeatChance(cInfo, kind, 1 - pWin);
+      moveWon = pairStream(w, c, s, 'move').uniform() < pWin;
       w.emit({ type: 'contest', t: roundSimS(t), contest: `move.${MOVES[move]!}`, winnerId: moveWon ? cInfo.playerId : sInfo.playerId, loserId: moveWon ? sInfo.playerId : cInfo.playerId, spot: spot(w.ball.x, w.ball.y) });
     }
     const zCarrier = move === SHOULDER ? zEff(w, c, 'power_finish') : type === 'headOn' ? zEff(w, c, 'contact_balance') : zEff(w, c, 'elusiveness');
@@ -915,6 +921,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
       stripAttempt: options.playerAi?.stripAttempt(s) ?? false,
       // Broken or missed: his balance against this tackler's tackling, so equal men split the same way at any level.
       zContactBalance: zEff(w, c, 'contact_balance') - zEff(w, s, 'tackling'), type,
+      ...(sInfo.repeat ? { failScale: (o: 'broken' | 'missed', p: number) => repeatChance(sInfo, `tackle_${o}`, p) } : {}),
     };
     const pTackle = contests.tackle.tackleProbability(input);
     const res = contests.tackle.resolveTackle(input, pairStream(w, c, s, 'tackle'));

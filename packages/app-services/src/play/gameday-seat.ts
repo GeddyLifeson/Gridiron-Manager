@@ -517,6 +517,14 @@ export class LiveSeat {
    * makes twelve (the engine flags it, B2.4). A burned timeout lets them fix it (the call goes in as called).
    */
   call(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
+    const r = this.fieldCall(d, nowMs);
+    if (r === 'wait') return r;
+    // S5.2.2: the corrections he gave ride with the players into every later play of the game (engine tick/repeat.ts).
+    const carried = withRepeat(r?.decision ?? d, this.corrEffects);
+    return carried === (r?.decision ?? d) ? r : { ...r, decision: carried };
+  }
+
+  private fieldCall(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
     if (this.fielded.has(d.requestId)) return this.fielded.get(d.requestId)!;
     const call = d.snappingCall ?? d.opposingCall;
     if (!this.substitutes || !call || (call.unit !== 'offense' && call.unit !== 'defense')) return null;
@@ -753,6 +761,27 @@ export class LiveSeat {
 }
 
 const fam = (l: string | null): string | null => (l === null ? null : l.split('/')[0] ?? l);
+
+/**
+ * The call with each player's sideline corrections on him (S5.2.2, schema `FieldedPlayer.repeat`): every effect of the
+ * game so far, in the order given. A correction that changes nothing (factor 1, add 0) is left off. The same decision
+ * object comes back when no player in the call carries one.
+ */
+export function withRepeat(d: Decision, effects: readonly seats.RepeatEffect[]): Decision {
+  const call = d.snappingCall ?? d.opposingCall;
+  if (!call || effects.length === 0) return d;
+  const by = new Map<number, { kind: string; factor: number; add: number }[]>();
+  for (const e of effects) {
+    if (e.factor === 1 && e.add === 0) continue;
+    const l = by.get(e.playerId) ?? [];
+    l.push({ kind: e.kind, factor: e.factor, add: e.add });
+    by.set(e.playerId, l);
+  }
+  if (!call.players.some((p) => by.has(p.playerId))) return d;
+  const players = call.players.map((p) => { const r = by.get(p.playerId); return r ? { ...p, repeat: r } : p; });
+  if (d.snappingCall) return { ...d, snappingCall: { ...d.snappingCall, players } as typeof d.snappingCall };
+  return { ...d, opposingCall: { ...d.opposingCall!, players } as NonNullable<typeof d.opposingCall> };
+}
 
 /**
  * The call with the players who reached the field (S5.2.1). Slots of his group keep their order: a required man who

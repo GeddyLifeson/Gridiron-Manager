@@ -24,6 +24,7 @@ import { dCos, dSin, dSqrt } from '../dmath.ts';
 import type { Contests } from '../contest/index.ts';
 import type { EngagementLimit } from '../kinematics/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
+import { repeatKeep, repeatHesitancy } from '../tick/repeat.ts';
 import { tickResolverParams, type TickResolverParams } from './params.ts';
 import { NOT_IN_PROTECTION, type ProtectionBinding } from '../protection/bind.ts';
 
@@ -119,6 +120,18 @@ export function createInteract(): Interact {
     close(w, i);
   };
 
+  /**
+   * S5.2.2: a block contest has no single chance to scale, so a correction acts on the loss itself. When the walk
+   * reaches a corrected man's losing edge he keeps the loss with chance `repeatKeep` (the product of his factors for
+   * `lost_<type>`) and otherwise holds on: the block ends level, nobody beaten. P(lose) becomes P(lose) × factor.
+   * Draws come from the contest stream on its own key, only for a man who carries such a correction.
+   */
+  const repeatStream = (w: TickWorld, s: number, type: string) => w.streams('contest', [w.situation.gameId, w.situation.playNumber, w.slots[s]!.playerId, w.slots[s]!.playerId, `${type}.repeat`]);
+  const heldOn = (w: TickWorld, i: number, loser: number): boolean => {
+    const keep = repeatKeep(w.slots[loser]!, `lost_${w.contests[i]!.type}`);
+    return keep < 1 && repeatStream(w, loser, w.contests[i]!.type).uniform() >= keep;
+  };
+
   const step = (w: TickWorld, i: number, q: TickResolverParams): void => {
     const c = w.contests[i]!, o = c.offenseSlot, d = c.defenseSlot, pl = w.players, lib = contests!;
     // A protector on a kicking unit who has gone to cover the kick has let go of his man: the block is over.
@@ -154,6 +167,7 @@ export function createInteract(): Interact {
       close(w, i);
       return;
     }
+    if ((a <= -1 && heldOn(w, i, o)) || (a >= 1 && heldOn(w, i, d))) { close(w, i); return; }
     if (a <= -1) { freeUntil[d] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S); won(w, i, d, o); return; }
     if (a >= 1) { pl.onGroundUntilTick[d] = w.tick + 1 + Math.round(q['interact.wonRecoveryS']! / TICK_S); won(w, i, o, d); return; }
     if (!pass && a > 0) {
@@ -301,6 +315,11 @@ export function createInteract(): Interact {
     open[index] = true; interior[index] = (py < 0 ? -py : py) <= q['interact.interiorHalfWidthYd']!; held[index] = 0; countered[index] = false;
     pl.engagement[b] = index; pl.engagement[best] = index;
     if (late) w.emit({ type: 'detail', t: roundSimS((w.tick + 1) * TICK_S), code: 'protection.late_pickup', playerIds: [idB, idD], spot: null, value: null });
+    // S5.2.2: a man left hesitant by a wrong correction loses the block at once with chance `repeatHesitancy`
+    // (the `add` of his corrections), so P(lose) is about P(lose) × factor + add, as in career seats `failureChance`.
+    const hB = repeatHesitancy(w.slots[b]!), hD = repeatHesitancy(w.slots[best]!);
+    if (hB > 0 && repeatStream(w, b, `${type}.open`).uniform() < hB) { freeUntil[best] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S); won(w, index, best, b); }
+    else if (hD > 0 && repeatStream(w, best, `${type}.open`).uniform() < hD) { pl.onGroundUntilTick[best] = w.tick + 1 + Math.round(q['interact.wonRecoveryS']! / TICK_S); won(w, index, b, best); }
   };
 
   /** J6.2.4: a rusher no blocker ever touched who reaches the passer's pressure distance is an unblocked pressure. Noted once each. */

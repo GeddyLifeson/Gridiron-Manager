@@ -18,6 +18,7 @@ import {
 } from '@gm/schema';
 import { dCos, dSin, dSqrt, PI } from '../dmath.ts';
 import type { PlayStage } from '../tick/loop.ts';
+import { repeatChance } from '../tick/repeat.ts';
 import {
   ballInBackfield, backfieldDecoy, beatenBlocker, beatenDeep, carrierWithin, distTo, freeRusher, inZoneHole, isLastLine, nearestReceiver, newCue,
   receiverBreaking, secondNearestOpponent, secondNearestToSelf, sideOfNearestTeammate, temptationSeen, trafficOnPath, uncoveredDeep,
@@ -349,7 +350,9 @@ export function createPlayerAi(options: PlayerAiOptions): PlayerAi {
       buyIn: sp.mind.buyIn, complexity: sp.complexity ?? 0, fatigue: world.players.fatigueNow[s]!, footballIntelligence: attr(world, s, 'football_intelligence'),
       composure: composureAttr(world, s), pressure: context.pressure ?? 0, highLeverageSnaps: sp.mind.highLeverageSnaps,
     }, q, chances);
-    const u = uni[s * U_COUNT + U_ERR]!, pK = chances[0]!, pD = chances[1]!;
+    // S5.2.2: a correction he carries scales the chance of the same error (tick/repeat.ts; untouched without one).
+    const slot = world.slots[s]!;
+    const u = uni[s * U_COUNT + U_ERR]!, pK = repeatChance(slot, 'mental_knowledge', chances[0]!), pD = repeatChance(slot, 'mental_discipline', chances[1]!);
     if (u < pK) {
       // K1.5.1 rule 2: a communicator who is right himself may fix an unsure teammate before the snap.
       const unit = unitOf[s]!, c = unit >= 0 ? context.units![unit]!.communicator : -1;

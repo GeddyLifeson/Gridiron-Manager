@@ -113,11 +113,26 @@ export const SimPlayer = z.object({
 }).strict();
 export type SimPlayer = z.infer<typeof SimPlayer>;
 
+/**
+ * A sideline correction's effect on one failure of one player for the rest of the game (S5.2.2 rule 2, as amended by
+ * MA-92). `kind` names the failure as the truth record does: `lost_<contest>`, `mental_<cause>`, `tackle_<outcome>`,
+ * `foul_<foulId>`. The engine turns each chance p of that failure into p × factor + add; an `add` above 0 (a wrong
+ * correction left the player hesitant) also lands on his other failures. Absent: the chance is the plain one.
+ */
+export const RepeatScale = z.object({
+  kind: truth(z.string()),
+  factor: truth(z.number().min(0).max(1), 'ratio'),
+  add: truth(z.number().min(0).max(1), 'ratio'),
+}).strict();
+export type RepeatScale = z.infer<typeof RepeatScale>;
+
 /** A player placed in a play: who, in which role label (G1.1.2, G2.1.2). */
 export const FieldedPlayer = z.object({
   playerId: zPlayerId(),
   /** Role label for this play, for example X, Y, LT, Mike (J1.4.1). */
   role: pub(z.string()),
+  /** Corrections he carries into this play (S5.2.2). How much it really changes is a true value, never shown. */
+  repeat: truth(z.array(RepeatScale)).optional(),
 }).strict();
 export type FieldedPlayer = z.infer<typeof FieldedPlayer>;
 
