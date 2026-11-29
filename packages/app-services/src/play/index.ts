@@ -40,6 +40,7 @@ export {
   type CircuitState, type CircuitContext, type CircuitResult, type ProDay, type Trip, type TripKind, type Look, type ProDayLine, type UserCircuitView,
 } from './draft-circuit.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
+export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
 export { seatOptionsOf } from './seat-options.ts';
 export { SEAT_RECORDS_KEY, seatRecordsOf, appendSeatGame, seatRecordsFor, seatSeasonLine, seatCareerReport, type SeatRecordStore, type StoredSeatGame } from './seat-records.ts';

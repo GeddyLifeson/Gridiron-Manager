@@ -964,6 +964,20 @@
    ]
   },
   {
+   "key": "medical.concussion_protocol",
+   "type": "option",
+   "meaning": "Return-to-participation procedure",
+   "ownerLeaf": "D11.4.2",
+   "readBy": [
+    "league.medical",
+    "world.health"
+   ],
+   "options": [
+    "league_five_step",
+    "graduated_six_stage"
+   ]
+  },
+  {
    "key": "medical.concussion_consultant_confirms",
    "type": "boolean",
    "meaning": "An independent neurological consultant must confirm a concussion clearance (NEW: D11.4.2, Verified for pro; college false until researched).",
@@ -1008,9 +1022,19 @@
    "unit": "days"
   },
   {
+   "key": "work.acclimation_full_pads_day",
+   "type": "number",
+   "meaning": "Day of the acclimation period from which full pads are allowed, where the level allows them before acclimation ends (NEW: M6.1.1 edge case; college day 6 of 7, F-camp-0021, NCAA Proposal 2021-5).",
+   "ownerLeaf": "M6.1.1",
+   "readBy": [
+    "league.personnel"
+   ],
+   "unit": "days"
+  },
+  {
    "key": "work.live_contact_days_max",
    "type": "number",
-   "meaning": "Live-contact days allowed in any window after acclimation where the level limits them (NEW: M6.1.1 edge case, college 3, 1 of 3).",
+   "meaning": "Full-pad (live-contact) days allowed in the window, counted from the first day full pads are allowed (NEW: M6.1.1 edge case; college 9 across the preseason, F-camp-0019, Verified).",
    "ownerLeaf": "M6.1.1",
    "readBy": [
     "league.personnel"

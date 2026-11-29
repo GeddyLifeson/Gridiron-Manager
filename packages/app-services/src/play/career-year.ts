@@ -36,6 +36,7 @@ import { runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek 
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
+import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 import { openCircuit, type CircuitContext } from './draft-circuit.ts';
 
@@ -82,6 +83,8 @@ export interface CareerYearSave {
    * callers' own books all season (F14.1.1). Absent in saves from before coach books: those seasons use the starter book.
    */
   readonly bookCallers?: readonly turnover.TeamCallers[];
+  /** The user's cutdown requests on his club and the last cut's report (absent in saves from before the desk). */
+  readonly cutdown?: CutdownDeskSave;
 }
 
 /** What the office shows for the year: where the world and the season stand. */
@@ -128,6 +131,8 @@ export class CareerYear {
   scouting: ScoutingDesk = new ScoutingDesk();
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
+  /** The user's cutdown requests on his club (M6.4). */
+  cutdown: CutdownDesk = new CutdownDesk();
   /** The user's draft board and signing list (C7, C8), read by the world's front office for the seat club. */
   offseason: OffseasonDesk = new OffseasonDesk();
   /** The user's person id (the app sets it from the career); null reads as the seat's head coach (`userHeadsClub`). */
@@ -154,6 +159,8 @@ export class CareerYear {
       workRecord: (w, personId) => staffWorkState(w).record[String(personId)] ?? null,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
+      // His cutdown requests on his own club, laid over the general manager's board (M6.4, L5.2.1).
+      cutdownUser: (w) => this.cutdown.binding(w, this.seatTeamId, this.onSeatStaff()),
       rosterUser: (w) => this.offseason.boards(w, this.seatTeamId, this.userPersonId),
       ...(o.worldContent ? { content: o.worldContent } : {}),
       // The seat's competition is played by the season session; its games are written in, not scheduled.
@@ -289,6 +296,7 @@ export class CareerYear {
     if (save.offseason) y.offseason = OffseasonDesk.restore(save.offseason);
     if (save.rosters) y.rosterState = save.rosters;
     if (save.bookCallers) y.bindBooks(save.bookCallers);
+    if (save.cutdown) y.cutdown = CutdownDesk.restore(save.cutdown);
     return y;
   }
 
@@ -573,6 +581,7 @@ export class CareerYear {
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(), offseason: this.offseason.save(),
       ...(this.rosterState ? { rosters: this.rosterState } : {}),
       ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
+      cutdown: this.cutdown.save(),
     };
   }
 }
