@@ -495,6 +495,320 @@
      "reason": "First load from the CBA primary text (thread Run health, camp and cutdown in careers)."
     }
    ]
+  },
+  {
+   "id": "F-camp-0017",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "NCAA Division I football: at most 25 on-field preseason practices, including the acclimatization period (2026 season).",
+   "value": 25,
+   "unit": "count",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA DI Proposal 2021-5 Football Preseason Practice Model (Adopted Final), NCAA LSDBi (https://web3.ncaa.org/lsdbi/search/proposalView?id=105829)",
+     "locator": "Bylaw 17.11 (17.11.2.4, 17.11.2.5, 17.11.3.1.2); Council adopted 2021-05-19, effective immediately",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "Preseason on-field practice limit: 25 total, including the acclimatization period.",
+     "value": 25
+    },
+    {
+     "citation": "NCAA.org, FBS Oversight Committee approves legislation to modify football calendar (Aug 2026) (https://www.ncaa.org/news/fbs-oversight-committee-approves-legislation-to-modify-football-calendar/)",
+     "locator": "News release; preseason paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "a reduction in the number of practices from 25 to 21 ... effective for the 2027 season",
+     "value": 25
+    },
+    {
+     "citation": "Athletic Business, FBS Oversight Committee Approves Changes to 2027 Spring Practice, Preseason Schedule (2026-09-01) (https://www.athleticbusiness.com/operations/governing-bodies/article/15833805/fbs-oversight-committee-approves-changes-to-2027-spring-practice-preseason-schedule)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "athleticbusiness-2026",
+     "primary": false,
+     "quote": "shorten the preseason practice period from 25 days to 21 days within a 27-day window",
+     "value": 25
+    },
+    {
+     "citation": "TigerNet, NCAA Oversight Committee announces recommended preseason changes (May 2021) (https://www.tigernet.com/clemson-football/news/ncaa-oversight-committee-announces-recommended-preseason-changes-37948)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "press-2021-foc-release",
+     "primary": false,
+     "quote": "keep the current limit at 25 total practices to begin 29 days before a team's first contest",
+     "value": 25
+    },
+    {
+     "citation": "Arkansas Democrat-Gazette / WholeHogSports, Football preseason practices will be scaled back under proposal (2021-05-07) (https://www.wholehogsports.com//news/2021/may/07/football-preseason-practices-will-be-scaled-back-u/)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wholehog-2021",
+     "primary": false,
+     "quote": "at least two of 25 preseason practices be contactless and conducted without pads",
+     "value": 25
+    },
+    {
+     "citation": "Trammell Z. Full Texas fall camp schedule (2026-07-16) (https://www.si.com/college/texas/football/full-texas-fall-camp-schedule-dates-practice-times-and-everything-fans-need-to-know)",
+     "locator": "camp overview",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si-media",
+     "primary": false,
+     "quote": "They are typically allotted 25 practices over 29 days.",
+     "value": 25
+    },
+    {
+     "citation": "Stubbs S. Razorbacks fall camp schedule (2026-07-29) (https://www.si.com/college/arkansas/football/razorbacks-fall-camp-schedule-dates-practice-times-and-everything-fans-need-to-know)",
+     "locator": "camp overview",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si-media",
+     "primary": false,
+     "quote": "the Razorbacks will have 25 practices taking place ahead of Arkansas' season-opener",
+     "value": 25
+    },
+    {
+     "citation": "UC Davis Athletics, Football camp opens Thursday (2026-07-29) (https://ucdavisaggies.com/news/2026/7/29/football-2026-uc-davis-football-camp-opens-thursday.aspx)",
+     "locator": "lead",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ucdavis-athletics",
+     "primary": false,
+     "quote": "the first of 25 practices leading up to its Aug. 29 season opener",
+     "value": 25
+    },
+    {
+     "citation": "Nevada Athletics, 2026 Fall Camp Pack Report (2026-08-06) (https://nevadawolfpack.com/news/2026/8/6/football-2026-fall-camp-pack-report.aspx)",
+     "locator": "Aug. 5 and Aug. 7 entries",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nevada-athletics",
+     "primary": false,
+     "quote": "put the first of its 25 practices in the books",
+     "value": 25
+    }
+   ],
+   "usedBy": [],
+   "notes": "Adopted 2021 (Proposal 2021-5). A cut to 21 practices in 27 days for 2027 awaits Division I Cabinet approval.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers; Marlon approved adding the researched rows 2026-11-29). Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0018",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "NCAA Division I football preseason opens with a seven-day acclimatization period with one required day off (2021 on).",
+   "value": 7,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA DI Proposal 2021-5 Football Preseason Practice Model (Adopted Final), NCAA LSDBi (https://web3.ncaa.org/lsdbi/search/proposalView?id=105829)",
+     "locator": "Bylaw 17.11 (17.11.2.4, 17.11.2.5, 17.11.3.1.2); Council adopted 2021-05-19, effective immediately",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "Acclimatization period: seven days, with one required day off.",
+     "value": 7
+    },
+    {
+     "citation": "NCAA Division I Council May 2021 report (Proposal 2021-5, emergency legislation) (https://ncaaorg.s3.amazonaws.com/committees/d1/council/May2021D1Council_Report.pdf)",
+     "locator": "Football preseason practice model item",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "Increase the length of the acclimatization period from five days to seven days. / A total of no more than 75 minutes of full contact may occur within any practice session.",
+     "value": 7
+    },
+    {
+     "citation": "TigerNet, NCAA Oversight Committee announces recommended preseason changes (May 2021) (https://www.tigernet.com/clemson-football/news/ncaa-oversight-committee-announces-recommended-preseason-changes-37948)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "press-2021-foc-release",
+     "primary": false,
+     "quote": "Increasing the acclimatization period from five to seven days.",
+     "value": 7
+    },
+    {
+     "citation": "National Football Post, NCAA Division I lowers limit on preseason contact practices (https://www.nationalfootballpost.com/ncaa-division-i-lowers-limit-on-preseason-contact-practices)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfp-2021",
+     "primary": false,
+     "quote": "The acclimatization period grows from five days to seven.",
+     "value": 7
+    }
+   ],
+   "usedBy": [],
+   "notes": "Raised from five to seven days by 2021 emergency legislation.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers; Marlon approved adding the researched rows 2026-11-29). Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0019",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "NCAA Division I football preseason: full contact only in full pads, and at most nine practices in full pads.",
+   "value": 9,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA Division I Council May 2021 report (Proposal 2021-5, emergency legislation) (https://ncaaorg.s3.amazonaws.com/committees/d1/council/May2021D1Council_Report.pdf)",
+     "locator": "Football preseason practice model item",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "A maximum of nine practices in full pads. / Full-contact practices may not run more than two consecutive days.",
+     "value": 9
+    },
+    {
+     "citation": "NCAA Football Oversight Committee report, May 6 2021 (proposal text) (https://ncaaorg.s3.amazonaws.com/committees/d1/fboversight/May2021D1FOC_May6Report.pdf)",
+     "locator": "Preseason model",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "A maximum of nine practices in full pads. / No more than two consecutive days of full contact practices.",
+     "value": 9
+    },
+    {
+     "citation": "National Football Post, NCAA Division I lowers limit on preseason contact practices (https://www.nationalfootballpost.com/ncaa-division-i-lowers-limit-on-preseason-contact-practices)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfp-2021",
+     "primary": false,
+     "quote": "cutting contact practices from 21 to 18 and allowing only nine full-pad days",
+     "value": 9
+    },
+    {
+     "citation": "NCAA DI Proposal 2021-5 Football Preseason Practice Model (Adopted Final), NCAA LSDBi (https://web3.ncaa.org/lsdbi/search/proposalView?id=105829)",
+     "locator": "Bylaw 17.11 (17.11.2.4, 17.11.2.5, 17.11.3.1.2); Council adopted 2021-05-19, effective immediately",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "Preseason on-field practice limit: 25 total, including the acclimatization period; acclimatization period seven days (paraphrase of LSDBi summary)",
+     "value": 9
+    }
+   ],
+   "usedBy": [],
+   "notes": "Binding cap read as the most live-contact days in the preseason window. The NCAA SSI recommendation of three live days is advice, not a rule. One NCAA legislation summary says eight; the Council and Oversight reports say nine.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "First load (thread Run health, camp and cutdown in careers; Marlon approved adding the researched rows 2026-11-29). Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0020",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "NCAA Division I football preseason practice may begin 29 days before the first game; the full-pad cap applies across that window.",
+   "value": 29,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "TigerNet, NCAA Oversight Committee announces recommended preseason changes (May 2021) (https://www.tigernet.com/clemson-football/news/ncaa-oversight-committee-announces-recommended-preseason-changes-37948)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "press-2021-foc-release",
+     "primary": false,
+     "quote": "25 total practices to begin 29 days before a team's first contest",
+     "value": 29
+    },
+    {
+     "citation": "NCAA DI Proposal 2017-116 Football Preseason Practice, LSDBi (https://web3.ncaa.org/lsdbi/search/proposalView?id=101872)",
+     "locator": "Bylaw 17.10.2.1",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "Bars official preseason practice from starting before the date that allows 40 units, 29 days before the first intercollegiate game.",
+     "value": 29
+    },
+    {
+     "citation": "NCAA.org, FBS Oversight Committee approves legislation to modify football calendar (Aug 2026) (https://www.ncaa.org/news/fbs-oversight-committee-approves-legislation-to-modify-football-calendar/)",
+     "locator": "News release",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "The preseason practice period would consist of 27 calendar days to conduct 21 practices.",
+     "value": 29
+    },
+    {
+     "citation": "Trammell Z. Full Texas fall camp schedule (2026-07-16) (https://www.si.com/college/texas/football/full-texas-fall-camp-schedule-dates-practice-times-and-everything-fans-need-to-know)",
+     "locator": "camp overview",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si-texas",
+     "primary": false,
+     "quote": "25 practices over 29 days",
+     "value": 29
+    },
+    {
+     "citation": "Poorman M. Penn State football begins the road to No. 1 (2025-07-29) (https://www.statecollege.com/articles/penn-state-football/penn-state-football-begins-the-road-to-no-1-with-its-first-practice-on-wednesday)",
+     "locator": "lead",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statecollege-2025",
+     "primary": false,
+     "quote": "teams can practice 25 times over 29 days leading up to their first game of the season",
+     "value": 29
+    },
+    {
+     "citation": "Associated Press, NCAA proposals would give teams 21 days of offseason practice (2026-06-24), via KBTX (https://www.kbtx.com/2026/06/24/ncaa-proposals-would-give-teams-21-days-offseason-practice-over-2-periods-up-15-spring/)",
+     "locator": "preseason paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap-2026",
+     "primary": false,
+     "quote": "a reduction from 25 practices over 31 days",
+     "value": 31
+    }
+   ],
+   "usedBy": [],
+   "notes": "AP (2026-06-24) writes 25 practices over 31 days; the NCAA texts and two outlets say 29.",
+   "status": "Conflict",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Conflict",
+     "reason": "First load (thread Run health, camp and cutdown in careers; Marlon approved adding the researched rows 2026-11-29). Status as the fact register computes it from the sources."
+    }
+   ]
   }
  ]
 }

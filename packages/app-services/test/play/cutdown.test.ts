@@ -78,9 +78,10 @@ describe('health in a career', () => {
     expect(loop.unboundSteps(career.systems).map((u) => u.step)).not.toContain('health');
     expect(loop.unboundSteps(draft.systems).map((u) => u.step)).toContain('health');
     expect(healthBinding(app).catalogue.size).toBeGreaterThan(0);
-    // The medical.* rule keys are not in the league files yet: every one is read from the fallback table
-    // and reported (fact rows drafted in research/medical-rules-draft, waiting on review).
-    expect(medicalFallbacks(app).pro).toContain('medical.independent_authority');
+    // The medical.* rule keys come from the league files (facts/medical-rules.json). Still unsourced and read
+    // from the fallback table: the concussion protocol's form at both levels, and college report days (no
+    // NCAA-wide football report exists; conferences set their own).
+    expect(medicalFallbacks(app)).toEqual({ pro: ['medical.concussion_protocol'], college: ['medical.concussion_protocol', 'medical.report_practice_days'] });
   });
 });
 

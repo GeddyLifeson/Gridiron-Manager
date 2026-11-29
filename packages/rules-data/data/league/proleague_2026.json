@@ -201,6 +201,27 @@
    "factId": "F-league-0032"
   },
   {
+   "key": "medical.independent_authority",
+   "value": true,
+   "factId": "F-medrule-0001"
+  },
+  {
+   "key": "medical.concussion_consultant_confirms",
+   "value": true,
+   "factId": "F-medrule-0002"
+  },
+  {
+   "key": "medical.report_practice_days",
+   "value": 3,
+   "unit": "count",
+   "factId": "F-medrule-0003"
+  },
+  {
+   "key": "medical.injury_report_rule",
+   "value": "weekly_practice_and_status",
+   "factId": "F-medrule-0004"
+  },
+  {
    "key": "roster.ir_return_designations",
    "value": 8,
    "unit": "count",
