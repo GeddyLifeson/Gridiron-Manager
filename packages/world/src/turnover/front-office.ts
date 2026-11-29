@@ -13,6 +13,7 @@
 //   is empty, so value equals surplus;
 // - projections (D6.5.1 ceiling looks): `projected` is null;
 // - job pressure (K8.3.1): 0; the power arrangement (L5.2.1): `split` for every club.
+import type { RuleSet } from '@gm/schema';
 import { stream } from '@gm/engine-core';
 import { gm } from '@gm/front-office';
 import { cap, development, market } from '@gm/league';
@@ -90,9 +91,24 @@ interface CycleState {
   readonly street: Map<number, number>;
   /** Public grades of the rostered players at each level and position at the start of the cycle, low to high (TO-26). */
   readonly census: Map<string, readonly number[]>;
+  /** Each AI club's expiring players and its tag choice this cycle (AK-10), read by both letWalk and keepTerms. */
+  readonly keep: Map<number, KeepPlan>;
 }
 
-export type { UserVoice, UserBoards, DraftedSlot, AgreedTerms, KeptPlayer, TenderedRfa, OfferSheetBid } from './binding.ts';
+/** An AI club's expiring player as its keep decision reads him (AK-01 to AK-03, AK-10). */
+interface KeepCand {
+  readonly id: number;
+  /** Walk-away number over his market line's years, and over the tag's one year (K7.4.1 rule 3). */
+  readonly walk: number;
+  readonly walk1: number;
+  readonly scale: number;
+  readonly tag: number;
+  readonly cls: market.FaClass;
+  readonly x: market.ExpiringPlayer;
+}
+interface KeepPlan { readonly cands: readonly KeepCand[]; readonly tag: KeepCand | null; readonly mr: market.MarketRules | null; readonly rules: RuleSet | null }
+
+export type { UserVoice, UserBoards, DraftedSlot, AgreedTerms, KeptPlayer, TenderedRfa, OfferSheetBid, UserOfferSheet } from './binding.ts';
 
 /** What the front office reads from the contracts module, when the world holds contracts. */
 export interface GmPolicyOptions {
@@ -138,7 +154,7 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
 
   const cycleOf = (pc: PolicyContext): CycleState => {
     let c = cycles.get(pc);
-    if (!c) { c = { teams: new Map(), draws: new Map(), baseline: new Map(), views: new Map(), bases: new Map(), centsPerWin: null, market: new Map(), contracts: null, street: new Map(), census: new Map() }; cycles.set(pc, c); }
+    if (!c) { c = { teams: new Map(), draws: new Map(), baseline: new Map(), views: new Map(), bases: new Map(), centsPerWin: null, market: new Map(), contracts: null, street: new Map(), census: new Map(), keep: new Map() }; cycles.set(pc, c); }
     return c;
   };
 
@@ -383,6 +399,58 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
     const t: TeamState = { profile: base.profile, ctx, needs: null, fa: null };
     cyc.teams.set(teamId, t);
     return t;
+  };
+
+  // AK-01 to AK-03, AK-10 (C6.4.3, C8.1.1, Art. 10): an AI club's expiring players and its one franchise tag.
+  // A player re-signs long term when the club's walk-away number over his market line's years covers the line;
+  // when it does not, long-term talks have failed and he walks, unless the club tags him: the tag is one year, so
+  // the club weighs it against its one-year walk-away number (`aiKeep.tagOneYearShare` of the tag, calibrated to
+  // F-dmkt-0014). A player whose talks succeed is tagged only when his
+  // line stands at least `aiKeep.tagMarketShare` of the tag (the tag is then the cheaper way to keep him).
+  const keepPlan = (pc: PolicyContext, teamId: number): KeepPlan => {
+    const cyc = cycleOf(pc);
+    const hit = cyc.keep.get(teamId);
+    if (hit) return hit;
+    const cb = opts.contracts;
+    const t = teamOf(pc, teamId);
+    const rules = cb ? ruleSetFor(cb, levelOfTeam(pc.world, teamId)) : null;
+    // Art. 9 s.2(b)(iv): tender amounts follow the cap from the last sourced table (the world cap is generated after 2026).
+    const capAt = cb ? capFromRules(cb.rule, cb.rulesYear) : null;
+    const mr = rules && capAt ? market.marketRules(rules, pc.season, (y) => (capAt(pc.world, teamId, pc.season) ?? 1) / (capAt(pc.world, teamId, y) ?? 1)) : null;
+    const tags = rules !== null && rules.keys().includes('tag.franchise_top_n');
+    // The cap-percentage average (rule 3), from the one prior year the world still holds, at this year's cap.
+    const capNow = capAt?.(pc.world, teamId, pc.season), capPrior = capAt?.(pc.world, teamId, pc.season - 1);
+    const capScale = capNow !== undefined && capPrior !== undefined && capPrior > 0 ? capNow / capPrior : 1;
+    const cands: KeepCand[] = [];
+    for (const id of [...(pc.world.rosters.get(teamId) ?? [])].sort((a, b) => a - b)) {
+      const c = contractMap(pc).get(id);
+      const p = pc.world.people.get(id)?.playing;
+      if (!c || c.teamId !== teamId || lastYear(c) >= pc.season || !p) continue;
+      const m = marketLine(pc, teamId, id);
+      const v = view(pc, teamId, id);
+      const walk = gm.walkAwayCents(t.profile, v, t.ctx, Math.max(1, m.years)) + m.minimumCents;
+      const walk1 = gm.walkAwayCents(t.profile, v, t.ctx, 1) + m.minimumCents;
+      const prior = salaryIn(c, lastYear(c));
+      const x: market.ExpiringPlayer = { personId: id, priorClubId: teamId, accruedSeasons: p.eligibility.pro.accruedSeasons, creditedSeasons: p.eligibility.pro.creditedSeasons, draftRound: null, priorParagraph5Cents: prior, priorYearSalaryCents: prior, expiringIsRookieContract: c.terms.form === 'rookie' };
+      const cls: market.FaClass = mr ? market.freeAgentClass(x.accruedSeasons, mr) : 'unrestricted';
+      const tag = tags && rules ? Math.max(Math.round(cap.averageOfRanks(salariesAt(pc, p.position), 1, rules.num('tag.franchise_top_n')) * capScale), Math.round((prior * rules.num('tag.prior_salary_pct')) / 100)) : Infinity;
+      cands.push({ id, walk, walk1, scale: m.scaleCents, tag, cls, x });
+    }
+    const share = param('aiKeep.tagMarketShare');
+    const oneYear = param('aiKeep.tagOneYearShare');
+    const eligible = cands.filter((k) => k.cls === 'unrestricted' && k.walk1 >= k.tag * oneYear && (k.walk < k.scale || k.scale >= k.tag * share));
+    if (opts.probe) {
+      const best = cands.filter((k) => k.cls === 'unrestricted' && Number.isFinite(k.tag)).sort((a, b) => b.walk1 / b.tag - a.walk1 / a.tag || a.id - b.id)[0];
+      if (best) {
+        const pos = pc.world.people.get(best.id)?.playing?.position ?? '?';
+        opts.probe({ season: pc.season, teamId, kind: 'tag', ratio: best.walk1 / best.tag, compRound: null, detail: `${pos} talks ${best.walk < best.scale ? 'failed' : 'ok'} scale ${Math.round(best.scale / 1e5)} tag ${Math.round(best.tag / 1e5)} walk ${Math.round(best.walk / 1e5)} walk1 ${Math.round(best.walk1 / 1e5)}` });
+      }
+    }
+    // AK-03: at most one tag, on the player whose one-year number stands highest against his tag.
+    const tag = eligible.sort((a, b) => b.walk1 / b.tag - a.walk1 / a.tag || a.id - b.id)[0] ?? null;
+    const plan: KeepPlan = { cands, tag, mr, rules };
+    cyc.keep.set(teamId, plan);
+    return plan;
   };
 
   /** The public baseline of a starter at each position (K7.2.1 input): mean public grade of each club's starters. */
@@ -713,66 +781,23 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       // everyone it did not keep walks.
       const u = opts.user?.(pc.world);
       const kept = u && u.teamId === teamId && u.keep ? new Set(u.keep.map((k) => k.personId)) : null;
-      if (kept === null && gmOut(pc, teamId)) return null;
-      const t = teamOf(pc, teamId);
-      const out: number[] = [];
-      for (const id of pc.world.rosters.get(teamId) ?? []) {
-        const c = contractMap(pc).get(id);
-        if (!c || c.teamId !== teamId || lastYear(c) >= pc.season || !pc.world.people.get(id)?.playing) continue;
-        if (kept !== null) { if (!kept.has(id)) out.push(id); continue; }
-        // K7.4.1 rule 3: he re-signs up to his walk-away number (TO-27: wins at the going rate above the minimum).
-        const m = marketLine(pc, teamId, id);
-        const walk = gm.walkAwayCents(t.profile, view(pc, teamId, id), t.ctx, Math.max(1, m.years)) + m.minimumCents;
-        if (walk < m.scaleCents) out.push(id);
-      }
-      return out;
+      if (kept !== null) return (pc.world.rosters.get(teamId) ?? []).filter((id) => { const c = contractMap(pc).get(id); return c && c.teamId === teamId && lastYear(c) < pc.season && pc.world.people.get(id)?.playing && !kept.has(id); });
+      if (gmOut(pc, teamId)) return null;
+      // K7.4.1 rule 3: he re-signs up to his walk-away number (TO-27: wins at the going rate above the minimum).
+      // AK-10: when long-term talks fail (his line tops the club's walk-away), the club may still tag him.
+      const plan = keepPlan(pc, teamId);
+      return plan.cands.filter((k) => k.walk < k.scale && k.id !== plan.tag?.id).map((k) => k.id);
     },
     keepTerms(pc, teamId) {
-      const cb = opts.contracts;
-      if (!cb || !isPro(pc, teamId) || contractMap(pc).size === 0 || gmOut(pc, teamId)) return [];
+      if (!opts.contracts || !isPro(pc, teamId) || contractMap(pc).size === 0 || gmOut(pc, teamId)) return [];
       const u = opts.user?.(pc.world);
       if (u && u.teamId === teamId) return [];
-      const rules = ruleSetFor(cb, levelOfTeam(pc.world, teamId));
-      // Art. 9 s.2(b)(iv): tender amounts follow the cap from the last sourced table (the world cap is generated after 2026).
-      const capAt = capFromRules(cb.rule, cb.rulesYear);
-      const mr = market.marketRules(rules, pc.season, (y) => (capAt(pc.world, teamId, pc.season) ?? 1) / (capAt(pc.world, teamId, y) ?? 1));
-      const t = teamOf(pc, teamId);
-      const tags = rules.keys().includes('tag.franchise_top_n');
-      let tagsLeft = tags ? 1 : 0;
+      const { cands, tag: tagged, mr, rules } = keepPlan(pc, teamId);
+      if (!mr || !rules) return [];
       const out: KeptPlayer[] = [];
-      const ids = [...(pc.world.rosters.get(teamId) ?? [])].sort((a, b) => a - b);
-      // AK-03: the club tags at most one player, the one whose market line stands highest against his tag.
-      const cands: { id: number; walk: number; scale: number; tag: number; cls: market.FaClass; x: market.ExpiringPlayer }[] = [];
-      for (const id of ids) {
-        const c = contractMap(pc).get(id);
-        const p = pc.world.people.get(id)?.playing;
-        if (!c || c.teamId !== teamId || lastYear(c) >= pc.season || !p) continue;
-        const m = marketLine(pc, teamId, id);
-        const walk = gm.walkAwayCents(t.profile, view(pc, teamId, id), t.ctx, Math.max(1, m.years)) + m.minimumCents;
-        if (walk < m.scaleCents) continue; // letWalk lets him go
-        const prior = salaryIn(c, lastYear(c));
-        const x: market.ExpiringPlayer = { personId: id, priorClubId: teamId, accruedSeasons: p.eligibility.pro.accruedSeasons, creditedSeasons: p.eligibility.pro.creditedSeasons, draftRound: null, priorParagraph5Cents: prior, priorYearSalaryCents: prior, expiringIsRookieContract: c.terms.form === 'rookie' };
-        const cls = market.freeAgentClass(x.accruedSeasons, mr);
-        // The cap-percentage average (rule 3), from the one prior year the world still holds, at this year's cap.
-        const capNow = capAt(pc.world, teamId, pc.season), capPrior = capAt(pc.world, teamId, pc.season - 1);
-        const capScale = capNow !== undefined && capPrior !== undefined && capPrior > 0 ? capNow / capPrior : 1;
-        const tag = tags ? Math.max(Math.round(cap.averageOfRanks(salariesAt(pc, p.position), 1, rules.num('tag.franchise_top_n')) * capScale), Math.round((prior * rules.num('tag.prior_salary_pct')) / 100)) : Infinity;
-        cands.push({ id, walk, scale: m.scaleCents, tag, cls, x });
-      }
-      const share = param('aiKeep.tagMarketShare');
-      if (opts.probe) {
-        const best = cands.filter((k) => k.cls === 'unrestricted' && k.walk >= k.tag).sort((a, b) => b.scale / b.tag - a.scale / a.tag)[0];
-        if (best) {
-          const pos = pc.world.people.get(best.id)?.playing?.position ?? '?';
-          const top = salariesAt(pc, pos);
-          opts.probe({ season: pc.season, teamId, kind: 'tag', ratio: best.scale / best.tag, compRound: null, detail: `${pos} scale ${Math.round(best.scale / 1e5)} tag ${Math.round(best.tag / 1e5)} walk ${Math.round(best.walk / 1e5)} n ${top.length} top ${top.slice(0, 5).map((x) => Math.round(x / 1e5)).join(',')}` });
-        }
-      }
-      const tagged = cands.filter((k) => k.cls === 'unrestricted' && tagsLeft > 0 && k.walk >= k.tag && k.scale >= k.tag * share)
-        .sort((a, b) => b.scale / b.tag - a.scale / a.tag || a.id - b.id)[0];
-      if (tagged) { out.push({ personId: tagged.id, how: 'franchise', apyCents: tagged.tag, years: 1, guaranteedYears: 1 }); tagsLeft--; }
+      if (tagged) out.push({ personId: tagged.id, how: 'franchise', apyCents: tagged.tag, years: 1, guaranteedYears: 1 });
       for (const k of cands) {
-        if (k.id === tagged?.id) continue;
+        if (k.id === tagged?.id || k.walk < k.scale) continue; // letWalk let him go
         // AK-02: a restricted or exclusive-rights player gets the highest tender his club's walk-away number pays for
         // (AK-08: a restricted player's by the margin `aiKeep.rfaTenderMargin`).
         // The founding window (X10.2, first 5 seasons) has everyone at 0 accrued seasons, so exclusive-rights tenders

@@ -34,7 +34,7 @@ export { seatRecruitingView, seatRecruitingAreasView, seatAssignArea, seatRecrui
 export { OffseasonDesk, seatGmPower, seatDraftRoomView, seatSigningsView, type OffseasonDeskSave, type OffseasonList, type SeatDraftArgs, type SigningLine, type SeatSigningsView } from './offseason-desk.ts';
 export { seatLiveDraftView, seatLiveDraftAct, seatMarketView, seatMarketAct, type SeatLiveArgs, type LiveDraftAct, type LiveDraftResult, type MarketAct, type MarketResult, type LiveRefusal } from './offseason-live.ts';
 export { LiveDraftRoom, poolChart, type LiveDraftSave, type ProposalAnswer } from './live-draft.ts';
-export { FreeAgentMarket, askOf, type MarketPhase, type Terms, type OwnExpiring, type MarketPlayer, type Talk, type OfferReply, type FaMarketSave, type MarketCtx } from './fa-market.ts';
+export { FreeAgentMarket, askOf, type MarketPhase, type Terms, type OwnExpiring, type MarketPlayer, type Talk, type OfferReply, type FaMarketSave, type SheetState, type MarketCtx } from './fa-market.ts';
 export { PARAMS as LIVE_MARKET_PARAMS, liveParam } from './live-market-params.ts';
 // The staff work week (S3.1.1; gap audit 2026-11-29 item 1): every staff's duties graded against the season's film.
 export {

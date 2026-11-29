@@ -17,7 +17,7 @@ import { isActive } from '../loop/lifecycle.ts';
 import { RELEASED } from '../loop/events.ts';
 import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
-import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms, type TenderedRfa, type OfferSheetBid } from './binding.ts';
+import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms, type TenderedRfa, type OfferSheetBid, type UserOfferSheet } from './binding.ts';
 import { hasEligibility } from './development.ts';
 import { DRAFT_PICK_TRADED, ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED, PLAYER_TERMS } from './events.ts';
 import { param, RULE_KEY } from './params.ts';
@@ -381,7 +381,8 @@ function userEarlyContacts(c: Cycle, order: readonly number[]): void {
 /**
  * OS-01 to OS-03, C8.1.1 rule 4, CBA Art. 9 s.3: other AI clubs may sign an offer sheet with a tendered restricted
  * player; his club matches (he stays at the offer's terms) or lets him go and takes the tender's pick from the new
- * club's draft this year. The user's tendered players are not bid on yet (OS-03).
+ * club's draft this year. The user's tendered players get their sheets ahead of the market (`offerSheetPreview`)
+ * and his answers settle here (`userOfferSheets`).
  */
 function offerSheets(c: Cycle, bidders: readonly number[], tendered: readonly TenderedRfa[]): void {
   const policy = c.b.policy;
@@ -390,24 +391,83 @@ function offerSheets(c: Cycle, bidders: readonly number[], tendered: readonly Te
   let moved = false;
   for (const rfa of tendered) {
     const bid: OfferSheetBid | null = policy.offerSheet(c, rfa, bidders);
-    if (!bid) continue;
-    // Art. 9 s.3(c): the new club must hold its own pick (or a better one) in the compensation round.
-    const pickId = rfa.compRound === null ? null : `${c.season}-r${rfa.compRound}-c${bid.newClubId}`;
-    if (pickId !== null && (owners[pickId] ?? bid.newClubId) !== bid.newClubId) continue;
-    bump(c, 'offer_sheet');
-    const tier = c.ctx.tierOfTeam(rfa.priorClubId);
-    if (policy.matchOffer?.(c, rfa.priorClubId, rfa.personId, bid) ?? true) {
-      c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(rfa.personId)], payload: { kind: 'offer_sheet_matched', team: rfa.priorClubId, ...termsPayload(bid) }, witnesses: { kind: 'public' }, tier });
-      bump(c, 'offer_sheet_matched');
-      continue;
-    }
-    c.world.rosters.set(rfa.priorClubId, (c.world.rosters.get(rfa.priorClubId) ?? []).filter((x) => x !== rfa.personId));
-    sign(c, bid.newClubId, rfa.personId, 'offer_sheet');
-    c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(rfa.personId)], payload: { kind: 'offer_sheet', team: bid.newClubId, ...termsPayload(bid) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(bid.newClubId) });
-    bump(c, 'offer_sheet_left');
-    if (pickId !== null) { owners[pickId] = rfa.priorClubId; moved = true; }
+    if (!bid || !holdsPick(owners, c.season, rfa, bid)) continue;
+    moved = settleSheet(c, rfa, bid, policy.matchOffer?.(c, rfa.priorClubId, rfa.personId, bid) ?? true, owners) || moved;
   }
-  if (moved) c.world.systemState.set(TRADED_PICKS_KEY, { owners: Object.fromEntries(Object.entries(owners).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) });
+  if (moved) setOwners(c, owners);
+}
+
+/** Art. 9 s.3(c): the new club must hold its own pick (or a better one) in the compensation round. */
+function holdsPick(owners: Readonly<Record<string, number>>, season: number, rfa: TenderedRfa, bid: OfferSheetBid): boolean {
+  const pickId = rfa.compRound === null ? null : `${season}-r${rfa.compRound}-c${bid.newClubId}`;
+  return pickId === null || (owners[pickId] ?? bid.newClubId) === bid.newClubId;
+}
+
+/** One sheet, matched or not. Returns whether a pick changed hands. */
+function settleSheet(c: Cycle, rfa: TenderedRfa, bid: OfferSheetBid, matched: boolean, owners: Record<string, number>): boolean {
+  bump(c, 'offer_sheet');
+  const tier = c.ctx.tierOfTeam(rfa.priorClubId);
+  if (matched) {
+    c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(rfa.personId)], payload: { kind: 'offer_sheet_matched', team: rfa.priorClubId, ...termsPayload(bid) }, witnesses: { kind: 'public' }, tier });
+    bump(c, 'offer_sheet_matched');
+    return false;
+  }
+  c.world.rosters.set(rfa.priorClubId, (c.world.rosters.get(rfa.priorClubId) ?? []).filter((x) => x !== rfa.personId));
+  sign(c, bid.newClubId, rfa.personId, 'offer_sheet');
+  c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(rfa.personId)], payload: { kind: 'offer_sheet', team: bid.newClubId, ...termsPayload(bid) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(bid.newClubId) });
+  bump(c, 'offer_sheet_left');
+  const pickId = rfa.compRound === null ? null : `${c.season}-r${rfa.compRound}-c${bid.newClubId}`;
+  if (pickId === null) return false;
+  owners[pickId] = rfa.priorClubId;
+  return true;
+}
+
+function setOwners(c: Cycle, owners: Readonly<Record<string, number>>): void {
+  c.world.systemState.set(TRADED_PICKS_KEY, { owners: Object.fromEntries(Object.entries(owners).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) });
+}
+
+/**
+ * OS-03, Art. 9 s.3: the sheets AI clubs signed with the user's tendered players, shown on his free agent screen,
+ * settle as he answered: matched, he stays at the sheet's terms; not matched, he joins the new club and the user's
+ * club takes the tender's pick. Only a sheet still on a player the user kept at a restricted tender counts.
+ */
+function userOfferSheets(c: Cycle, teamId: number, kept: ReadonlySet<number>, sheets: readonly UserOfferSheet[]): void {
+  const owners: Record<string, number> = { ...tradedPicksOf(c.world).owners };
+  let moved = false;
+  const roster = new Set(c.world.rosters.get(teamId) ?? []);
+  for (const s of [...sheets].sort((a, b) => a.personId - b.personId)) {
+    if (s.priorClubId !== teamId || !kept.has(s.personId) || !roster.has(s.personId) || !holdsPick(owners, c.season, s, s.bid)) continue;
+    moved = settleSheet(c, s, s.bid, s.matched, owners) || moved;
+  }
+  if (moved) setOwners(c, owners);
+}
+
+/**
+ * OS-03, C8.1.1 rule 4, Art. 9 s.3: the offer sheets other clubs would sign with the user's tendered restricted
+ * players, read before the market opens so the free agent screen can ask him to match. Read only: the world is not
+ * changed and nothing is logged. The other clubs bid as their general managers do on AI clubs' players.
+ */
+export function offerSheetPreview(world: LiveWorld, b: TurnoverBinding, teamId: number, tendered: readonly TenderedRfa[]): (TenderedRfa & { readonly bid: OfferSheetBid })[] {
+  const policy = b.policy;
+  if (!policy?.offerSheet || tendered.length === 0) return [];
+  const readOnly = (): never => { throw new Error('offer sheet preview is read only'); };
+  const ctx: StepContext = {
+    world, step: 'moves', source: 'sim',
+    tierOfTeam: (id) => world.tiers.get(id) ?? 3,
+    open: (name, scope = []) => stream(world.seed, name, ['moves', world.date.seasonYear, world.week, ...scope]),
+    emit: readOnly, markOutOfFootball: readOnly,
+  };
+  const c: Cycle = { ctx, world, b, season: world.date.seasonYear, grades: gradeContext(world, rosteredSet(world)), counts: {}, draftedRound: new Map(), rosterCounts: new WeakMap() };
+  const level = levelOfTeam(world, teamId);
+  const bidders = world.teams.map((t) => t.id).filter((id) => id !== teamId && levelOfTeam(world, id) === level).sort((x, y) => x - y);
+  const owners = tradedPicksOf(world).owners;
+  const out: (TenderedRfa & { bid: OfferSheetBid })[] = [];
+  for (const rfa of [...tendered].sort((x, y) => x.personId - y.personId)) {
+    if (rfa.priorClubId !== teamId) continue;
+    const bid = policy.offerSheet(c, rfa, bidders);
+    if (bid && holdsPick(owners, c.season, rfa, bid)) out.push({ ...rfa, bid });
+  }
+  return out;
 }
 
 function choiceOrder(teams: readonly number[], shares: ReadonlyMap<number, number>): number[] {
@@ -584,6 +644,7 @@ function proOffseason(c: Cycle, level: Level): void {
       c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(k.personId)], payload: { kind: k.how, team: u.teamId, ...termsPayload(k) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(u.teamId) });
       bump(c, `kept_${k.how}`);
     }
+    if (u.offerSheets?.length) userOfferSheets(c, u.teamId, new Set((u.keep ?? []).filter((k) => k.how === 'rfa_tender').map((k) => k.personId)), u.offerSheets);
   }
   const rounds = c.b.rule(level, RULE_KEY.draftRounds) ?? 0;
   const offseason = c.b.rule(level, RULE_KEY.offseasonLimit) ?? specOf(c.b, c.world, teams[0]!).rosterLimit;

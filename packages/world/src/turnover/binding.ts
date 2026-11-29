@@ -98,6 +98,12 @@ export interface TenderedRfa { readonly personId: number; readonly priorClubId: 
 /** An offer sheet a club signed with a restricted player (Principal Terms, CBA Art. 9 s.3(e)). */
 export interface OfferSheetBid extends AgreedTerms { readonly newClubId: number }
 
+/**
+ * OS-03, CBA Art. 9 s.3: an AI club's offer sheet on one of the user's tendered restricted players, as the free
+ * agent screen showed it, and the user's answer (match: he stays at the sheet's terms; or let him go for the pick).
+ */
+export interface UserOfferSheet extends TenderedRfa { readonly bid: OfferSheetBid; readonly matched: boolean }
+
 /** The user's club and his lists for the coming offseason's moves (the draft room and free agency screens). */
 export interface UserBoards {
   readonly teamId: number;
@@ -124,6 +130,8 @@ export interface UserBoards {
    * early contacts). The moves step logs each as the user's own act through the L8.2.5 pipeline (TM-01).
    */
   readonly earlyContacts?: readonly number[];
+  /** OS-03: AI offer sheets on the user's tendered restricted players and his answers, settled when the market opens. */
+  readonly offerSheets?: readonly UserOfferSheet[];
 }
 
 /** Which choice a pick is (C7, C8, X11.1.1, T4). */

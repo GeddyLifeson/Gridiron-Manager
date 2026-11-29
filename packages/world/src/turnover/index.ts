@@ -15,8 +15,8 @@ export {
   type InterviewLine, type InterviewKey, type InterviewLook, type ClubVisits,
 } from './visits.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
-export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, draftingClubs, freeAgentPreview, pendingFreeAgents, type DraftPreview } from './moves.ts';
-export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice, type DraftedSlot, type AgreedTerms, type KeptPlayer, type KeepProbe, type GmPolicyOptions, type TenderedRfa, type OfferSheetBid } from './front-office.ts';
+export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, draftingClubs, freeAgentPreview, pendingFreeAgents, offerSheetPreview, type DraftPreview } from './moves.ts';
+export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice, type DraftedSlot, type AgreedTerms, type KeptPlayer, type KeepProbe, type GmPolicyOptions, type TenderedRfa, type OfferSheetBid, type UserOfferSheet } from './front-office.ts';
 export {
   COACH_STATE, STREAM_COACHES, STREAM_INTERVIEWS, coachViews, coachCraft, ENTRY_POOL, COACH_EVENT_TYPES, coachState, coachEntrants, coachOpenings, coachMovesStep, movesStep, runJobHuntPass,
   USER_STAFF_KEY, userStaffOf, actOnStaffSeat,
