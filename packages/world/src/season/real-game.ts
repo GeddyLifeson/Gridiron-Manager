@@ -250,6 +250,11 @@ export function fixtureInput(game: RealGameCore, f: { gameId: number; phase: str
 export function outcomeOf(
   game: RealGameCore, f: { gameId: number; home: number; away: number }, input: GameInput, res: ReturnType<typeof flow.simulateGame>,
   statsModule: ReturnType<typeof stats.createStatsModule> = stats.createStatsModule({ geometry: field.fieldGeometry(game.rules), params: game.params }),
+  /**
+   * Sides whose team is made of world people (gameday `worldTeam`): their engine ids are person ids and the lines
+   * keep them. Other sides are placeholder rosters, mapped to season-wide slot ids (`seasonPlayerId`).
+   */
+  worldSides: readonly [boolean, boolean] = [false, false],
 ): ReturnType<SeasonPorts['playGame']> {
   const score = res.final.score;
   const finalEvent = [...res.events].reverse().find((e) => e.type === 'game_final');
@@ -267,7 +272,7 @@ export function outcomeOf(
   for (const rec of res.records) for (const c of statsModule.credits(rec)) {
     if (c.playerId === null) continue;
     const teamId = teamOf[c.side]!;
-    const playerId = seasonPlayerId(teamId, c.playerId, SLOTS);
+    const playerId = worldSides[c.side] ? c.playerId : seasonPlayerId(teamId, c.playerId, SLOTS);
     const key = `${c.statId}|${playerId}`;
     totals.set(key, { playerId, teamId, statId: c.statId, value: (totals.get(key)?.value ?? 0) + c.value });
   }
