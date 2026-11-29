@@ -22,6 +22,12 @@ export interface CareerSeasonStart {
   readonly restoreDesk?: CareerDeskSave;
   /** The picker's whole world and the user's person id, for the team screens (absent on a quick start). */
   readonly live?: { readonly world: newgame.StartedWorld; readonly userPersonId: number | null };
+  /**
+   * The career year that keeps the world running (X12.1): its season is the one played here, every step of it
+   * runs the world's week, and the offseason runs the world's season point and opens the next season. Absent
+   * on a quick start (no world).
+   */
+  readonly year?: play.CareerYear;
 }
 
 /** The seat's football desk and play designer in the career save. */
@@ -39,11 +45,16 @@ export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleC
   readonly onSeasonChange?: (save: play.SeasonPlaySave) => void;
   /** Called with the desk's save whenever the coach's football work changed (an edit, a published play, a game prepared for). */
   readonly onDeskChange?: (save: CareerDeskSave) => void;
+  /**
+   * The offseason, once the season is over (career year only): the host runs the world's season point and opens
+   * the next season with a fresh port. The coach's desk of this season comes with it.
+   */
+  readonly onOffseason?: (desk: CareerDeskSave, onProgress?: (p: { readonly done: number; readonly total: number }) => void) => void | Promise<void>;
 };
 
 export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, host: CareerHost): CareerPort {
   const base = { ruleSetId: s.ruleSetId, seasonYear: s.seasonYear, seedHex: s.seedHex };
-  const sp = s.restore ? play.SeasonPlay.restore(content, s.restore) : 'key' in s.seat
+  const sp = s.year ? s.year.season : s.restore ? play.SeasonPlay.restore(content, s.restore) : 'key' in s.seat
     ? play.SeasonPlay.start(content, { ...base, seatTeamKey: s.seat.key })
     : play.SeasonPlay.fromWorld(content, s.seat.world, { ...base, seatTeamId: s.seat.teamId });
   // Team strips from the content (club and school primary and secondary colours).
@@ -62,7 +73,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // on the call sheet is the sheet called on game day.
   const football = new play.FootballDesk({ teamId: sp.seatTeamId, ruleSetId: s.ruleSetId, level: s.level });
   if (s.restoreDesk) football.restore(s.restoreDesk.football);
-  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, ...rest } = host;
+  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, onOffseason, ...rest } = host;
   const base0 = careerPortFromSeason(sp, {
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
@@ -73,11 +84,12 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const port: CareerPort = onSeasonChange || onDeskChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
   // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
   const redraws = new Set<() => void>();
-  // The desk goes to the host only when the coach's football work changed (not on every pen stroke in the designer).
+  // The desk goes to the host only when the coach's football work changed: a desk edit, or in the designer a
+  // committed edit to the open draft, a published version or design hours charged (not a selection or pen stroke).
   let deskKey = `${football.version}:0`;
   const deskSaved = (): void => {
     if (!onDeskChange) return;
-    const key = `${football.version}:${designer.published.length}`;
+    const key = `${football.version}:${designer.saveVersion}`;
     if (key === deskKey) return;
     deskKey = key;
     onDeskChange({ football: football.save(), designer: designer.save() });
@@ -105,17 +117,27 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const designer = new play.PlayDesignerDesk({
     ruleSetId: s.ruleSetId, calendarLabel: () => `${s.seasonYear}, ${port.today().stageLabel}`, bookParts: () => football.playbook.parts.values(),
     onPublish, inGame: () => sp.openSession !== null && !sp.openSession.final, benchSetup: () => sp.benchSetup(),
+    // Design hours are a week's hours (E7.1.1): the season's week or postseason round they were charged in.
+    weekKey: () => { const t = sp.today(); return `${s.seasonYear}:${t.stage}:${t.stage === 'postseason' ? t.round : t.week}`; },
   });
   if (s.restoreDesk) designer.restore(s.restoreDesk.designer);
-  deskKey = `${football.version}:${designer.published.length}`;
+  deskKey = `${football.version}:${designer.saveVersion}`;
   const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.() });
-  const hub = { ...port, sources: () => sources, subscribe: (f: () => void) => { redraws.add(f); return () => { redraws.delete(f); }; } };
+  // The offseason: only once the season is final, and only for a career year (a bare season has no world to run on).
+  const offseason = s.year && onOffseason ? {
+    offseason: (onProgress?: (p: { readonly done: number; readonly total: number }) => void) => {
+      if (sp.stage !== 'final') throw new Error('The season is not over yet.');
+      return onOffseason({ football: football.save(), designer: designer.save() }, onProgress);
+    },
+  } : {};
+  const hub = { ...port, ...offseason, sources: () => sources, subscribe: (f: () => void) => { redraws.add(f); return () => { redraws.delete(f); }; } };
   const live = s.live;
   if (!live || !('world' in s.seat)) return hub;
   const seat: SeatWorld = {
     world: live.world, teamId: s.seat.teamId, userPersonId: live.userPersonId, level: s.level,
     leagueRules: s.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules,
     ruleSetId: s.ruleSetId, setDepthChart: (d) => sp.setDepthChart(d),
+    ...(s.year ? { year: s.year } : {}),
   };
   // The seat's games are played from the user's depth chart (the staff's opening chart until he edits it).
   sp.setDepthChart(play.seatDepthOf(seat.world, seat.teamId));
