@@ -18,9 +18,18 @@ export {
   type ApplicationStage, type UserApplication, type HeldChair, type UserJobsState,
 } from './coaches.ts';
 export {
+  USER_SECURITY_KEY, NEUTRAL_MEDIA_MOOD, userSecurityOf, seatStateOf, noteSigns, noteExit,
+  type UserSign, type UserExit, type UserSecurityState, type SeatRead,
+} from './user-security.ts';
+export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
 } from './pipeline.ts';
+export {
+  STREAM_BOOKS, STREAM_FAMILY, BOOK_MENTORS, bookLevelOf, familiesOf, mentorsOf, personBook, systemBook, callersOf, sideBookOf, teamBookOf, teamBook, bookToLearn,
+  type BookLevel, type CallSide, type TeamCallers,
+} from './books.ts';
+export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, competitionsLowestFirst, firstJobChairs, openFirstJobs } from './first-job.ts';
 export {
   STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
   type RoomChecks, type UserTeachingState, type RoomTeaching,
