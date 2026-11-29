@@ -17,7 +17,6 @@ takes it over.
 | CY-14 | Recruiting acts with no staff id are taken by the program's head coach. | The recruiting board names a staff member per act (PR 257 commands). |
 | CY-15 | The user's commitments to non-committable offers are answered as an AI program would (`aiAcceptsCommitment`). | The inbox carries the question (O1.2). |
 | CY-16 | A queued act whose prospect's class is not being run that day waits for its class's next recruiting day; an act on an unknown prospect is logged and dropped. A rule-breaking act is refused unless `goAhead`. | - |
-
 | CY-17 | While the user holds no job on the seat team (fired by the E4 reviews, or hired away), its games are delegated and the console calls none; `finishGame` refuses. | - (the real rule: a fired coach coaches no more games for the club). |
 | CY-18 | The seat follows his job only at a new season: the team of his highest chair (head coach first). With no job, or a team the season content has no league for, the seat stays and is delegated (a year out). The world's coach offseason runs on the first pass of a season (turnover timing), so a chair taken in that window is coached from the season after. | The calendar runs the coaching offseason before the season session's first week. |
 | CY-19 | Every season step runs the world's week through `SeasonPlay.onStep`, whoever drives the step (console, staff, bye, the app's worker pool). `onPrepare` plays the coming world week's games in the same pool first; a game not played ahead is played in place, so results never depend on the pool. | The world moves to its own worker (P2.1.2 phase 2). |
@@ -27,6 +26,7 @@ takes it over.
 | LR-03 | Injured = an open case in the world's health state; cleared = no known case "not cleared". Non-football injuries read false. | The health step marks non-football cases. |
 | LR-04 | A world roster over the season limit after the deadline keeps the league in the offseason phase and lists the clubs over. | The AI front office makes the cutdown in the world. |
 | LR-05 | A rule group missing any key in the league rules file is left out whole and named in `unsourced`, never filled with a guess (Q6). Pro: none left out since PR 439 sourced the last six keys (F-league-0228 to 0233). | - |
+| CY-21 | Bosses review each assistant's graded staff work at the world's coach offseason: the turnover binding reads the staff work record (`career.staffWork`) through `workRecord`. Two seasons under one boss below his standards floor and he is not renewed, one and his role is reduced (coach-ai boss `offseasonDecision`); the user's reviews go on his job-security record. | S4.3.2, S4.5.1, K6.5.2: the same procedure for every assistant. Assumptions SR-1 to SR-4 in world/turnover/staff-review.ts. |
 
 ## Staff work week (staff-work-desk.ts, gap audit 2026-11-29 item 1)
 - SW-1 Only the seat's competition runs the week: its games are the ones with film. Other competitions' staffs wait for a film archive of their own.
