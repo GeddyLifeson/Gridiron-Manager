@@ -101,7 +101,7 @@ function power(): PlayDef {
     id: 'run_power_right', name: 'Power Right', kind: 'run', personnel: '21', formationId: F, shotgun: false, runDirection: 'right', intent: 'base', drawnTo: 'right',
     slots: [
       slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: 'powerRight', rules: [blockMan('Hinge: protect the back side')] }),
-      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerRight', load: 1.5, rules: [clause('Pull behind the line and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
+      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerRight', load: 1.5, path: [through(-0.8, 0), through(-0.3, 3.5)], rules: [clause('Pull behind the line and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
       slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockBack' }, concept: 'powerRight', rules: [blockMan('Block back on the man to the pulling side')] }),
       slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: 'powerRight', rules: [blockMan('Block down: double the down lineman with my tackle', 'down')] }),
       slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: 'powerRight', rules: [blockMan('Block down: double the down lineman, one of us peels to the linebacker', 'combo')] }),
@@ -130,7 +130,7 @@ function counter(): PlayDef {
     id: 'run_counter_right', name: 'Counter Right', kind: 'run', personnel: '21', formationId: F, shotgun: false, runDirection: 'right', intent: 'complement', drawnTo: 'right',
     slots: [
       slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'counter', job: 'hinge' }, concept: 'counterRight', rules: [blockMan('Block the man on me or hinge to the play side')] }),
-      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'counter', type: 'kick' }, concept: 'counterRight', load: 1.5, rules: [clause('Pull and kick out the end man', test('timeGt', { s: 0.1 }), [act('pull', { type: 'kick' })])] }),
+      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'counter', type: 'kick' }, concept: 'counterRight', load: 1.5, path: [through(-0.8, 0), through(-0.3, 4)], rules: [clause('Pull and kick out the end man', test('timeGt', { s: 0.1 }), [act('pull', { type: 'kick' })])] }),
       slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'counter', job: 'down' }, concept: 'counterRight', rules: [blockMan('Block down the play side', 'down')] }),
       slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'counter', job: 'down' }, concept: 'counterRight', rules: [blockMan('Block down', 'down')] }),
       slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'counter', job: 'down' }, concept: 'counterRight', rules: [blockMan('Block down', 'down')] }),

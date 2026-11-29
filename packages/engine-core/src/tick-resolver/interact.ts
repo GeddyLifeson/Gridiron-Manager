@@ -31,7 +31,8 @@ const DOWN = MOVE_MODES.indexOf('down');
 const code = (b: Behavior): number => BEHAVIORS.indexOf(b);
 const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick')]);
 const RUSHERS = new Set([code('passRush'), code('blitz')]);
-const RUN_BLOCKERS = new Set([code('runBlock'), code('pull'), code('returnBlock'), code('kickReturnBlock')]);
+const PULL = code('pull');
+const RUN_BLOCKERS = new Set([code('runBlock'), PULL, code('returnBlock'), code('kickReturnBlock')]);
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);
 
 // D3 grades behind each side of a block (J6.2.1, J6.3.1 inputs). Equal weights until the technique matrix exists.
@@ -96,6 +97,8 @@ export function createInteract(): Interact {
   let p: TickResolverParams | null = null;
   const open: boolean[] = [], interior: boolean[] = [], held: number[] = [], countered: boolean[] = [];
   const freeUntil = new Int32Array(SLOT_COUNT), everEngaged = new Uint8Array(SLOT_COUNT);
+  // Where each man stood at the snap, across the field: a puller blocks only once he is on his way (see tryOpen).
+  const snapY = new Float64Array(SLOT_COUNT);
   let binding: ProtectionBinding | null = null, passer: (() => number) | null = null;
   // Per defender: 1 once an unblocked pressure was noted for him this play.
   const freeNoted = new Uint8Array(SLOT_COUNT);
@@ -304,6 +307,12 @@ export function createInteract(): Interact {
     const pl = w.players, beh = pl.behavior[b]!, pass = PASS_BLOCKERS.has(beh);
     if (!pass && !RUN_BLOCKERS.has(beh)) return;
     if (pl.engagement[b]! >= 0 || pl.hasBall[b] === 1 || isDown(w, b)) return;
+    // F4.2 pullers: a pulling lineman leaves the line before he blocks. He does not take a man until he is a pull step
+    // down the line (J3.2.2 keyRead.pullStepYd), and he never helps on a block already made: his man is the end man
+    // or the linebacker at the hole. Before this, the down lineman over him took him at the snap and power, counter
+    // and dart were run with no puller at the hole.
+    const pulling = beh === PULL;
+    if (pulling) { const dy = pl.posY[b]! - snapY[b]!; if ((dy < 0 ? -dy : dy) < q['keyRead.pullStepYd']!) return; }
     // F12 kickoff return: the blockers are set facing the coverage a few yards off (B6 set-up zone) and get their hands
     // on a cover man running past within arm's reach. Anywhere else, punt returns included, the bodies have to meet.
     const side = w.slots[b]!.side, reach = q['interact.contactGapYd']!, coverReach = w.situation.playKind === 'kickoff' ? q['interact.coverContactGapYd']! : reach;
@@ -317,7 +326,7 @@ export function createInteract(): Interact {
       const e = pl.engagement[d]!;
       if (bound && d !== mine && (mine >= 0 || (e < 0 && (!work || accountedFor(w, d, q))))) continue;
       // An opponent who is himself blocking someone, or who already has two men on him, is not picked up.
-      if (e >= 0 && (w.contests[e]!.defenseSlot !== d || w.contests[e]!.helperSlots.length > 0)) continue;
+      if (e >= 0 && (pulling || w.contests[e]!.defenseSlot !== d || w.contests[e]!.helperSlots.length > 0)) continue;
       const g = gap(w, b, d);
       if (g > bestGap || g > (!pass && COVERING.has(pl.behavior[d]!) && facing(w, d, b) ? coverReach : reach)) continue;
       // Pass protection (J6.2.1): the rusher belongs to the free protector nearest him, so two men do not
@@ -371,6 +380,7 @@ export function createInteract(): Interact {
     run(w: TickWorld): void {
       if (w.tick < 0 || w.deadAtTick !== null || contests === null) return;
       const q = p ?? (p = tickResolverParams(w.params));
+      if (w.tick === 0) for (let s = 0; s < SLOT_COUNT; s++) snapY[s] = w.players.posY[s]!;
       const n = w.contests.length;
       for (let i = 0; i < n; i++) if (open[i]) step(w, i, q);
       for (let b = 0; b < SLOT_COUNT; b++) tryOpen(w, b, q);

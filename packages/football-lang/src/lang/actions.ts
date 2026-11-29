@@ -473,7 +473,12 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       if (first) c.technique['runBlock'] = type === 'kick' ? 'kickOut' : 'lead';
       const k = c.k;
       const near = nearestOf(c, c.oppStart, (e) => type === 'kick' || e.px > k.onLineDepth);
-      const shows = near !== null && dist(near.px, near.py, c.self.px, c.self.py) <= 2 * k.engageRange;
+      // A kick-out puller runs his whole path to the end man before he picks him: the down linemen he passes
+      // on the way belong to the down blocks. A wrapping puller turns up early on a linebacker who shows at the hole.
+      // He turns up only on a man ahead of him along the pull: a linebacker filling the gap he left behind is the
+      // back-side blockers' man, and chasing him put the puller back where he started.
+      const n = c.path.length, along = n > 0 ? sgn(c.path[n - 1]!.py - c.startPy) : 0;
+      const shows = type !== 'kick' && near !== null && c.pathIndex >= n - 1 && (along === 0 || (near.py - c.self.py) * along >= 0) && dist(near.px, near.py, c.self.px, c.self.py) <= 2 * k.engageRange;
       if (c.pathIndex < c.path.length && !shows) { followPath(c); if (c.pathIndex < c.path.length) return false; }
       if (near === null) { followPath(c); return false; }
       aim(c, near.px, near.py); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, near.px, near.py);
