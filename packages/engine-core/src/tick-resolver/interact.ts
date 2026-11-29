@@ -20,7 +20,7 @@ import {
   BEHAVIORS, MOVE_MODES, SLOT_COUNT, SLOTS_PER_TEAM, TICK_S, issToZ, roundSimS, roundYd,
   type Behavior, type ContestInstance, type ContestType, type EngagementParams, type TickWorld,
 } from '@gm/schema';
-import { dSqrt } from '../dmath.ts';
+import { dCos, dSin, dSqrt } from '../dmath.ts';
 import type { Contests } from '../contest/index.ts';
 import type { EngagementLimit } from '../kinematics/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
@@ -244,6 +244,11 @@ export function createInteract(): Interact {
     }
     return -1;
   };
+  /** Blocker `b` is in front of man `d` (his front half): the only place a blocker gets his hands on a man at arm's reach. */
+  const facing = (w: TickWorld, d: number, b: number): boolean => {
+    const pl = w.players, h = pl.headingRad[d]!;
+    return dCos(h) * (pl.posX[b]! - pl.posX[d]!) + dSin(h) * (pl.posY[b]! - pl.posY[d]!) > 0;
+  };
   /** Some blocker of the protection has defender `d` as his man right now. */
   const accountedFor = (w: TickWorld, d: number, q: TickResolverParams): boolean => {
     if (binding === null) return true;
@@ -255,12 +260,14 @@ export function createInteract(): Interact {
     const pl = w.players, beh = pl.behavior[b]!, pass = PASS_BLOCKERS.has(beh);
     if (!pass && !RUN_BLOCKERS.has(beh)) return;
     if (pl.engagement[b]! >= 0 || pl.hasBall[b] === 1 || isDown(w, b)) return;
-    const side = w.slots[b]!.side, reach = q['interact.contactGapYd']!;
+    // F12 kickoff return: the blockers are set facing the coverage a few yards off (B6 set-up zone) and get their hands
+    // on a cover man running past within arm's reach. Anywhere else, punt returns included, the bodies have to meet.
+    const side = w.slots[b]!.side, reach = q['interact.contactGapYd']!, coverReach = w.situation.playKind === 'kickoff' ? q['interact.coverContactGapYd']! : reach;
     // Under a bound protection he takes his own man at once; anyone else only as help on a block already made, or,
     // once he is let go to look for work, late (J6.2.3, J6.2.4).
     const mine = pass && b < SLOTS_PER_TEAM ? assigned(w, b, q) : NOT_IN_PROTECTION;
     const bound = mine !== NOT_IN_PROTECTION, work = bound && mine === -1 && lookingForWork(w);
-    let best = -1, bestGap = reach;
+    let best = -1, bestGap = Math.max(reach, pass ? reach : coverReach);
     for (let d = 0; d < SLOT_COUNT; d++) {
       if (w.slots[d]!.side === side || pl.hasBall[d] === 1 || isDown(w, d) || w.tick < freeUntil[d]! || beaten[b * SLOT_COUNT + d] === 1) continue;
       const e = pl.engagement[d]!;
@@ -268,7 +275,7 @@ export function createInteract(): Interact {
       // An opponent who is himself blocking someone, or who already has two men on him, is not picked up.
       if (e >= 0 && (w.contests[e]!.defenseSlot !== d || w.contests[e]!.helperSlots.length > 0)) continue;
       const g = gap(w, b, d);
-      if (g > bestGap) continue;
+      if (g > bestGap || g > (!pass && COVERING.has(pl.behavior[d]!) && facing(w, d, b) ? coverReach : reach)) continue;
       // Pass protection (J6.2.1): the rusher belongs to the free protector nearest him, so two men do not
       // take one rusher at the snap while the man beside him comes free. Help goes to a blocked rusher only
       // from a protector who has no free rusher of his own near.

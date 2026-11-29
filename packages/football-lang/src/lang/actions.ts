@@ -72,6 +72,23 @@ function followPath(c: Ctx): boolean {
   return false;
 }
 
+/**
+ * F12 hold-up on a return: the blocker does not chase a cover man in the open field (the man runs past him); he
+ * gets onto the man's line to the ball carrier, `holdUpLeadYd` in front of him, sets there and lets him come.
+ * Inside engage range, or with no carrier in sight, he goes at the man himself.
+ */
+function holdUp(c: Ctx, e: PerceivedEntity | null): boolean {
+  if (e === null) { hold(c); return false; }
+  const k = c.k, toMe = dist(e.px, e.py, c.self.px, c.self.py), r = carrierOrBall(c);
+  face(c, e.px, e.py); c.intent.arrival = 'through';
+  if (r === null || toMe <= 2 * k.engageRange) { aim(c, e.px, e.py); return false; }
+  const dx = r.px - e.px, dy = r.py - e.py, len = Math.sqrt(dx * dx + dy * dy);
+  if (len < 1e-6) { aim(c, e.px, e.py); return false; }
+  const lead = Math.min(0.5 * len, k.holdUpLead);
+  aim(c, e.px + (dx / len) * lead, e.py + (dy / len) * lead); c.intent.arrival = 'arrive'; c.intent.moveMode = 'sprint';
+  return false;
+}
+
 function carrierOrBall(c: Ctx): PerceivedEntity | null {
   return seenCarrier(c) ?? c.view.ball();
 }
@@ -391,6 +408,7 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
     const target = env.sel(str(a, 'target')), type = str(a, 'type'), ps = playside(env);
     return (c, first) => {
       if (first) c.technique['runBlock'] = type;
+      if (type === 'holdUp') return holdUp(c, target(c) ?? nearestOf(c, c.oppStart));
       const e = target(c);
       if (e === null) { hold(c); return false; }
       const off = c.k.shoulderOffset;
