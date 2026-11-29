@@ -22,7 +22,7 @@ export {
   type UserSign, type UserExit, type UserReview, type UserSeason, type UserSecurityState, type SeatRead,
 } from './user-security.ts';
 export { hiringRulesOf, userPermission, type PermissionRead } from './permission.ts';
-export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, type WorkTotals, type WorkRecordPort, type StaffReview } from './staff-review.ts';
+export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, jobStandard, driftedAreas, spreadOf, placed, STANDARD_MIN_GROUP, STANDARD_MIN_TEAMS, type WorkTotals, type WorkRecordPort, type StaffReview, type Spread, type StandardEntry, type JobStandard } from './staff-review.ts';
 export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
