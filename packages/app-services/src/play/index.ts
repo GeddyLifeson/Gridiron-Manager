@@ -31,3 +31,4 @@ export { electCaptains, standings as playerStandings, rosterTies, SLOT_OF_POSITI
 export { PLAYER_TALKS_KEY, CAREER_PROMISE_TYPES, playerTalksState, playerTalksWeek, talkTo, answerDemotion, meetingInputs, userSeat, roleOf, type PlayerTalksState, type TalkLog, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
+export { roomText, talkablePlayers, careerMeeting, talkRequestOf, talkOutcomeText, demotionRows, DEMOTION_CHOICES, roomPanels, runRoomCommand, type TalkablePlayer, type DemotionRow, type RoomPanels, type RoomCommand } from './room-screens.ts';

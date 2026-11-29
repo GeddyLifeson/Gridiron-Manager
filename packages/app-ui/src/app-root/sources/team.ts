@@ -18,7 +18,8 @@ import type { CapUi } from '../../screens/cap/view.ts';
 import type { DepthChartHost } from '../../screens/depth-chart/index.ts';
 import type { DepthChartUi, UiRosterCard } from '../../screens/depth-chart/view.ts';
 import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
-import type { UiDelegation } from '../../screens/people/work-view.ts';
+import type { UiDelegation, UiMeeting } from '../../screens/people/work-view.ts';
+import type { UiRoomPanels } from '../../screens/people/room-view.ts';
 import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
@@ -32,7 +33,7 @@ function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
 }
 
 /** The people host over the seat's observed world. Intents other than opening a screen have no command yet. */
-export function peopleHostFor(seat: SeatWorld): PeopleHost {
+export function peopleHostFor(seat: SeatWorld, onChange?: () => void): PeopleHost {
   const world = observedOnce(seat);
   const limits = play.rosterLimits(seat.leagueRules, seat.level);
   const club = seat.teamId;
@@ -49,9 +50,10 @@ export function peopleHostFor(seat: SeatWorld): PeopleHost {
       return peopleModels.displayName(p?.name, personId);
     },
     // Content keys the screens show through the host: staff job ids read as their catalogue titles.
-    text: (key) => peopleModels.jobTitle(key) ?? key,
+    text: (key) => peopleModels.jobTitle(key) ?? play.roomText(key),
     // Re-evaluation, notes and meeting requests are world commands the career root does not run yet.
     dispatch: () => undefined,
+    ...roomHostFor(seat, onChange),
   };
 }
 
@@ -72,19 +74,47 @@ export function capHostFor(seat: SeatWorld): CapHost | null {
  */
 export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): PeopleWorkHost {
   const args = [seat.world, seat.teamId, seat.level, seat.userPersonId] as const;
+  const year = seat.year;
+  let line: string | null = null;
   return {
     delegation: () => play.seatDelegation(...args) as unknown as UiDelegation | null,
     previewDelegation: (draft) => play.seatDelegation(...args, draft as never) as unknown as UiDelegation | null,
-    meeting: () => null,
+    // One-on-one talks and promises (L1.2, L1.3) run on the career year; a quick start has none.
+    meeting: (personId) => (year ? (play.careerMeeting(year, personId) as unknown as UiMeeting | null) : null),
     staffTalk: () => null,
     staffList: () => (play.seatDelegationInputs(...args)?.staff ?? []).map((s) => ({ personId: s.personId, name: s.name })),
-    text: (key) => peopleModels.jobTitle(key) ?? key,
+    ...(year ? {
+      players: () => play.talkablePlayers(year),
+      demotions: () => play.demotionRows(year),
+      lastLine: () => line,
+    } : {}),
+    text: (key) => peopleModels.jobTitle(key) ?? play.roomText(key),
     dispatch: (i) => {
       if (i.kind === 'preset') play.saveSeatDelegation(...args, { preset: i.preset });
       else if (i.kind === 'saveDelegation') play.saveSeatDelegation(...args, { assignments: i.assignments as never });
-      else return;
+      else if (i.kind === 'say' && year) {
+        const req = play.talkRequestOf(i.personId, i.responseId);
+        try { line = req ? play.talkOutcomeText(year.talkTo(req)) : 'That answer is not one you can give.'; } catch (e) { line = refusal(e); }
+      } else if (i.kind === 'answerDemotion' && year) {
+        try { year.answerDemotion(i.playerId, i.choice); line = `Done: ${play.roomText(`demotion.${i.choice}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }
+      } else return;
       onChange?.();
     },
+  };
+}
+
+/** A career refusal in its own words, without the module prefix. */
+const refusal = (e: unknown): string => (e instanceof Error ? e.message.replace(/^[a-z ]+: /, '') : String(e));
+
+/** The locker room's talks picker, crisis panel and captains panel over the career year (none on a quick start). */
+export function roomHostFor(seat: SeatWorld, onChange?: () => void): Pick<PeopleHost, 'room' | 'roomLine' | 'roomDispatch'> {
+  const year = seat.year;
+  if (!year) return {};
+  let line: string | null = null;
+  return {
+    room: () => play.roomPanels(year) as UiRoomPanels | null,
+    roomLine: () => line,
+    roomDispatch: (i) => { line = play.runRoomCommand(year, i).line; onChange?.(); },
   };
 }
 
@@ -118,7 +148,7 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
     const depthHost = seat ? depthChartHostFor(seat, onChange) : null;
-    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}), ...reviewSources(seat) } : {};
+    s = seat ? { people: peopleHostFor(seat, onChange), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}), ...reviewSources(seat) } : {};
     made.set(port, s);
   }
   return s;

@@ -31,3 +31,8 @@ export const CRISIS_CONTENT = { catalogue: crisisCatalogue, acts: crisisActs } a
  * health step reads them through league `medical.catalogueFrom` (written structurally: no league import here).
  */
 export const INJURY_CATALOGUE_ROWS: readonly unknown[] = injuryCatalogue.rows;
+// The English templates for the crisis catalogue and its acts (titles, stage lines, act labels): the room panels
+// show a crisis and the acts it offers in these words.
+import crisisTextEn from '../../data/templates/en/crisis.json' with { type: 'json' };
+import actsTextEn from '../../data/templates/en/acts.json' with { type: 'json' };
+export const CRISIS_TEXT_EN = { crisis: crisisTextEn, acts: actsTextEn } as const;
