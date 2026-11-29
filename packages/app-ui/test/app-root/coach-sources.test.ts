@@ -32,7 +32,7 @@ describe('coach sources in hubSources', () => {
   });
   it('a world with a user mounts the coach screens, the Office list and the notebook over a host for that world', () => {
     const w = { userPersonId: 7 };
-    const s = coachSources(input(w), stand, () => null);
+    const s = coachSources(input(w), stand, () => null, () => null);
     expect(made).toEqual([w]);
     expect(Object.keys(s).sort()).toEqual(['assignments', 'career', 'notebook']);
     expect(s.career!.finance(P)).toEqual(E.finance(R));
