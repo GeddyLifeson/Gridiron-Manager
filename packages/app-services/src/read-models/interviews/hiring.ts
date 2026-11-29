@@ -64,7 +64,7 @@ export function hiringHost(world: LiveWorld, opts: HiringHostOptions = {}): Hiri
       name: personName(id), record: recordOf(id),
       referrals: (refs.get(id) ?? []).map((x) => ({ name: personName(x.refereeId), regard: x.regard, tieToYou: x.tieToHirer })),
     }));
-    return { opening, slate: r.outcome.slate, candidates, delegateTo: r.delegateTo === null ? null : personName(r.delegateTo) };
+    return { opening, slate: r.outcome.slate, candidates, delegateTo: r.delegateTo === null ? null : personName(r.delegateTo), recommend: r.role === 'panel' };
   };
   return {
     chairs: () => rows().map((r) => ({ seatId: r.seatId, title: titleOf(world.jobs.get(r.seatId)?.catalogueId ?? ''), status: r.status, waiting: r.pending !== null })),

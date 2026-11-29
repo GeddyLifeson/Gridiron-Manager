@@ -42,6 +42,8 @@ describe('his job applications (job market apply button, coach.interview)', () =
       act: () => ({ ok: true, state: { answers: {}, submitted: false } }),
       answerOffer: (accept) => { log.push(['offer', accept]); return { ok: true }; },
       recordTask: (taskId) => { log.push(['task', taskId]); return { ok: true, grade: 1 }; },
+      work: () => null,
+      handIn: (taskId) => { log.push(['hand_in', taskId]); return { ok: true, grade: 1 }; },
     };
   }
   it('the apply button sends the chair to the world and ignores other intents', () => {

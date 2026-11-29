@@ -984,7 +984,9 @@ function fillStaff(c: Cycle, teamId: number, v: Views, only?: ReadonlySet<number
   if (headId === null || (headId === c.world.userPersonId && only === undefined)) return;
   const prospects = prospectsOf(c, teamId);
   let staff = staffOf(c, teamId);
-  const held = only === undefined ? HELD.get(c) : undefined;
+  const held0 = only === undefined ? HELD.get(c) : undefined;
+  const led = only === undefined ? userLedHold(c, teamId, staff) : null;
+  const held = led === null || led.size === 0 ? held0 : new Set([...(held0 ?? []), ...led]);
   const openSeats = staff.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD && (only === undefined || only.has(x.seatId)) && !held?.has(x.seatId)).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId);
   const taken = new Set<number>();
   const staffIdsOf = staff.seats.filter((x) => x.holderPersonId !== null && x.holderPersonId !== headId).map((x) => x.holderPersonId!);
@@ -1071,6 +1073,14 @@ export interface StaffSearchSeat {
   readonly delegateTo: number | null;
   /** His act waiting for the next pass, or null. */
   readonly pending: StaffAct | null;
+  /**
+   * 'panel' when he is a coordinator leading the panel for a chair below him on an AI head coach's staff:
+   * an offer is his recommendation, which the head coach acts on; a hand-off leaves the chair to the head
+   * coach. Absent means his own staff as head coach.
+   */
+  readonly role?: 'panel';
+  /** Passes a panel chair has waited for his word since it was staged; it waits USER_PANEL_PASSES. */
+  readonly waited?: number;
   readonly offered: readonly number[];
   readonly declined: readonly number[];
   readonly status: 'open' | 'delegated' | 'filled';
@@ -1112,20 +1122,68 @@ function userHeadTeam(c: Cycle): number | null {
   return c.ix.heldBy(u).find((j) => j.positionId === HEAD)?.teamId ?? null;
 }
 
-/** Every pass: apply his acts, hand delegated chairs to the lead below him, and stage any open chair not yet searched. */
+/** Passes a chair he leads the panel for waits for his pick before the head coach goes ahead (`user.panelPasses`; F-user-reach-0003 Assumption; Marlon 2026-11-26 14:27). */
+export const USER_PANEL_PASSES = param('user.panelPasses');
+
+/** The team where the user holds a staff chair under an AI head coach, or null. */
+function userPanelTeam(c: Cycle): number | null {
+  const u = c.world.userPersonId;
+  if (u === null) return null;
+  const j = c.ix.heldBy(u).find((x) => x.positionId !== HEAD && headJob(c, x.teamId)?.holderPersonId !== u);
+  return j?.teamId ?? null;
+}
+
+/** Open chairs on a team whose panel the user leads (he is the first holder up the reporting line). */
+function userLedSeats(c: Cycle, teamId: number, staff: positions.Staff): number[] {
+  const u = c.world.userPersonId;
+  if (u === null || !staff.seats.some((x) => x.holderPersonId === u)) return [];
+  const appointer = appointerOf(c.world, teamId);
+  return staff.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD && interviews.panelFor(staff.seats, x.seatId, appointer)[0] === u).map((x) => x.seatId);
+}
+
+/** Chairs an AI head coach's fill skips this pass: the user leads their panel and has not left them to him. */
+function userLedHold(c: Cycle, teamId: number, staff: positions.Staff): Set<number> | null {
+  const u = c.world.userPersonId;
+  if (u === null || headJob(c, teamId)?.holderPersonId === u) return null;
+  const ids = userLedSeats(c, teamId, staff);
+  if (ids.length === 0) return null;
+  const rows = userStaffOf(c.world).seats;
+  return new Set(ids.filter((id) => !rows.some((r) => r.seatId === id && r.role === 'panel' && r.status === 'delegated')));
+}
+
+/**
+ * Every pass: apply his acts, hand delegated chairs on, and stage any open chair not yet searched. As head
+ * coach these are his own staff's chairs (he offers, or hands a chair to the lead below him). As a
+ * coordinator under an AI head coach they are the chairs whose panel he leads: he reads the same search,
+ * recommends one candidate (the head coach makes the offer) or leaves it to the head coach, who goes ahead
+ * on his own after USER_PANEL_PASSES passes without a word.
+ */
 function userStaffPass(c: Cycle): void {
   const user = c.world.userPersonId;
-  const teamId = userHeadTeam(c);
+  const headTeam = userHeadTeam(c);
+  const teamId = headTeam ?? userPanelTeam(c);
   const st = userStaffOf(c.world);
   if (user === null || teamId === null) {
     if (st.seats.length > 0) writeUserStaff(c.world, []);
     return;
   }
+  const panel = headTeam === null;
+  const headId = panel ? headJob(c, teamId)?.holderPersonId ?? null : user;
+  if (headId === null) { if (st.seats.length > 0) writeUserStaff(c.world, []); return; }
   let staff = staffOf(c, teamId);
-  const openIds = new Set(staff.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD).map((x) => x.seatId));
+  const openOf = (s: positions.Staff): Set<number> => new Set(panel ? userLedSeats(c, teamId, s) : s.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD).map((x) => x.seatId));
+  const openIds = openOf(staff);
   if (openIds.size === 0 && st.seats.length === 0) return;
   // Searches for chairs that are no longer his or no longer open are closed.
-  let rows = st.seats.filter((x) => x.teamId === teamId && (x.status === 'filled' ? x.season === c.season : openIds.has(x.seatId)));
+  let rows = st.seats.filter((x) => x.teamId === teamId && (x.role === 'panel') === panel && (x.status === 'filled' ? x.season === c.season : openIds.has(x.seatId)));
+  // A panel chair he left unanswered goes to the head coach once its wait is over.
+  if (panel) {
+    rows = rows.map((r) => {
+      if (r.status !== 'open' || r.pending !== null) return r;
+      const waited = (r.waited ?? 0) + 1;
+      return waited >= USER_PANEL_PASSES ? { ...r, waited, pending: { kind: 'delegate' } as const } : { ...r, waited };
+    });
+  }
   const v = views(c.world);
   const prospects = prospectsOf(c, teamId);
   const delegated = new Set<number>();
@@ -1150,20 +1208,24 @@ function userStaffPass(c: Cycle): void {
     staff = staffOf(c, teamId);
     return { ...row, pending: null, offered: [...row.offered, who], status: 'filled' as const, hired: who };
   });
+  // Under an AI head coach a chair left to him goes back to his own fill.
   if (delegated.size > 0) { fillStaff(c, teamId, v, delegated); staff = staffOf(c, teamId); }
   // Stage every open chair with no live search (a chair whose search went stale over a season is searched again).
   const live = new Map(rows.map((x) => [x.seatId, x]));
-  const staffIds = staff.seats.filter((x) => x.holderPersonId !== null && x.holderPersonId !== user).map((x) => x.holderPersonId!);
+  const staffIds = staff.seats.filter((x) => x.holderPersonId !== null && x.holderPersonId !== user && x.holderPersonId !== headId).map((x) => x.holderPersonId!);
   const taken = new Set<number>();
-  for (const seat of staff.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId)) {
+  const stageIds = openOf(staff);
+  for (const seat of staff.seats.filter((x) => stageIds.has(x.seatId)).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId)) {
     const had = live.get(seat.seatId);
     if (had && (had.status === 'delegated' || (had.status === 'open' && had.season === c.season && had.offered.length < had.outcome.interviewed.length))) continue;
-    const sp = seatPool(c, staff, seat.seatId, user, staffIds, taken, v);
+    if (panel && had && had.season === c.season) continue;
+    const sp = seatPool(c, staff, seat.seatId, headId, staffIds, taken, v);
     if (sp === null) { live.delete(seat.seatId); continue; }
     const res = interviews.runSearch({ opening: sp.opening, panel: sp.panel, pool: sp.listed, stream: stream(c.world.seed, STREAM_USER_STAFF, ['search', seat.seatId, c.season]), offer: () => false });
-    const lead = sp.panel.find((m) => m.lead)?.personId ?? null;
+    const lead = panel ? headId : sp.panel.find((m) => m.lead)?.personId ?? null;
     live.set(seat.seatId, { seatId: seat.seatId, teamId, season: c.season, opening: sp.opening, outcome: { ...res, offered: [], declined: [], hired: null },
-      referrals: sp.listed.filter((a) => res.shortlist.includes(a.personId)).map((a) => ({ personId: a.personId, referrals: a.referrals })), delegateTo: lead, pending: null, offered: [], declined: [], status: 'open', hired: null });
+      referrals: sp.listed.filter((a) => res.shortlist.includes(a.personId)).map((a) => ({ personId: a.personId, referrals: a.referrals })), delegateTo: lead, pending: null, offered: [], declined: [], status: 'open', hired: null,
+      ...(panel ? { role: 'panel' as const, waited: 0 } : {}) });
   }
   for (const [id, row] of live) if (row.status === 'filled' && row.season !== c.season) live.delete(id);
   writeUserStaff(c.world, [...live.values()]);
@@ -1180,18 +1242,13 @@ function userStaffPass(c: Cycle): void {
 // did not apply for fills as usual once the hold ends. All of it is user-only: a world with no user, or a
 // user who never applies, runs as before apart from the held chairs' later fill.
 
+/** Weekly passes a reachable chair waits for his application (`user.holdPasses`; F-user-reach-0002 Verified, assistants F-user-reach-0004 Assumption). */
+export const USER_HOLD_PASSES = param('user.holdPasses');
 /**
- * Weekly passes a reachable chair waits for his application. Research 2026-11-29 (research/coach-hiring-reach-hold-2026-11-29.md):
- * NFL head searches after the January 2026 vacancies took 8 to 27 days, median 16; college about 17 days. Not yet a
- * fact row (sources read through a summarizer; re-check quotes first). Assistant chairs: no source.
+ * Rungs above his own he may apply for (`user.reach`; F-user-reach-0001 Verified). Head chairs use the K8.4.2
+ * long-list rule instead (holdHeadsForUser).
  */
-export const USER_HOLD_PASSES = 3;
-/**
- * Rungs above his own he may apply for. Research 2026-11-29 (same file): coordinators mostly come from position
- * coaches and head coaches mostly from coordinators; position coach straight to head coach is rare. Not yet a fact row.
- * Head chairs use the K8.4.2 long-list rule instead (holdHeadsForUser).
- */
-export const USER_REACH = 2;
+export const USER_REACH = param('user.reach');
 /** `LiveWorld.systemState` key of his applications and the held chairs. */
 export const USER_JOBS_KEY = 'world.turnover.userJobs';
 const STREAM_USER_JOBS = 'world.turnover.userJobs';
