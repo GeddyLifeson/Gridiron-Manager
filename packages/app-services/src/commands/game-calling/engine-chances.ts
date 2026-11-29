@@ -9,13 +9,16 @@
 //   except for blocks, which the tick engine does not build yet (kick-op.ts header).
 // - Field goals, reference resolver: the reference resolver does not read the kicker; the measured table.
 // - Conversion by yards to go, punts and two-point tries: the measured engine table (engine-chances-table.ts),
-//   by level and resolver. No matchup yet: the engine's response to the offense's short-yardage strength and to the
-//   punter has not been measured, so the truth is the engine's league average for those (owed, see the PR).
+//   by level and resolver, moved by this game's matchup (thread "Add matchup effects to conversions and punts"):
+//   conversion and two-point tries by the gap between the side's offense unit and the opponent's defense unit, on the
+//   logit scale; the punt end by the side's punter against the table's roster level, in yards. The slopes are the
+//   engine's own measured response (ENGINE_MATCHUP), so the truth stays what the engine will draw from.
 import { ball, contest } from '@gm/engine-core';
 import { environment } from '@gm/engine-game';
 import type { strength } from '@gm/models';
-import type { FieldGeometry, GameInput, GameSituation, ParamTable, RuleSet, Side } from '@gm/schema';
-import { ENGINE_CHANCES, type EngineChanceTable } from './engine-chances-table.ts';
+import { generator } from '@gm/people';
+import type { FieldGeometry, GameInput, GameSituation, ParamTable, RuleSet, Side, SimTeam } from '@gm/schema';
+import { ENGINE_CHANCES, ENGINE_MATCHUP, type EngineChanceTable, type EngineMatchupSlopes } from './engine-chances-table.ts';
 
 export type EngineResolver = 'tick' | 'reference';
 
@@ -33,6 +36,75 @@ const bandIndex = (bands: readonly (number | null)[], v: number): number => {
   return i < 0 ? bands.length - 1 : i;
 };
 
+/** Profile position of each engine slot (content port order, seat-depth.ts SLOTS): its primary grades are the job's. */
+const OFFENSE_SLOT_PROFILE = ['OT', 'IOL', 'IOL', 'IOL', 'OT', 'QB', 'RB', 'WR', 'WR', 'TE', 'WR'] as const;
+const DEFENSE_SLOT_PROFILE = ['EDGE', 'DT', 'DT', 'EDGE', 'LB', 'LB', 'LB', 'CB', 'CB', 'S', 'S'] as const;
+/** Punting grades the tick kick operation reads (engine-core kick-op.ts). */
+export const PUNT_GRADES = ['leg_strength_punt', 'hang_time', 'directional_punting', 'punt_get_off_time'] as const;
+
+const primaryCache = new Map<string, readonly string[]>();
+/**
+ * The primary grades of a profile position (D13 POSITION_RELEVANCE 'p' groups): the talent census measure, less
+ * `decision_risk`, which is a tendency (D4.5.1: 50 is neither careful nor bold), not a grade.
+ */
+function primaryGrades(profile: string): readonly string[] {
+  let hit = primaryCache.get(profile);
+  if (!hit) {
+    const rel = generator.POSITION_RELEVANCE[profile as keyof typeof generator.POSITION_RELEVANCE] as Readonly<Record<string, string>>;
+    hit = Object.entries(generator.GROUPS).filter(([g]) => rel[g] === 'p').flatMap(([, list]) => list).filter((a) => a !== 'decision_risk');
+    primaryCache.set(profile, hit);
+  }
+  return hit;
+}
+
+const meanOf = (p: SimTeam['players'][number] | undefined, attrs: readonly string[]): number | null => {
+  if (!p) return null;
+  let sum = 0, n = 0;
+  for (const a of attrs) { const v = p.attributes[a]; if (v !== undefined) { sum += v; n++; } }
+  return n ? sum / n : null;
+};
+
+/**
+ * Skill of a team's base offense or defense unit: the mean, over its eleven, of each man's primary grades for the
+ * slot he plays (the D13.4.1 census measure, per slot). Null when the unit is not in the depth chart.
+ */
+export function unitSkill(team: SimTeam, unit: 'offense' | 'defense'): number | null {
+  const ids = team.depth[unit];
+  if (!ids?.length) return null;
+  const profiles = unit === 'offense' ? OFFENSE_SLOT_PROFILE : DEFENSE_SLOT_PROFILE;
+  let sum = 0, n = 0;
+  ids.slice(0, 11).forEach((id, i) => {
+    const v = meanOf(team.players.find((x) => x.playerId === id), primaryGrades(profiles[i] ?? profiles[profiles.length - 1]!));
+    if (v !== null) { sum += v; n++; }
+  });
+  return n ? sum / n : null;
+}
+
+/** The punter's skill: the mean of his punting grades (the punt unit's kicker slot, else the plain kick unit's). */
+export function punterSkill(team: SimTeam): number | null {
+  const id = (team.depth['kick:punt'] ?? team.depth['kick'])?.[KICK_SLOT.kicker];
+  return meanOf(team.players.find((x) => x.playerId === id), PUNT_GRADES);
+}
+
+const logit = (p: number): number => Math.log(p / (1 - p));
+const expit = (x: number): number => 1 / (1 + Math.exp(-x));
+/** A share moved on the logit scale. Shares at 0 or 1 stay there. */
+export const shiftShare = (p: number, dLogit: number): number => (p <= 0 || p >= 1 || dLogit === 0 ? p : expit(logit(p) + dLogit));
+
+export function matchupFor(rules: RuleSet, resolver: EngineResolver): EngineMatchupSlopes {
+  const level = rules.level === 'college' ? 'college' : 'pro';
+  const m = ENGINE_MATCHUP[`${level}:${resolver}`];
+  if (!m) throw new Error(`engine chances: no measured matchup slopes for ${level}:${resolver}`);
+  return m;
+}
+
+/** The gaps this game's rosters give the side: offense against the defense across, and punter against the table level. */
+export function matchupGaps(input: Pick<GameInput, 'teams'>, side: Side, m: EngineMatchupSlopes): { readonly offense: number; readonly punter: number } {
+  const own = input.teams[side], opp = input.teams[side === 0 ? 1 : 0];
+  const off = unitSkill(own, 'offense'), def = unitSkill(opp, 'defense'), punter = punterSkill(own);
+  return { offense: off === null || def === null ? 0 : off - def, punter: punter === null ? 0 : punter - m.rosterIss };
+}
+
 export function tableFor(rules: RuleSet, resolver: EngineResolver): EngineChanceTable {
   const level = rules.level === 'college' ? 'college' : 'pro';
   const t = ENGINE_CHANCES[`${level}:${resolver}`];
@@ -40,9 +112,11 @@ export function tableFor(rules: RuleSet, resolver: EngineResolver): EngineChance
   return t;
 }
 
+const toGoBand = (t: EngineChanceTable, distanceYd: number): number => bandIndex(t.toGoBands, Math.max(1, Math.ceil(distanceYd - 1e-9)));
+
 /** Engine conversion share at a distance: the fourth-down band, or the third-down band when that is thin. */
 export function engineConvert(t: EngineChanceTable, distanceYd: number): number {
-  const i = bandIndex(t.toGoBands, Math.max(1, Math.ceil(distanceYd - 1e-9)));
+  const i = toGoBand(t, distanceYd);
   const [share, n] = t.fourth[i]!;
   return n >= MIN_BAND_SNAPS ? share : t.third[i]![0];
 }
@@ -94,6 +168,15 @@ export function placeKickChance(c: PlaceKickContext, s: GameSituation, ytg: numb
   }, { zSnap: zOf(team, kind, KICK_SLOT.snapper, 'long_snap'), zHold: zOf(team, kind, KICK_SLOT.holder, 'holding'), hurried: false }, p);
 }
 
+/**
+ * Table make share of a field goal snapped `ytg` from the goal. The last kick band has no upper bound, so past the
+ * book's range (chances.ts FG_MAX_KICK_YD, where the book's chance is 0) no kick is tried: without this a 90-yard
+ * kick would carry the long band's share.
+ */
+function tableFieldGoal(t: EngineChanceTable, book: strength.ChartEstimates, ytg: number): number {
+  return book.fieldGoal(ytg) > 0 ? t.fieldGoal[bandIndex(t.kickBands, ytg + 17)]![0] : 0;
+}
+
 export interface EngineChanceOptions extends PlaceKickContext {
   readonly resolver: EngineResolver;
   /** The league chances (the book), for the miss spot rule. */
@@ -106,15 +189,40 @@ export function engineChances(o: EngineChanceOptions, s: GameSituation): strengt
   const field = o.rules.num('field.goal_to_goal_yd');
   const tick = o.resolver === 'tick';
   const kickTryYtg = o.rules.num('try.kick_snap_yardline');
+  const m = matchupFor(o.rules, o.resolver);
+  const gaps = matchupGaps(o.input, o.side, m);
+  const dConvert = (d: number): number => (m.convertLogitPerIss[toGoBand(t, d)] ?? 0) * gaps.offense;
+  const dPunt = (ytg: number): number => (m.puntEndYdPerIss[bandIndex(t.puntBands, ytg)] ?? 0) * gaps.punter;
+  return {
+    convert: (d) => shiftShare(engineConvert(t, d), dConvert(d)),
+    fieldGoal: (ytg) => (tick ? placeKickChance(o, s, ytg) : tableFieldGoal(t, o.book, ytg)),
+    missedFieldGoalSpot: o.book.missedFieldGoalSpot,
+    punt: (ytg) => {
+      // A better punter leaves the receiver nearer his own goal; the end stays on the field.
+      const end = Math.min(field - 1, Math.max(1, enginePuntEnd(t, ytg) - dPunt(ytg)));
+      return ytg - end < PUNT_MIN_NET_YD ? null : field - end;
+    },
+    kickTry: tick ? placeKickChance(o, s, kickTryYtg, 'try_kick') : t.kickTry[0],
+    twoPoint: shiftShare(t.twoPoint[0], dConvert(o.rules.num('try.two_point_snap_yardline'))),
+  };
+}
+
+/**
+ * The engine's chances with no game in hand (an interview board, a lesson): the measured table for every unit,
+ * field goals included, so the kicker is the engine's league-average kicker at the default grade (table header).
+ */
+export function tableChances(rules: RuleSet, resolver: EngineResolver, book: strength.ChartEstimates): strength.ChartEstimates {
+  const t = tableFor(rules, resolver);
+  const field = rules.num('field.goal_to_goal_yd');
   return {
     convert: (d) => engineConvert(t, d),
-    fieldGoal: (ytg) => (tick ? placeKickChance(o, s, ytg) : t.fieldGoal[bandIndex(t.kickBands, ytg + 17)]![0]),
-    missedFieldGoalSpot: o.book.missedFieldGoalSpot,
+    fieldGoal: (ytg) => tableFieldGoal(t, book, ytg),
+    missedFieldGoalSpot: book.missedFieldGoalSpot,
     punt: (ytg) => {
       const end = enginePuntEnd(t, ytg);
       return ytg - end < PUNT_MIN_NET_YD ? null : field - end;
     },
-    kickTry: tick ? placeKickChance(o, s, kickTryYtg, 'try_kick') : t.kickTry[0],
+    kickTry: t.kickTry[0],
     twoPoint: t.twoPoint[0],
   };
 }

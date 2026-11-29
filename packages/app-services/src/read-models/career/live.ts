@@ -7,7 +7,7 @@ import { ladder, life, positions, record } from '@gm/career';
 import type { JobHistoryRow, JobRecord, PersonRecord, TeamRecord, WorldDate, WorldEvent } from '@gm/schema';
 import type { ObservedWorld } from '../../observer/index.ts';
 import type { AssignmentsInput } from './assignments.ts';
-import type { CareerInput, NetworkInput, StintInput } from './career.ts';
+import type { AudienceInput, CareerInput, NetworkInput, StintInput } from './career.ts';
 import type { ContractInput } from './contract.ts';
 import { param } from './params.ts';
 import type { RecordInput, SeasonInput } from './record.ts';
@@ -31,6 +31,8 @@ export interface LiveCareerOptions {
   readonly catalogue?: positions.Catalogue;
   /** The coach's own file (career.coach): contract, market, money and life inputs, and his boss's hours expectation. */
   readonly coach?: { readonly personId: number; readonly inputs: CoachScreenInputs; readonly hoursCulture: number };
+  /** His reputation by audience (E5.1, reputation-feed.ts), or absent: the panel then reads "unknown". */
+  readonly audiences?: (personId: number) => readonly AudienceInput[];
 }
 
 const nameOf = (p: Pick<PersonRecord, 'name'> | undefined): string => (p?.name ? `${p.name.first} ${p.name.last}`.trim() : '');
@@ -110,8 +112,8 @@ export function careerSourcesOf(world: ObservedWorld, opts: LiveCareerOptions): 
       return {
         name: nameOf(p), seat: seatOf(personId), jobId: j && known(j.catalogueId) ? j.catalogueId : null, team: j ? teamName(teams.get(j.teamId)) : null,
         stints: stints(personId), network: network(personId),
-        // Regard by audience is not in the save yet (CR-CS-2); the screen reads "unknown" until it is.
-        audiences: [], enrolment: null, catalogue: cat,
+        // Regard by audience is folded from his record when the host passes it (E5.1; else "unknown").
+        audiences: opts.audiences ? [...opts.audiences(personId)] : [], enrolment: null, catalogue: cat,
       };
     },
     jobMarket(personId) {

@@ -18,6 +18,7 @@ import { full } from '@gm/football-content';
 import { resolveRuleSet } from '@gm/rules-data';
 import * as chart from './chart/index.ts';
 import { UNIT_JERSEYS, createStarterContentPort, type StarterContentOptions } from './tick-content.ts';
+import { PARAMS as ST_LOOK_PARAMS } from './st-look-params.ts';
 import type { SeasonPorts, StatLine } from './types.ts';
 
 /** Every parameter file of the modules a phase 1 game runs. A name defined twice is an error. */
@@ -37,6 +38,8 @@ export const TICK_PARAM_FILES: readonly ParamFile[] = [
   qb.PARAMS, tickResolver.PARAMS, carrier.PARAMS, foulsInjuries.PARAMS, ...lang.PARAM_FILES,
   // J12.6.1 and J12.8.1: the crowd on each play (tick content) and the gate venue.
   environment.PARAMS,
+  // F12 return-unit looks (tick content): measured punt rush counts.
+  ST_LOOK_PARAMS,
 ];
 
 /** The game modules' files and the tick path's together: what a game with the tick resolver reads. */
@@ -100,9 +103,16 @@ export interface RealGameCore {
   readonly resolverId: RealResolver;
   input(gameIndex: number, seedHex: string): GameInput;
   /** The game's dependencies; `seat.extraPlays` lets the tick engine run plays the seat drew (G-90). */
-  deps(input: GameInput, seat?: SeatPlays): GameDeps;
-  simulate(input: GameInput): ReturnType<typeof flow.simulateGame>;
+  deps(input: GameInput, seat?: SeatPlays, books?: GameBooks): GameDeps;
+  /** A whole game; `books` gives each side its staff's own book (the level starter book where null or left out). */
+  simulate(input: GameInput, books?: GameBooks): ReturnType<typeof flow.simulateGame>;
 }
+
+/**
+ * Each side's game book, home (side 0) first: the team's offensive caller's book for offense menus and its defensive
+ * caller's for defense (world turnover/books.ts `teamBook`). Only the tick engine reads a book.
+ */
+export type GameBooks = readonly [full.StarterBook | null, full.StarterBook | null];
 
 /** Plays the seat drew in the play designer, by content id (tick-content `StarterContentOptions.extraPlays`). */
 export interface SeatPlays { readonly extraPlays?: StarterContentOptions['extraPlays'] }
@@ -211,15 +221,16 @@ export function createRealGameCore(ruleSetId: string, opts: RealGameOptions = {}
       crew: officiating.crew.neutralCrew(1), environment: gameEnvironment, seedHex, fidelityTier: 'B',
     };
   };
-  const deps = (inp: GameInput, seat?: SeatPlays): GameDeps => ({
+  const bookFor = (books: GameBooks | undefined, side: 0 | 1): full.StarterBook | null => (book === null ? null : books?.[side] ?? book);
+  const deps = (inp: GameInput, seat?: SeatPlays, books?: GameBooks): GameDeps => ({
     rules, params, geometry, streams: streamSource(seedFromHex(inp.seedHex)), math: DMATH,
     resolver: tick ? createRealTickResolver(site, seat) : resolver.REFERENCE_RESOLVER, officiating: off,
     deciders: [
-      chart.createChartCaller({ side: 0, geometry, roster: chart.depthRoster(inp.teams[0].depth), regulationPeriods, overrides, book }),
-      chart.createChartCaller({ side: 1, geometry, roster: chart.depthRoster(inp.teams[1].depth), regulationPeriods, overrides, book }),
+      chart.createChartCaller({ side: 0, geometry, roster: chart.depthRoster(inp.teams[0].depth), regulationPeriods, overrides, book: bookFor(books, 0) }),
+      chart.createChartCaller({ side: 1, geometry, roster: chart.depthRoster(inp.teams[1].depth), regulationPeriods, overrides, book: bookFor(books, 1) }),
     ],
   });
-  return { rules, params, resolverId, input, deps, simulate: (inp) => flow.simulateGame(inp, deps(inp)) };
+  return { rules, params, resolverId, input, deps, simulate: (inp, books) => flow.simulateGame(inp, deps(inp, undefined, books)) };
 }
 
 export interface RealPortOptions {
@@ -250,6 +261,11 @@ export function fixtureInput(game: RealGameCore, f: { gameId: number; phase: str
 export function outcomeOf(
   game: RealGameCore, f: { gameId: number; home: number; away: number }, input: GameInput, res: ReturnType<typeof flow.simulateGame>,
   statsModule: ReturnType<typeof stats.createStatsModule> = stats.createStatsModule({ geometry: field.fieldGeometry(game.rules), params: game.params }),
+  /**
+   * Sides whose team is made of world people (gameday `worldTeam`): their engine ids are person ids and the lines
+   * keep them. Other sides are placeholder rosters, mapped to season-wide slot ids (`seasonPlayerId`).
+   */
+  worldSides: readonly [boolean, boolean] = [false, false],
 ): ReturnType<SeasonPorts['playGame']> {
   const score = res.final.score;
   const finalEvent = [...res.events].reverse().find((e) => e.type === 'game_final');
@@ -267,7 +283,7 @@ export function outcomeOf(
   for (const rec of res.records) for (const c of statsModule.credits(rec)) {
     if (c.playerId === null) continue;
     const teamId = teamOf[c.side]!;
-    const playerId = seasonPlayerId(teamId, c.playerId, SLOTS);
+    const playerId = worldSides[c.side] ? c.playerId : seasonPlayerId(teamId, c.playerId, SLOTS);
     const key = `${c.statId}|${playerId}`;
     totals.set(key, { playerId, teamId, statId: c.statId, value: (totals.get(key)?.value ?? 0) + c.value });
   }

@@ -28,6 +28,8 @@ export interface OtherGameJob {
   readonly seedHex: string;
   /** Play resolver; absent for the real game's default (the tick engine). */
   readonly resolver?: seasons.RealResolver;
+  /** Each side's staff book, home first (world turnover `teamBook`): plain data, so it crosses to a worker. */
+  readonly books?: seasons.GameBooks;
 }
 
 /** What a job gives back: the season's outcome and the game's packed film (opponent scouting reads it). */
@@ -38,8 +40,8 @@ export interface OtherGameResult {
   readonly film: PackedGame;
 }
 
-export function jobOfContext(ctx: GameContext, resolver?: seasons.RealResolver): OtherGameJob {
-  return { ruleSetId: ctx.ruleSetId, season: ctx.season, fixture: ctx.fixture, seedHex: ctx.seedHex, ...(resolver ? { resolver } : {}) };
+export function jobOfContext(ctx: GameContext, resolver?: seasons.RealResolver, books?: seasons.GameBooks): OtherGameJob {
+  return { ruleSetId: ctx.ruleSetId, season: ctx.season, fixture: ctx.fixture, seedHex: ctx.seedHex, ...(resolver ? { resolver } : {}), ...(books ? { books } : {}) };
 }
 
 /** The real game and what a played game is read with, for one rule set. */
@@ -69,7 +71,7 @@ export function filmOf(kit: GameKit, job: Pick<OtherGameJob, 'season' | 'fixture
 /** Plays one game with a kit: its input exactly as the season builds it, its outcome and its film. */
 export function playWithKit(kit: GameKit, job: OtherGameJob): OtherGameResult {
   const input: GameInput = seasons.fixtureInput(kit.port.game, job.fixture, job.seedHex);
-  const res = kit.port.game.simulate(input);
+  const res = kit.port.game.simulate(input, job.books);
   return {
     gameId: job.fixture.gameId, seedHex: job.seedHex,
     outcome: seasons.outcomeOf(kit.port.game, job.fixture, input, res, kit.statsModule),

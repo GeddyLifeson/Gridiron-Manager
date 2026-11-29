@@ -1,0 +1,530 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-medstaff-0001",
+   "level": "pro",
+   "domain": "career",
+   "statement": "An NFL club employs a head athletic trainer plus assistant athletic trainers: about four athletic trainers per club in practice (one head plus three assistants), against a CBA floor of one head and two full-time assistants.",
+   "value": 4,
+   "unit": "athletic trainers per club",
+   "validFor": "2016-2025",
+   "sources": [
+    {
+     "citation": "Deubert, Cohen, Fernandez Lynch, Protecting and Promoting the Health of NFL Players, Part 2 Chapter 3 Athletic Trainers, Harvard Law School Petrie-Flom Center / Football Players Health Study, c. 2016 (https://footballplayershealth.harvard.edu/wp-content/uploads/2016/11/08_Ch3_Ath_Trainers.pdf)",
+     "locator": "Chapter 3, opening section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-fphs",
+     "primary": false,
+     "quote": "Each NFL club employs approximately four athletic trainers, including a head athletic trainer and three assistants."
+    },
+    {
+     "citation": "NFL Collective Bargaining Agreement, Article 39 Section 2, via OverTheCap (https://mail.overthecap.com/collective-bargaining-agreement/article/39/section/2)",
+     "locator": "Article 39 Section 2, athletic trainer staffing",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-cba",
+     "primary": true,
+     "quote": "each Club shall employ or retain the services of at least one (1) athletic trainer to serve as the Head Athletic Trainer"
+    },
+    {
+     "citation": "NFL / NFL Physicians Society infographic 'The Team Behind the Team', undated (https://static.www.nfl.com/image/upload/v1733768886/league/pndb8vujhlzr4jesjliw.pdf)",
+     "locator": "athletic trainers box",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": false,
+     "quote": "Assess and treat player injuries in conjunction with team doctors."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence groups read 2026-11-29."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0002",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Each NFL club has several team physicians (average about 5.5 doctors per club in the Harvard study); the CBA names a Head Team Orthopedist and a Head Team Primary Care Sports Medicine Physician, and the game-day staffing graphic lists two orthopedists and two primary care physicians.",
+   "value": 5.5,
+   "unit": "club doctors per club (average)",
+   "validFor": "2016-2025",
+   "sources": [
+    {
+     "citation": "Deubert, Cohen, Fernandez Lynch, Protecting and Promoting the Health of NFL Players, Part 2 Chapter 2 Club Doctors, Harvard Law School Petrie-Flom Center, c. 2016 (https://footballplayershealth.harvard.edu/wp-content/uploads/2016/11/07_Ch2_Club_Docs.pdf)",
+     "locator": "Chapter 2, club doctor counts",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-fphs",
+     "primary": false,
+     "quote": "Approximately 175 doctors work with the 32 NFL clubs, an average of 5.5 per club."
+    },
+    {
+     "citation": "NFL Collective Bargaining Agreement, Article 39 Section 1(d), via OverTheCap (https://Overthecap.com/collective-bargaining-agreement/article/39/section/1)",
+     "locator": "Article 39 Section 1(d)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-cba",
+     "primary": true,
+     "quote": "the exclusive and final authority to determine whether a player is cleared to return to participation"
+    },
+    {
+     "citation": "NFL / NFL Physicians Society infographic 'The Team Behind the Team', undated (https://static.www.nfl.com/image/upload/v1733768886/league/pndb8vujhlzr4jesjliw.pdf)",
+     "locator": "physicians boxes",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": false,
+     "quote": "Evaluate and treat players for injuries to the bones and joints."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence groups read 2026-11-29."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0003",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL club doctors and athletic trainers are hired and fired by the club (in most contracts through the general manager), while the CBA says the doctor's duty is to the player-patient; this is a recognised structural conflict of interest.",
+   "value": 30,
+   "unit": "clubs (of 32) using independent-contractor club doctors",
+   "validFor": "2016-2025",
+   "sources": [
+    {
+     "citation": "Deubert, Cohen, Fernandez Lynch, Protecting and Promoting the Health of NFL Players, Part 2 Chapter 2 Club Doctors, Harvard Law School Petrie-Flom Center, c. 2016 (https://footballplayershealth.harvard.edu/wp-content/uploads/2016/11/07_Ch2_Club_Docs.pdf)",
+     "locator": "Chapter 2, employment arrangements and sponsorship",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-fphs",
+     "primary": false,
+     "quote": "only two directly employ any of their club doctors while the other 30 teams enter into independent contractor arrangements."
+    },
+    {
+     "citation": "NFL Collective Bargaining Agreement, Article 39 Section 1(e), via OverTheCap (https://Overthecap.com/collective-bargaining-agreement/article/39/section/1)",
+     "locator": "Article 39 Section 1(e)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-cba",
+     "primary": true,
+     "quote": "primary duty in providing player medical care shall be not to the Club but instead to the player-patient"
+    },
+    {
+     "citation": "Deubert, Cohen, Fernandez Lynch, Protecting and Promoting the Health of NFL Players, Part 4 Chapters 9-10 Coaches and Club Employees, Harvard Law School Petrie-Flom Center, c. 2016 (https://footballplayershealth.harvard.edu/wp-content/uploads/2016/11/15_Pt4_Club_Emps.pdf)",
+     "locator": "Chapter 10",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-fphs",
+     "primary": false,
+     "quote": "General managers are responsible for, or at least intimately involved in, hiring coaches, doctors, athletic trainers"
+    },
+    {
+     "citation": "STAT via Scientific American, NFL Doctors' Conflicts of Interest May Endanger Players, 2016-11-17 (https://www.scientificamerican.com/article/nfl-doctors-rsquo-conflicts-of-interest-may-endanger-players/)",
+     "locator": "conflict of interest and hiring",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "stat-sciam",
+     "primary": false,
+     "quote": "Since those doctors and athletic trainers are hired and fired by the teams,"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third independent group found 2026-11-29 (STAT/Scientific American)."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Harvard alone (one group) also reports 30 of 32 clubs use independent-contractor doctors and hospital sponsorship deals (one paid $45 million); that detail is 1 of 3 and is not used by any value."
+  },
+  {
+   "id": "F-medstaff-0004",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Return-to-play clearance in the NFL belongs to the club's head team physician, not the coach: the CBA gives the Head Team Physician exclusive and final authority, and the concussion protocol has the club physician clear the player and an Independent Neurological Consultant separately clear before contact.",
+   "value": "team physician (not head coach)",
+   "unit": "decision owner",
+   "validFor": "2020-2025",
+   "sources": [
+    {
+     "citation": "NFL Collective Bargaining Agreement, Article 39 Section 1(d), via OverTheCap (https://Overthecap.com/collective-bargaining-agreement/article/39/section/1)",
+     "locator": "Article 39 Section 1(d)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-cba",
+     "primary": true,
+     "quote": "the exclusive and final authority to determine whether a player is cleared to return to participation"
+    },
+    {
+     "citation": "NFL, Concussion Protocol & Return-to-Participation Protocol: Overview, undated (https://www.nfl.com/news/concussion-protocol-return-to-participation-protocol)",
+     "locator": "return-to-participation steps",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": true,
+     "quote": "must be seen and separately cleared by an Independent Neurological Consultant (INC)"
+    },
+    {
+     "citation": "Deubert, Cohen, Fernandez Lynch, Protecting and Promoting the Health of NFL Players, Part 4 Chapters 9-10, Harvard Law School Petrie-Flom Center, c. 2016 (https://footballplayershealth.harvard.edu/wp-content/uploads/2016/11/15_Pt4_Club_Emps.pdf)",
+     "locator": "Chapter 9 Coaches",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-fphs",
+     "primary": false,
+     "quote": "Coaches are not medical professionals and thus are not qualified to opine on a player's medical condition"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence groups read 2026-11-29."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0005",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL concussion protocol game staffing: three Unaffiliated Neurotrauma Consultants per game (one per sideline, one in the spotters' booth), certified athletic trainer spotters in a dedicated booth, and final clearance by the club physician plus a separate Independent Neurological Consultant.",
+   "value": 3,
+   "unit": "UNCs per game",
+   "validFor": "2018-2025",
+   "sources": [
+    {
+     "citation": "NFL, Delivering World-Class Game Day Care to the NFL's World-Class Athletes, undated (https://www.nfl.com/news/delivering-world-class-game-day-care-to-nfl-world-class-athletes)",
+     "locator": "UNC and ATC spotter sections",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": true,
+     "quote": "Each NFL game has three UNCs: one on each sideline, and one watching from the spotters' booth"
+    },
+    {
+     "citation": "NFL, Concussion Protocol & Return-to-Participation Protocol: Overview, undated (https://www.nfl.com/news/concussion-protocol-return-to-participation-protocol)",
+     "locator": "initiation and clearance",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": true,
+     "quote": "must be seen and separately cleared by an Independent Neurological Consultant (INC)"
+    },
+    {
+     "citation": "Associated Press via CBS Minnesota, Behind-The-Scenes Medical Procedures Of The NFL, 2018-02-01 (https://www.cbsnews.com/minnesota/news/behind-the-scenes-medical-procedures-of-the-nfl/)",
+     "locator": "Super Bowl medical procedures",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap-cbs",
+     "primary": false,
+     "quote": "four UNCs"
+    },
+    {
+     "citation": "The Boston Globe via Boston.com, Here's how the NFL's concussion protocol really works, 2018-03-07 (https://www.boston.com/sports/new-england-patriots/2018/03/07/heres-how-the-nfls-concussion-protocol-really-works)",
+     "locator": "game day personnel",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "boston-globe",
+     "primary": false,
+     "quote": "There are approximately 30 medical personnel on a game day, including each team's doctors, three UNCs"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third independent group found 2026-11-29 (The Boston Globe)."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0006",
+   "level": "college",
+   "domain": "career",
+   "statement": "NCAA autonomy-conference (Power Five) legislation, effective 2017, gives team physicians and athletic trainers unchallengeable autonomous authority over medical management and return-to-play, with an administrative structure free of coach influence (coaches cannot override them, and a medical services director is required). Later codified for Division I as Bylaw 20.2.4.19, effective 2024-08-01.",
+   "value": "unchallengeable autonomous authority; coach cannot override",
+   "unit": "rule",
+   "validFor": "2017-2025",
+   "sources": [
+    {
+     "citation": "NCAA, Division I legislative services database, Bylaw 20.2.4.19 proposal, adopted 2023-06-28 (https://web3.ncaa.org/lsdbi/search/proposalView?id=107226)",
+     "locator": "Independent medical care",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "affirms the unchallengeable autonomous authority of primary athletics health care providers"
+    },
+    {
+     "citation": "NATA, Power 5 official statement, February 2016 (https://www.nata.org/sites/default/files/power-5-official-statement.pdf)",
+     "locator": "statement body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nata",
+     "primary": false,
+     "quote": "an administrative structure, free of influence from the coach"
+    },
+    {
+     "citation": "Education Week, NCAA's Power 5 adopt new injury rules, January 2016 (https://www.edweek.org/leadership/ncaas-power-5-adopt-new-injury-rules-table-talk-of-athlete-time-demands/2016/01)",
+     "locator": "injury rules",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "edweek",
+     "primary": false,
+     "quote": "affirms the unchallengeable autonomous authority of primary athletics health care providers"
+    },
+    {
+     "citation": "NCAA, CSMAS recommendation empowers medical staffs (https://www.ncaa.org/governance/csmas-recommendation-empowers-medical-staffs)",
+     "locator": "article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "provides unchallengeable autonomous authority to team physicians and athletic trainers"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence groups read 2026-11-29."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0007",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Nearly every NFL club has a sports science coach (usually under the head strength coach) who uses GPS athlete monitoring to track practice workload and advise coaches; Catapult says it partners with all 32 clubs.",
+   "value": 32,
+   "unit": "clubs partnered with Catapult (vendor claim)",
+   "validFor": "2017-2025",
+   "sources": [
+    {
+     "citation": "NFL.com, Using technology to monitor NFL athletes, undated (https://nfl.com/news/using-technology-to-monitor-nfl-athletes-0ap3000000625983)",
+     "locator": "article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": false,
+     "quote": "Nearly every NFL team tracks players through a sports science coach."
+    },
+    {
+     "citation": "Catapult, NFL teams are all-in with Catapult, and here's why, 2021-06-16 (https://www.catapult.com/blog/nfl-teams-are-all-in-with-catapult-and-heres-why)",
+     "locator": "opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "catapult",
+     "primary": false,
+     "quote": "partnered with all 32 teams in the National Football League (NFL)"
+    },
+    {
+     "citation": "Sports Illustrated, NFL technology: what's new for the 2017 season, 2017-08-30 (https://www.si.com/nfl/2017/08/30/nfl-technology-whats-new-2017-season)",
+     "locator": "tracking section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "uses GPS and accelerometers to determine location and movement, works with more than a dozen teams"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence groups read 2026-11-29."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0008",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Every NFL club has an analytics staff of at least two (a few have one), and in ESPN's 2024 survey 17 of 22 responding clubs said an analytics staffer is on the coaching headset to advise on game management. Counts vary by club (Browns reported largest).",
+   "value": 2,
+   "unit": "analytics staffers per club (typical minimum)",
+   "validFor": "2023-2024",
+   "sources": [
+    {
+     "citation": "ESPN, 2024 NFL analytics survey, 2024 (https://global.espn.com/nfl/story/_/id/41328710/nfl-analytics-survey-2024-most-least-analytically-inclined-teams-predictions)",
+     "locator": "headset results",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "an analytics staffer is on the coaching headset"
+    },
+    {
+     "citation": "FootballScoop, The NFL's deep dive into analytics, citing Seth Walder (ESPN) post of 2023-08-03 (https://www.footballscoop.com/the-nfls-deep-dive-into-analytics)",
+     "locator": "embedded Walder post",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "Every NFL team now has at least two analytics staffers."
+    },
+    {
+     "citation": "FOX Sports, How all 32 NFL teams handle analytics, 2017-06-30 (https://www.foxsports.com/stories/nfl/how-all-32-nfl-teams-handle-analytics)",
+     "locator": "Broncos and Panthers entries",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "foxsports",
+     "primary": false,
+     "quote": "on the headset on Sundays to help the staff with game management"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence groups read 2026-11-29."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0009",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Head athletic trainers are hired and fired by the club (front office), and several have been publicly reported dismissed after bad seasons or regime changes: Washington (2019), Lions (2021), Cardinals (2023), Vikings (2024). Harvard authors note no NFL policy bars coaches from supervising medical staff, and players describe coaches pressuring trainers.",
+   "value": 4,
+   "unit": "public reported head-trainer dismissals",
+   "validFor": "2019-2024",
+   "sources": [
+    {
+     "citation": "CBS Sports, Redskins reportedly part ways with trainer after firing Bruce Allen, 2019-12-30 (https://www.cbssports.com/nfl/news/redskins-reportedly-part-ways-with-trainer-after-firing-bruce-allen-both-had-drawn-the-ire-of-trent-williams)",
+     "locator": "article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "the Redskins also fired longtime head athletic trainer Larry Hess"
+    },
+    {
+     "citation": "NBC Sports Pro Football Talk, Lions abruptly fire head trainer Dave Granito, 2021-08-13 (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/lions-abruptly-fire-head-trainer-dave-granito)",
+     "locator": "article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-pft",
+     "primary": false,
+     "quote": "it felt like we needed to go another way"
+    },
+    {
+     "citation": "Star Tribune, Vikings part with head athletic trainer Uriah Myrie, 2024-01-19 (https://www.startribune.com/minnesota-vikings-fire-head-trainer-uriah-myrie/600337095)",
+     "locator": "article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "star-tribune",
+     "primary": false,
+     "quote": "We appreciate Uriah's commitment and contributions to the organization."
+    },
+    {
+     "citation": "Deubert, Cohen, Fernandez Lynch, Protecting and Promoting the Health of NFL Players, Part 2 Chapter 2 Club Doctors, Harvard Law School, c. 2016 (https://footballplayershealth.harvard.edu/wp-content/uploads/2016/11/07_Ch2_Club_Docs.pdf)",
+     "locator": "supervision discussion",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-fphs",
+     "primary": false,
+     "quote": "The NFL does not have any policies that pertain to supervisory control of medical personnel by coaches or club personnel."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "4 independence groups read 2026-11-29."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-medstaff-0010",
+   "level": "pro",
+   "domain": "career",
+   "statement": "At each NFL game about 30 medical professionals (team physicians, athletic trainers, UNCs, spotters and others) are on duty; the NFL says more than 30, the Boston Globe and AP say about 30.",
+   "value": 30,
+   "unit": "medical professionals per game (minimum)",
+   "validFor": "2018-2025",
+   "sources": [
+    {
+     "citation": "NFL, Delivering World-Class Game Day Care to the NFL's World-Class Athletes, undated (https://www.nfl.com/news/delivering-world-class-game-day-care-to-nfl-world-class-athletes)",
+     "locator": "opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": true,
+     "quote": "At each NFL game, there is a team of more than 30 medical professionals"
+    },
+    {
+     "citation": "Associated Press via CBS Minnesota, Behind-The-Scenes Medical Procedures Of The NFL, 2018-02-01 (https://www.cbsnews.com/minnesota/news/behind-the-scenes-medical-procedures-of-the-nfl/)",
+     "locator": "sideline description",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap-cbs",
+     "primary": false,
+     "quote": "perhaps 30 medical folks on the sideline"
+    },
+    {
+     "citation": "NFL / NFL Physicians Society infographic 'The Team Behind the Team', undated (https://static.www.nfl.com/image/upload/v1733768886/league/pndb8vujhlzr4jesjliw.pdf)",
+     "locator": "footnote",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league",
+     "primary": false,
+     "quote": "Numbers reflect the average number of medical staff present and should not be considered official NFL protocol."
+    },
+    {
+     "citation": "The Boston Globe via Boston.com, Here's how the NFL's concussion protocol really works, 2018-03-07 (https://www.boston.com/sports/new-england-patriots/2018/03/07/heres-how-the-nfls-concussion-protocol-really-works)",
+     "locator": "game day personnel",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "boston-globe",
+     "primary": false,
+     "quote": "There are approximately 30 medical personnel on a game day, including each team's doctors, three UNCs"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third independent group found 2026-11-29 (The Boston Globe)."
+    }
+   ],
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+  }
+ ]
+}

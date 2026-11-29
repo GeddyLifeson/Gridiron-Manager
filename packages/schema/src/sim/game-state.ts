@@ -157,6 +157,11 @@ export const PlayRecord = z.object({
   decisions: pub(z.array(Decision)),
   /** State hash after the play (P1.1.5). */
   stateHash: pub(z.string()),
+  /**
+   * The defensive shell shown at the snap (J5.4.1, the disguised look, not the true one): what anyone in the stadium
+   * saw. Written by the tick resolver on scrimmage plays; absent on kicks, from the reference resolver and in older saves.
+   */
+  shownShell: pub(z.enum(['zero', 'one_high', 'two_high'])).optional(),
 }).strict();
 export type PlayRecord = z.infer<typeof PlayRecord>;
 

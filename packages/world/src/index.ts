@@ -10,3 +10,8 @@ export * as compliance from './compliance/index.ts';
 export * as recruiting from './recruiting/index.ts';
 export * as money from './money/index.ts';
 export * as contracts from './contracts/index.ts';
+export * as records from './records/index.ts';
+export * as news from './news/index.ts';
+export * as people from './people/index.ts';
+export * as portal from './portal/index.ts';
+export * as health from './health/index.ts';
