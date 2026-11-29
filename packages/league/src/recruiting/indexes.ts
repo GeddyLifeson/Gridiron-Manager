@@ -10,7 +10,11 @@
 import type { Edge, Offer, PositionGroup, Prospect, RecruitingState, SchoolTie } from './types.ts';
 
 interface OfferIndex { arr: Offer[]; seen: number; byProspect: Map<number, Offer[]>; byTeam: Map<number, Offer[]> }
-interface EdgeIndex { obj: RecruitingState['edges']; from: Map<number, Map<number, Edge>>; version: Map<number, number>; epoch: number }
+interface EdgeIndex {
+  obj: RecruitingState['edges']; from: Map<number, Map<number, Edge>>; version: Map<number, number>; epoch: number;
+  /** For each prospect, the people whose edge into his circle moved this epoch, in the order they moved (`circleTouches`). */
+  touches: Map<number, number[]>;
+}
 interface ClassIndex { obj: RecruitingState['prospects']; byClass: Map<number, Prospect[]> }
 
 const OFFERS = new WeakMap<RecruitingState, OfferIndex>();
@@ -50,7 +54,7 @@ export function offersByTeam(state: RecruitingState, teamId: number): readonly O
 function edgeIndex(state: RecruitingState): EdgeIndex {
   let ix = EDGES.get(state);
   if (!ix || ix.obj !== state.edges) {
-    ix = { obj: state.edges, from: new Map(), version: new Map(), epoch: (ix?.epoch ?? 0) + 1 };
+    ix = { obj: state.edges, from: new Map(), version: new Map(), epoch: (ix?.epoch ?? 0) + 1, touches: new Map() };
     for (const k in state.edges) putEdge(ix, state.edges[k]!);
     EDGES.set(state, ix);
   }
@@ -83,9 +87,49 @@ export function edgeStamp(state: RecruitingState, fromId: number): number {
 /** Room for the per-person count under each epoch. A person's edges change far fewer times than this in one epoch. */
 const STAMP_STEP = Number.MAX_SAFE_INTEGER >>> 0;
 
-export function edgesTouched(state: RecruitingState, fromId: number): void {
+export function edgesTouched(state: RecruitingState, fromId: number, toId?: number): void {
   const ix = edgeIndex(state);
   ix.version.set(fromId, (ix.version.get(fromId) ?? 0) + 1);
+  if (toId === undefined) return;
+  for (const prospectId of circlesWith(state, toId)) {
+    const log = ix.touches.get(prospectId);
+    if (log) log.push(fromId); else ix.touches.set(prospectId, [fromId]);
+  }
+}
+
+/** The epoch of the edge table: it moves when every edge may have changed (decay, a new table). */
+export function edgeEpoch(state: RecruitingState): number {
+  return edgeIndex(state).epoch;
+}
+
+/**
+ * Who has moved an edge into one prospect's circle (himself included) since the edge epoch began, oldest
+ * first: an edge into the circle is the only edge his fit reads. Do not change the list.
+ */
+export function circleTouches(state: RecruitingState, prospectId: number): readonly number[] {
+  return edgeIndex(state).touches.get(prospectId) ?? NO_IDS;
+}
+const NO_IDS: readonly number[] = [];
+
+interface CircleIndex { obj: RecruitingState['prospects']; byMember: Map<number, number[]> }
+const CIRCLES = new WeakMap<RecruitingState, CircleIndex>();
+
+/** The prospects whose circle has this person in it. */
+function circlesWith(state: RecruitingState, memberId: number): readonly number[] {
+  let ix = CIRCLES.get(state);
+  if (!ix || ix.obj !== state.prospects) {
+    ix = { obj: state.prospects, byMember: new Map() };
+    for (const k in state.prospects) {
+      const p = state.prospects[k]!;
+      for (const m of p.circle) {
+        const a = ix.byMember.get(m.memberId);
+        if (!a) ix.byMember.set(m.memberId, [p.personId]);
+        else if (a[a.length - 1] !== p.personId) a.push(p.personId);
+      }
+    }
+    CIRCLES.set(state, ix);
+  }
+  return ix.byMember.get(memberId) ?? NO_IDS;
 }
 
 /** Every edge changed at once (the weekly decay). */
@@ -93,6 +137,7 @@ export function edgesDecayed(state: RecruitingState): void {
   const ix = edgeIndex(state);
   ix.epoch += 1;
   ix.version.clear();
+  ix.touches.clear();
 }
 
 /** Record a new edge in the table. Called by `bumpEdge` right after it stores the edge in the state. */
@@ -169,6 +214,7 @@ export function prospectsOfClass(state: RecruitingState, classYear: number): rea
 /** Forget the class table. Called by every writer of `state.prospects`. */
 export function prospectsChanged(state: RecruitingState): void {
   CLASSES.delete(state);
+  CIRCLES.delete(state);
 }
 
 /**
