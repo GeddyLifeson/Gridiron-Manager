@@ -31,13 +31,14 @@ export interface CareerRootProps {
 }
 
 /** The season panel beside every screen: record, last result, the seat's table, and the staff option. */
-export function SeasonPanel({ today, canDelegate, onDelegate }: { today: SeasonToday; canDelegate: boolean; onDelegate(): void }): ReactNode {
+export function SeasonPanel({ today, canDelegate, onDelegate, onOffseason }: { today: SeasonToday; canDelegate: boolean; onDelegate(): void; onOffseason?: (() => void) | undefined }): ReactNode {
   return (
     <aside aria-label={rt('root.season')} data-season style={{ padding: 8, minWidth: 260 }}>
       <h2 style={{ fontSize: 16 }}>{today.teamName}</h2>
       <p data-record>{rt('root.record', { record: recordText(today.record) })} · {today.stageLabel}</p>
       {today.lastResult ? <p data-last-result>{rt('root.lastResult', { line: today.lastResult })}</p> : null}
       {today.seasonOver ? <p data-season-over>{rt('root.seasonOver')}{today.champion ? ` ${rt('root.champion', { name: today.champion })}` : ''}</p> : null}
+      {today.seasonOver && onOffseason ? <button type="button" data-offseason onClick={onOffseason}>{rt('root.offseason')}</button> : null}
       {canDelegate ? <button type="button" data-delegate onClick={onDelegate}>{rt('root.delegate')}</button> : null}
       <h3 style={{ fontSize: 14 }}>{rt('root.standings')}</h3>
       <table data-standings style={{ borderCollapse: 'collapse', fontSize: 13 }}>
@@ -56,10 +57,10 @@ export function SeasonPanel({ today, canDelegate, onDelegate }: { today: SeasonT
  * The week's other games while they play off the main thread: games done of the batch (P2.1.2). Shown on
  * Today, on the console after the final, and in the season panel.
  */
-export function WeekProgressLine({ progress }: { progress: WeekProgress }): ReactNode {
+export function WeekProgressLine({ progress, label }: { progress: WeekProgress; label?: string | null }): ReactNode {
   return (
     <p data-week-progress role="status" aria-live="polite" className="gm-line">
-      {progress.total > 0 ? rt('root.weekProgress', { done: progress.done, total: progress.total }) : rt('root.weekStarting')}{' '}
+      {label ? `${label} ` : null}{label && progress.total === 0 ? null : progress.total > 0 ? rt('root.weekProgress', { done: progress.done, total: progress.total }) : rt('root.weekStarting')}{' '}
       <progress max={Math.max(1, progress.total)} value={progress.done} />
     </p>
   );
@@ -124,6 +125,8 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   // The week's other games while a worker pool plays them; null when nothing is running.
   const [progress, setProgress] = useState<WeekProgress | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
+  // What a running move is, when it is not the week's other games (the offseason).
+  const [busy, setBusy] = useState<string | null>(null);
   const running = useRef(false);
   // The shell is opened afresh on the office after a game, so it does not stay on the closed console.
   const [shellKey, nextShell] = useReducer((n: number) => n + 1, 0);
@@ -146,11 +149,11 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     if (running.current) return;
     setFailure(null);
     const r = go((p) => setProgress(p));
-    if (!(r instanceof Promise)) { after?.(); bump(); return; }
+    if (!(r instanceof Promise)) { setBusy(null); after?.(); bump(); return; }
     running.current = true;
     setProgress({ done: 0, total: 0 });
     r.then(() => after?.(), (e: unknown) => setFailure(e instanceof Error ? e.message : String(e)))
-      .finally(() => { running.current = false; setProgress(null); bump(); });
+      .finally(() => { running.current = false; setProgress(null); setBusy(null); bump(); });
   }, []);
 
   const advance = useCallback(() => move((p) => port.advanceToGameDay(p)), [port, move]);
@@ -161,7 +164,9 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     move((p) => port.finishGame(s, p), () => { setSession(null); nextShell(); });
   }, [port, session, move]);
   const delegate = useCallback(() => move((p) => port.delegateGame(p)), [port, move]);
-  const status = progress ? <WeekProgressLine progress={progress} /> : failure ? <p data-week-error role="alert" className="gm-line">{rt('root.weekError', { message: failure })}</p> : null;
+  // The offseason hands the career a new port (the next season); the panel offers it once the season is over.
+  const offseason = useMemo(() => (port.offseason ? () => { setBusy(rt('root.offseasonRunning')); move((p) => port.offseason!(p)); } : undefined), [port, move]);
+  const status = progress ? <WeekProgressLine progress={progress} label={busy} /> : failure ? <p data-week-error role="alert" className="gm-line">{rt('root.weekError', { message: failure })}</p> : null;
 
   const routes: RouteTable = useMemo(() => {
     const t = buildRoutes({
@@ -193,7 +198,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
       key={shellKey} routes={routes} context={context} initialPath="/office/today" onAdvance={advance} soundStage={soundStage}
       display={{ theme: 'classic' }}
       // The console takes the whole width on game day (O2.1.1 fixed layout); the season panel returns after the game.
-      sidePanel={gameDay ? undefined : <SeasonPanel today={today} canDelegate={today.nextGame !== null && progress === null} onDelegate={delegate} />}
+      sidePanel={gameDay ? undefined : <SeasonPanel today={today} canDelegate={today.nextGame !== null && progress === null} onDelegate={delegate} onOffseason={progress === null ? offseason : undefined} />}
     />
   );
 }

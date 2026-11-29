@@ -192,6 +192,18 @@ Still above real, most in the middle tier. What is left: low-paid veterans near 
 growth (D7 expectations in the horizon) outweighs a small salary, and the 8-club world prices the best of a handful of players at a
 position as the league's best. Nothing here is tuned to hit the targets.
 
+## Boss reviews of assistants (staff-review.ts, 2026-11-29)
+
+S4.3.2 and S4.5.1 (K6.5.2): at the coach offseason, after the main and unit reviews, every assistant whose staff work was graded this season (the career staff work week, read through the binding's optional `workRecord` port) is reviewed by the holder of the seat above him. One season below the boss's standards floor reduces his role; a second under the same boss and he is not renewed (his chairs open as `released`, an AI assistant goes to the coach pool, the user's exit goes on his job-security record with role `assistant`). The user's evaluations (areas, overall, decision) are kept in `userSecurityOf(world).reviews`. A user head coach decides his own staff, so his assistants are not reviewed here. Worlds without the port (history runs) review nobody and keep their hashes.
+
+- SR-1 (Assumption) boss facets at the middle (50), no beliefs, profile drawn on the staff work week's stream.
+- SR-2 (Assumption) trust reads the bible's stranger start (20): no boss-to-assistant trust is stored for world staffs yet.
+- SR-3 (Assumption) duty families weigh equally.
+- SR-4 no promotion, raise, breach or term limit is decided here.
+- SR-5 an assistant with no held seat above him at the review is not reviewed; his work counts as seen.
+- Measured bar (own tally, `research/assistant-departures/`): NFL head coaches who stayed let go about 4.3% of assistant slots per offseason (34 of 790, 12 teams, 2022-2025; upper bound 6.1%; F-assistant-review-0012, 1 of 3, 95 of 197 departure reasons unknown). Firings are 17.3% of departures (0013). No sample team had two losing seasons in a row, so the two-season rule is neither confirmed nor refuted. Calibrating `floor_base` to the 4.3% rate is owed.
+- Real-world basis: `facts/assistant-review.json`. Release timing right after the season is Verified (F-assistant-review-0008). The boss module's `floor_base`, `floor_slope` and the "two low seasons" rule (S4.5.1) have NO source: no measured share of assistants let go by a retained head coach was found (rows 0001 to 0005 give coordinator and assistant turnover from all causes, 1 of 3 each). Flagged.
+
 ## Acceptance runs (K7, 10/30/50 seasons)
 
 `test/turnover/acceptance.test.ts`, skipped unless `GM_WORLD_ACCEPTANCE=10,30,50`. Results on the trimmed test world are in the PR.
