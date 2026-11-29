@@ -10,7 +10,7 @@
 // Determinism: a job's result may depend on nothing but the job. Which thread ran it, and when, is not
 // recorded anywhere. Results are placed by job index. Workers claim indexes from one shared counter, so
 // the split of work differs from run to run on purpose, and the output may not.
-import { MessageChannel, Worker, receiveMessageOnPort, type MessagePort } from 'node:worker_threads';
+import { MessageChannel, Worker, receiveMessageOnPort, type MessagePort, type ResourceLimits } from 'node:worker_threads';
 import { fileURLToPath } from 'node:url';
 import { CTL_NEXT, CTL_WAKE, CTL_WORDS, type FromWorker, type JobModuleRef, type JobRunner, type ToWorker } from './job-module.ts';
 
@@ -29,6 +29,12 @@ export interface SyncPoolOptions<J, R> {
   readonly execArgv?: readonly string[];
   /** The worker file to start. Default: worker.ts beside this file. A bundle from `bundleForPool` runs with `execArgv: []`. */
   readonly workerPath?: string;
+  /**
+   * V8 heap limits for each worker thread. Worker threads take the process's heap flags by default, so a
+   * large `--max-semi-space-size` meant for the calling thread is paid again by every worker; set
+   * `maxYoungGenerationSizeMb` here to keep the workers' young generation small.
+   */
+  readonly resourceLimits?: ResourceLimits;
 }
 
 export interface SyncPool<J, R> {
@@ -56,6 +62,7 @@ export function createSyncPool<J, R>(opts: SyncPoolOptions<J, R>): SyncPool<J, R
     const { port1, port2 } = new MessageChannel();
     const worker = new Worker(opts.workerPath ?? WORKER_PATH, {
       workerData: { ctl: shared, port: port2, ref: opts.module }, transferList: [port2], execArgv: [...(opts.execArgv ?? ['--import', 'tsx'])],
+      ...(opts.resourceLimits ? { resourceLimits: opts.resourceLimits } : {}),
     });
     // A blocked caller never sees these events; they matter between batches. Neither keeps the process alive.
     worker.on('error', (e) => { broken = `a worker failed: ${e instanceof Error ? e.message : String(e)}`; });
