@@ -11,6 +11,7 @@
 import { history } from '@gm/league';
 import type { WorldEvent } from '@gm/schema';
 import { worldHash } from './order.ts';
+import { PeopleTable } from './people-table.ts';
 import type { LiveWorld } from './types.ts';
 
 export const CHECKPOINT_VERSION = 1;
@@ -25,7 +26,8 @@ export interface WorldCheckpoint {
   /** Deep world hash at the checkpoint; checked again after restore. */
   readonly worldHash: string;
   readonly fields: Record<string, unknown>;
-  readonly logRows: readonly WorldEvent[];
+  /** Log rows in order; a row of a packed season is its JSON text (league history `packBefore`). */
+  readonly logRows: readonly (WorldEvent | string)[];
   /** Whatever the caller keeps beside the world (season counter, timing totals, step state outside the world). */
   readonly extra: unknown;
 }
@@ -33,7 +35,9 @@ export interface WorldCheckpoint {
 export function checkpointData(world: LiveWorld, seedHex: string, extra: unknown = null): WorldCheckpoint {
   const fields: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(world)) if (!SKIP.has(k)) fields[k] = v;
-  return { version: CHECKPOINT_VERSION, seedHex, seasonYear: world.date.seasonYear, worldHash: worldHash(world), fields, logRows: world.log.rows(), extra };
+  // Cold people and packed log rows travel as their text, so a checkpoint never thaws the whole world at once.
+  if (world.people instanceof PeopleTable) fields['people'] = new Map(world.people.rawEntries());
+  return { version: CHECKPOINT_VERSION, seedHex, seasonYear: world.date.seasonYear, worldHash: worldHash(world), fields, logRows: world.log.rawRows(), extra };
 }
 
 function isPlain(v: unknown): v is Record<string, unknown> {
@@ -44,6 +48,11 @@ function isPlain(v: unknown): v is Record<string, unknown> {
 
 /** Write `src` into `dst` keeping `dst`'s own containers. Returns the value to store when `dst` cannot be kept. */
 function fill(dst: unknown, src: unknown): unknown {
+  if (dst instanceof PeopleTable && src instanceof Map) {
+    dst.clear();
+    for (const [k, v] of src) dst.setRaw(k, v);
+    return dst;
+  }
   if (dst instanceof Map && src instanceof Map) {
     dst.clear();
     for (const [k, v] of src) dst.set(k, v);
@@ -78,7 +87,9 @@ export function restoreCheckpoint(fresh: LiveWorld, cp: WorldCheckpoint, seedHex
   const fieldKeys = Object.keys(cp.fields);
   for (const k of Object.keys(w)) if (!SKIP.has(k) && !fieldKeys.includes(k)) throw new Error(`checkpoint has no field ${k}`);
   for (const k of fieldKeys) w[k] = fill(w[k], cp.fields[k]);
-  fresh.log = history.EventLog.fromRows(cp.logRows, fresh.logOptions);
+  // Rows that were packed at the checkpoint (any text row) are packed again as the log refills (storage only).
+  const packed = cp.logRows.some((r) => typeof r === 'string');
+  fresh.log = history.EventLog.fromRows(cp.logRows, fresh.logOptions, packed ? fresh.date.seasonYear - 1 : undefined);
   const h = worldHash(fresh);
   if (h !== cp.worldHash) throw new Error(`checkpoint restore gave world hash ${h}, not ${cp.worldHash}`);
   return fresh;

@@ -5,10 +5,13 @@
 // parameters), publishing, snapping, the alignment readout and field lines from the rule set's landmarks,
 // route names from the F6 route tree (football-content full.ROUTE_TREE), personnel choices the designer can seat.
 //
-// Not bound yet, and shown as empty rather than made up:
 // Looks for the Against tab: each of the defensive designer's calls (football-content DESIGNER_CALLS) lined up
 // against the drawn formation by the defensive designer's own resolver, grey markers only (O3.1.1).
-// - the test bench: no `runBench` port (the screen says the bench is not available);
+// The test bench (O3.1.4): the draft in the content's form (designed-play.ts) run on the tick engine against the
+// chosen defensive calls, with the next seat game's teams (`benchSetup`; the season's rosters are placeholders,
+// G-17, so no true value reaches it). Without a scheduled game the bench says so.
+//
+// Not bound yet, and shown as empty rather than made up:
 // - missing positions: the season's rosters are placeholders (G-17), so the roster check finds none;
 // - the motion and concept part lists: a content motion or concept is several slot paths, and a part choice is one
 //   edit; the user draws them.
@@ -24,8 +27,17 @@ import { openSession, playOf, send, type DesignerCommand, type DesignerState } f
 import { designerView, type DesignerView } from '../play-designer/view.ts';
 import type { CoreEdit, DesignerPorts, FieldLines, HashSpot, HoursStrip, LookOption, MessageLike, PartKind, PartOption, PlayLike, PointLike, Yd2 } from '../play-designer/types.ts';
 import { awakeWeekHours } from './team-delegation.ts';
+import { season as seasons } from '@gm/world';
+import type { GameDeps, GameInput, GameSituation } from '@gm/schema';
+import { contentBook } from '../coach-calling/content.ts';
+import { defenseCall, offenseCall } from '../coach-calling/build.ts';
+import type { LineupFor } from '../commands/game-calling/index.ts';
+import { runBench, type BenchReport, type BenchSide } from '../play-bench/bench.ts';
+import type { BenchForm, BenchReportLike } from '../play-designer/types.ts';
+import { designedPlayDef } from './designed-play.ts';
 
 type Draft = designer.PlayDraft;
+type BenchDepsBase = Parameters<typeof runBench>[1]['base'];
 type Edit = designer.PlayEdit;
 /** The designer drafts behave as the screen service's plays (same fields, the content's own types). */
 type P = Draft & PlayLike;
@@ -49,6 +61,18 @@ export interface PlayDesignerDeskOptions {
   readonly bookParts?: () => Iterable<{ readonly id: string; readonly type: string; readonly words: { readonly descriptive: string } }>;
   /** A published version goes to the playbook (FootballDesk.addDesigned). */
   readonly onPublish?: (play: designer.PlayDraft, version: number) => void;
+  /** What the test bench runs on: the next seat game (SeasonPlay.benchSetup); null when the seat has no game coming. */
+  readonly benchSetup?: () => BenchSetup | null;
+}
+
+/** The season side of a bench session (SeasonPlay.benchSetup). */
+export interface BenchSetup {
+  readonly input: GameInput;
+  readonly deps: GameDeps;
+  /** The seat's side in that game; the bench runs the seat on offense. */
+  readonly side: 0 | 1;
+  readonly lineup: LineupFor;
+  readonly opponentLineup: LineupFor;
 }
 
 /** One published version; the host's `onPublish` puts it in the playbook. */
@@ -112,6 +136,10 @@ export class PlayDesignerDesk {
       behaviors: (role) => (designer.isLineSlot(role) ? LINE_BEHAVIORS : BACK_BEHAVIORS),
       partOptions: (kind: PartKind, play: P): readonly PartOption<Edit>[] => this.partOptions(kind, play),
       missingPositions: () => [],
+      ...(this.o.benchSetup ? {
+        benchDefenses: [...contentBook().defense.values()].map((x) => ({ id: x.id, label: x.name })),
+        runBench: (play: P, form: BenchForm, inGame: boolean): BenchReportLike => this.runBench(play, form, inGame),
+      } : {}),
       hours: (): HoursStrip => ({ usedThisWeekH: this.usedH, leftThisWeekH: Math.max(0, awakeWeekHours() - this.usedH), owner: { kind: 'coach' }, assistants: [] }),
       calendarLabel: () => this.o.calendarLabel(),
       inGame: () => this.o.inGame?.() ?? false,
@@ -164,6 +192,41 @@ export class PlayDesignerDesk {
     }
     this.lookCache = { key, looks };
     return looks;
+  }
+
+  /** One bench session: the draft as the engine runs it, against each chosen call in turn (O3.1.4). */
+  runBench(play: Draft, form: BenchForm, inGame: boolean): BenchReport | BenchReportLike {
+    const setup = this.o.benchSetup?.() ?? null;
+    if (setup === null) return { refusedBecause: 'no_game', runsRequested: form.runs, runsDone: 0, partial: false, seed: form.seed, overall: null, byOpponent: [], hourCharge: { actionClass: 'bench_session', hours: 0 } };
+    const def = designedPlayDef(play, `draft:${play.id}`, play.version);
+    const book = contentBook();
+    const subject: BenchSide = {
+      label: def.name,
+      call: { ...offenseCall(def, setup.lineup), contentHash: designer.draftContentHash(play) },
+      assignments: [],
+    };
+    const opponents: BenchSide[] = form.defenseIds.flatMap((id) => {
+      const d = book.defense.get(id);
+      return d ? [{ label: d.name, call: defenseCall(d, setup.opponentLineup), assignments: [] }] : [];
+    });
+    const g = setup.deps.geometry;
+    const ballX = g.goalLineEastX - form.yardsToGoal;
+    const situation: GameSituation = {
+      gameId: 1, playNumber: 1, driveNumber: 1, playKind: 'scrimmage', period: 1, overtime: false, clockTenths: 9000,
+      clockStatus: 'running', playClockAtSnapTenths: 100, offense: setup.side, attackDir: 1, down: form.down, distanceYd: form.distanceYd,
+      goalToGo: form.distanceYd >= form.yardsToGoal, ballX, ballY: form.hash === 'left' ? g.hashNorthY : form.hash === 'right' ? g.hashSouthY : g.centreY,
+      lineToGainX: Math.min(g.goalLineEastX, ballX + form.distanceYd), score: [0, 0], timeoutsLeft: [3, 3], insideTwoMinute: false, untimedDown: false,
+    } as GameSituation;
+    const { teams, environment } = setup.input;
+    const { geometry, math, rules, params } = setup.deps;
+    return runBench({
+      subject, opponents, situation, runs: form.runs, seed: form.seed, knowledge: form.knowledge,
+      // The season's rosters are placeholders (G-17): no true value of a real player reaches the bench.
+      teamValues: { own: 'staff_graded', opponent: 'scouted' }, inGame,
+    }, {
+      base: { teams: teams as unknown as BenchDepsBase['teams'], environment, geometry, math, rules, params },
+      resolverFor: () => seasons.createRealTickResolver('home', { extraPlays: (id) => (id === def.id ? def : undefined) }),
+    });
   }
 
   view(): DesignerView { return designerView(this.state, this.ports); }
