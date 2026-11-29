@@ -23,8 +23,9 @@ import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
-import { noteExit, noteSigns } from './user-security.ts';
 import { userPermission } from './permission.ts';
+import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
+import { bossJobOf, reviewAssistant, reviewingBoss, seasonAreas, type WorkTotals } from './staff-review.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -95,6 +96,10 @@ export interface CoachState {
   bottomDemand: number;
   /** `season|level|rung|reason` to openings (E2.3.4 acceptance 1, 2 and 4). */
   readonly openings: Map<string, number>;
+  /** S4.3.2 staff reviews: each reviewed person's staff-work totals at his last review. Absent in older states. */
+  workSeen?: Map<number, WorkTotals>;
+  /** S4.5.1: each reviewed person's last overall and the boss who gave it (two low seasons under one boss). */
+  reviewLast?: Map<number, { bossId: number; overall: number }>;
 }
 
 export function coachState(world: LiveWorld): CoachState {
@@ -533,6 +538,7 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     }).state;
     h.lowStreak = h.conf.value < 50 ? h.lowStreak + 1 : 0;
     const rising = h.lastExpectedWins === null || h.expected >= h.lastExpectedWins;
+    userSeason(c, teamId, h, l);
     h.lastWinShare = ws;
     h.lastExpectedWins = h.expected;
     h.games = 0; h.wins = 0; h.expected = 0; h.recent = []; h.keptThisSeason = false;
@@ -542,6 +548,20 @@ function mainReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     userSigns(c, teamId, h, dm, true, out.outcome === 'keep_with_conditions');
     h.yearOnJob++;
   }
+}
+
+/** E5.1.2 rule 6: the season just played, against the public's expected wins, on the user's record when he held a chair on the team. */
+function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | undefined): void {
+  const u = c.world.userPersonId;
+  if (u === null || !l || l.games === 0) return;
+  const mine = c.ix.heldBy(u).filter((j) => j.teamId === teamId).sort((a, b) => b.rung - a.rung)[0];
+  if (!mine) return;
+  const team = c.world.teams.find((t) => t.id === teamId);
+  if (!team) return;
+  noteSeason(c.world, {
+    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD,
+    games: l.games, wins: l.wins, expectedWins: h.expected, postseasonWins: l.postWins, title: l.title,
+  });
 }
 
 /** K7.6.1 rule 5: a coordinator whose unit was below the head coach's standard for the starting seasons is let go. */
@@ -572,6 +592,53 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       record(c, staffSearch.EVENT.fired, t.id, id, { seatId: coord.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
       u[side] = 0;
       bump(c, 'coordinator_fired');
+    }
+  }
+}
+
+/**
+ * S4.3.2 and S4.5.1 (K6.5.2): every assistant whose work was graded this season (the career staff work week,
+ * through `b.workRecord`) is reviewed by his boss, the holder of the seat above. Two seasons under the same boss
+ * below his standards floor and he is not renewed; one season below and his role is reduced. A head coach who is
+ * the user decides his own staff on his screens, so his assistants are not reviewed here. See staff-review.ts.
+ */
+function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
+  const read = c.b.workRecord;
+  if (!read) return;
+  const seen = (c.st.workSeen ??= new Map());
+  const last = (c.st.reviewLast ??= new Map());
+  const u = c.world.userPersonId;
+  for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
+    if (!isActive(c.world, t.id)) continue;
+    // Only staffs that worked the career's staff week have graded work (its seat's competition).
+    const level = levelOfTeam(c.world, t.id) as 'pro' | 'college';
+    const rows = jobsOf(c, t.id).sort((a, b) => a.id - b.id);
+    const l = lines.get(t.id);
+    const losing = l !== undefined && l.games > 0 && l.wins / l.games < 0.5;
+    for (const row of rows) {
+      const job = c.world.jobs.get(row.id)!;
+      const id = job.holderPersonId;
+      if (id === null || job.positionId === HEAD) continue;
+      const now = read(c.world, id);
+      if (!now) continue;
+      const areas = seasonAreas(now, seen.get(id));
+      seen.set(id, Object.fromEntries(Object.entries(now).map(([f, x]) => [f, { n: x.n, sum: x.sum }])));
+      if (Object.keys(areas).length === 0) continue;
+      const byId = new Map(jobsOf(c, t.id).map((j) => [j.id, j] as const));
+      const bossJob = bossJobOf(job, byId);
+      if (!bossJob || bossJob.holderPersonId === null || bossJob.holderPersonId === u) continue;
+      const bossId = bossJob.holderPersonId;
+      const prev = last.get(id);
+      const boss = reviewingBoss(c.world, level, bossJob, bossId);
+      const r = reviewAssistant(boss, id, areas, losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]));
+      last.set(id, { bossId, overall: r.overall });
+      if (id === u) noteReview(c.world, { season: c.season - 1, teamId: t.id, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
+      bump(c, `staff_review_${r.decision.kind}`);
+      if (r.decision.kind !== 'not_renewed') continue;
+      for (const j of vacatePerson(c, id)) open(c, j.teamId, j.rung, 'released');
+      if (id === u) noteExit(c.world, { teamId: t.id, seatId: job.id, rung: job.rung, midSeason: false, role: 'assistant' });
+      else toPool(c, id);
+      record(c, staffSearch.EVENT.fired, t.id, id, { seatId: job.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
     }
   }
 }
@@ -1668,6 +1735,7 @@ function offseason(c: Cycle, last: readonly GameResult[]): void {
   const lines = seasonLines(last);
   mainReviews(c, lines);
   unitReviews(c, lines);
+  staffReviews(c, lines);
   refitStrength(c, last);
   c.st.bottomDemand = 0;
   retirements(c);
