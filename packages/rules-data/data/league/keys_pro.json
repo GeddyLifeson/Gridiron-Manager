@@ -3167,6 +3167,18 @@
     "league/roster (G-15 roster engine)"
    ],
    "unit": "week"
+  },
+  {
+   "key": "analytics.home_advantage_pts",
+   "type": "number",
+   "meaning": "Prior centre of home advantage in the team-strength fit, points (a config value per level, measured)",
+   "ownerLeaf": "N2.6.1",
+   "readBy": [
+    "models.strength",
+    "world.turnover",
+    "app.film"
+   ],
+   "unit": "points"
   }
  ]
 }

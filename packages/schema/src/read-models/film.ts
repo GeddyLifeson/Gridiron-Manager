@@ -271,7 +271,11 @@ export const FilmGradeSnap = z.object({
   lostContest: own(z.boolean()), loaf: own(z.boolean()), note: own(z.string().max(500)),
 }).strict();
 export const FilmAssignBust = z.object({ playId: playIdS(), personId: idS().nullable(), cause: own(z.enum(CAUSE_TYPES)) }).strict();
-export const FilmSetCorrection = z.object({ gameId: idS(), correctionId: own(z.string()), state: own(z.enum(['open', 'accepted', 'dismissed'])) }).strict();
+/** N1.5.1: the user accepts, edits or dismisses an item; `fix` replaces its suggested fix (absent: keep it). */
+export const FilmSetCorrection = z.object({
+  gameId: idS(), correctionId: own(z.string()), state: own(z.enum(['open', 'accepted', 'dismissed'])),
+  fix: own(z.enum(['meeting_cutup', 'walkthrough', 'individual_drill', 'simpler_rule', 'drop_play', 'change_call'])).optional(),
+}).strict();
 export const FilmSetGradePolicy = z.object({
   room: own(z.string()), policy: own(z.enum(['posted', 'one_on_one', 'private'])),
   forms: own(z.array(z.enum(['loaf_board', 'effort_points', 'season_award', 'morning_sheets']))),

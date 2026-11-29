@@ -5,7 +5,7 @@ import { FactFile, RuleKeyDef, RuleSetFile, computeStatus, ruleStatusShippable, 
 import { validateRuleSetFile } from '../../src/index.ts';
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8'));
-const FILES = ['camp-rules', 'medical-rules', 'league', 'cap', 'college', 'college-keys', 'college-recruiting', 'injury', 'draft-circuit'];
+const FILES = ['camp-rules', 'medical-rules', 'league', 'cap', 'college', 'college-keys', 'college-recruiting', 'injury', 'draft-circuit', 'film-review'];
 const rows: FactRow[] = FILES.flatMap((f) => FactFile.parse(read(`facts/${f}.json`)).rows);
 const byId = new Map(rows.map((r) => [r.id, r]));
 
@@ -82,7 +82,8 @@ describe('G-10 league rule-value files', () => {
         expect(row, v.key).toBeDefined();
         expect(row!.value, v.key).toBe(v.value);
         expect(['both', lvl], v.key).toContain(row!.level);
-        expect(['rule', 'league-rule'], v.key).toContain(row!.domain);
+        // analytics.* keys are measured config values per level (N2.6.1 rule 5), so they cite measured rates.
+        expect(v.key.startsWith('analytics.') ? ['measured-rate'] : ['rule', 'league-rule'], v.key).toContain(row!.domain);
       }
     });
     it(`${lvl}: values short of Rulebook only carry a PROVISIONAL note`, () => {

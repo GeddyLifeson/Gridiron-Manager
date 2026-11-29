@@ -613,6 +613,13 @@
    "value": 31,
    "unit": "days",
    "factId": "F-camp-0020"
+  },
+  {
+   "key": "analytics.home_advantage_pts",
+   "value": 2.5,
+   "unit": "points",
+   "factId": "F-film-0006",
+   "note": "Measured home margin (N2.6.1 rule 5), not a rulebook value: the fact row is a measured rate."
   }
  ]
 }

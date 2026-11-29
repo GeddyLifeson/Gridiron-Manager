@@ -1900,6 +1900,13 @@
    "value": 3,
    "unit": "week",
    "factId": "F-league-0233"
+  },
+  {
+   "key": "analytics.home_advantage_pts",
+   "value": 1.8,
+   "unit": "points",
+   "factId": "F-film-0005",
+   "note": "Measured home margin (N2.6.1 rule 5), not a rulebook value: the fact row is a measured rate."
   }
  ]
 }
