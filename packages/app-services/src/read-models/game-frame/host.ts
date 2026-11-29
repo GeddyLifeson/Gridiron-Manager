@@ -334,13 +334,32 @@ export class GameFrame {
     return this.box().players.filter((p) => p.side === me).slice(0, 3).map((p) => ({ id: String(p.playerId), name: p.name, reason: p.line }));
   }
 
+  /** The user's player with the most giveaways (interceptions thrown plus fumbles lost), two or more; ties go to the lower id. */
+  mostGiveaways(): string | null {
+    const g = this.game;
+    if (!g) return null;
+    const deps = { geometry: g.geometry, params: g.params };
+    const b = stats.boxScore(this.records().flatMap((r) => stats.credits(r, deps)));
+    let best: { id: number; n: number } | null = null;
+    for (const p of b.players) {
+      if (p.playerId === null || p.side !== g.userSide) continue;
+      const t = p.totals;
+      const n = (t['pass_interceptions'] ?? 0) + (t['sack_fumbles_lost'] ?? 0) + (t['receiving_fumbles_lost'] ?? 0) + (t['rush_fumbles_lost'] ?? 0);
+      if (n >= 2 && (!best || n > best.n || (n === best.n && p.playerId < best.id))) best = { id: p.playerId, n };
+    }
+    return best ? String(best.id) : null;
+  }
+
   /** The news conference questions, drawn once from the game's events (I10.4.1). */
   mediaQuestions(): gameday.Question[] {
     if (this.questions) return this.questions;
     const recs = this.records();
     const events: gameday.GameEvent[] = [];
     const turn = recs.filter((r) => (r as unknown as { turnover?: unknown }).turnover).length;
-    if (turn) events.push({ id: 'turnovers', topic: 'decision', unusual: 0.5, cost: Math.min(1, turn / 4) });
+    // The question names the user's player who gave the ball away most (two or more), so an answer about him reaches
+    // that person (I10.4.1 "protect the player", "criticise a player"); otherwise it is about the team.
+    const giver = turn ? this.mostGiveaways() : null;
+    if (turn) events.push({ id: 'turnovers', topic: 'decision', unusual: 0.5, cost: Math.min(1, turn / 4), ...(giver !== null ? { playerId: giver } : {}) });
     events.push({ id: 'result', topic: 'direction', unusual: 0.3, cost: this.result().won ? 0.2 : 0.7 });
     events.push({ id: 'opponent', topic: 'opponent', unusual: 0.2, cost: 0.3 });
     if (this.postgame.handshake?.result.mediaNotice) events.push({ id: 'handshake', topic: 'handshake', unusual: 0.8, cost: 0.5 });

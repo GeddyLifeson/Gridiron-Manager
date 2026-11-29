@@ -140,7 +140,7 @@ describe('game-day frame screens over the frame host', () => {
       g.period = 3;
       if (!log) frame.send({ type: 'halftime.end' });
       g.score = [24, 17]; g.final = true;
-      if (!log) { frame.send({ type: 'postgame.talk', tone: 'proud', points: [] }); frame.send({ type: 'postgame.day_after', choice: frame.view().choices.dayAfter[0]! } as never); frame.send({ type: 'postgame.skip_media' }); }
+      if (!log) { frame.send({ type: 'postgame.talk', tone: 'proud', points: [], callouts: [] }); frame.send({ type: 'postgame.day_after', choice: frame.view().choices.dayAfter[0]! } as never); frame.send({ type: 'postgame.skip_media' }); }
       return frame.record();
     };
     const first = play();
@@ -157,5 +157,25 @@ describe('game-day frame screens over the frame host', () => {
     const src = frameSource(frame, g as never, names, () => {});
     buttons(PostgameScreen({ view: src.postgame(), send: src.send, readOnly: false, extras: src.extras() })).find((x) => x.props['data-frame-cmd'] === 'postgame.skip_media')!.props.onClick!();
     expect(frame.postgame.media?.acts.some((a) => a.classId === 'media_policy')).toBe(true);
+  });
+
+  it('talks taken on the frame reach the game through the port: the pregame theme, and a halftime talk with its theme', () => {
+    const g = fakeGame();
+    const frame = gameFrame.frameForSession(g as never);
+    const talks: string[] = [];
+    const src = frameSource(frame, g as never, { ...names, frameTalk: (_s, when, theme) => { talks.push(`${when}:${theme}`); } }, () => {});
+    const theme = src.extras().choices.talkThemes[1]!;
+    for (let k = 0; k < 40 && talks.length === 0; k++) {
+      src.send({ type: 'pregame.do_task', task: 'talk', theme } as never);
+      if (talks.length === 0) src.send({ type: 'pregame.advance' } as never);
+    }
+    expect(talks).toEqual([`pregame:${theme}`]);
+    src.send({ type: 'pregame.run_to_kickoff' } as never);
+    g.period = 3;
+    src.send({ type: 'halftime.open', attending: 'offense' } as never);
+    const again = buttons(HalftimeScreen({ view: src.halftime(), send: src.send, readOnly: false, extras: src.extras() })).find((b) => b.props['data-frame-cmd'] === 'halftime.talk' && b.props['data-theme'] === theme);
+    expect(again).toBeDefined();
+    again!.props.onClick!();
+    expect(talks).toEqual([`pregame:${theme}`, `halftime:${theme}`]);
   });
 });

@@ -84,6 +84,11 @@ export interface CareerPort {
    * world before `finishGame` saves it (play/game-day.ts). Absent where the career has no world (quick start).
    */
   keepFrame?(session: GameSession, record: gameFrame.FrameRecord): void;
+  /**
+   * A talk given on the frame (pregame before kickoff, halftime while the frame holds the clock) reaches this game's
+   * team focus with the room's own scoring (locker room). Absent where the career has no world.
+   */
+  frameTalk?(session: GameSession, when: 'pregame' | 'halftime', theme: string): void;
   /** The staff coaches the seat's game (K6); the season moves on. */
   delegateGame(onProgress?: OnWeekProgress): void | Promise<void>;
   /**

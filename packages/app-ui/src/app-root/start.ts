@@ -184,8 +184,26 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   };
   const finishGame: CareerPort['finishGame'] = (session, p) => { keepSeat(session); return hub.finishGame(session, p); };
   // The game day's frame record goes into the world with the seat records, before the season moves and saves.
-  const keepFrame: NonNullable<CareerPort['keepFrame']> = (_session, record) => { play.appendGameDay(live.world, record, { seasonYear: s.seasonYear, week: live.world.week }); };
-  return { ...hub, finishGame, keepFrame, seatWorld: () => seat, liveSeat, seatSeasonLine };
+  // At the head chair the frame's choices are his: its talks go into the room's queue (scored after the game with the
+  // room's credibility) and the game balls, callouts and named answers reach the people they name.
+  const keepFrame: NonNullable<CareerPort['keepFrame']> = (_session, record) => {
+    if (!play.appendGameDay(live.world, record, { seasonYear: s.seasonYear, week: live.world.week })) return;
+    const role = seatRole();
+    if ((role !== null && role !== 'head_coach') || live.userPersonId === null) return;
+    play.frameTalksToRoom(live.world, record);
+    play.applyGameDayPeople(live.world, record, { coachId: live.userPersonId, teamId: seat.teamId });
+  };
+  const frameTalk: NonNullable<CareerPort['frameTalk']> = (session, when, theme) => {
+    const role = seatRole();
+    if (role !== null && role !== 'head_coach') return;
+    const post = session.game.gameType === 'postseason';
+    const th = theme as Parameters<typeof play.pregameTalkFocus>[2];
+    const periodMin = session.rules.num('clock.period_length_s') / 60;
+    // The themes come from the frame's own list (I1.6.1); the room refuses any other with an error.
+    const t = when === 'pregame' ? play.pregameTalkFocus(live.world, seat.teamId, th, post) : play.halftimeTalk(live.world, seat.teamId, th, post, periodMin * 60);
+    session.addTalkFocus({ z: t.z, fromGameMin: when === 'pregame' ? 0 : 2 * periodMin, untilGameMin: t.untilGameMin });
+  };
+  return { ...hub, finishGame, keepFrame, frameTalk, seatWorld: () => seat, liveSeat, seatSeasonLine };
 }
 
 /** The new-game picker's seat world is the whole generated world; a bare team list is not. */

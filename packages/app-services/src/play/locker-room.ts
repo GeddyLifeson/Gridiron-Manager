@@ -271,6 +271,18 @@ export function roomGameMods(world: LiveWorld, teamId: number, model: Discipline
 }
 
 /**
+ * I1.6.1: a pregame talk given on the game-day frame, scored as the queued one is (`roomGameMods`): the room's young
+ * share and the theme streak. The theme is queued too, so the talk scored after the game is the same one.
+ */
+export function pregameTalkFocus(world: LiveWorld, teamId: number, theme: gameday.PregameTheme, postseason: boolean): { readonly z: number; readonly untilGameMin: number } {
+  if (!gameday.PREGAME_THEMES.includes(theme)) throw new Error(`locker room: no pregame theme ${theme}`);
+  const s = lockerRoomState(world);
+  const pre = gameday.pregameTalk({ theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId), sameThemeStreak: theme === s.lastTheme ? s.themeStreak : 0, keys: [] });
+  queueTalks(world, { pregame: theme });
+  return { z: pre.focusZ, untilGameMin: gameday.pregameDecayGameMin() };
+}
+
+/**
  * I8.2.2: the halftime talk, by the I1.6.1 rules (fit to the stakes and the room, shrunk by repeating the same halftime
  * theme game after game). Its focus starts at the second half's kickoff and is gone by the end of the third quarter
  * (the I1.6.1 decay, one quarter). Returns the talk to put on the console session.

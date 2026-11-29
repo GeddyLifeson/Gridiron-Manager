@@ -195,21 +195,21 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     // Before kickoff and at halftime the frame takes the console's place, so the game clock does not run (the
     // live loop runs only while the console is mounted); after the final the postgame sits above the final panel.
     const fsrc = frame && session ? frameSource(frame, session, port, bump, done) : null;
-    const consoleOrFrame = (): ReactNode => {
+    const consoleOrFrame = (navigate?: (path: string) => void): ReactNode => {
       const live = createElement(LiveConsole, { port, session: session!, bindings, now, soundStage, onDone: done, frame, onFrame: bump });
       if (!frame || !fsrc) return live;
       const phase = frame.phase();
       const ex = fsrc.extras();
       if (phase === 'pregame') return <div data-frame-console="pregame">{createElement(PregameScreen, { view: fsrc.pregame(), send: fsrc.send, readOnly: false, extras: ex })}</div>;
       if (phase === 'halftime') return <div data-frame-console="halftime">{createElement(HalftimeScreen, { view: fsrc.halftime(), send: fsrc.send, readOnly: false, extras: ex })}</div>;
-      if (phase === 'postgame') return <div data-frame-console="postgame">{createElement(PostgameScreen, { view: fsrc.postgame(), send: fsrc.send, readOnly: false, extras: ex })}{live}</div>;
+      if (phase === 'postgame') return <div data-frame-console="postgame">{createElement(PostgameScreen, { view: fsrc.postgame(), send: fsrc.send, readOnly: false, extras: ex, ...(navigate ? { navigate } : {}), done })}{live}</div>;
       return live;
     };
     t['game.console'] = {
-      render: () => (
+      render: (p) => (
         <>
           {status}
-          {session ? consoleOrFrame() : createElement(GameConsole, { view: null })}
+          {session ? consoleOrFrame(p.navigate) : createElement(GameConsole, { view: null })}
         </>
       ),
     };

@@ -143,7 +143,7 @@ export function HalftimeScreen({ view, send, readOnly = true, extras = null }: {
   return (
     <section className="gf-halftime" aria-label={gt('gf.half.items')} data-frame-phase={extras?.phase ?? ''}>
       {extras ? <FrameStatus extras={extras} /> : null}
-      {acting ? <HalftimeActions view={view} send={send!} kinds={extras!.choices.adjustmentKinds} calls={extras!.choices.newCalls ?? []} /> : null}
+      {acting ? <HalftimeActions view={view} send={send!} kinds={extras!.choices.adjustmentKinds} calls={extras!.choices.newCalls ?? []} themes={extras!.choices.talkThemes} /> : null}
       <p role="timer">{gt('gf.half.working', { min: fmt(view.workingMin) })}</p>
       <p>{gt('gf.half.staff', { left: fmt(view.staffLeft), total: fmt(view.staffMin) })}</p>
       <p>{gt('gf.half.player', { left: fmt(view.playerLeft), total: fmt(view.playerMin) })}</p>
@@ -239,7 +239,7 @@ export function BoxScore({ extras }: { extras: FrameExtras }): ReactNode {
 }
 
 /** Halftime menu (I8.2.2): pick an adjustment kind for a unit, a team talk, send the other side back, openers, end. */
-function HalftimeActions({ view, send, kinds, calls }: { view: HalftimeView; send: (c: FrameCommand) => void; kinds: readonly string[]; calls: readonly { id: string; label: string }[] }): ReactNode {
+function HalftimeActions({ view, send, kinds, calls, themes }: { view: HalftimeView; send: (c: FrameCommand) => void; kinds: readonly string[]; calls: readonly { id: string; label: string }[]; themes: readonly string[] }): ReactNode {
   const n = view.items.length;
   const adj = (unit: string, kind: string, target = `${unit}:${kind}`) => ({ type: 'halftime.add', item: { kind: 'adjustment', adjustment: { id: `ht${n + 1}`, unit, kind, target, citedProblem: 'first_half', players: [], chosenBy: 'user' } } });
   // A new call is one installed plan call put on the sheet (I8.2.2): one button per call, none when the plan has none left.
@@ -261,7 +261,7 @@ function HalftimeActions({ view, send, kinds, calls }: { view: HalftimeView; sen
         </tbody>
       </table>
       <p>
-        <button type="button" data-frame-cmd="halftime.talk" onClick={() => send({ type: 'halftime.add', item: { kind: 'team_talk' } })}>{gt('gf.half.talk')}</button>{' '}
+        {gt('gf.half.talk')}: {themes.map((th) => <button key={th} type="button" data-frame-cmd="halftime.talk" data-theme={th} onClick={() => send({ type: 'halftime.add', item: { kind: 'team_talk', theme: th } })}>{gt(`gf.theme.${th}`)}</button>)}{' '}
         <button type="button" data-frame-cmd="halftime.openers" onClick={() => send({ type: 'halftime.openers', unit: view.attending, calls: [] })}>{gt('gf.half.openers')}</button>{' '}
         {UNITS.filter((u) => u !== view.attending).map((u) => <button key={u} type="button" data-frame-cmd="halftime.send_back" data-unit={u} onClick={() => send({ type: 'halftime.add', item: { kind: 'send_back', unit: u } })}>{gt('gf.half.sendBack', { unit: gt(`gf.unit.${u}`) })}</button>)}{' '}
         <button type="button" data-frame-cmd="halftime.end" onClick={() => send({ type: 'halftime.end' })}>{gt('gf.half.end')}</button>
