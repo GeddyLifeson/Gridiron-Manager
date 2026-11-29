@@ -111,8 +111,14 @@ export interface CorrectionGiven { readonly optionId: string; readonly way: Teac
 /** How the coach delivers: the user's choice of way against the learning style, or the AI coach's K6 parameter. */
 export type Teacher = { readonly kind: 'user' } | { readonly kind: 'ai'; /** hidden K6 teaching, 0 to 1. */ readonly teaching: number };
 
-/** Effect on one failure kind of one player for the rest of the game: multiply its chance by `factor`, then add `add`. */
-export interface RepeatEffect { readonly playerId: number; readonly kind: string; readonly factor: number; readonly add: number; readonly correctionId: string; readonly right: boolean }
+/** The kind a hesitant player's effect carries: it lands on every failure he can have (MA-96). */
+export const ALL_FAILURES = '*';
+
+/**
+ * Effect on one failure kind of one player for the rest of the game: its odds are multiplied by `factor` (an odds
+ * ratio; below 1 after a right correction, MA-95; above 1 on kind `*`, every failure, when a wrong one left him hesitant, MA-96).
+ */
+export interface RepeatEffect { readonly playerId: number; readonly kind: string; readonly factor: number; readonly correctionId: string; readonly right: boolean }
 
 export interface WindowState { readonly opensS: number; /** When the unit must go back out; a quick turnover moves it earlier. */ readonly closesS: number }
 
@@ -138,10 +144,14 @@ export function applyCorrections(options: readonly CorrectionOption[], given: re
       // (`corr.avgOddsRatio`, F-seat-0003, F-seat-0004). Composure, fit and crowding scale the cut 1 - OR.
       const scale = lerp(sp('corr.composureFloor'), 1, composure) / lerp(sp('corr.composureFloor'), 1, 0.5);
       const factor = 1 - clamp((1 - sp('corr.avgOddsRatio')) * scale * fit * crowd, 0, 1);
-      out.push({ playerId: o.playerId, kind: o.kind, factor, add: 0, correctionId: o.id, right: true });
+      out.push({ playerId: o.playerId, kind: o.kind, factor, correctionId: o.id, right: true });
     } else {
+      // MA-96: a wrong correction fixes nothing; with `corr.hesitantChance` it leaves him hesitant, every failure's odds
+      // times `corr.hesitantOddsRatio`.
       const hesitant = chance(sp('corr.hesitantChance'), draw);
-      out.push({ playerId: o.playerId, kind: o.kind, factor: 1, add: hesitant ? sp('corr.hesitantAdd') : 0, correctionId: o.id, right: false });
+      out.push(hesitant
+        ? { playerId: o.playerId, kind: ALL_FAILURES, factor: sp('corr.hesitantOddsRatio'), correctionId: o.id, right: false }
+        : { playerId: o.playerId, kind: o.kind, factor: 1, correctionId: o.id, right: false });
     }
   }
   return out;
@@ -150,9 +160,8 @@ export function applyCorrections(options: readonly CorrectionOption[], given: re
 /** The chance of a failure after the game's corrections so far (repeat rate for the rest of the game). */
 export function failureChance(base: number, playerId: number, kind: string, effects: readonly RepeatEffect[]): number {
   let p = base;
-  // The factor is an odds ratio (MA-95): for a rare failure it is the same as scaling the chance.
-  for (const e of effects) if (e.playerId === playerId && e.kind === kind) p = (p * e.factor) / (1 - p + p * e.factor) + e.add;
-  for (const e of effects) if (e.playerId === playerId && e.kind !== kind && e.add > 0) p += e.add;
+  // Factors are odds ratios (MA-95, MA-96): for a rare failure that is the same as scaling the chance.
+  for (const e of effects) if (e.playerId === playerId && (e.kind === kind || e.kind === ALL_FAILURES)) p = (p * e.factor) / (1 - p + p * e.factor);
   return clamp(p, 0, 1);
 }
 

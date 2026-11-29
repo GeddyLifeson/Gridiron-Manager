@@ -517,7 +517,7 @@ export class LiveSeat {
    * makes twelve (the engine flags it, B2.4). A burned timeout lets them fix it (the call goes in as called).
    */
   /** SeatGamePort: the corrections he gave, in force for every later snap of the game (engine tick/repeat.ts). */
-  repeat(): Record<string, { kind: string; factor: number; add: number }[]> | null { return repeatMap(this.corrEffects); }
+  repeat(): Record<string, { kind: string; factor: number }[]> | null { return repeatMap(this.corrEffects); }
 
   call(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
     if (this.fielded.has(d.requestId)) return this.fielded.get(d.requestId)!;
@@ -759,14 +759,14 @@ const fam = (l: string | null): string | null => (l === null ? null : l.split('/
 
 /**
  * The corrections in force by player id (S5.2.2), for the engine (`PlayInput.repeat`, tick/repeat.ts): every effect of
- * the game so far, in the order given. A correction that changes nothing (factor 1, add 0) is left off. Null when none.
+ * the game so far, in the order given (kind `*`: every failure of a hesitant man). A correction that changes nothing (factor 1) is left off. Null when none.
  */
-export function repeatMap(effects: readonly seats.RepeatEffect[]): Record<string, { kind: string; factor: number; add: number }[]> | null {
-  const by: Record<string, { kind: string; factor: number; add: number }[]> = {};
+export function repeatMap(effects: readonly seats.RepeatEffect[]): Record<string, { kind: string; factor: number }[]> | null {
+  const by: Record<string, { kind: string; factor: number }[]> = {};
   let any = false;
   for (const e of effects) {
-    if (e.factor === 1 && e.add === 0) continue;
-    (by[String(e.playerId)] ??= []).push({ kind: e.kind, factor: e.factor, add: e.add });
+    if (e.factor === 1) continue;
+    (by[String(e.playerId)] ??= []).push({ kind: e.kind, factor: e.factor });
     any = true;
   }
   return any ? by : null;

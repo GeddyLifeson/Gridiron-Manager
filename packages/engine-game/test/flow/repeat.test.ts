@@ -21,7 +21,7 @@ describe('corrections reach the resolver (FlowOptions.repeat)', () => {
     expect(empty.every((i) => !('repeat' in i))).toBe(true);
   });
   it('passes the corrections in force with every play, keyed by player id', () => {
-    const m = { '101': [{ kind: 'lost_passBlock', factor: 0.5, add: 0 }] };
+    const m = { '101': [{ kind: 'lost_passBlock', factor: 0.5 }] };
     const ins = seen(() => m);
     expect(ins.length).toBeGreaterThan(0);
     expect(ins.every((i) => i.repeat === m)).toBe(true);

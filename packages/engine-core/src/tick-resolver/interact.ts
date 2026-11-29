@@ -24,7 +24,8 @@ import { dCos, dSin, dSqrt } from '../dmath.ts';
 import type { Contests } from '../contest/index.ts';
 import type { EngagementLimit } from '../kinematics/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
-import { repeatKeep, repeatHesitancy } from '../tick/repeat.ts';
+import { repeatOdds } from '../tick/repeat.ts';
+import { normalCdf } from '../ball/kicks.ts';
 import { tickResolverParams, type TickResolverParams } from './params.ts';
 import { NOT_IN_PROTECTION, type ProtectionBinding } from '../protection/bind.ts';
 
@@ -145,15 +146,28 @@ export function createInteract(): Interact {
   };
 
   /**
-   * S5.2.2: a block contest has no single chance to scale, so a correction acts on the loss itself. When the walk
-   * reaches a corrected man's losing edge he keeps the loss with chance `repeatKeep` (the product of his factors for
-   * `lost_<type>`) and otherwise holds on: the block ends level, nobody beaten. P(lose) becomes P(lose) × factor.
-   * Draws come from the contest stream on its own key, only for a man who carries such a correction.
+   * S5.2.2 (MA-95, MA-96): a block contest has no single chance to scale, so a correction acts on the walk's chance of
+   * reaching the corrected man's losing edge, tick by tick (a hazard; for a per-tick chance this small the odds ratio
+   * and the hazard ratio agree). With odds ratio F = `repeatOdds(lost_<type>)` below 1, a step that reaches his edge
+   * keeps the loss with chance F and otherwise he holds on: the block ends level, nobody beaten. With F above 1 (a
+   * hesitant man), a step that did not reach his edge loses anyway with chance h = p (F - 1) / (1 + p (F - 1)), where p
+   * is the step's own chance of reaching it, so the tick's odds of the loss are F times the plain odds. Draws come from
+   * the contest stream on their own key, only for a man who carries such a correction.
    */
-  const repeatStream = (w: TickWorld, s: number, type: string) => w.streams('contest', [w.situation.gameId, w.situation.playNumber, w.slots[s]!.playerId, w.slots[s]!.playerId, `${type}.repeat`]);
+  const repeatStream = (w: TickWorld, s: number, type: string) => w.streams('contest', [w.situation.gameId, w.situation.playNumber, w.slots[s]!.playerId, w.tick, `${type}.repeat`]);
   const heldOn = (w: TickWorld, i: number, loser: number): boolean => {
-    const keep = repeatKeep(w.slots[loser]!, `lost_${w.contests[i]!.type}`);
+    const keep = repeatOdds(w.slots[loser]!, `lost_${w.contests[i]!.type}`);
     return keep < 1 && repeatStream(w, loser, w.contests[i]!.type).uniform() >= keep;
+  };
+  /** True when the hesitant man `s` loses this tick although the walk did not reach his edge (`edge` -1 offense, +1 defense). */
+  const extraLoss = (w: TickWorld, i: number, s: number, edge: number, before: number, dz: number, ep: EngagementParams): boolean => {
+    const f = repeatOdds(w.slots[s]!, `lost_${w.contests[i]!.type}`);
+    if (f <= 1) return false;
+    const mean = before + ep.kappa * dz * TICK_S - ep.lambda * before * TICK_S, sd = ep.sigma * dSqrt(TICK_S);
+    if (!(sd > 0)) return false;
+    const pReach = edge < 0 ? normalCdf((-1 - mean) / sd) : 1 - normalCdf((1 - mean) / sd);
+    const x = pReach * (f - 1), h = x / (1 + x);
+    return h > 0 && repeatStream(w, s, `${w.contests[i]!.type}.extra`).uniform() < h;
   };
 
   const step = (w: TickWorld, i: number, q: TickResolverParams): void => {
@@ -170,7 +184,8 @@ export function createInteract(): Interact {
     let dz = (pass ? lib.passRush.skillGain() : lib.runBlock.skillGain()) * (zEff(w, o, pass ? PASS_BLOCK_ATTRS : RUN_BLOCK_ATTRS) - zEff(w, d, pass ? PASS_RUSH_ATTRS : RUN_DEFENSE_ATTRS));
     if (c.helperSlots.length > 0) dz += pass ? lib.passRush.helpZ('double', (w.tick - c.startedTick) * TICK_S) : lib.runBlock.comboZ();
     // Exactly one normal per open contest per tick, whatever happens next.
-    let a = lib.math.stepEngagement(c.advantage, dz, paramsOf(i, c), c.stream.normal());
+    const before = c.advantage, ep = paramsOf(i, c);
+    let a = lib.math.stepEngagement(before, dz, ep, c.stream.normal());
     if (pass && !countered[i]) {
       held[i] = lib.passRush.counterClock(a, held[i]!);
       if (lib.passRush.counterReady(held[i]!)) {
@@ -191,6 +206,7 @@ export function createInteract(): Interact {
       close(w, i);
       return;
     }
+    if (a > -1 && a < 1) { if (extraLoss(w, i, o, -1, before, dz, ep)) a = -1; else if (extraLoss(w, i, d, 1, before, dz, ep)) a = 1; }
     if ((a <= -1 && heldOn(w, i, o)) || (a >= 1 && heldOn(w, i, d))) { close(w, i); return; }
     if (a <= -1) { freeUntil[d] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S); won(w, i, d, o); return; }
     if (a >= 1) { pl.onGroundUntilTick[d] = w.tick + 1 + Math.round(q['interact.wonRecoveryS']! / TICK_S); won(w, i, o, d); return; }
@@ -354,11 +370,6 @@ export function createInteract(): Interact {
     open[index] = true; interior[index] = (py < 0 ? -py : py) <= q['interact.interiorHalfWidthYd']!; held[index] = 0; countered[index] = false;
     pl.engagement[b] = index; pl.engagement[best] = index;
     if (late) w.emit({ type: 'detail', t: roundSimS((w.tick + 1) * TICK_S), code: 'protection.late_pickup', playerIds: [idB, idD], spot: null, value: null });
-    // S5.2.2: a man left hesitant by a wrong correction loses the block at once with chance `repeatHesitancy`
-    // (the `add` of his corrections), so P(lose) is about P(lose) × factor + add, as in career seats `failureChance`.
-    const hB = repeatHesitancy(w.slots[b]!), hD = repeatHesitancy(w.slots[best]!);
-    if (hB > 0 && repeatStream(w, b, `${type}.open`).uniform() < hB) { freeUntil[best] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S); won(w, index, best, b); }
-    else if (hD > 0 && repeatStream(w, best, `${type}.open`).uniform() < hD) { pl.onGroundUntilTick[best] = w.tick + 1 + Math.round(q['interact.wonRecoveryS']! / TICK_S); won(w, index, b, best); }
   };
 
   /** J6.2.4: a rusher no blocker ever touched who reaches the passer's pressure distance is an unblocked pressure. Noted once each. */

@@ -28,7 +28,7 @@ const ROWS: readonly Row[] = [
   ['corr.styleMiss', 1, 0, 1, 'ratio', 'bible', 'S5.2.2 rule 2 (way of giving does not fit the learning style): set equal to a fit, no adequate evidence that matching a learning style helps (fact F-seat-0002, Pashler et al. 2008)'],
   ['corr.crowding', 1.5, 0, 2, 'ratio', 'assumption', 'S5.2.2 rule 4 (too many at once lower the effect of each): crowd = 1 / (1 + c (n - 1)); two error signals at once are each used at about 0.4 of their lone weight, so c = 1.5 (fact F-seat-0006, one measured study, Kasuga et al. 2013; direction backed by Shingane 2025 and Buszard 2017; needs two more numbers)'],
   ['corr.hesitantChance', 0.3, 0, 1, 'probability', 'assumption', 'S5.2.2 rule 3 (a wrong correction may make the player hesitant). Unsourced: over a third of all feedback lowers performance (F-seat-0007, Kluger & DeNisi 1996) but no share for wrong feedback found yet'],
-  ['corr.hesitantAdd', 0.05, 0, 0.5, 'probability', 'assumption', 'S5.2.2 rule 3 (added failure chance when hesitant). Size sourced as an effect size, g 0.25 for an internal focus (F-seat-0005, Verified); using it needs hesitancy as an odds ratio above 1, see handoff'],
+  ['corr.hesitantOddsRatio', 1.572, 1, 5, 'ratio', 'bible', 'S5.2.2 rule 3 as amended by MA-96: a hesitant player\'s odds of every failure are multiplied by exp(1.81 g), g 0.25 = 1.572 (internal-focus performance deficit, fact F-seat-0005, Verified: Chua et al. 2021 0.264, Nicklas et al. 2022 0.24; d to log odds 1.81, fact F-seat-0004, Verified: Chinn 2000)'],
   // S5.3.1 booth eyes
   ['booth.answerWindowS', 5, 2, 15, 'second', 'bible', 'S5.3.1 ("about five seconds after the play")'],
   ['booth.tempoWindowS', 3, 1, 10, 'second', 'bible', 'S5.3.1 ("under three seconds" against tempo)'],
