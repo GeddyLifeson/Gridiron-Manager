@@ -210,6 +210,17 @@ export function LifeScreen({ view, onIntent }: { view: LifeView; onIntent?: OnIn
       <p>{view.week} · {ct('life.available', { used: Math.round(used * 10) / 10, available: view.hoursAvailable })}</p>
       <ul>{view.hours.map((r) => <li key={r.task}>{words(r.task)}: {r.hours} h</li>)}</ul>
       <p>{ct('life.sleep')}: {view.sleep.word}, {ct(`trend.${view.sleep.trend}`)} · {ct('life.energy')}: {view.energy.word}, {ct(`trend.${view.energy.trend}`)}</p>
+      {view.bill ? (
+        <div style={box} data-bill>
+          <H2>{ct('life.bill')}</H2>
+          <p>{ct('life.billHours', { hours: view.bill.workHours, load: view.bill.load })}</p>
+          {view.bill.worn ? <p data-worn>{view.bill.worn}</p> : null}
+          {view.bill.blocks.length > 0 ? <ul>{view.bill.blocks.map((b) => <li key={b.id} data-block={b.id}>{b.what}: {b.by}, {b.done}</li>)}</ul> : null}
+          {view.bill.asks.length > 0 ? <><p>{ct('life.billAsks')}</p><ul>{view.bill.asks.map((a) => <li key={a.id} data-ask={a.id}>{ct('life.billAsk', { from: a.from, answer: a.answer, cost: a.cost })}</li>)}</ul></> : null}
+          {view.bill.due.length > 0 ? <><p>{ct('life.billDue')}</p><ul>{view.bill.due.map((d) => <li key={d}>{d}</li>)}</ul></> : null}
+          {view.bill.waiting.length > 0 ? <><p>{ct('life.billWaiting')}</p><ul>{view.bill.waiting.map((d) => <li key={d}>{d}</li>)}</ul></> : null}
+        </div>
+      ) : null}
       <div style={box}><H2>{ct('life.effects')}</H2>{view.effects.length === 0 ? <p>{ct('life.noEffects')}</p> : <ul>{view.effects.map((e) => <li key={e.id} data-effect={e.id}>{e.line}</li>)}</ul>}</div>
       <div style={box}><H2>{ct('life.health')}</H2>{view.health.length === 0 ? <p>{ct('life.noHealth')}</p> : <ul>{view.health.map((x) => <li key={x}>{x}</li>)}</ul>}</div>
       <div style={box}><H2>{ct('life.family')}</H2>{view.family.length === 0 ? <p>{ct('life.noFamily')}</p> : <ul>{view.family.map((f, i) => <li key={i}>{f.date}: {f.event}{f.owed ? ` · ${ct('life.owed', { what: f.owed })}` : ''}</li>)}</ul>}</div>

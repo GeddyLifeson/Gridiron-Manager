@@ -209,4 +209,25 @@ describe('coach.life (O4.6.3, E7, E8)', () => {
     expect(short.sleep.trend).toBe('worse');
     expect(short.effects.map((e) => e.id)).toContain('took_from_home');
   });
+  it('the week as a bill: blocks, asks and debts in words, no quality numbers (item 4)', () => {
+    expect(buildLifeView(lifeInput()).bill).toBeNull();
+    const bill = {
+      baseHours: 60, strength: { room: 0.9, plan: 0.8, people: 0.7 },
+      blocks: [{ id: 'b1', kind: 'room' as const, aboutId: 3, hours: 4 }, { id: 'b2', kind: 'plan' as const, aboutId: 1, hours: 6 }, { id: 'b3', kind: 'people' as const, aboutId: 77, hours: 1 }],
+      choices: { b1: { by: 'self' as const }, b2: { by: 'staff' as const, quality: 1 } },
+      asks: [{ id: 'a1', from: 'media' as const, personId: 9, hours: 2, atStake: 4 }, { id: 'a2', from: 'owner' as const, personId: 8, hours: 3, atStake: 5 }],
+      answers: { a1: 'yes' as const },
+      carried: [{ blockId: 'old', kind: 'room' as const, aboutId: 2, incurredWeek: 10, dueWeek: 12, size: 1 }],
+    };
+    const v = buildLifeView(lifeInput({ bill })).bill!;
+    expect(v.blocks.map((b) => [b.by, b.done])).toEqual([['you', 'done well'], ['handed to staff', 'done in full'], ['nobody', 'not done']]);
+    expect(v.asks).toEqual([
+      { id: 'a1', from: 'the media', answer: 'yes', cost: '2 h of your week' },
+      { id: 'a2', from: 'the owner', answer: 'no', cost: 'standing with the owner' },
+    ]);
+    expect(v.due).toEqual(['A room you did not meet in week 10 slips (due week 12)']);
+    expect(v.waiting.length).toBe(2);
+    expect(v.workHours).toBeGreaterThan(60);
+    expect(json(v)).not.toMatch(/0\.9|0\.8|0\.7/);
+  });
 });

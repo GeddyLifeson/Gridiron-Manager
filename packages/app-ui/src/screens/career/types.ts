@@ -119,4 +119,14 @@ export interface LifeView extends Rights {
   readonly template: readonly { readonly task: string; readonly hours: number }[];
   /** Every active effect of his state, each with what it touches (O4.6.3 acceptance). */
   readonly effects: readonly { readonly id: string; readonly line: string }[];
+  /** The week as a bill (head-coach-nuance item 4); null until the week holds blocks or asks. Optional for older hosts. */
+  readonly bill?: {
+    readonly workHours: number;
+    readonly load: string;
+    readonly worn: string | null;
+    readonly blocks: readonly { readonly id: string; readonly what: string; readonly by: string; readonly done: string }[];
+    readonly asks: readonly { readonly id: string; readonly from: string; readonly answer: string; readonly cost: string }[];
+    readonly due: readonly string[];
+    readonly waiting: readonly string[];
+  } | null;
 }
