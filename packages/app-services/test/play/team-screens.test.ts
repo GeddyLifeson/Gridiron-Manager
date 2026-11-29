@@ -9,7 +9,7 @@ import { recruiting as lrec } from '@gm/league';
 import { CareerYear, OffseasonDesk, seatDraftRoomView, seatSigningsView, clubPower, seatPowerInput, seatRecruitingIntent, seatRecruitingView, seatRosterIntent, seatRosterMovesView, submittedList, recruitingRights } from '../../src/play/index.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
-import { WORLD_EVENT_TYPES } from '../../src/newgame/event-types.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,7 +31,7 @@ const setupOf = () => generation.createSetup({
 
 function freshWorld(): loop.LiveWorld {
   const app = appWorldContent();
-  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: WORLD_EVENT_TYPES });
+  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
 }
 
 /** The app's content cut to 8 pro clubs and 6 schools of one conference (the world tests' `trimmed`). */
@@ -83,7 +83,7 @@ describe('team screens over the career year', () => {
 
   it('shows the recruiting board after the first recruiting day and queues the board acts', () => {
     const app = trimmedApp();
-    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: WORLD_EVENT_TYPES });
+    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
     const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
     while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
     loop.runSeasonPoint(world, pre.systems);
@@ -110,7 +110,7 @@ describe('team screens over the career year', () => {
 
   it('opens the offseason window at week 0: the user\'s board feeds the draft through the club\'s power arrangement', () => {
     const app = trimmedApp();
-    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: WORLD_EVENT_TYPES });
+    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
     const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
     while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
     loop.runSeasonPoint(world, pre.systems);

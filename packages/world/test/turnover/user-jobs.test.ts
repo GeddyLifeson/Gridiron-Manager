@@ -64,7 +64,12 @@ describe('the user applies for jobs', () => {
     for (const t of s.targets.slice(1)) turnover.applyForJob(s.w, t);
     loop.runWeek(s.w, s.sys);
     const apps = turnover.userJobsOf(s.w).applications;
-    for (const x of apps) expect(['interview', 'not_shortlisted']).toContain(x.stage);
+    // L4.2.1: he is under contract, so his club is asked first; only a lateral chair (his own rung) may be refused.
+    const myRung = s.w.jobs.get(s.mine)!.rung;
+    for (const x of apps) {
+      expect(['interview', 'not_shortlisted', 'denied']).toContain(x.stage);
+      if (x.stage === 'denied') expect(s.w.jobs.get(x.seatId)!.rung).toBe(myRung);
+    }
     const a = apps.find((x) => x.stage === 'interview')!;
     expect(a).toBeDefined();
     s.target = a.seatId;
