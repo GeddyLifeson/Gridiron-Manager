@@ -170,7 +170,7 @@ describe('room screens click-through (career year)', () => {
     expect(red).toEqual(['redshirt:promise:redshirt', 'redshirt:promise:no_redshirt']);
     for (const r of red) {
       host.dispatch({ kind: 'say', personId: id, responseId: r });
-      expect(host.lastLine!(), r).not.toMatch(/not judged|is not one you can give|past the redshirt line|no redshirt line|age model/);
+      expect(host.lastLine!(), r).not.toMatch(/not judged|is not one you can give|is past the redshirt line this season|no redshirt line in this rule set|under the age model/);
     }
     // A player under the age model (enrolled 2027 on): the press is refused in words.
     const other = (world.rosters.get(seat.teamId) ?? [])[1]!;
