@@ -26,6 +26,7 @@
 //         from him. The staff's board orders prospects by the mean of its graders' grades.
 import { stream } from '@gm/engine-core';
 import { development } from '@gm/league';
+import { league as leagueRules } from '@gm/rules-data';
 import { pipeline, scouting as sc } from '@gm/people';
 import type { WorldDate } from '@gm/schema';
 import { turnover, type loop } from '@gm/world';
@@ -40,10 +41,12 @@ type LiveWorld = loop.LiveWorld;
 export const DRAFT_CIRCUIT_KEY = 'career.draftCircuit';
 const STREAM = 'career.draftCircuit';
 
-/** F-draft-circuit-0001 (Verified): prospects a club may bring to its facility. */
-export const FACILITY_VISITS = 30;
-/** F-draft-circuit-0003 (Verified): the last facility visit day, in days before the draft. */
-export const VISIT_DEADLINE_DAYS = 8;
+// Pre-draft visit rules (M4.3.3), read from the pro league rules file by key.
+const PRO_RULES = leagueRules.resolveLeagueRules('pro_league_2026');
+/** Prospects a club may bring to its facility (rule key, F-draft-circuit-0001, Verified). */
+export const FACILITY_VISITS = PRO_RULES.num('league_rules.draft.facility_visits_max');
+/** The last facility visit day, in days before the draft (rule key, F-draft-circuit-0003, Verified). */
+export const VISIT_DEADLINE_DAYS = PRO_RULES.num('league_rules.draft.facility_visit_last_days_before');
 /** F-draft-circuit-0004 (Verified): the first and last pro day, in days before the draft. */
 export const PRO_DAY_FIRST_DAYS = 52;
 export const PRO_DAY_LAST_DAYS = 21;

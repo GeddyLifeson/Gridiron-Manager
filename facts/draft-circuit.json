@@ -4,7 +4,7 @@
   {
    "id": "F-draft-circuit-0001",
    "level": "pro",
-   "domain": "career",
+   "domain": "league-rule",
    "statement": "Each pro club may bring at most 30 draft prospects to its facility for pre-draft visits (the 'top 30').",
    "value": 30,
    "unit": "prospects per club",
@@ -109,7 +109,7 @@
   {
    "id": "F-draft-circuit-0003",
    "level": "pro",
-   "domain": "career",
+   "domain": "league-rule",
    "statement": "The last day a club may time, test, visit, interview or examine a draft prospect at its facility is 8 days before the draft opens.",
    "value": 8,
    "unit": "days before the draft",
