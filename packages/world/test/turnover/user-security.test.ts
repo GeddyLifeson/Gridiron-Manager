@@ -137,4 +137,20 @@ describe('user job security', () => {
     const packed = loop.unpackWorld(loop.packWorld(a), { eventTypes: [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES] });
     expect(turnover.userSecurityOf(packed)).toEqual(turnover.userSecurityOf(a));
   });
+  it('each season he finishes in a chair goes on his record against the public expectation (E5.1.2 rule 6)', () => {
+    const s = asHead();
+    const weeks = testSchedule.weeksInSeason(s.w);
+    while (s.w.week < weeks && s.w.jobs.get(s.seat)!.holderPersonId === s.user) { setConfidence(s.w, s.team, 90); loop.runWeek(s.w, s.sys); }
+    if (s.w.jobs.get(s.seat)!.holderPersonId !== s.user) return;
+    const year = s.w.date.seasonYear;
+    loop.runSeasonPoint(s.w, s.sys, { weeksInSeason: weeks });
+    setConfidence(s.w, s.team, 90);
+    loop.runWeek(s.w, s.sys);
+    const seasons = turnover.userSecurityOf(s.w).seasons ?? [];
+    expect(seasons).toHaveLength(1);
+    expect(seasons[0]).toMatchObject({ season: year, teamId: s.team, headCoach: true });
+    expect(seasons[0]!.games).toBeGreaterThan(0);
+    expect(seasons[0]!.expectedWins).toBeGreaterThan(0);
+    expect(seasons[0]!.expectedWins).toBeLessThan(seasons[0]!.games);
+  });
 });
