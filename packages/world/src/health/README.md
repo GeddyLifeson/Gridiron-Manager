@@ -7,6 +7,7 @@ process (`@gm/league` `medical`) and decides nothing medical itself.
 |---|---|
 | `binding.ts` | `healthStep(binding)`, its state in `systemState['health']`, readers (`healthOf`, `isOut`, `openCaseOf`, `injuryHistoryOf`), `diagnosisOf` (J10 region and severity seed to a D11.2.1 catalogue row and grade), `medicalRulesFrom` |
 | `from-engine.ts` | `injuriesFromTruth`: the engine's J10.6.1 `injury` truth events to `GameInjury` rows, for a game port whose rosters are world people |
+| `drawn.ts` | `withDrawnInjuries`: injuries drawn from measured game rates (`data/drawn-rates.json`, facts F-measured-rate-0506..0513) onto the clubs' active players, for games whose port reports none (history seasons on the reference resolver, MA-99) |
 | `events.ts` | `player_injured` (family health, public, minTier 3, never for imported people) |
 | `params.ts` | Assumptions: medical staff skill and caution at the scale middle, consultant on call daily, concussion keep window |
 
@@ -27,7 +28,8 @@ process (`@gm/league` `medical`) and decides nothing medical itself.
 
 ## Status, stated plainly
 
-- **No injuries reach the world yet.** The real game runs placeholder rosters (not world people) and the
+- **History runs (MA-99):** the master run wraps its game port in `withDrawnInjuries`, so every history game reports injuries and health leaves run.json `unbound`. Careers' off-screen games can use the same wrapper.
+- **Engine injuries need world rosters.** The real game runs placeholder rosters (not world people) and the
   reference resolver, which makes no injuries (resolver-reference README). The tick engine makes them
   (engine-core fouls-injuries, PR 292 moves the real game onto it), but a port can map them to people only
   when games carry world rosters (G-17 people and M2 depth charts in the game input). Until then the step

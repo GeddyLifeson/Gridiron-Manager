@@ -6,3 +6,4 @@ export {
   type InjuryHistory, type HealthState, type MedicalRulesFor, type HealthBinding,
 } from './binding.ts';
 export { injuriesFromTruth, type EnginePlayer } from './from-engine.ts';
+export { STREAM_DRAWN, DRAWN_RATES, drawnRatesFor, groupOf, mechanismOf, drawTeamInjuries, withDrawnInjuries, type DrawnRates, type DrawnBinding, type MeasuredRates } from './drawn.ts';

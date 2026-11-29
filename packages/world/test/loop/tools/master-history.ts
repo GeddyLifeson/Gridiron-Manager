@@ -141,9 +141,17 @@ const healthBinding: health.HealthBinding = {
   catalogue: medical.catalogueFrom(JSON.parse(readFileSync(new URL('../../../../football-content/data/injuries/catalogue.json', import.meta.url), 'utf8')).rows),
   rules: (lvl) => medicalRules[lvl].rules, levelOfTeam: (world, id) => turnover.levelOfTeam(world, id),
 };
+// Per team game; the college row is per team season, divided by the world's college regular-season games.
+const drawnRates = {
+  pro: health.drawnRatesFor('pro', content.levels.pro.seasonGames), college: health.drawnRatesFor('college', content.levels.college.seasonGames),
+} as const;
 const systems = loop.systemsFrom({
   lifecycle: timed('lifecycle', loop.lifecycleStep({ content, names: NAMES, built: w })),
-  games: timed('games', loop.gamesStepBatch(schedule, gamePort)),
+  // History games play the reference resolver on placeholder rosters, which makes no injuries; each game
+  // gets injuries drawn from measured game rates onto the clubs' own players (world/health drawn.ts, MA-99).
+  games: timed('games', loop.gamesStepBatch(schedule, health.withDrawnInjuries(gamePort, {
+    rates: (lvl) => drawnRates[lvl], levelOfTeam: (world, id) => turnover.levelOfTeam(world, id) as 'pro' | 'college',
+  }))),
   health: timed('health', health.healthStep(healthBinding)),
   leaving: timed('leaving', loop.leavingStep()),
   // Log compaction has no counter list yet (X2.4.1 owner); the slot drops dead playing blocks (archive.ts).
@@ -266,6 +274,7 @@ const report = loop.runHistory(w, systems, {
       games: summary.games, points: summary.points, passPlays: summary.passPlays, runPlays: summary.runPlays,
       champions: summary.champions, peopleByStatus: summary.people, pools: summary.pools,
       // Row counts of the X5 to X7 people steps' state (the run's main memory growth after the people table).
+      injuriesOpened: health.healthOf(w).opened, openCases: health.healthOf(w).cases.length,
       peopleState: people.stateSizes(w), newsRows: news.newsOf(w).items.length,
     };
     appendFileSync(join(OUT, 'progress.jsonl'), `${JSON.stringify(row)}\n`);
