@@ -18,6 +18,7 @@ import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
 import { recordGameJudgments } from '../relationships/index.ts';
+import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
@@ -213,13 +214,14 @@ export class CareerYear {
   /**
    * Head-coach-nuance game wiring job B: each seat game finished this step gets its decision record (fourth downs with
    * truth views), and every person on his side who saw it judges his calls into their relationship record (L1.1.1).
-   * The per-game log is not kept in the save yet (owed: a career decision-log save key).
+   * The per-game log goes into the save under `career.decisionLog` (decision-store.ts).
    */
   private recordJudgments(): void {
     const date = this.world.date;
     for (const g of this.season.takeGameRecords()) {
       const r = g.build({ worldDate: calendar.iso(calendar.fromWorldDate(date)), rung: 'head_coach', teamId: this.seatTeamId, segment: { gameVersion: 'career', seed: seedToHex(this.world.seed), settings: null } });
       recordGameJudgments(this.world, { gameId: g.gameId, coachId: g.coachId, season: date.seasonYear, date, calls: r.calls, witnesses: g.witnesses });
+      appendGameLog(this.world, g.gameId, date.seasonYear, r.log);
     }
   }
 

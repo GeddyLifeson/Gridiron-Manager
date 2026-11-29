@@ -17,6 +17,8 @@ import { seatAdviserConfig } from '../../src/commands/game-calling/adviser.ts';
 import { convertChance, leagueChances } from '../../src/commands/game-calling/chances.ts';
 import { gameRecord, gameWitnesses } from '../../src/commands/game-calling/decision-record.ts';
 import { recordGameJudgments, recordOf } from '../../src/relationships/index.ts';
+import { appendGameLog, decisionLogOf, gameLogOf } from '../../src/play/decision-store.ts';
+import { systemStateFromRows, systemStateRows } from '@gm/schema';
 import { resolve, testConsoleConfig } from './fixtures.ts';
 
 const PARAM_FILES: readonly ParamFile[] = [
@@ -165,5 +167,21 @@ describe('the analyst\'s line and the decision record in a staff-run game', () =
     expect(applied).toBe(r.calls.filter((c) => c.truth !== null).length * witnesses.length);
     expect(recordOf(world, input.teams[0].players[0]!.playerId, ID.headCoach)).not.toBeNull();
     expect(recordOf(world, ID.analyst, ID.headCoach)).not.toBeNull();
+  });
+
+  it('the game log goes into the save (career.decisionLog), survives the save rows and replays to the same chain', () => {
+    const r = gameRecord(s, OPTS);
+    const w = { systemState: new Map<string, unknown>() } as unknown as loop.LiveWorld;
+    expect(appendGameLog(w, 7, 2026, r.log)).toBe(true);
+    expect(appendGameLog(w, 7, 2026, r.log)).toBe(false); // append-only: a stored game is not rewritten
+    const restored = systemStateFromRows(systemStateRows(w.systemState));
+    const w2 = { systemState: restored } as unknown as loop.LiveWorld;
+    expect(decisionLogOf(w2).games.map((g) => g.gameId)).toEqual([7]);
+    expect(gameLogOf(w2, 7)!.headHash).toBe(r.log.headHash);
+    expect(gameLogOf(w2, 8)).toBeNull();
+    // Size per game (MA-75 save target): printed for the PR; well under 64 KB.
+    const bytes = systemStateRows(w.systemState).reduce((n, e) => n + JSON.stringify(e).length, 0);
+    console.log(`[decision log] ${r.log.entries.length} entries, ${bytes} bytes encoded for one game`);
+    expect(bytes).toBeLessThan(64 * 1024);
   });
 });
