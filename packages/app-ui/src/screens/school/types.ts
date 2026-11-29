@@ -30,7 +30,21 @@ export interface DevelopmentEntry { card: WorkOnCard; shownAfterGame: number; st
 export interface DutyOffer { duty: string; lessons: string[]; drills: DrillKind[] }
 export interface DevelopmentPage { patterns: DevelopmentEntry[]; offers: DutyOffer[] }
 
-export interface SchoolData { map: CurriculumMap; drills: DrillsData; development: DevelopmentPage; current: WorkOnCard | null }
+/** A kneel-down card (N5.3.3), the same shape as app-services play `KneelProblem`. */
+export interface KneelCard {
+  id: string; level: 'pro' | 'college'; clockS: number; down: 1 | 2 | 3 | 4; opponentTimeouts: number; pastTwoMinute: boolean; timeoutsPerHalf: number;
+}
+export interface KneelAnswer { canKneelOut: boolean; kneels: number }
+export interface KneelStepRow { down: number; clockAtSnap: number; clockAfterPlay: number; stop: 'none' | 'timeout' | 'two_minute' | 'expired'; clockAtNextSnap: number }
+/** The last answered card with its worked answer (play `ClockReview`). */
+export interface KneelReview {
+  problem: KneelCard; answer: KneelAnswer; correct: boolean;
+  plan: { canKneelOut: boolean; kneels: number; clockLeftS: number; steps: KneelStepRow[] };
+}
+/** The kneel drill: the next card and the last review. */
+export interface KneelDrill { card: KneelCard; last: KneelReview | null }
+
+export interface SchoolData { map: CurriculumMap; drills: DrillsData; development: DevelopmentPage; current: WorkOnCard | null; kneel?: KneelDrill }
 
 export const SCHOOL_TABS = ['lessons', 'drills', 'development'] as const;
 export type SchoolTab = (typeof SCHOOL_TABS)[number];

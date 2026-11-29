@@ -40,11 +40,13 @@ add('recognitionClips', 15, 5, 100, 'count', 'bible', 'N5.3.2', 'N5.3.2');
 add('weakShare', 0.5, 0, 1, 'ratio', 'bible', 'N5.3.2', 'N5.3.2 acceptance: weak-area weighting changes the next mix');
 // N5.3.4: "a starting 12 looks".
 add('protectionLooks', 12, 4, 100, 'count', 'bible', 'N5.3.4', 'N5.3.4');
-// N5.3.3 kneel arithmetic. N5 gives no figure for how much game clock a kneel takes from snap to dead ball,
-// nor how much play clock an offense leaves when it snaps. Module author's starting values; the engine's
-// kneel play replaces them in the acceptance run (1,000 problems equal to engine simulation; owed, README).
-add('kneelPlaySeconds', 2, 0, 10, 's', 'assumption', 'N5.3.3', 'N5.3.3 acceptance: stored answer equals engine simulation of the kneels');
-add('snapMarginSeconds', 1, 0, 10, 's', 'assumption', 'N5.3.3', 'N5.3.3 acceptance: stored answer equals engine simulation of the kneels');
+// N5.3.3 kneel arithmetic, measured from play-by-play (research/kneel-clock-2026-11-29.md, facts/kneel-clock.json).
+// The game clock reads whole seconds, and snap to snap per kneel with no stoppage is 41 s (F-kneel-0001, 2 of 3:
+// nflverse n 132 and ESPN n 134, 2022-2024). The split inside it: a kneel runs 0.75 s snap to dead ball (F-kneel-0002,
+// 1 of 3) and the offense snaps with 0.13 s on the play clock (F-kneel-0003, 1 of 3); at whole seconds, 1 and 0,
+// which keep the measured 41 s sum.
+add('kneelPlaySeconds', 1, 0, 10, 's', 'bible', 'N5.3.3', 'F-kneel-0002 (0.75 s median, whole-second clock) with F-kneel-0001 (41 s snap to snap, 2 of 3)');
+add('snapMarginSeconds', 0, 0, 10, 's', 'bible', 'N5.3.3', 'F-kneel-0003 (0.13 s median) with F-kneel-0001 (41 s snap to snap, 2 of 3)');
 // N5.4.1 rule 4: "improved" when the rate over the next "starting 6 games" falls inside the band.
 add('improveGames', 6, 1, 40, 'count', 'bible', 'N5.4.1', 'N5.4.1 rule 4');
 // N5.6.1: "why" may be asked "a starting 3 times per game review".

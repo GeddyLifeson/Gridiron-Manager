@@ -4,7 +4,7 @@
 // keyboard (Q1.5.2).
 import type { ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
-import { ht, injuryLabel, type HealthUiIntent, type UiHealth, type UiHealthRow } from './view.ts';
+import { ht, injuryLabel, type HealthUiIntent, type UiHealth, type UiHealthRow, type UiSurgeryAsk } from './view.ts';
 
 export interface HealthScreenProps {
   readonly view: UiHealth | null;
@@ -39,6 +39,30 @@ function lastLine(view: UiHealth): ReactNode {
   );
 }
 
+const ASKS: readonly { readonly ask: UiSurgeryAsk; readonly id: string }[] = [{ ask: 'surgery', id: 'surgery' }, { ask: 'play', id: 'play' }, { ask: null, id: 'his_call' }];
+
+function surgeryCell(r: UiHealthRow, readOnly: boolean, onIntent: (i: HealthUiIntent) => void): ReactNode {
+  const s = r.surgery;
+  if (!s) return null;
+  return (
+    <div data-surgery={r.caseId}>
+      <div>{ht('health.surgery.options', { days: s.operativeReturnInDays, pct: Math.round(s.worsenPerGame * 100) })}{s.factId === null ? ` ${ht('health.surgery.unsourced')}` : ''}</div>
+      {s.surgeryDay !== null ? <div data-surgery-done>{ht('health.surgery.done')}</div>
+        : s.decided === 'play' ? <div data-surgery-playing>{ht('health.surgery.playing')}</div> : null}
+      {s.canAsk ? ASKS.map((a) => (
+        <button key={a.id} type="button" data-surgery-ask={a.id} disabled={readOnly} onClick={() => onIntent({ kind: 'surgery', caseId: r.caseId, ask: a.ask })}>{ht(`health.surgery.ask.${a.id}`)}</button>
+      )) : s.surgeryDay === null ? <div>{ht('health.surgery.not_yours')}</div> : null}
+    </div>
+  );
+}
+
+function lastSurgeryLine(view: UiHealth): ReactNode {
+  const l = view.lastSurgery;
+  if (!l) return null;
+  const name = view.rows.find((r) => r.caseId === l.caseId)?.name ?? `#${l.personId}`;
+  return <p data-health-last-surgery role="status">{ht(l.surgery ? 'health.surgery.chose_surgery' : 'health.surgery.chose_play', { name })}</p>;
+}
+
 export function HealthScreen({ view, readOnly, refusal, onIntent }: HealthScreenProps): ReactNode {
   if (!view) return <section aria-label={ht('health.title')}><h2>{ht('health.title')}</h2><p>{ht('health.empty')}</p></section>;
   return (
@@ -48,6 +72,7 @@ export function HealthScreen({ view, readOnly, refusal, onIntent }: HealthScreen
       {!view.ranges ? <p>{ht('health.noRanges')}</p> : null}
       {refusal ? <p role="alert" data-health-refusal>{ht('health.refused', { reason: refusal })}</p> : null}
       {lastLine(view)}
+      {lastSurgeryLine(view)}
       {view.rows.length === 0 ? <p data-health-empty>{ht('health.empty')}</p> : (
         <table data-health-report style={{ borderCollapse: 'collapse', fontSize: 13 }}>
           <thead><tr>
@@ -67,6 +92,7 @@ export function HealthScreen({ view, readOnly, refusal, onIntent }: HealthScreen
                   <button key={k} type="button" data-press={k} disabled={readOnly} onClick={() => onIntent({ kind: 'press', caseId: r.caseId, pressure: k })}>{ht(`health.ask.${k}`)}</button>
                 ))}
                 {r.pressed > 0 ? <div data-pressed>{ht('health.pressed', { n: r.pressed })}</div> : null}
+                {surgeryCell(r, readOnly, onIntent)}
               </td>
             </tr>
           ))}</tbody>

@@ -4,7 +4,8 @@
 // - team.health: the trainer's report for the user's rung; pressing a case writes the pressed case back (D11.3.3).
 // - people.player_designer: the designer over the seat world; a running career shows it closed by D13.1.1.
 // - school.lessons / school.drills: the curriculum map; opening a lesson records it and the terms it shows, then
-//   opens the glossary on the lesson's first term.
+//   opens the glossary on the lesson's first term. The kneel-down card (N5.3.3) is graded against the exact answer
+//   from the save's rule set and recorded in the school store.
 import { play } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { HealthHost, UiHealth } from '../../screens/health/index.ts';
@@ -20,8 +21,9 @@ export function healthHostFor(seat: SeatWorld, onChange?: () => void): HealthHos
     view: () => play.seatHealthView(seat.world, seat.teamId, seat.userPersonId) as unknown as UiHealth,
     lastRefusal: () => refusal,
     dispatch: (i) => {
-      if (i.kind !== 'press') return;
-      refusal = play.pressSeatCase(seat.world, seat.teamId, seat.userPersonId, i.caseId, i.pressure);
+      if (i.kind === 'press') refusal = play.pressSeatCase(seat.world, seat.teamId, seat.userPersonId, i.caseId, i.pressure);
+      else if (i.kind === 'surgery') refusal = play.decideSeatSurgery(seat.world, seat.teamId, seat.userPersonId, i.caseId, i.ask, seat.year?.schedule);
+      else return;
       onChange?.();
     },
   };
@@ -37,8 +39,22 @@ export function playerDesignerHostFor(seat: SeatWorld, onChange?: () => void): P
 }
 
 export function schoolSourceFor(seat: SeatWorld, onChange?: () => void): NonNullable<RouteSources['school']> {
+  // The kneel drill needs the save's rule set; a seat without one shows the records only.
+  const kneelRules = () => (seat.ruleSetId ? play.seatTeachingRules(seat.ruleSetId) : null);
   return {
-    load: () => play.seatSchoolView(seat.userPersonId ?? 0, seat.level) as unknown as SchoolData,
+    load: () => {
+      const data = play.seatSchoolView(seat.world, seat.userPersonId ?? 0, seat.level) as unknown as SchoolData;
+      const rules = kneelRules();
+      if (!rules) return data;
+      const last = play.schoolStoreOf(seat.world).lastClock ?? null;
+      return { ...data, kneel: { card: play.seatKneelProblem(seat.world, seat.level, rules), last } } as unknown as SchoolData;
+    },
+    answerKneel: (_p, a) => {
+      const rules = kneelRules();
+      if (!rules) return;
+      play.answerSeatKneel(seat.world, seat.level, rules, a);
+      onChange?.();
+    },
     openLesson: (p, lessonId) => {
       const r = play.openSeatLesson(seat.world, lessonId);
       onChange?.();
