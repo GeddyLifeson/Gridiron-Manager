@@ -189,6 +189,19 @@ describe('K3.1.1 the AI scouting report', () => {
     for (const p of sloppy.plays) if (p.concept !== null) expect(CONCEPTS.includes(p.concept)).toBe(p.concept.startsWith('fam:') ? false : true);
     expect(sloppy.plays.every((p) => p.source === 'charted')).toBe(true);
   });
+  it('S3.3.1 rule 4: the user\'s own tags replace the staff\'s on the plays he tagged, as entered, and the rest replay unchanged', () => {
+    const base = buildScoutingReport(scoutInput({ charting: SLOPPY }), depthAt(3), rng('own'));
+    const mine = base.plays.filter((p) => p.side === 'defense').slice(0, 10);
+    const userTags = new Map(mine.map((p) => [p.ref, { coverageFamily: 'cover0', down: 4 }] as const));
+    const own = buildScoutingReport({ ...scoutInput({ charting: SLOPPY }), userTags }, depthAt(3), rng('own'));
+    const byRef = new Map(own.plays.map((p) => [p.ref, p]));
+    for (const p of mine) { expect(byRef.get(p.ref)!.coverageFamily).toBe('cover0'); expect(byRef.get(p.ref)!.down).toBe(4); }
+    // Every play he did not tag carries exactly the staff's charting (his tags are applied after the draws).
+    for (const p of base.plays) if (!userTags.has(p.ref)) expect(byRef.get(p.ref)).toEqual(p);
+    // And the tables read his tags.
+    const cover0 = (r: typeof base) => r.plays.filter((p) => p.coverageFamily === 'cover0').length;
+    expect(cover0(own)).toBeGreaterThanOrEqual(10);
+  });
   it('rule 4: tells are found by chance, more often by a better evaluator, and the same stream gives the same report', () => {
     const count = (z: number) => { let n = 0; for (let s = 0; s < 60; s++) n += buildScoutingReport(scoutInput(), depthAt(3, { tellFindChance: prepDepth({ preparationZ: 3, evaluationZ: z, tellHours: 8 }).tellFindChance }), rng('tells', s)).tells.length; return n; };
     const lo = count(-3);

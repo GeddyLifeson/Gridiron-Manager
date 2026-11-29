@@ -3,6 +3,7 @@
 // draft room takes his board and the free agency screen his signing list. The world's front office reads both
 // for his club when the step runs. Each host is made only for a career year at a pro seat.
 import { play } from '@gm/app-services';
+import type { CircuitIntent, CircuitUi, DraftCircuitHost } from '../../screens/draft-circuit/index.ts';
 import type { DraftIntent, DraftRoomHost, DraftRoomUi } from '../../screens/draft-room/index.ts';
 import type { FaIntent, FreeAgencyHost, FreeAgencyUi, SigningIntent, SigningsUi } from '../../screens/free-agency/index.ts';
 import type { SeatWorld } from '../port.ts';
@@ -89,6 +90,28 @@ export function freeAgencyHostFor(seat: SeatWorld, onChange?: () => void): FreeA
       if (!year.offseasonOpen) return;
       moveOn(year.offseason, 'signings', year.world.date.seasonYear, i);
       onChange?.();
+    },
+  };
+}
+
+/**
+ * The draft circuit in the window (gap audit item 4): the user's pro days, workouts, visits with interviews, and
+ * grades (app-services play/draft-circuit). Null away from a pro seat; the view is null once the window closes.
+ */
+export function draftCircuitHostFor(seat: SeatWorld, onChange?: () => void): DraftCircuitHost | null {
+  const year = seat.year;
+  if (!year || seat.level !== 'pro') return null;
+  return {
+    view: () => (year.offseasonOpen ? (play.circuitScreenView(year.circuitContext()) as unknown as CircuitUi | null) : null),
+    dispatch: (i: CircuitIntent) => {
+      if (!year.offseasonOpen) return 'no_circuit';
+      const ctx = year.circuitContext();
+      const r = i.kind === 'pro_day' ? play.attendProDay(ctx, i.proDayId)
+        : i.kind === 'workout' ? play.privateWorkout(ctx, i.personId, i.daysOut)
+          : i.kind === 'visit' ? play.facilityVisit(ctx, i.personId, i.daysOut, i.lines)
+            : play.handInGrade(ctx, i.personId, i.value);
+      onChange?.();
+      return r;
     },
   };
 }
