@@ -1484,6 +1484,8 @@ export function answerJobOffer(world: LiveWorld, seatId: number, accept: boolean
   const a = liveApp(userJobsOf(world), seatId);
   if (!a || a.stage !== 'offered') return { ok: false, key: 'apply.no_offer' };
   setApp(world, seatId, (x) => ({ ...x, stage: accept ? 'accepted' : 'declined' }));
+  // Taking one job withdraws him from every other search he is still in (their chairs go back to the field).
+  if (accept) for (const o of userJobsOf(world).applications) if (o.seatId !== seatId && LIVE.has(o.stage) && o.stage !== 'declined') setApp(world, o.seatId, (x) => ({ ...x, stage: 'declined' }));
   return { ok: true };
 }
 
