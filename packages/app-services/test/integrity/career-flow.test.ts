@@ -12,6 +12,7 @@ import { afterAll, describe, it, expect } from 'vitest';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 import { FlowMap, type Expected } from './flows.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
@@ -59,7 +60,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 const teamOfPerson = (w: loop.LiveWorld): Map<number, number> => {

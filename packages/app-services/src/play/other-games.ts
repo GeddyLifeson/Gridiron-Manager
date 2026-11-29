@@ -10,7 +10,7 @@
 // the workers finish in, and the season consumes them by game id, so the season hash does not depend on the
 // pool (Q1.3.1). Borrowed from headless week-pool (job runner per rule set, one runner per worker) and
 // season-worker (message protocol); those are synchronous Node pools, this one is the browser's async one.
-import { season as seasons } from '@gm/world';
+import { season as seasons, type loop } from '@gm/world';
 import { field } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
 import { ep } from '@gm/models';
@@ -90,12 +90,40 @@ export function createOtherGameRunner(): (job: OtherGameJob) => OtherGameResult 
   };
 }
 
+/**
+ * One game of the world's own week (another league's game in a career year, X12.1): the world loop's real
+ * game port plays it from its rule set, game id and seed alone (`season.playHistoryGame`), so it crosses the
+ * worker boundary as plain data and comes back as the row the games step stores.
+ */
+export interface WorldGameJob {
+  readonly ruleSetId: string;
+  readonly gameId: number;
+  readonly seedHex: string;
+}
+
+/** The world games job function: one history port (one engine per rule set), kept for every game it plays. */
+export function createWorldGameRunner(): (job: WorldGameJob) => loop.GamePlayed {
+  // The same engine and stats reading `season.historyGamePort` builds for each rule set (history-game.ts).
+  const cores = new Map<string, { core: ReturnType<typeof seasons.createRealGameCore>; stats: ReturnType<typeof stats.createStatsModule> }>();
+  return (job) => {
+    let e = cores.get(job.ruleSetId);
+    if (!e) {
+      const core = seasons.createRealGameCore(job.ruleSetId);
+      e = { core, stats: stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params }) };
+      cores.set(job.ruleSetId, e);
+    }
+    return seasons.playHistoryGame(e.core, e.stats, job.gameId, job.seedHex);
+  };
+}
+
 /** Progress of a batch: games finished and games asked. */
 export interface WeekProgress { readonly done: number; readonly total: number }
 
 /** Plays a batch of games somewhere and gives the results back in job order. */
 export interface WeekPool {
   run(jobs: readonly OtherGameJob[], onProgress?: (p: WeekProgress) => void): Promise<OtherGameResult[]>;
+  /** Plays a batch of the world's own games (`WorldGameJob`), results in job order. Absent: the world plays them in place. */
+  runWorld?(jobs: readonly WorldGameJob[], onProgress?: (p: WeekProgress) => void): Promise<loop.GamePlayed[]>;
   /** Workers in the pool (1 for the inline pool). */
   readonly size: number;
   dispose(): void;
@@ -107,19 +135,22 @@ export interface WeekPool {
  */
 export function inlinePool(o: { readonly pause?: () => Promise<void> } = {}): WeekPool {
   const run = createOtherGameRunner();
+  let world: ((job: WorldGameJob) => loop.GamePlayed) | null = null;
   const pause = o.pause ?? (() => Promise.resolve());
+  const each = async <J, R>(jobs: readonly J[], f: (j: J) => R, onProgress?: (p: WeekProgress) => void): Promise<R[]> => {
+    const out: R[] = [];
+    onProgress?.({ done: 0, total: jobs.length });
+    for (const job of jobs) {
+      out.push(f(job));
+      onProgress?.({ done: out.length, total: jobs.length });
+      await pause();
+    }
+    return out;
+  };
   return {
     size: 1,
-    async run(jobs, onProgress) {
-      const out: OtherGameResult[] = [];
-      onProgress?.({ done: 0, total: jobs.length });
-      for (const job of jobs) {
-        out.push(run(job));
-        onProgress?.({ done: out.length, total: jobs.length });
-        await pause();
-      }
-      return out;
-    },
+    run: (jobs, onProgress) => each(jobs, run, onProgress),
+    runWorld: (jobs, onProgress) => each(jobs, (j) => (world ??= createWorldGameRunner())(j), onProgress),
     dispose() {},
   };
 }
@@ -133,9 +164,10 @@ export interface PoolWorker {
 }
 
 /** Worker protocol: the pool sends a job, the worker answers with its result or an error. */
-export type WorkerRequest = { readonly id: number; readonly job: OtherGameJob };
+export type WorkerRequest = { readonly id: number; readonly job: OtherGameJob } | { readonly id: number; readonly world: WorldGameJob };
 export type WorkerReply =
   | { readonly id: number; readonly kind: 'done'; readonly result: OtherGameResult }
+  | { readonly id: number; readonly kind: 'world'; readonly played: loop.GamePlayed }
   | { readonly id: number; readonly kind: 'error'; readonly message: string };
 
 /**
@@ -150,48 +182,60 @@ export function workerPool(spawn: () => PoolWorker, size: number): WeekPool {
   let busy = false;
   let nextId = 1;
   const ensure = () => { while (workers.length < size) workers.push(spawn()); };
+  /** One batch: `request` makes a job's message, `take` reads its reply (an error string refuses the batch). */
+  const batch = <J, R>(jobs: readonly J[], request: (id: number, job: J) => WorkerRequest, take: (job: J, reply: WorkerReply) => R | string, onProgress?: (p: WeekProgress) => void): Promise<R[]> => {
+    if (busy) return Promise.reject(new Error('week pool: a batch is already running'));
+    if (jobs.length === 0) { onProgress?.({ done: 0, total: 0 }); return Promise.resolve([]); }
+    ensure();
+    busy = true;
+    return new Promise<R[]>((resolve, reject) => {
+      const out: (R | undefined)[] = new Array(jobs.length);
+      const slotOf = new Map<number, number>();
+      let next = 0, done = 0, failed = false;
+      const finish = (err: Error | null) => {
+        if (failed) return;
+        for (const w of workers) { w.onmessage = null; if (w.onerror !== undefined) w.onerror = null; }
+        busy = false;
+        if (err) { failed = true; reject(err); } else resolve(out as R[]);
+      };
+      const feed = (w: PoolWorker) => {
+        if (next >= jobs.length) return;
+        const id = nextId++;
+        slotOf.set(id, next);
+        w.postMessage(request(id, jobs[next++]!));
+      };
+      onProgress?.({ done: 0, total: jobs.length });
+      for (const w of workers) {
+        w.onmessage = (e) => {
+          const m = e.data as WorkerReply;
+          const slot = slotOf.get(m.id);
+          if (slot === undefined || failed) return;
+          slotOf.delete(m.id);
+          const r = take(jobs[slot]!, m);
+          if (typeof r === 'string') { finish(new Error(`week pool: ${r}`)); return; }
+          out[slot] = r;
+          done++;
+          onProgress?.({ done, total: jobs.length });
+          if (done === jobs.length) finish(null); else feed(w);
+        };
+        if (w.onerror !== undefined) w.onerror = (e) => finish(new Error(`week pool: a worker failed: ${e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e)}`));
+        feed(w);
+      }
+    });
+  };
   return {
     size,
-    run(jobs, onProgress) {
-      if (busy) return Promise.reject(new Error('week pool: a batch is already running'));
-      if (jobs.length === 0) { onProgress?.({ done: 0, total: 0 }); return Promise.resolve([]); }
-      ensure();
-      busy = true;
-      return new Promise<OtherGameResult[]>((resolve, reject) => {
-        const out: (OtherGameResult | undefined)[] = new Array(jobs.length);
-        const slotOf = new Map<number, number>();
-        let next = 0, done = 0, failed = false;
-        const finish = (err: Error | null) => {
-          if (failed) return;
-          for (const w of workers) { w.onmessage = null; if (w.onerror !== undefined) w.onerror = null; }
-          busy = false;
-          if (err) { failed = true; reject(err); } else resolve(out as OtherGameResult[]);
-        };
-        const feed = (w: PoolWorker) => {
-          if (next >= jobs.length) return;
-          const id = nextId++;
-          slotOf.set(id, next);
-          w.postMessage({ id, job: jobs[next++]! } satisfies WorkerRequest);
-        };
-        onProgress?.({ done: 0, total: jobs.length });
-        for (const w of workers) {
-          w.onmessage = (e) => {
-            const m = e.data as WorkerReply;
-            const slot = slotOf.get(m.id);
-            if (slot === undefined || failed) return;
-            slotOf.delete(m.id);
-            if (m.kind === 'error') { finish(new Error(`week pool: game ${jobs[slot]!.fixture.gameId} failed: ${m.message}`)); return; }
-            if (m.result.gameId !== jobs[slot]!.fixture.gameId) { finish(new Error(`week pool: asked for game ${jobs[slot]!.fixture.gameId}, got ${m.result.gameId}`)); return; }
-            out[slot] = m.result;
-            done++;
-            onProgress?.({ done, total: jobs.length });
-            if (done === jobs.length) finish(null); else feed(w);
-          };
-          if (w.onerror !== undefined) w.onerror = (e) => finish(new Error(`week pool: a worker failed: ${e instanceof Error ? e.message : String((e as { message?: unknown })?.message ?? e)}`));
-          feed(w);
-        }
-      });
-    },
+    run: (jobs, onProgress) => batch(jobs, (id, job) => ({ id, job }), (job, m) => {
+      if (m.kind === 'error') return `game ${job.fixture.gameId} failed: ${m.message}`;
+      if (m.kind !== 'done') return `game ${job.fixture.gameId}: a world game came back for a season game`;
+      if (m.result.gameId !== job.fixture.gameId) return `asked for game ${job.fixture.gameId}, got ${m.result.gameId}`;
+      return m.result;
+    }, onProgress),
+    runWorld: (jobs, onProgress) => batch(jobs, (id, world) => ({ id, world }), (job, m) => {
+      if (m.kind === 'error') return `world game ${job.gameId} failed: ${m.message}`;
+      if (m.kind !== 'world') return `world game ${job.gameId}: a season game came back for a world game`;
+      return m.played;
+    }, onProgress),
     dispose() { for (const w of workers.splice(0)) w.terminate(); },
   };
 }
@@ -199,10 +243,12 @@ export function workerPool(spawn: () => PoolWorker, size: number): WeekPool {
 /** The worker's side of the protocol: the worker script calls this with its global scope. */
 export function serveWeekWorker(scope: { postMessage(m: unknown): void; onmessage: ((e: { data: unknown }) => void) | null }): void {
   const run = createOtherGameRunner();
+  let world: ((job: WorldGameJob) => loop.GamePlayed) | null = null;
   scope.onmessage = (e) => {
-    const { id, job } = e.data as WorkerRequest;
+    const req = e.data as WorkerRequest;
+    const id = req.id;
     let reply: WorkerReply;
-    try { reply = { id, kind: 'done', result: run(job) }; }
+    try { reply = 'world' in req ? { id, kind: 'world', played: (world ??= createWorldGameRunner())(req.world) } : { id, kind: 'done', result: run(req.job) }; }
     catch (err) { reply = { id, kind: 'error', message: err instanceof Error ? err.message : String(err) }; }
     scope.postMessage(reply);
   };

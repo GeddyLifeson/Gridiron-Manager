@@ -8,7 +8,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { afterAll, describe, it, expect } from 'vitest';
-import { play } from '@gm/app-services';
+import { generation, loop, turnover } from '@gm/world';
+import { newgame, play } from '@gm/app-services';
 import { startCareerSeason, type CareerDeskSave, type CareerPort } from '../../src/app-root/index.ts';
 import { resolverFor } from '../../src/app-root/ConsoleHost.tsx';
 import { DEFAULT_KEYMAP } from '../../src/shell/keymap.ts';
@@ -26,14 +27,13 @@ const SEED = '3a5c7e9b1d2f4608';
 
 type Status = 'pass' | 'break';
 const SCREENS = 'fix thread: feed the unrouted team screens (audit item 7)';
-const NO_THREAD = 'PR 432 (run the full career year in the app); this probe starts a quick-start port with no world, so point it at the career-year port once 432 lands';
 /** Expected status of every probe; a break names who owns its fix. Flip a row to pass when the fix lands. */
 const EXPECTED: Readonly<Record<string, { status: Status; owner?: string }>> = {
   'app.call-sheet': { status: 'pass' },
   'app.standings': { status: 'pass' },
   'app.desk-save': { status: 'pass' },
   'app.screen.depthChart': { status: 'break', owner: `${SCREENS}; also nothing calls SeasonPlay.setDepthChart` },
-  'app.screen.practice': { status: 'break', owner: `${SCREENS}; the app runs no PracticeDesk at all (${NO_THREAD})` },
+  'app.screen.practice': { status: 'break', owner: `${SCREENS}; the career year's PracticeDesk is on SeatWorld.year (PR 432), not yet a route source` },
   'app.screen.rosterMoves': { status: 'break', owner: SCREENS },
   'app.screen.draftRoom': { status: 'break', owner: SCREENS },
   'app.screen.freeAgency': { status: 'break', owner: SCREENS },
@@ -41,8 +41,8 @@ const EXPECTED: Readonly<Record<string, { status: Status; owner?: string }>> = {
   'app.screen.playerDesigner': { status: 'break', owner: SCREENS },
   'app.screen.playDesigner': { status: 'pass' },
   'app.screen.gameplan': { status: 'pass' },
-  'app.world-save': { status: 'break', owner: NO_THREAD },
-  'app.offseason': { status: 'break', owner: NO_THREAD },
+  'app.world-save': { status: 'pass' },
+  'app.offseason': { status: 'pass' },
 };
 
 const rows: { id: string; from: string; to: string; status: Status; detail: string }[] = [];
@@ -106,11 +106,6 @@ describe('career integrity: the shipped career root', () => {
     const sizes = (p: CareerPort) => p.sources!().gameplan!.view('offense', OPTS)!.sheet.boxes.map((x) => x.entries.length).join(',');
     probe('app.desk-save', 'call sheet and playbook edits', 'career save (desk) and load', !!back && a.desks.length > 0,
       desk ? `${a.desks.length} desk save(s) written; reloaded desk boxes ${back ? sizes(back.port) : '-'}` : 'no desk save written');
-
-    // What the season save the app writes holds: the season only, or the live world too.
-    const save = a.seasons.at(-1)! as unknown as Record<string, unknown>;
-    probe('app.world-save', 'every career step', 'career save holds the live world', 'world' in save,
-      `season save keys: ${Object.keys(save).join(', ')}; on load App rebuilds the world from its start recipe`);
   }, 300_000);
 
   it('the team and football screens are fed, and the career reaches the offseason', () => {
@@ -119,9 +114,31 @@ describe('career integrity: the shipped career root', () => {
     for (const key of ['depthChart', 'practice', 'rosterMoves', 'draftRoom', 'freeAgency', 'recruiting', 'playerDesigner', 'playDesigner', 'gameplan']) {
       probe(`app.screen.${key}`, `${key} screen`, 'a live source in the career root', fed[key] !== undefined, fed[key] !== undefined ? 'fed' : 'no source: the screen shows its placeholder');
     }
-    const p = port as unknown as Record<string, unknown>;
-    const next = ['runOffseason', 'nextSeason', 'offseason', 'advanceSeason'].filter((k) => typeof p[k] === 'function');
-    probe('app.offseason', 'season over', 'offseason (draft, free agency, development) and next season', next.length > 0,
-      next.length ? `port has ${next.join(', ')}` : `port methods: ${Object.keys(p).filter((k) => typeof p[k] === 'function').join(', ')}; none runs an offseason`);
   });
+
+  // A career from the new game runs on the career year (App.tsx openYear): the port is built with the year, every
+  // step hands the host the step (App writes the whole year with saveCareerYear), and the office runs the offseason.
+  it('a career on the live world saves the world each step and reaches the offseason and the next season', async () => {
+    const app = newgame.appWorldContent();
+    const setup = generation.createSetup({ seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026', eraProgression: false, firstSeasonYear: 2026 });
+    const world = loop.createWorld({ setup, content: app.content, names: app.names, ...newgame.worldLogInput() });
+    const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    // TEST DOUBLE for the world's own games (not a result model): home wins by a point.
+    const y = play.CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: () => ({ homePoints: 1, awayPoints: 0, passPlays: 0, runPlays: 0 }), resolver: 'reference' });
+    let steps = 0;
+    const port = startCareerSeason(CONTENT, {
+      level: y.level, ruleSetId: y.ruleSetId, seasonYear: y.season.options.seasonYear, seedHex: y.season.options.seedHex,
+      seat: { world: y.world, teamId: y.seatTeamId }, live: { world: y.world, userPersonId: null }, year: y,
+    }, { resolve: resolverFor(DEFAULT_KEYMAP.bindings), onSeasonChange: () => { steps += 1; }, onOffseason: () => { y.runOffseason(); } });
+    await port.advanceToGameDay();
+    await port.delegateGame();
+    const saved = port.seatWorld?.()?.year?.save() as unknown as Record<string, unknown> | undefined;
+    probe('app.world-save', 'every career step', 'career save holds the live world', steps > 0 && !!saved && 'world' in saved,
+      `${steps} step(s) handed to the host; the year's save keys: ${saved ? Object.keys(saved).join(', ') : 'none'}`);
+    while (y.delegateWeek()) { /* the staff runs the season */ }
+    const year = world.date.seasonYear;
+    await port.offseason?.();
+    probe('app.offseason', 'season over', 'offseason (draft, free agency, development) and next season', world.date.seasonYear === year + 1 && y.season.options.seasonYear === year + 1,
+      `world season ${year} -> ${world.date.seasonYear}; next season ${y.season.options.seasonYear}`);
+  }, 900_000);
 });
