@@ -33,6 +33,10 @@ import { join } from 'node:path';
 import { COLLEGE_LOOKUP, CONTENT, NAMES, PRO_LOOKUP, generation, loop, setup, testGamePort } from '../../fixtures.ts';
 import * as turnover from '../../../src/turnover/index.ts';
 import * as health from '../../../src/health/index.ts';
+import * as records from '../../../src/records/index.ts';
+import * as people from '../../../src/people/index.ts';
+import * as compliance from '../../../src/compliance/index.ts';
+import * as news from '../../../src/news/index.ts';
 import { medical } from '@gm/league';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -70,9 +74,13 @@ const content = CONTENT;
 const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP)(k);
 const levelLookup = (level: string): generation.RuleLookup => (level === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP);
 const s = setup({ seedHex: SEED, size: SIZE, firstSeasonYear: TODAY - SEASONS, historySeasons: SEASONS });
+const BASE_TYPES = [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...records.RECORDS_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES];
+const EVENT_TYPES = [...BASE_TYPES, ...people.peopleEventTypes(BASE_TYPES.map((t) => t.id))];
 const tBuild = performance.now();
 const w = loop.createWorld({
-  setup: s, content, names: NAMES, eventTypes: [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES],
+  // The same event types and X4 notability score as an app world (app-services newgame/event-types.ts), less
+  // the career ladder's and the portal's, which no history step writes.
+  setup: s, content, names: NAMES, eventTypes: EVENT_TYPES, notabilityOf: records.worldNotability(),
   foundingCurves: generation.defaultFoundingCurves(), lostClubs: LOST > 0 ? { fraction: LOST } : undefined,
 });
 const buildMs = performance.now() - tBuild;
@@ -153,6 +161,15 @@ const systems = loop.systemsFrom({
   development: timed('development', turnover.developmentStep(binding)),
   // Coach moves run before the roster cycle (C4), as the live world binds them (PR 231).
   moves: timed('moves', turnover.movesStep(binding, turnover.rosterMovesStep(binding))),
+  // The living-world steps, bound as a career binds them (app-services newgame/binding.ts bindSystems).
+  statistics: timed('statistics', records.statisticsStep({ schedule })),
+  notability: timed('notability', records.notabilityStep()),
+  labels: timed('labels', records.labelsStep()),
+  ...Object.fromEntries(Object.entries(people.peopleSteps({ turnover: binding, goals: () => ({ cut: 'postseason', top: 'top_fifth' }) }))
+    .map(([k, h]) => [k, timed(k, h)])),
+  // CO-03: one compliance rule set for the whole world.
+  compliance: timed('compliance', compliance.complianceStep(compliance.complianceBindingFrom(binding, 'pro'))),
+  news: timed('news', news.newsStep({ edges: news.edgesFromTies })),
 }, 'master run: owning system not bound yet');
 
 const unbound = loop.unboundSteps(systems);
@@ -248,6 +265,8 @@ const report = loop.runHistory(w, systems, {
       teamsActive: w.teams.filter((t) => loop.isActive(w, t.id, summary.seasonYear)).length, hallMembers: w.hall.members.length,
       games: summary.games, points: summary.points, passPlays: summary.passPlays, runPlays: summary.runPlays,
       champions: summary.champions, peopleByStatus: summary.people, pools: summary.pools,
+      // Row counts of the X5 to X7 people steps' state (the run's main memory growth after the people table).
+      peopleState: people.stateSizes(w), newsRows: news.newsOf(w).items.length,
     };
     appendFileSync(join(OUT, 'progress.jsonl'), `${JSON.stringify(row)}\n`);
     if (done % 5 === 0 || done === SEASONS) console.log(JSON.stringify({ season: row.season, done, ms: row.ms, heapMB: row.heapMB, people: row.people, hall: row.hallMembers }));
