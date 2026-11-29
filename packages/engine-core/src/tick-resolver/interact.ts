@@ -120,6 +120,18 @@ export function createInteract(): Interact {
     pl.dFatigueZ[s] = c.fatiguePenaltyZ(pl.fatigueNow[s]!);
     return c.math.effectiveZ({ zAttr: meanZ(w, s, attrs), dFatigue: pl.dFatigueZ[s]!, dInjury: pl.dInjuryZ[s]!, dKnowledge: pl.dKnowledgeZ[s]!, mTechnique: 0, mLeverage: 0 });
   };
+  /** J6.3.2: an unblocked second-level defender has come within `combo.commitYd` of the helper on a double. */
+  const linebackerAtLevel = (w: TickWorld, h: number, d: number, q: TickResolverParams): boolean => {
+    const pl = w.players, side = w.slots[h]!.side, reach = q['combo.commitYd']!, onLine = q['combo.onLineYd']!;
+    for (let e = 0; e < SLOT_COUNT; e++) {
+      if (e === d || w.slots[e]!.side === side || pl.engagement[e]! >= 0 || isDown(w, e)) continue;
+      if ((pl.posX[e]! - w.frame.originX) * w.frame.attackDir <= onLine) continue;
+      // Committed: coming downhill at the double, not sitting at his depth.
+      if (-pl.velX[e]! * w.frame.attackDir < q['combo.commitSpeedYps']!) continue;
+      if (gap(w, h, e) <= reach) return true;
+    }
+    return false;
+  };
   const gap = (w: TickWorld, a: number, b: number): number => {
     const pl = w.players, dx = pl.posX[a]! - pl.posX[b]!, dy = pl.posY[a]! - pl.posY[b]!;
     return dSqrt(dx * dx + dy * dy) - w.slots[a]!.movement.bodyRadiusYd - w.slots[b]!.movement.bodyRadiusYd;
@@ -186,6 +198,19 @@ export function createInteract(): Interact {
     // Exactly one normal per open contest per tick, whatever happens next.
     const before = c.advantage, ep = paramsOf(i, c);
     let a = lib.math.stepEngagement(before, dz, ep, c.stream.normal());
+    // J6.3.2 the climb: a run-block double lets its helper go to the second level once the double is winning or the
+    // linebacker has committed to the blockers' side (shown at the level of the double). Without this the helper
+    // stayed on the down lineman all play and the linebackers were never blocked.
+    if (!pass && c.helperSlots.length > 0) {
+      for (let k = c.helperSlots.length - 1; k >= 0; k--) {
+        const h = c.helperSlots[k]!;
+        if (!lib.runBlock.comboShouldClimb(a, linebackerAtLevel(w, h, d, q))) continue;
+        if (pl.engagement[h] === i) pl.engagement[h] = -1;
+        c.helperSlots.splice(k, 1);
+        beaten[h * SLOT_COUNT + d] = 1;
+        w.emit({ type: 'detail', t: roundSimS(w.tick * TICK_S), code: 'combo_climb', playerIds: [w.slots[h]!.playerId], spot: null, value: null });
+      }
+    }
     if (pass && !countered[i]) {
       held[i] = lib.passRush.counterClock(a, held[i]!);
       if (lib.passRush.counterReady(held[i]!)) {

@@ -18,6 +18,19 @@ const sgn = (v: number): 1 | -1 => (v >= 0 ? 1 : -1);
 /** Selectors for a slot found at run time (peel to back). Built once, so setting a man allocates nothing. */
 const SLOT_SELS: readonly Sel[] = Array.from({ length: 2 * SLOTS_PER_TEAM }, (_, s): Sel => (c) => (s === c.slot ? c.self : c.view.entity(s)));
 
+/** J6.3.2 climb: go up to the nearest second-level defender, meeting him where he is going. */
+function climbTo(c: Ctx): void {
+  const e = nearestOf(c, c.oppStart, (x) => x.px >= c.k.climbMinDepth);
+  c.intent.arrival = 'through'; c.intent.moveMode = 'sprint';
+  if (e === null) { aim(c, c.self.px + c.k.extend, c.self.py); return; }
+  // A linebacker filling downhill and a climber running up pass each other inside a tick if the climber aims at
+  // his current spot.
+  const d = dist(e.px, e.py, c.self.px, c.self.py), t = Math.min(d / c.k.climbClosingYps, c.k.pursueMaxLeadS);
+  aim(c, e.px + e.velPx * t, e.py + e.velPy * t); face(c, e.px, e.py);
+  // He breaks down as he gets to him, to fit up on him rather than run past.
+  if (d <= c.k.climbBreakdownYd) c.intent.arrival = 'breakdown';
+}
+
 function hold(c: Ctx): void { aim(c, c.self.px, c.self.py); c.intent.arrival = 'arrive'; }
 
 /** Path following by waypoint kind (J2.5.1). Returns true once a `settle` point is reached. */
@@ -312,6 +325,22 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       return false;
     };
   },
+  // J4.2.2 / J3.2.2 a second-level defender who reads run comes downhill on it (scrape or fill) instead of waiting for
+  // the handoff: he goes to the line on the ball's side of his alignment, square, and plays the runner once the runner
+  // is at the line or within tackling range. A defender who stood still until the handoff and then chased a meeting
+  // point downfield was never where a climbing lineman could block him, and never met a run at the line.
+  fill: (a, env) => {
+    const chase = ACTIONS.pursue!({ angle: 'intercept' }, env);
+    void a;
+    return (c, first) => {
+      const k = c.k, seen = seenCarrier(c);
+      if (seen !== null && seen.slot >= 0 && (seen.px >= -k.fillReleaseYd || dist(seen.px, seen.py, c.self.px, c.self.py) <= k.pursueAttackYd)) return chase(c, first);
+      const ball = carrierOrBall(c), by = ball === null ? c.startPy : ball.py;
+      const py = c.startPy + Math.max(-k.fillLateralYd, Math.min(k.fillLateralYd, by - c.startPy));
+      aim(c, k.fillDepthYd, py); c.intent.arrival = 'breakdown'; faceBall(c);
+      return false;
+    };
+  },
   fit: (a) => {
     const gap = str(a, 'gap'), side = str(a, 'side'), shoulder = str(a, 'shoulder') === 'outside' ? 1 : -1;
     const line = new Float64Array(SLOTS_PER_TEAM);
@@ -341,7 +370,10 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
         case 'D': py = a3 + s * k.gap; break;
         default: py = (l3 === l3 ? l3 : l2 === l2 ? l2 : l1 === l1 ? l1 : centre) + s * k.containWidth; break;
       }
-      aim(c, 0, py + s * shoulder * k.shoulderOffset); c.intent.arrival = 'breakdown'; faceBall(c);
+      // F8 one-gap: a lineman fires into his gap and goes upfield through it (he penetrates); a linebacker fills it at
+      // the line. Aiming linemen at the line itself stopped every one of them there, so no run was met in the backfield.
+      const px = Math.abs(c.startPx) <= k.onLineDepth ? -k.fitPenetrate : 0;
+      aim(c, px, py + s * shoulder * k.shoulderOffset); c.intent.arrival = 'breakdown'; faceBall(c);
       c.atTarget = dist(c.tp.px, c.tp.py, c.self.px, c.self.py) <= k.arriveRadius;
       return false;
     };
@@ -424,7 +456,11 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
     return (c, first) => {
       if (first) { c.mem[m] = c.view.tSinceSnapS; c.technique['runBlock'] = 'combo'; }
       const k = c.k;
-      const down = c.view.tSinceSnapS - c.mem[m]! < k.comboHoldS ? nearestOf(c, c.oppStart, (e) => e.px <= k.onLineDepth) : null;
+      // Combo to the linebacker (J4, J6.3.2): on the down lineman until the linebacker shows at the level of the
+      // double or the hold runs out, then up to him. The engine lets go of the double on the same rule.
+      const lb = nearestOf(c, c.oppStart, (e) => e.px > k.onLineDepth);
+      if (c.view.tSinceSnapS - c.mem[m]! >= k.comboHoldS || (lb !== null && -lb.velPx >= k.comboCommitSpeed && dist(lb.px, lb.py, c.self.px, c.self.py) <= k.comboCommitYd)) { climbTo(c); return false; }
+      const down = nearestOf(c, c.oppStart, (e) => e.px <= k.onLineDepth);
       const e = down ?? target(c);
       if (e === null) { hold(c); return false; }
       aim(c, e.px, e.py); c.intent.arrival = 'through'; face(c, e.px, e.py);
@@ -523,13 +559,7 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       return false;
     };
   },
-  climb: () => (c) => {
-    const e = nearestOf(c, c.oppStart, (x) => x.px >= c.k.climbMinDepth);
-    c.intent.arrival = 'through';
-    if (e === null) aim(c, c.self.px + c.k.extend, c.self.py);
-    else { aim(c, e.px, e.py); face(c, e.px, e.py); }
-    return false;
-  },
+  climb: () => (c) => { climbTo(c); return false; },
 
   // Ball
   // With the ball still in a passer's or runner's hands there is no ball to break on: a coverage defender sent to
