@@ -152,6 +152,8 @@ export const SimTeam = z.object({
     /** L3.4.1 pre-snap fouls by this team on defense (offside, encroachment, neutral zone). Absent: 1. */
     defPresnap: truth(z.number(), 'ratio').optional(),
   })),
+  /** Club injury-load multiplier on every J10.6.1 injury hazard (club practice load and medical culture, persistent year to year). 1 or absent is neutral. */
+  injuryLoad: truth(z.number().positive(), 'ratio').optional(),
   /**
    * I1.6.1 and I8.2.2: the head coach's talk as a z-shift on the team's focus (composure and communication, the
    * channel J12.8.1 familiarity uses). Each talk starts at `z` at `fromGameMin` and falls linearly to 0 at
