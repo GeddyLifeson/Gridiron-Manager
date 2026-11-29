@@ -13,14 +13,16 @@ export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy } from './front-office.ts';
 export {
   COACH_STATE, STREAM_COACHES, STREAM_INTERVIEWS, coachViews, coachCraft, ENTRY_POOL, COACH_EVENT_TYPES, coachState, coachEntrants, coachOpenings, coachMovesStep, movesStep,
   USER_STAFF_KEY, userStaffOf, actOnStaffSeat,
-  USER_JOBS_KEY, USER_HOLD_PASSES, USER_REACH, userJobsOf, applyForJob, submitInterview, answerJobOffer,
+  USER_JOBS_KEY, USER_HOLD_PASSES, USER_REACH, userJobsOf, applyForJob, submitInterview, nameStaffPlan, answerJobOffer,
   type CoachState, type StaffAct, type StaffSearchSeat, type UserStaffState, type StaffActResult,
   type ApplicationStage, type UserApplication, type HeldChair, type UserJobsState,
 } from './coaches.ts';
 export {
-  USER_SECURITY_KEY, NEUTRAL_MEDIA_MOOD, userSecurityOf, seatStateOf, noteSigns, noteExit,
-  type UserSign, type UserExit, type UserSecurityState, type SeatRead,
+  USER_SECURITY_KEY, NEUTRAL_MEDIA_MOOD, userSecurityOf, seatStateOf, noteSigns, noteExit, noteReview, noteSeason,
+  type UserSign, type UserExit, type UserReview, type UserSeason, type UserSecurityState, type SeatRead,
 } from './user-security.ts';
+export { hiringRulesOf, userPermission, type PermissionRead } from './permission.ts';
+export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, type WorkTotals, type WorkRecordPort, type StaffReview } from './staff-review.ts';
 export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
@@ -38,3 +40,4 @@ export {
   OFF_LADDER_STATE, STREAM_OFF_LADDER, STAFF_POOL_PREFIX, OFF_LADDER_LEFT, OFF_LADDER_FILLED, OFF_LADDER_EVENT_TYPES, EXIT_PARAM,
   offLadderState, offLadderStep, type OffLadderState, type OffLadderOptions,
 } from './off-ladder.ts';
+export { BACKGROUND_PLAYED, BACKGROUND_WORKED, userTies } from './user-ties.ts';
