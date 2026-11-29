@@ -27,10 +27,11 @@ function build() {
   return { w, sys };
 }
 
-/** One season in, make a pro coordinator (reports to the head coach, has a chair under him) the user, and open that chair. */
-function scene() {
+/** One season in (and `weeks` weeks into the next), make a pro coordinator (reports to the head coach, has a chair under him) the user, and open that chair. */
+function scene(weeks = 0) {
   const g = build();
   loop.runSeason(g.w, g.sys, testSchedule);
+  for (let i = 0; i < weeks; i++) loop.runWeek(g.w, g.sys);
   const jobs = [...g.w.jobs.values()];
   const heads = jobs.filter((j) => j.positionId === HEAD && turnover.levelOfTeam(g.w, j.teamId) === 'pro' && j.holderPersonId !== null).sort((a, b) => a.id - b.id);
   for (const head of heads) {
@@ -82,5 +83,20 @@ describe('the user leads hiring panels below him as a coordinator', () => {
     const a = run();
     expect(a.row === undefined || a.row.status === 'delegated').toBe(true);
     expect(a).toEqual(run());
+  });
+
+  it('a chair that opens mid-season waits for his pick too, then goes to the head coach after the wait', () => {
+    const s = scene(3);
+    expect(s.w.results.length).toBeGreaterThan(0);
+    loop.runWeek(s.w, s.sys);
+    const row = rowOf(s.w, s.seat)!;
+    expect(row.role).toBe('panel');
+    expect(row.status).toBe('open');
+    expect(s.w.jobs.get(s.seat)!.holderPersonId).toBeNull();
+    for (let i = 1; i < USER_PANEL_PASSES; i++) loop.runWeek(s.w, s.sys);
+    expect(s.w.jobs.get(s.seat)!.holderPersonId).toBeNull();
+    loop.runWeek(s.w, s.sys);
+    const after = rowOf(s.w, s.seat);
+    expect(after === undefined || after.status === 'delegated').toBe(true);
   });
 });
