@@ -21,7 +21,7 @@
 //   SW-5 snap-by-snap assignment truth is not on film yet; snap counts come from film, marks from the seed.
 //   SW-6 practice duties (charts, signals, video, scout period) have no practice record to grade against yet and
 //        use the ladder's seeded stand-in truth.
-//   SW-7 his duty hours are charged into his planned week on their due days; the boss's required hours are the floor.
+//   SW-7 his duty hours are charged into his planned week up to their due days; the boss's required hours are the floor.
 //   SW-8 his breakdown tags reach the opponent study as entered (S3.3.1 rule 4), field by field; blanks keep the
 //        staff's tags (rule 5).
 import { stream } from '@gm/engine-core';

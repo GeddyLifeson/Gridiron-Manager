@@ -264,7 +264,9 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
       const days: life.DayPlan[] = Array.from({ length: 7 }, (_, i) => ({
         work: [
           ...(i < workDays && filler > 0 ? [{ taskId: 'required', category: 'meetings' as const, hours: filler / workDays, priority: 5, delegateId: null, required: true }] : []),
-          ...duties.filter((d) => d.dayIndex === i).map((d) => ({ taskId: d.dutyId, category: d.category, hours: d.hours, priority: 6, delegateId: null, required: true })),
+          // A task is worked from the first day of the week up to its due day (a due slot is a deadline); a day too
+          // full for it gives by the E7.1.2 rule 6 order, so it is not marked required.
+          ...duties.filter((d) => i <= d.dayIndex).map((d) => ({ taskId: d.dutyId, category: d.category, hours: d.hours / (d.dayIndex + 1), priority: 6, delegateId: null })),
         ],
         travelHours: 0, sleepHours: sleep, homeHours: homePerDay, facilityNight: false,
       }));
@@ -293,8 +295,8 @@ const DUTY_CATEGORY: Readonly<Record<string, life.WorkItem['category']>> = {
 const DUTY_TITLE = new Map(ladder.DUTIES.duties.map((d) => [d.id, d.title] as const));
 
 /**
- * The user's open staff week as his time week charges it (SW-7): each task on its due day (G-6 is the first day of
- * the week, G the seventh; a task with no due day sits on the first). Empty when he holds no seat with duties, or
+ * The user's open staff week as his time week charges it (SW-7): each task spread over the days up to its due day
+ * (G-6 is the first day of the week, G the seventh; a task with no due day sits on the first). Empty when he holds no seat with duties, or
  * when the plan was written for another seat than the one the contract follows.
  */
 function staffPlanOf(world: LiveWorld, jobId: number | null): { dutyId: string; title: string; category: life.WorkItem['category']; dayIndex: number; hours: number }[] {
