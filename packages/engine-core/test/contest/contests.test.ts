@@ -449,7 +449,7 @@ describe('tackling (J6.6)', () => {
       }
       return sum / k;
     };
-    expect(mean({ momentumRatio: 1.5 })).toBeGreaterThan(mean({ momentumRatio: 1 }) + 0.3);
+    expect(mean({ momentumRatio: 1.5 })).toBeGreaterThan(mean({ momentumRatio: 1 }) + 0.2);
     expect(mean({ type: 'behind' })).toBeGreaterThan(mean({ type: 'side' }));
     expect(mean({ type: 'side' })).toBeGreaterThan(mean({ type: 'headOn' }));
   });

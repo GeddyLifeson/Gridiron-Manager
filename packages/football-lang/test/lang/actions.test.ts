@@ -269,9 +269,16 @@ describe('actions: blocking', () => {
   it('pull: follows the path, then finds the first defender to show', () => {
     const a = { behavior: { type: 'pull', params: {}, path: [pt(-1, 5), pt(1, 7)] } };
     expect(target(runAction(A('pull', { type: 'kick' }), world({ self: [0, -1] }), O, a))).toEqual([-1, 5]);
-    const shows = runAction(act('pull', { type: 'kick' }), world({ self: [-1, 4], seen: { 13: [0.5, 5.5] } }), O, a);
-    expect(target(shows)).toEqual([0.5, 5.5]);
-    expect(shows.technique['runBlock']).toBe('kickOut');
+    // A kick-out puller runs his whole path: a man beside it does not pull him off it.
+    const passing = runAction(act('pull', { type: 'kick' }), world({ self: [-1, 4], seen: { 13: [0.5, 5.5] } }), O, a);
+    expect(target(passing)).toEqual([-1, 5]);
+    expect(passing.technique['runBlock']).toBe('kickOut');
+    // A wrapping puller on his last leg turns up on a linebacker ahead of him along the pull.
+    const last = { behavior: { type: 'pull', params: {}, path: [pt(1, 9)] } };
+    const shows = runAction(act('pull', { type: 'wrap' }), world({ self: [0, 6], seen: { 13: [2.2, 6.5] } }), O, last);
+    expect(target(shows)).toEqual([2.2, 6.5]);
+    // One behind him (the gap he left) does not turn him back.
+    expect(target(runAction(act('pull', { type: 'wrap' }), world({ self: [0, 6], seen: { 13: [2.2, 5.5] } }), O, last))).toEqual([1, 9]);
     expect(runAction(act('pull', { type: 'lead' }), world({ self: [0, -1] }), O, a).technique['runBlock']).toBe('lead');
   });
 

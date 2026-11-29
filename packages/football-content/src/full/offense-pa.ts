@@ -147,7 +147,7 @@ function powerRead(): PlayDef {
   const F = G2;
   return mk('qb_power_read', 'Power Read Right', 'qb_run', F, true, '11', 'right', 'constraint', [
     slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: 'powerReadRight', rules: [blockMan('Hinge: protect the back side')] }),
-    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerReadRight', load: 1.5, rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
+    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerReadRight', load: 1.5, path: [through(-0.8, 0), through(-0.3, 3.5)], rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
     slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockBack' }, concept: 'powerReadRight', rules: [blockMan('Block back on the man to the pulling side')] }),
     slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: 'powerReadRight', rules: [blockMan('Block down with my tackle', 'combo')] }),
     slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown', leave: 'playSideEnd' }, concept: 'powerReadRight', rules: [blockMan('Block down; the play-side end is left unblocked for the quarterback to read', 'down')] }),

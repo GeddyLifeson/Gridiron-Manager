@@ -254,10 +254,12 @@ export const PARAMS: ParamFile = {
       ['tackle.brokenSpeedLossMin', 0.3, 0.1, 0.5, 'share of speed', 'b'],
       ['tackle.brokenSpeedLossMax', 0.6, 0.4, 0.9, 'share of speed', 'b'],
       ['tackle.progressMaxYd', 3.0, 1.0, 5.0, 'yd', 'b'],
-      ['tackle.progressHeadOnYd', 0.5, 0, 2, 'yd', 'a'],
-      ['tackle.progressSideYd', 1.0, 0, 2.5, 'yd', 'a'],
-      ['tackle.progressBehindYd', 1.5, 0, 3, 'yd', 'a'],
-      ['tackle.progressPerMomentumYd', 1.2, 0, 3, 'yd per unit ratio', 'a'],
+      // Halved 2026-11-29 to the real yard histogram (nflverse 2023-24 inside runs: 7.3% lose yards, 8.8% gain 0):
+      // at the old values a back met at the line always fell to a 1 yd gain and runs almost never lost yards.
+      ['tackle.progressHeadOnYd', 0.25, 0, 2, 'yd', 'a'],
+      ['tackle.progressSideYd', 0.5, 0, 2.5, 'yd', 'a'],
+      ['tackle.progressBehindYd', 1.0, 0, 3, 'yd', 'a'],
+      ['tackle.progressPerMomentumYd', 0.6, 0, 3, 'yd per unit ratio', 'a'],
       ['tackle.progressNoiseYd', 0.5, 0, 1.5, 'yd', 'a'],
     ]),
     ...group('pile and short yardage', 'J6.6.2', SHORT, [

@@ -196,7 +196,7 @@ function goalLinePower(): PlayDef {
   return mk('run_goal_line_power', 'Goal Line Power Right', 'run', F, false, '23', 'right', 'situational', [
     slot(F, 'H', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: c, rules: [blockMan('Hinge: protect the back side')] }),
     slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: c, rules: [blockMan('Hinge: protect the back side')] }),
-    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: c, load: 1.5, rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
+    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: c, load: 1.5, path: [through(-0.8, 0), through(-0.3, 3.5)], rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
     slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockBack' }, concept: c, rules: [blockMan('Block back on the man to the pulling side')] }),
     slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: c, rules: [blockMan('Block down with my tackle', 'combo')] }),
     slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: c, rules: [blockMan('Block down; one of us peels to the linebacker', 'combo')] }),

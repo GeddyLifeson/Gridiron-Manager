@@ -971,7 +971,10 @@ export function createCarrier(options: CarrierOptions): Carrier {
   /** Made tackle: the ball is dead at the spot of forward progress, along the direction he attacks. */
   function endAtProgress(w: TickWorld, c: number, progressYd: number, reason: 'down_by_contact' | 'forward_progress_stopped', t: number): void {
     const dirX = w.players.attackDir[c]!;
-    let x = w.ball.x + dirX * progressYd;
+    // He falls the way he was going (J6.6.1): only the downfield part of his heading carries the ball forward. A
+    // carrier caught running across the field or backing away from a penetrator gains no ground falling.
+    const vx = w.players.velX[c]!, sp = hyp(vx, w.players.velY[c]!), down = sp < 0.5 ? 1 : (vx * dirX) / sp;
+    let x = w.ball.x + dirX * progressYd * (down > 0 ? down : 0);
     const goalX = dirX === 1 ? w.geometry.goalLineEastX : w.geometry.goalLineWestX;
     if ((x - goalX) * dirX >= 0 && (w.ball.x - goalX) * dirX < 0) {
       declareDead(w, 'ball_across_goal_line_in_possession', t, goalX, w.ball.y, c);

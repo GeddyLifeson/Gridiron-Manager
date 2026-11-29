@@ -184,9 +184,11 @@ const ROWS = [
   // logit = beta0 + beta1 (his run-defense mix - the blocker's run-block mix, z) - betaA * block advantage. Before
   // this every defender under the gap-control line tackled straight from the block, which made 9 of 10 tackles
   // behind the line and left the run game deaf to blocking (research/tuning/margins.md section 8).
-  ['shed.beta0', 1.6, -1, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
+  // Part 4 (2026-11-29): 27% at A 0, 13% at A 0.3, 88% at A -1 (J6.3.1: he controls his gap, a beaten block frees
+  // him). The old 83% at A 0 let blocked linemen make 68% of inside-run tackles (real 35%, nflverse 2023-24).
+  ['shed.beta0', -1, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
-  ['shed.betaA', 1.5, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
+  ['shed.betaA', 3, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
   // J6.3.1 "a defender controls a gap when his body is in it": a blocked defender holds the carrier's gap only when
   // the carrier is on the defender's side of the blocker, or within this far of the blocker's line either way (an
   // arm across the blocker). Before this every blocked defender under the gap-control line held every gap, so a
