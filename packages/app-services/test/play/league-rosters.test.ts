@@ -38,9 +38,8 @@ describe('league rosters from the world', () => {
     const comp = world.competitions.find((c) => c.id === y.seatCompetitionId)!;
     const built = y.leagueRosters();
     expect(built.over).toEqual([]);
-    // The pro rules file lacks one key in each of the practice squad, reserve and waiver groups (2026-11-29): those
-    // groups are left out and named, never filled with a guessed value (LR-05).
-    expect(built.unsourced.map((u) => u.group).sort()).toEqual(['roster.ir_min_games', 'roster.practice_squad_size', 'waivers.claim_period_hours']);
+    // Every pro roster rule group is sourced (PR 439 added the last six keys), so none is left out (LR-05).
+    expect(built.unsourced).toEqual([]);
     expect(built.state.clubs.map((c) => c.clubId)).toEqual([...comp.teamIds].sort((a, b) => a - b));
     for (const c of built.state.clubs) expect(c.entries.map((e) => e.personId)).toEqual(world.rosters.get(c.clubId) ?? []);
     expect(roster.validateRosters(built.state, built.rules)).toEqual([]);

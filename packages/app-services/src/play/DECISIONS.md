@@ -25,4 +25,4 @@ takes it over.
 | LR-02 | Pension credited seasons read the world's credited seasons; active games in the last accrued season read 0 (ASSUMPTION, A5.2.1). | The world counts game-day actives. |
 | LR-03 | Injured = an open case in the world's health state; cleared = no known case "not cleared". Non-football injuries read false. | The health step marks non-football cases. |
 | LR-04 | A world roster over the season limit after the deadline keeps the league in the offseason phase and lists the clubs over. | The AI front office makes the cutdown in the world. |
-| LR-05 | A rule group missing any key in the league rules file is left out whole and named in `unsourced`, never filled with a guess (Q6). Pro 2026-11-29: practice squad (poach pay weeks), reserve (cutdown return designations, PUP/NFI windows), waivers (offseason claim period, standings switch week). | The keys are sourced and added to proleague_2026. |
+| LR-05 | A rule group missing any key in the league rules file is left out whole and named in `unsourced`, never filled with a guess (Q6). Pro: none left out since PR 439 sourced the last six keys (F-league-0228 to 0233). | - |
