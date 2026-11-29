@@ -8,7 +8,7 @@ import { Shell, type RouteTable, type ShellContext } from '../shell/Shell.tsx';
 import { DEFAULT_KEYMAP, type Binding } from '../shell/keymap.ts';
 import { buildRoutes } from '../routes.ts';
 import { CallSheet, GameConsole, type ConsoleViewModel } from '../screens/game-calling/GameConsole.tsx';
-import { RoleReportPanel, SeatPanel, type RoleReportPanelView, type SeatCommandOut, type SeatPanelView } from '../screens/seats/SeatPanel.tsx';
+import { RoleReportPanel, SeasonLinePanel, SeatPanel, type RoleReportPanelView, type SeatCommandOut, type SeatPanelView } from '../screens/seats/SeatPanel.tsx';
 import { gameCalling, type settings as appSettings } from '@gm/app-services';
 import { homeFromSeason, recordText } from './today.ts';
 import { FinalPanel, PlayLog, StaffStrip, keyForIn, useLiveSession } from './ConsoleHost.tsx';
@@ -111,6 +111,7 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
     <div data-live-console data-seat-role={seat?.role ?? 'head_coach'} data-step={session.final ? 'final' : session.driver.state.step} data-unit={session.driver.state.open?.unit ?? ''} style={{ height: '100%', position: 'relative' }}>
       {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} />}
       {session.final && seat ? createElement(RoleReportPanel, { view: seat.report(session) as unknown as RoleReportPanelView }) : null}
+      {session.final && seat ? createElement(SeasonLinePanel, { view: (port.seatSeasonLine?.(session) ?? null) as unknown as RoleReportPanelView | null }) : null}
       {!session.final ? (
         <div data-desk-layer style={{ position: 'absolute', right: 8, top: 8, zIndex: 5, maxWidth: 440, maxHeight: '70%', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
           <button type="button" data-open-desk aria-expanded={desk} onClick={() => setDesk((d) => !d)}>{ct('console.playbook')}</button>
@@ -191,7 +192,26 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     };
     // Today shows the week's other games while they play (unbuilt-work item 15).
     const todayRoute = t['office.today'];
-    if (todayRoute) t['office.today'] = { render: (p) => <>{status}{todayRoute.render(p)}</> };
+    // The offseason window (audit item 7): before the first step of the new league year, the draft room and free
+    // agency take the user's lists; the step runs the world's moves with them.
+    const window = port.seatWorld?.()?.year?.offseasonOpen === true;
+    if (todayRoute) {
+      t['office.today'] = {
+        render: (p) => (
+          <>
+            {status}
+            {window ? (
+              <section data-offseason-window aria-label={rt('root.window.draft')} className="gm-line">
+                <p>{rt('root.window')}</p>
+                <button type="button" data-go-draft onClick={() => p.navigate('/team/draft')}>{rt('root.window.draft')}</button>{' '}
+                <button type="button" data-go-free-agency onClick={() => p.navigate('/team/free-agency')}>{rt('root.window.fa')}</button>
+              </section>
+            ) : null}
+            {todayRoute.render(p)}
+          </>
+        ),
+      };
+    }
     return t;
   }, [port, session, bindings, now, soundStage, step, done, version, status, settingsSource]); // eslint-disable-line react-hooks/exhaustive-deps
 
