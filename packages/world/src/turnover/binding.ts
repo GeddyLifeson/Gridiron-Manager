@@ -93,6 +93,8 @@ export interface DevelopmentJob {
   readonly playing: PlayingBlock;
   readonly facets: Readonly<Record<string, number>>;
   readonly role: 'starter' | 'backup';
+  /** D7.3.1 teaching multiplier of his room coach on the coached attributes; absent = 1 (not on a roster). */
+  readonly teaching?: number;
 }
 
 export type DevelopmentBatchPort = (jobs: readonly DevelopmentJob[]) => readonly PlayingBlock[];

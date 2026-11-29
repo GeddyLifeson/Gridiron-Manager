@@ -1,6 +1,6 @@
 // The season-point development pass (D7, D8; X12.1.1 `development`). Every active player in the world,
 // rostered or in a pool, takes one development year through G-20's `developYear`, entering next season
-// at his D1.1.1 age. Variation is uncapped (D7.4.2 ruling). Service and eligibility counters advance
+// at his D1.1.1 age, rostered players at their room coach's teaching multiplier (teaching.ts). Variation is uncapped (D7.4.2 ruling). Service and eligibility counters advance
 // for the season just played (D1.1.2: they never decrease).
 import { DMATH, stream } from '@gm/engine-core';
 import { development } from '@gm/league';
@@ -9,6 +9,7 @@ import type { StepHandler } from '../loop/types.ts';
 import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type DevelopmentJob, type RuleRead, type TurnoverBinding } from './binding.ts';
 import { param as genParam } from '../generation/params.ts';
 import { param, RULE_KEY } from './params.ts';
+import { teachingByPlayer } from './teaching.ts';
 
 export const STREAM_DEVELOPMENT = 'world.development';
 
@@ -34,7 +35,7 @@ export function hasEligibility(rule: RuleRead, level: ReturnType<typeof levelOfT
 /** One development year from its job: the function a batch port must reproduce exactly (G-20 `developYear`). */
 export function developmentJobResult(n: development.DevNumbers, job: DevelopmentJob): PlayingBlock {
   const who: development.PersonForDevelopment = { position: job.position, ageYears: job.ageYears, playing: job.playing, facets: job.facets };
-  return development.developYear(n, DMATH, who, development.defaultYearPlan(n, job.role), (k) => stream(job.seed, STREAM_DEVELOPMENT, [job.personId, job.season, k]));
+  return development.developYear(n, DMATH, who, development.teachingYearPlan(n, job.role, job.position, job.teaching ?? 1), (k) => stream(job.seed, STREAM_DEVELOPMENT, [job.personId, job.season, k]));
 }
 
 export function developmentStep(b: TurnoverBinding): StepHandler {
@@ -60,6 +61,8 @@ export function developmentStep(b: TurnoverBinding): StepHandler {
         [...list].sort((x, y) => grades.grade(teamId, y) - grades.grade(teamId, x) || x - y).slice(0, keep).forEach((id) => starters.add(id));
       }
     }
+    // D7.3.1: each rostered player's room coach, read before any block changes.
+    const teaching = teachingByPlayer(world);
     let counted = 0;
     const jobs: DevelopmentJob[] = [];
     const seed = { hi: world.seed.hi, lo: world.seed.lo };
@@ -71,7 +74,7 @@ export function developmentStep(b: TurnoverBinding): StepHandler {
       let playing = p.playing;
       const teamId = teamOf.get(id);
       if (teamId !== undefined) { playing = advanceCounters(playing, season, hasEligibility(b.rule, levelOfTeam(world, teamId)), p.birthDate.seasonYear, starters.has(id)); counted++; }
-      jobs.push({ personId: id, season, seed, position: playing.position, ageYears: ageIn(p, season + 1), playing, facets: p.traitBlock.facets, role: starters.has(id) ? 'starter' : 'backup' });
+      jobs.push({ personId: id, season, seed, position: playing.position, ageYears: ageIn(p, season + 1), playing, facets: p.traitBlock.facets, role: starters.has(id) ? 'starter' : 'backup', ...(teaching.has(id) ? { teaching: teaching.get(id)! } : {}) });
     }
     // Each year depends only on its own job, so a batch port (worker threads) gives the same blocks; they are
     // applied in person id order.

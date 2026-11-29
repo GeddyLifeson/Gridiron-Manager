@@ -360,3 +360,29 @@ describe('the week\'s other games in a pool (unbuilt-work item 15)', () => {
     expect(renderToStaticMarkup(createElement(WeekProgressLine, { progress: { done: 0, total: 0 } }))).not.toContain('0 of 0');
   });
 });
+
+describe('a seat below head coach in the live game (G-79 wiring)', () => {
+  const resolve = resolverFor(DEFAULT_KEYMAP.bindings);
+  const open = (role: ReturnType<typeof play.seatRoleOf>) => {
+    const teams = CONTENT.proLeague.league.clubs;
+    const sp = play.SeasonPlay.start(CONTENT as never, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: '5b4a39281706f5e4', seatTeamKey: teams[1].id, resolver: 'reference' });
+    const port = careerPortFromSeason(sp, { level: 'pro', seasonYear: 2026, resolve, seatRole: () => role, consoleConfig: (gameId) => gameCalling.staffConsoleConfig('pro_2026', gameId, DEFAULT_KEYMAP.bindings) });
+    port.advanceToGameDay();
+    return port.startGame();
+  };
+  it('a coordinator keeps only his unit; the head coach keeps game management', () => {
+    expect(open('caller_offense').keptUnits).toEqual(['offense']);
+    expect(open('caller_defense').keptUnits).toEqual(['defense']);
+    expect(open(null).keptUnits).toEqual(['management']);
+  }, 120_000);
+  it('a booth seat calls nothing: the staff play the game to the final while he watches', () => {
+    const session = open('booth_coverage');
+    expect(session.keptUnits).toEqual([]);
+    for (let guard = 0; guard < 20000 && !session.final; guard++) {
+      if (session.watching?.paused) session.resumeWatch();
+      session.wait(LIVE_MS);
+    }
+    expect(session.final).toBe(true);
+    expect(session.events.some((e) => e.type === 'decision_made' && e.decision.side === session.userSide && e.decision.actor.kind === 'user')).toBe(false);
+  }, 300_000);
+});

@@ -18,6 +18,9 @@ takes it over.
 | CY-15 | The user's commitments to non-committable offers are answered as an AI program would (`aiAcceptsCommitment`). | The inbox carries the question (O1.2). |
 | CY-16 | A queued act whose prospect's class is not being run that day waits for its class's next recruiting day; an act on an unknown prospect is logged and dropped. A rule-breaking act is refused unless `goAhead`. | - |
 
+| CY-17 | While the user holds no job on the seat team (fired by the E4 reviews, or hired away), its games are delegated and the console calls none; `finishGame` refuses. | - (the real rule: a fired coach coaches no more games for the club). |
+| CY-18 | The seat follows his job only at a new season: the team of his highest chair (head coach first). With no job, or a team the season content has no league for, the seat stays and is delegated (a year out). The world's coach offseason runs on the first pass of a season (turnover timing), so a chair taken in that window is coached from the season after. | The calendar runs the coaching offseason before the season session's first week. |
+
 ## Staff work week (staff-work-desk.ts, gap audit 2026-11-29 item 1)
 - SW-1 Only the seat's competition runs the week: its games are the ones with film. Other competitions' staffs wait for a film archive of their own.
 - SW-2 A boss's S4.1.1 facets sit at the middle (50) and he holds no beliefs until people carry X1 facets (as coach-state CS-3); his K2 profile comes from the world seed and his person id.

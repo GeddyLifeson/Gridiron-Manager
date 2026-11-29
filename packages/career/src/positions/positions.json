@@ -1030,6 +1030,98 @@
    "side": "support",
    "leaf": "X8.1.1",
    "note": "Outside football; listed so every reports_to resolves."
+  },
+  {
+   "definition": {
+    "id": "pos:head_athletic_trainer",
+    "appointer": "boss",
+    "reportsTo": null,
+    "requiredForGame": false,
+    "successionRule": [
+     {
+      "kind": "appointer_pick",
+      "outsideAllowed": true
+     }
+    ],
+    "interimAllowed": "acting_only",
+    "maxCountKey": null
+   },
+   "title": "Head athletic trainer",
+   "roleGroup": "support",
+   "cascadeKind": "none",
+   "reportsToRule": "boss",
+   "controls": [],
+   "side": "support",
+   "leaf": "D11.3.1"
+  },
+  {
+   "definition": {
+    "id": "pos:team_physician",
+    "appointer": "boss",
+    "reportsTo": null,
+    "requiredForGame": false,
+    "successionRule": [
+     {
+      "kind": "appointer_pick",
+      "outsideAllowed": true
+     }
+    ],
+    "interimAllowed": "acting_only",
+    "maxCountKey": null
+   },
+   "title": "Head team physician",
+   "roleGroup": "support",
+   "cascadeKind": "none",
+   "reportsToRule": "boss",
+   "controls": [],
+   "side": "support",
+   "leaf": "D11.3.1"
+  },
+  {
+   "definition": {
+    "id": "pos:sports_science_director",
+    "appointer": "head_coach",
+    "reportsTo": "pos:strength_head",
+    "requiredForGame": false,
+    "successionRule": [
+     {
+      "kind": "appointer_pick",
+      "outsideAllowed": true
+     }
+    ],
+    "interimAllowed": "acting_only",
+    "maxCountKey": null
+   },
+   "title": "Sports science director",
+   "roleGroup": "support",
+   "cascadeKind": "none",
+   "reportsToRule": "strength_head",
+   "controls": [],
+   "side": "support",
+   "leaf": "D10"
+  },
+  {
+   "definition": {
+    "id": "pos:analytics_director",
+    "appointer": "head_coach",
+    "reportsTo": "pos:head_coach",
+    "requiredForGame": false,
+    "successionRule": [
+     {
+      "kind": "appointer_pick",
+      "outsideAllowed": true
+     }
+    ],
+    "interimAllowed": "acting_only",
+    "maxCountKey": null
+   },
+   "title": "Analytics director",
+   "roleGroup": "support",
+   "cascadeKind": "none",
+   "reportsToRule": "head_coach",
+   "controls": [],
+   "side": "support",
+   "leaf": "N2"
   }
  ]
 }

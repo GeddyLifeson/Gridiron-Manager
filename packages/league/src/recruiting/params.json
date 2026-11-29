@@ -2156,6 +2156,9 @@
 "assumption",
 "K2.8.2",
 "Perceived penalty of a contact breach"
-]
+],
+["area.homeStaffShare", 0.77, 0.3, 1, "ratio", "assumption", "T4.6.1", "Measured, not assumed: 75 of 97 area assistants hold a home-state piece across 10 published staff lists from 7 publishers (F-recruiting-area-0008, research/recruiting-area-lists.json)"],
+["area.statesCovered", 12, 5, 28, "count", "assumption", "T4.6.1", "Measured: median states a staff covers in 10 published lists, range 5 to 28 (F-recruiting-area-0009)"],
+["area.maxCoachesPerState", 5, 1, 10, "count", "assumption", "T4.6.1", "Measured: median over 10 published lists of the most coaches sharing one state away from home, range 1 to 9 (F-recruiting-area-0010)"]
 ]
 }
