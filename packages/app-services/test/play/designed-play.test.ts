@@ -10,7 +10,7 @@ import { designer } from '@gm/football-lang';
 import { resolveRuleSet } from '@gm/rules-data';
 import { NEUTRAL_ENVIRONMENT, type PlayCalls, type PlayInput } from '@gm/schema';
 import { season as seasons } from '@gm/world';
-import { FootballDesk, PlayDesignerDesk, SeasonPlay } from '../../src/play/index.ts';
+import { ALL_UNITS, FootballDesk, PlayDesignerDesk, SeasonPlay } from '../../src/play/index.ts';
 import { designedPlayDef } from '../../src/play/designed-play.ts';
 import { offenseCall } from '../../src/coach-calling/build.ts';
 import type { GameCallingSession } from '../../src/commands/game-calling/index.ts';
@@ -196,7 +196,8 @@ describe('a play drawn during a game is called on the tick engine', () => {
     const looked: string[] = [];
     sp.seatPlays = (id) => { looked.push(id); return desk.designedPlay(id); };
     const gameId = String(seat.context.fixture.gameId);
-    const session = sp.openGame({ console: desk.consoleConfig(gameId, BINDINGS), resolve, keyIntervalMs: 250, startMs: 0, liveMs: () => 6000 });
+    // The head coach calls every unit himself in this game (no staff caller, no watch pacing).
+    const session = sp.openGame({ console: desk.consoleConfig(gameId, BINDINGS), resolve, keyIntervalMs: 250, startMs: 0, liveMs: () => 6000, keep: ALL_UNITS, watch: null });
     expect(sp.openSession).toBe(session);
     expect(toOwnOffense(session)).toBe(true);
     // Drawn on the sideline now: published, put on the console, selected.
@@ -239,5 +240,51 @@ describe('test bench', () => {
     // No game coming for the seat: the bench says so.
     const none = new PlayDesignerDesk({ ruleSetId: 'pro_2026', calendarLabel: () => '2026', benchSetup: () => null });
     expect(none.runBench(drawnPass(), form, false).refusedBecause).toBe('no_game');
+  }, 300_000);
+});
+
+describe('the staff call from the head coach\'s call sheet', () => {
+  /** A console setup whose every offense box holds only the drawn play, and every defense box one Cover 1 call. */
+  function drawnOnlySheets(desk: FootballDesk, gameId: string) {
+    const entry = desk.addDesigned(drawnPass(), 1);
+    const call = desk.consoleEntry(entry.id, 'drawn', false)!;
+    const cfg = desk.consoleConfig(gameId, BINDINGS);
+    const offense = cfg.sheets.offense!, defense = cfg.sheets.defense!;
+    const cover1 = defense.boxes.flatMap((b) => b.entries).find((e) => e.call.unit === 'defense' && e.call.coverageFamily === 'cover1')!;
+    return { ...cfg, sheets: { ...cfg.sheets,
+      offense: { ...offense, boxes: offense.boxes.map((b) => ({ ...b, entries: [{ ...call, id: `${b.id}/drawn` }] })) },
+      defense: { ...defense, boxes: defense.boxes.map((b) => ({ ...b, entries: [{ ...cover1, id: `${b.id}/c1` }] })) } } };
+  }
+
+  it('a staff-run game calls the sheet\'s plays, drawn plays included; without the sheet the chart calls', () => {
+    const start = () => SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, resolver: 'reference', seatTeamKey: 'club.mby' });
+    const sp = start();
+    sp.advanceToGame();
+    const gameId = String(sp.nextSeatGame()!.context.fixture.gameId);
+    const desk = new FootballDesk({ teamId: sp.seatTeamId, ruleSetId: 'pro_2026', level: 'pro' });
+    const cfg = drawnOnlySheets(desk, gameId);
+    const families = new Set(cfg.sheets.defense!.boxes.flatMap((b) => b.entries.flatMap((e) => (e.call.unit === 'defense' ? [e.call.coverageFamily] : []))));
+    sp.seatPlays = (id) => desk.designedPlay(id);
+    sp.seatConsole = () => cfg;
+    sp.delegateGame();
+    const rows = sp.film.teamRows(sp.seatTeamId);
+    const runPass = rows.filter((r) => r.side === 'offense' && r.concept !== null && !/kneel|spike/.test(r.concept ?? '') && !/kneel|spike/.test(r.playKind ?? ''));
+    expect(runPass.length).toBeGreaterThan(20);
+    // Every scrimmage snap the offense called came off the sheet: here, the drawn play.
+    const drawn = runPass.filter((r) => r.concept === 'design:d1@v1').length;
+    expect(drawn / runPass.length).toBeGreaterThan(0.9);
+    // The defense called the sheet's calls: every coverage it played on a scrimmage snap is one the sheet holds.
+    const def = rows.filter((r) => r.side === 'defense' && r.coverageFamily !== null);
+    expect(def.length).toBeGreaterThan(20);
+    expect([...families]).toEqual(['cover1']);
+    expect(def.filter((r) => r.coverageFamily === 'cover1').length / def.length).toBeGreaterThan(0.9);
+
+    const plain = start();
+    plain.advanceToGame();
+    plain.delegateGame();
+    const plainRows = plain.film.teamRows(plain.seatTeamId);
+    expect(plainRows.some((r) => r.concept === 'design:d1@v1')).toBe(false);
+    const plainDef = plainRows.filter((r) => r.side === 'defense' && r.coverageFamily !== null);
+    expect(plainDef.filter((r) => r.coverageFamily === 'cover1').length / plainDef.length).toBeLessThan(0.9);
   }, 300_000);
 });
