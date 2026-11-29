@@ -18,7 +18,7 @@ import { gm } from '@gm/front-office';
 import { cap, development, market } from '@gm/league';
 import { isSuspended } from '../compliance/penalties.ts';
 import { complianceOf, complianceRules, dispositionOf, generalManagerOf, partyOf, publicBelief, setCompliance, sinkFor, STREAM_CONDUCT, streamFor } from '../compliance/binding.ts';
-import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy } from './binding.ts';
+import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy, type UserVoice, type UserBoards, type KeptPlayer } from './binding.ts';
 import { POOL, ruleSetOf } from './moves.ts';
 import { ruleSetFor, type ContractsBinding } from '../contracts/binding.ts';
 import { marketPrice, positionValueWeights, publicPercentiles, sourcedScale } from '../contracts/scale.ts';
@@ -92,28 +92,7 @@ interface CycleState {
   readonly census: Map<string, readonly number[]>;
 }
 
-/**
- * One list of the user's (M3.6.2, L5.2.1): his order, best first, and how it counts. `decide`: he holds the
- * field, so his order is the club's (the first legal name on it is the choice; past his list the personnel
- * man's board fills). `advise`: someone else holds it, so his order is a voice the holder's general manager
- * blends at his coach voice weight (K7.1.1 rule 3, M3.6.2 rule 2), the same blend `gm.buildBoard` uses.
- */
-export interface UserVoice { readonly order: readonly number[]; readonly mode: 'decide' | 'advise' }
-
-/** The user's club and his lists for the coming offseason's moves (the draft room and free agency screens). */
-export interface UserBoards {
-  readonly teamId: number;
-  /** C7 picks (L5.2.1 `final_say_draft`). */
-  readonly draft?: UserVoice;
-  /** C8 signings: free agents and undrafted players (L5.2.1 `final_say_roster`, M3 "signings"). */
-  readonly signings?: UserVoice;
-  /**
-   * The coaching staff's draft order from its own pro days, workouts and grades (F-draft-circuit-0005): `decide`
-   * when the head coach holds the draft (L5.2.1), so the staff's order is the club's over the prospects it graded;
-   * `advise` otherwise, blended at the general manager's coach voice weight. Applied before the user's own list.
-   */
-  readonly staffDraft?: UserVoice;
-}
+export type { UserVoice, UserBoards, DraftedSlot, AgreedTerms, KeptPlayer } from './binding.ts';
 
 /** What the front office reads from the contracts module, when the world holds contracts. */
 export interface GmPolicyOptions {
@@ -171,6 +150,10 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
     return c;
   };
 
+  /** C6.4.3: salaries at a position in this league year, best first (the tag's top-N average). */
+  const salariesAt = (pc: PolicyContext, position: string): number[] => [...contractMap(pc).values()]
+    .filter((k) => lastYear(k) >= pc.season && pc.world.people.get(k.personId)?.playing?.position === position)
+    .map((k) => salaryIn(k, pc.season)).sort((a, b) => b - a);
   const contractMap = (pc: PolicyContext): Map<number, PlayerContract> => {
     const cyc = cycleOf(pc);
     if (!cyc.contracts) cyc.contracts = new Map(contractsOf(pc.world).active.map((c) => [c.personId, c]));
@@ -711,17 +694,68 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       }, t.ctx);
       return result.keep;
     },
+    userBoards: (world) => opts.user?.(world) ?? null,
     letWalk(pc, teamId) {
-      if (!isPro(pc, teamId) || gmOut(pc, teamId) || contractMap(pc).size === 0) return null;
+      if (!isPro(pc, teamId) || contractMap(pc).size === 0) return null;
+      // C8.1.1, Art. 10: the user's club settled its expiring players in the window (tags, tenders, new deals);
+      // everyone it did not keep walks.
+      const u = opts.user?.(pc.world);
+      const kept = u && u.teamId === teamId && u.keep ? new Set(u.keep.map((k) => k.personId)) : null;
+      if (kept === null && gmOut(pc, teamId)) return null;
       const t = teamOf(pc, teamId);
       const out: number[] = [];
       for (const id of pc.world.rosters.get(teamId) ?? []) {
         const c = contractMap(pc).get(id);
         if (!c || c.teamId !== teamId || lastYear(c) >= pc.season || !pc.world.people.get(id)?.playing) continue;
+        if (kept !== null) { if (!kept.has(id)) out.push(id); continue; }
         // K7.4.1 rule 3: he re-signs up to his walk-away number (TO-27: wins at the going rate above the minimum).
         const m = marketLine(pc, teamId, id);
         const walk = gm.walkAwayCents(t.profile, view(pc, teamId, id), t.ctx, Math.max(1, m.years)) + m.minimumCents;
         if (walk < m.scaleCents) out.push(id);
+      }
+      return out;
+    },
+    keepTerms(pc, teamId) {
+      const cb = opts.contracts;
+      if (!cb || !isPro(pc, teamId) || contractMap(pc).size === 0 || gmOut(pc, teamId)) return [];
+      const u = opts.user?.(pc.world);
+      if (u && u.teamId === teamId) return [];
+      const rules = ruleSetFor(cb, levelOfTeam(pc.world, teamId));
+      const mr = market.marketRules(rules, pc.season);
+      const t = teamOf(pc, teamId);
+      const tags = rules.keys().includes('tag.franchise_top_n');
+      let tagsLeft = tags ? 1 : 0;
+      const out: KeptPlayer[] = [];
+      const ids = [...(pc.world.rosters.get(teamId) ?? [])].sort((a, b) => a - b);
+      // AK-03: the club tags at most one player, the one whose market line stands highest against his tag.
+      const cands: { id: number; walk: number; scale: number; tag: number; cls: market.FaClass; x: market.ExpiringPlayer }[] = [];
+      for (const id of ids) {
+        const c = contractMap(pc).get(id);
+        const p = pc.world.people.get(id)?.playing;
+        if (!c || c.teamId !== teamId || lastYear(c) >= pc.season || !p) continue;
+        const m = marketLine(pc, teamId, id);
+        const walk = gm.walkAwayCents(t.profile, view(pc, teamId, id), t.ctx, Math.max(1, m.years)) + m.minimumCents;
+        if (walk < m.scaleCents) continue; // letWalk lets him go
+        const prior = salaryIn(c, lastYear(c));
+        const x: market.ExpiringPlayer = { personId: id, priorClubId: teamId, accruedSeasons: p.eligibility.pro.accruedSeasons, creditedSeasons: p.eligibility.pro.creditedSeasons, draftRound: null, priorParagraph5Cents: prior, priorYearSalaryCents: prior, expiringIsRookieContract: c.terms.form === 'rookie' };
+        const cls = market.freeAgentClass(x.accruedSeasons, mr);
+        const tag = tags ? Math.max(cap.averageOfRanks(salariesAt(pc, p.position), 1, rules.num('tag.franchise_top_n')), Math.round((prior * rules.num('tag.prior_salary_pct')) / 100)) : Infinity;
+        cands.push({ id, walk, scale: m.scaleCents, tag, cls, x });
+      }
+      const share = param('aiKeep.tagMarketShare');
+      const tagged = cands.filter((k) => k.cls === 'unrestricted' && tagsLeft > 0 && k.walk >= k.tag && k.scale >= k.tag * share)
+        .sort((a, b) => b.scale / b.tag - a.scale / a.tag || a.id - b.id)[0];
+      if (tagged) { out.push({ personId: tagged.id, how: 'franchise', apyCents: tagged.tag, years: 1, guaranteedYears: 1 }); tagsLeft--; }
+      for (const k of cands) {
+        if (k.id === tagged?.id) continue;
+        // AK-02: a restricted or exclusive-rights player gets the highest tender his club's walk-away number pays for.
+        // AK-02 flagged: AI exclusive-rights tenders are off. The first measure gave 400 to 575 a year in the app
+        // world (its deals are mostly one-year), each turning a market re-signing into a one-year minimum deal.
+        if (k.cls === 'restricted' && mr.tenders) {
+          const lv = [...market.RFA_LEVELS].filter((l) => l !== 'first_round_waived').map((l) => ({ l, sal: market.tenderSalary(l, k.x, mr, rules) }))
+            .filter((q) => q.sal <= k.walk).sort((a, b) => b.sal - a.sal)[0];
+          if (lv) out.push({ personId: k.id, how: 'rfa_tender', apyCents: lv.sal, years: 1, guaranteedYears: 0 });
+        }
       }
       return out;
     },

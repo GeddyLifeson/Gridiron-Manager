@@ -1,0 +1,490 @@
+{
+ "domain": "measured-rate",
+ "rows": [
+  {
+   "id": "F-assistant-review-0001",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL teams with a new offensive coordinator, any reason, per year 2018 to 2025: 18, 15, 12, 13, 15, 16, 15, 15 of 32 (mean 14.9, 47 percent of teams a year).",
+   "value": 0.465,
+   "unit": "ratio",
+   "validFor": "2018-2025",
+   "sources": [
+    {
+     "citation": "Fantasy Footballers, NFL Coaching Turnover & How Offensive Staffs Are Built Out (Kyle Borgognoni, 2025-02-24, https://www.thefantasyfootballers.com/analysis/nfl-coaching-turnover-how-offensive-staffs-are-built-out/)",
+     "locator": "per-year HC/OC change table 2018-2025",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasy-footballers",
+     "primary": false,
+     "quote": "21 of the current OCs (66%) have been on the job with their respective teams fewer than two years.",
+     "value": 0.465
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE. DERIVED: the table has no sentence; mean (18+15+12+13+15+16+15+15)/8 = 14.9, over 32 teams = 0.465. Any reason (fired, promoted, left, head coach changed), so it is an upper bound on the retained-head-coach firing share. No defensive coordinator figures on the page. The quote is a sentence from the same page, not the table. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0002",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Share of the 64 NFL coordinator positions that changed hands in two years (start of 2017 to 2019): 76.6 percent (49 of 64).",
+   "value": 0.766,
+   "unit": "ratio",
+   "validFor": "2017-2019",
+   "sources": [
+    {
+     "citation": "Pro Football Talk (NBC Sports), Over 75 percent of offensive and defensive coordinator positions have changed in just two years (Curtis Crabtree, 2019-02-21, https://nbcsports.com/nfl/profootballtalk/rumor-mill/news/over-75-percent-of-offensive-and-defensive-coordinator-positions-have-changed-in-just-two-years)",
+     "locator": "opening paragraphs",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pft",
+     "primary": false,
+     "quote": "That's a turnover rate of 76.6 percent in just two years.",
+     "value": 0.766
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE. Any reason. Page gives no fired-versus-other split; it names three causes (promotion to head coach, new head coaches bringing staffs, existing head coaches replacing coordinators). Over two years, so roughly 38 percent a year if spread evenly (derived, not stated). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0003",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL coordinator positions that turned over before the 2026 season: 35 of 64 (21 offensive, 14 defensive), 55 percent.",
+   "value": 0.55,
+   "unit": "ratio",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "ESPN, new NFL coordinators 2026 season (Ben Solak, 2026-06-26, https://www.espn.com/nfl/story/_/id/49166861/new-nfl-coordinators-offense-defense-questions-2026-season-cowboys-bills-commanders)",
+     "locator": "opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "The total count is 35: 21 new offensive coordinators and 14 new defensive coordinators",
+     "value": 0.55
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE. 35/64 = 0.547. Any reason, including coordinators who followed fired head coaches. The page names only one firing by a retained head coach (Lions OC John Morton, fired after 2025; Dan Campbell stays). No count of retained-head-coach firings anywhere on the page. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0004",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS coordinator changes in the 2024-25 cycle: 57 offensive and 54 defensive.",
+   "value": 111,
+   "unit": "count",
+   "validFor": "2024-25",
+   "sources": [
+    {
+     "citation": "CBS Sports, Coaching Carousel Audit (Brandon Marcello, 2025-05-27, https://www.cbssports.com/college-football/news/from-top-to-bottom-college-football-has-never-seen-more-coaching-changes-study-shows-unprecedented-turnover)",
+     "locator": "audit table",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "In a four-year span, a staggering 2,163 on-field coaches have changed jobs, our annual Coaching Carousel Audit reveals.",
+     "value": 111
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE. The 57 (down 5 percent) and 54 (down 10 percent) come from the article's table as paraphrased by the fetch, not a quoted sentence. Counts are changes of any kind (hires, promotions); the denominator (about 134 FBS teams) is not on the page, so no share is claimed. The share fired by retained head coaches is not given. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0005",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS on-field assistant coaching changes in the 2024-25 offseason: 550 (hires and promotions, all levels).",
+   "value": 550,
+   "unit": "count",
+   "validFor": "2024-25",
+   "sources": [
+    {
+     "citation": "CBS Sports, Coaching Carousel Audit (Brandon Marcello, 2025-05-27, https://www.cbssports.com/college-football/news/from-top-to-bottom-college-football-has-never-seen-more-coaching-changes-study-shows-unprecedented-turnover)",
+     "locator": "opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "a flood of moves among assistant coaches, too",
+     "value": 550
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE, same page as F-assistant-review-0004. The 550 is read from 'that number hit 550 total changes this offseason' (partly paraphrased by the fetch). No per-team rate: the page gives no total number of assistants. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0006",
+   "level": "college",
+   "domain": "career",
+   "statement": "College assistant coaches mostly sit on one-year or at-will terms; longer deals are a trend for some assistants at major programs; rollover deals are extremely rare.",
+   "value": "one-year terms most common",
+   "unit": "text",
+   "validFor": "c. 2012",
+   "sources": [
+    {
+     "citation": "Marquette University Law, National Sports Law Institute, University of Illinois Assistant Coaches Controversy: a re-examination of assistant coaches' term of contract (Martin J. Greenberg, undated, c. 2012, https://law.marquette.edu/national-sports-law-institute/university-illinois-assistant-coaches-controversy-re-examination)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "marquette",
+     "primary": false,
+     "quote": "Most assistant coaches still have one-year contract terms.",
+     "value": "one-year terms most common"
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE, and dated (undated page, cites early 2012 events). Same page: a trend toward longer contracts for some assistants, and rollover contracts extremely rare per the 2007 Greenberg and Smith study. A second page (USA Today via Athletic Business, 2013-12-12) says 'most coaches serve under one-year contracts' but only about Army, so it is not counted. No current share of one-year versus multi-year FBS assistant deals was found. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0007",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL teams often roll assistant coaches' contracts over each year, signing them beyond the coming season; some assistants' deals expire when the coach declines to extend.",
+   "value": "rolling extensions",
+   "unit": "text",
+   "validFor": "undated",
+   "sources": [
+    {
+     "citation": "NFL.com, Notable assistant coaches set to become free agents (undated, no byline, https://www.nfl.com/news/notable-assistant-coaches-set-to-become-free-agents-0ap3000001092050)",
+     "locator": "opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-com",
+     "primary": false,
+     "quote": "Many NFL teams roll over assistant coaches' contracts each year, signing them beyond the coming season",
+     "value": "rolling extensions"
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE, undated. NO SOURCE FOUND for the claim that NFL assistant contracts are typically 2 or 3 years: SI Brandt 2015 page had only 'The vast majority of coaching contracts are guaranteed throughout the length of the deal' (head coach context). Do not use 2 to 3 years until sourced. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0008",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Assistants are let go right after the season, within days to a couple of weeks of the last game (NFL and FBS examples).",
+   "value": "within days to weeks",
+   "unit": "text",
+   "validFor": "2022-2026",
+   "sources": [
+    {
+     "citation": "ESPN, Bengals fire DC Lou Anarumo after missing playoffs (Ben Baby, 2025-01-06, https://africa.espn.com/nfl/story/_/id/43309393/source-bengals-fire-dc-lou-anarumo-missing-playoffs)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "was fired after six seasons",
+     "value": "within days to weeks"
+    },
+    {
+     "citation": "People via AOL, Bill Belichick fires 2 UNC assistants after disappointing season (Natasha Dye, 2025-12-12, https://www.aol.com/articles/bill-belichick-fires-2-unc-191713170.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "people-aol",
+     "primary": false,
+     "quote": "UNC's final game of the season on Nov. 29.",
+     "value": "within days to weeks"
+    },
+    {
+     "citation": "Sports Illustrated, Business of Football: How fired coaches' contracts and the end of the NFL season work (Andrew Brandt, 2022-01-19, https://www.si.com/nfl/2022/01/19/business-of-football-end-of-season-coaches-fired)",
+     "locator": "column",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "as a number of coaching staffs find out that their time is done",
+     "value": "within days to weeks"
+    }
+   ],
+   "usedBy": [],
+   "notes": "THREE groups, but each is a single example or a general statement, not a measured share. The ESPN page does not state the final game date; the Monday firing date is the article date. Brandt recalls a 1999 Green Bay case: 'The next day they were fired.' Lions OC John Morton was fired after the 2025 season (ESPN 2026-06-26, not counted). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them). Source values set to the row value: each source shows a release within days to weeks of the last game (1 day, 13 days, the general statement).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0009",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL coordinators dismissed in season, 2024: two (Waldron and Getsy); earlier listed cases McCoy 2017 and 2018. Rare.",
+   "value": 2,
+   "unit": "count",
+   "validFor": "2024",
+   "sources": [
+    {
+     "citation": "CBS Sports, Bears fire Shane Waldron: where coordinator ranks among shortest-tenured coaches (Cody Benjamin, 2024-11-12, https://www.cbssports.com/nfl/news/bears-fire-shane-waldron-where-coordinator-ranks-among-shortest-tenured-coaches-in-recent-nfl-history)",
+     "locator": "table",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "Waldron is already the second coach to be dismissed after just nine games this season",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE. NOT a complete count: the table lists only the shortest-tenured coaches (4 coordinator entries: Waldron 2024, Getsy 2024, McCoy 2018, McCoy 2017), so in-season coordinator firings in other years are missing. No league-wide per-year count of in-season coordinator firings was found. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0010",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS schools that had fired assistant coaches by Week 11 of 2021: 10 (Missouri, Auburn, Colorado before end of October for on-field performance).",
+   "value": 10,
+   "unit": "count",
+   "validFor": "2021",
+   "sources": [
+    {
+     "citation": "Sports Illustrated, College football coaching churn affects assistants (2021-11-11, https://www.si.com/college/2021/11/11/college-football-coaching-churn-affects-assistants)",
+     "locator": "opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "It may not seem like much, but 10 schools have fired assistant coaches by Week 11 this season.",
+     "value": 10
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE. Includes four Washington State assistants fired over the COVID-19 vaccine deadline, so on-field in-season firings are fewer (at least Missouri, Auburn, Colorado, UMass, Oregon State, Florida, Washington, Nebraska named). Out of about 130 FBS schools, so in-season assistant firings are about 8 percent of schools in 2021 (derived, not stated). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0011",
+   "level": "college",
+   "domain": "career",
+   "statement": "A retained FBS head coach fired both coordinators before the end of the 2024 regular season (Florida State, Mike Norvell).",
+   "value": 2,
+   "unit": "count",
+   "validFor": "2024",
+   "sources": [
+    {
+     "citation": "CBS Sports, Coordinator Carousel Season (Richard Johnson, 2024-11-25, https://www.cbssports.com/college-football/news/as-schools-punt-on-changing-head-coaches-coordinator-churn-will-define-2024-25-carousel-programs-to-know)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "Mike Norvell fired both of his coordinators before the end of the season (to the surprise of some in the industry)",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "ONE SOURCE, one example; the page notes industry surprise, which is itself a hint that in-season coordinator firings are unusual. Same page gives no FBS-wide count. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load by the assistant-review facts pass from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0012",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Measured rate of assistant coaches fired or not retained per staff slot per offseason, for 12 NFL teams whose head coach stayed (2022->23, 2023->24, 2024->25): 34 of 790 assistant slots, about 4.3 percent a year (lower bound; 95 of 197 departures have no reason found).",
+   "value": 0.043,
+   "unit": "ratio",
+   "validFor": "2022-2025",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, assistant-departures summary.md and tally.csv (research/assistant-departures/, built 2026-11-29 from Wikipedia 2022-2025 season staff boxes for 12 NFL teams plus one news page per departure)",
+     "locator": "summary.md, Headline rates",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-assistant-departure-tally",
+     "primary": false,
+     "quote": "Fired per staff-slot-year: 34 / 790 = 0.043, about 4.3 percent of a staff per offseason.",
+     "value": 0.043
+    }
+   ],
+   "usedBy": [],
+   "notes": "DERIVED from the tally in research/assistant-departures/tally.csv (summary.md has the method). Staff list = Wikipedia end-of-season staff boxes, head coach and strength staff excluded; fired = a news page says fired, dismissed, not retained, contract not renewed or moved on from. LOWER BOUND: 95 of 197 offseason departures have reason unknown. Adding the 14 'separation unclear' rows gives 6.1 percent. By offseason 3.8, 3.8, 5.3 percent; by team 0 (Chiefs, Lions) to 10.9 percent (Browns). ONE derived source, small sample (12 teams x 3 years), page reads are fetch summaries. The share who left after two straight losing years is 0 of 34 because no sample team had two losing years in a row; 10 of 34 came after one losing year. Quote is a line from summary.md, not a web page.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: derived from the assistant-departures tally, one independence group."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0013",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Share of NFL assistant-coach departures that were firings, for 12 teams whose head coach stayed (2022->23 to 2024->25 offseasons): 34 of 197 departures, about 17 percent (33 percent of the 102 departures with a known reason).",
+   "value": 0.173,
+   "unit": "ratio",
+   "validFor": "2022-2025",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, assistant-departures summary.md and tally.csv (research/assistant-departures/, built 2026-11-29 from Wikipedia 2022-2025 season staff boxes for 12 NFL teams plus one news page per departure)",
+     "locator": "summary.md, Headline rates",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-assistant-departure-tally",
+     "primary": false,
+     "quote": "Share of departures that were firings: 34 / 197 = 17.3% of all departures.",
+     "value": 0.173
+    }
+   ],
+   "usedBy": [],
+   "notes": "DERIVED from the tally in research/assistant-departures/tally.csv. Denominator is all 197 offseason departures (3 in-season firings excluded). The 17 percent is a LOWER BOUND because 95 departures have an unknown reason; 34 of 102 known-reason departures is 33 percent. Other known outcomes: 32 promoted elsewhere, 13 lateral moves, 4 retired, 19 unclear or other job. Of the 34 firings, 6 had one year in the 2022-2025 staff-box window, 18 had two or more, 10 unknown (2022->23 boxes start the window). ONE derived source; classifications rest on fetch summaries and some headlines.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: derived from the assistant-departures tally, one independence group."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0014",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Lower bound on NFL assistant coaches fired after the 2024 season by teams whose head coach stayed (25 teams), counted from league-wide news trackers: 16 to 20 of 572 to 597 assistant slots, 2.7 to 3.5 percent. Trackers list about half the firings a staff-box tally finds, so this is a floor that agrees with, but does not confirm, the 4.3 percent of F-assistant-review-0012.",
+   "value": 0.03,
+   "unit": "ratio",
+   "validFor": "2025 offseason",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, second count from league-wide coaching trackers (Fox Sports and NFL.com 2025 and 2026 NFL coaching trackers, Steelers Depot 2025 staff-size study), /mnt/project-files/research/assistant-departures-second-count-2026-11-29.md",
+     "locator": "Results, B. All assistants",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-tracker-count",
+     "primary": false,
+     "quote": "16/597 = 2.7% to 17/572 = 3.0%; with Panthers 20/572 = 3.5%.",
+     "value": 0.03
+    }
+   ],
+   "usedBy": [],
+   "notes": "Different source type and teams from 0012 (news trackers, all retained-head-coach teams vs Wikipedia staff boxes for 12 teams). Staff size from Steelers Depot 2025 (23.9 a team). Tracker completeness check: the trackers show 7 of the first tally's 14 firings on its 12 teams. All page reads are fetch summaries.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: tracker count, one independence group."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0015",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL coordinator slots (OC, DC, STC) fired after the season by teams whose head coach stayed, 2025 and 2026 offseasons (47 team-offseasons): 14 of 141 on both trackers, 9.9 percent a year (17 of 141, 12.1 percent, on either tracker).",
+   "value": 0.099,
+   "unit": "ratio",
+   "validFor": "2025-2026 offseasons",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, second count from league-wide coaching trackers (Fox Sports and NFL.com 2025 and 2026 NFL coaching trackers, Steelers Depot 2025 staff-size study), /mnt/project-files/research/assistant-departures-second-count-2026-11-29.md",
+     "locator": "Results, A. Coordinator slots",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-tracker-count",
+     "primary": false,
+     "quote": "Strict, fired on both trackers: 14/141 (8 in 2025, 6 in 2026) = 9.9%",
+     "value": 0.099
+    }
+   ],
+   "usedBy": [],
+   "notes": "Coordinators are let go at about twice the all-slot rate. In the game, coordinators are let go by both the boss review (S4.5.1) and the K7.6.1 unit review (coordinator_fired); this is the target for the two together. In-season firings excluded.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: tracker count, one independence group."
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,578 @@
+{
+ "domain": "league-rule",
+ "rows": [
+  {
+   "id": "F-medrule-0001",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "The club's Head Team Physician alone has the final authority to clear a player to return; no coach control changes a clearance.",
+   "value": true,
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text; in force through the 2030 League Year)",
+     "locator": "Article 39 Section 1(d) (text copy cba_2020.txt, line 10231)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "shall have the exclusive and final authority to determine whether a player is cleared to return to participation in football activities",
+     "value": true
+    },
+    {
+     "citation": "Deubert & Caputo, Improving the Game: The Football Players Health Study at Harvard and the 2020 NFL-NFLPA CBA, Harvard Journal of Sports & Entertainment Law 12 (2021) (https://journals.law.harvard.edu/jsel/wp-content/uploads/sites/78/2021/02/DeubertCaputo.pdf)",
+     "locator": "p. 97",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-law-journal",
+     "primary": false,
+     "quote": "the exclusive and final authority to determine whether a player is cleared to return to participation",
+     "value": true
+    }
+   ],
+   "usedBy": [],
+   "notes": "CBA read directly; Harvard law journal quotes the same clause. OverTheCap copy of the CBA is the same group and left out.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0002",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "A concussion clearance by the club's medical staff must be confirmed by the club's independent neurological consultant before the player returns.",
+   "value": true,
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (2020-2030), NFL/NFLPA",
+     "locator": "NFL Head, Neck and Spine Committee Concussion Protocol appendix, Return-to-Participation Protocol step 5, printed p. 417 (line 18727 of text)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "The final clearance for return to play is a decision made by the team's medical staff and must be confirmed by the INC.",
+     "value": true
+    },
+    {
+     "citation": "NFL.com, NFL Return-To-Participation Protocol (amended July 2020) (https://www.nfl.com/news/nfl-return-to-participation-protocol)",
+     "locator": "Phase Five",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-site",
+     "primary": true,
+     "quote": "The final clearance for return to play is a decision made by the Club's medical staff and must be confirmed by the INC.",
+     "value": true
+    },
+    {
+     "citation": "Sports Illustrated, How does the NFL concussion protocol work (2025-11-06) (https://www.si.com/nfl/how-does-concussion-protocol-work-look-leagues-return-to-play-policy)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si-2025",
+     "primary": false,
+     "quote": "makes the final decision to formally clear the player for the team's next game or practice",
+     "value": true
+    }
+   ],
+   "usedBy": [],
+   "notes": "NFL.com prints the same protocol text as the CBA appendix but is a separate publisher; SI 2025 describes current practice.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0003",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "NFL clubs file a practice report on three practice days each game week (Wednesday to Friday for a Sunday game); the last carries the game status.",
+   "value": 3,
+   "unit": "count",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL.com, 2026-27 National Football League important dates (https://www.nfl.com/news/2026-27-national-football-league-important-dates)",
+     "locator": "Sept 6-12 entry",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-site",
+     "primary": true,
+     "quote": "Wednesday, Thursday, and Friday for a Sunday game ... Game Status Report: Friday for a Sunday game, 4:00 p.m. New York time",
+     "value": 3
+    },
+    {
+     "citation": "NFL Operations, 2015 Personnel (Injury) Report Policy (https://operations.nfl.com/media/1818/2015-injury-report-policy.pdf)",
+     "locator": "Report schedule",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-policy-2015",
+     "primary": true,
+     "quote": "Submit your practice and game status reports on the NFL Intranet site no later than 4:00 p.m., New York time.",
+     "value": 3
+    },
+    {
+     "citation": "Pro Football Network, What Is the NFL Injury Policy (2024-09-09) (https://profootballnetwork.com/what-is-nfl-injury-policy-rules-and-procedures-for-nfl-teams)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfn-2024",
+     "primary": false,
+     "quote": "Teams must file three practice reports the week of a game. For Sunday games, that means Wednesday, Thursday, and Friday",
+     "value": 3
+    },
+    {
+     "citation": "Footballguys, Understanding the NFL's Injury Report (2024) (https://footballguys.com/article/2024-gameday-injury-expectations-week12)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballguys-2024",
+     "primary": false,
+     "quote": "The Game Status Report comes out with the Friday report, but it moves earlier for Thursday games and to Saturday for Monday games.",
+     "value": 3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Full current policy text is unpublished; 2015 policy PDF and the 2026-27 league dates agree.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0004",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "NFL clubs must file a weekly injury report: practice participation reports and a game status report.",
+   "value": "weekly_practice_and_status",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL.com, 2026-27 National Football League important dates (https://www.nfl.com/news/2026-27-national-football-league-important-dates)",
+     "locator": "Sept 6-12 entry",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-site",
+     "primary": true,
+     "quote": "Wednesday, Thursday, and Friday for a Sunday game ... Game Status Report: Friday for a Sunday game, 4:00 p.m. New York time",
+     "value": "weekly_practice_and_status"
+    },
+    {
+     "citation": "NFL Operations, 2015 Personnel (Injury) Report Policy (https://operations.nfl.com/media/1818/2015-injury-report-policy.pdf)",
+     "locator": "Report schedule",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-policy-2015",
+     "primary": true,
+     "quote": "Submit your practice and game status reports on the NFL Intranet site no later than 4:00 p.m., New York time.",
+     "value": "weekly_practice_and_status"
+    },
+    {
+     "citation": "Pro Football Network, What Is the NFL Injury Policy (2024-09-09) (https://profootballnetwork.com/what-is-nfl-injury-policy-rules-and-procedures-for-nfl-teams)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfn-2024",
+     "primary": false,
+     "quote": "Teams must file three practice reports the week of a game. For Sunday games, that means Wednesday, Thursday, and Friday",
+     "value": "weekly_practice_and_status"
+    },
+    {
+     "citation": "Footballguys, Understanding the NFL's Injury Report (2024) (https://footballguys.com/article/2024-gameday-injury-expectations-week12)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballguys-2024",
+     "primary": false,
+     "quote": "The Game Status Report comes out with the Friday report, but it moves earlier for Thursday games and to Saturday for Monday games.",
+     "value": "weekly_practice_and_status"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Same sources as the practice-day count: each describes the practice report and the game status report.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0005",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "In NCAA Division I the primary athletics health care providers hold unchallengeable autonomous authority over return-to-play decisions.",
+   "value": true,
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA Sport Science Institute, Independent Medical Care Briefing Document (https://ncaaorg.s3.amazonaws.com/ssi/ahca/SSI_IMCBriefingDocument.pdf)",
+     "locator": "DI Constitution 3.2.4.17 (autonomy legislation, eff. Aug 1 2016; other DI conferences opted in Oct 2016)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "affirms the unchallengeable autonomous authority of the 'primary athletics health care providers'",
+     "value": true
+    },
+    {
+     "citation": "NCAA DI Proposal (Independent Medical Care, Adopted Final 2023-06-28), LSDBi (https://web3.ncaa.org/lsdbi/search/proposalView?id=107226)",
+     "locator": "Bylaw 20.2.4.19, effective Aug 1 2024",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "unchallengeable autonomous authority of primary athletics health care providers",
+     "value": true
+    },
+    {
+     "citation": "NCAA.org, CSMAS recommendation empowers medical staffs (https://www.ncaa.org/governance/csmas-recommendation-empowers-medical-staffs)",
+     "locator": "Article body (2016)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "unchallengeable autonomous authority",
+     "value": true
+    },
+    {
+     "citation": "NCAA.org, Independent Medical Care guidelines (https://www.ncaa.org/health-and-safety/independent-medical-care-guidelines)",
+     "locator": "Page body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "unchallengeable autonomous authority of primary athletics healthcare providers",
+     "value": true
+    },
+    {
+     "citation": "National Athletic Trainers' Association (ICSM), Best Practices in the Implementation and Structure of Medical Care for College Athletes (undated; meeting Aug 2019) (https://www.nata.org/sites/default/files/best_practices_college_athete_medical_care_structure.pdf)",
+     "locator": "Institution/CEO best practices, p. 4",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nata-icsm",
+     "primary": false,
+     "quote": "an administrative structure that provides independent medical care and affirms the unchallengeable autonomous authority of primary athletic health care providers",
+     "value": true
+    },
+    {
+     "citation": "Colletti BJ, Rivera MJ, Eberman LE. College/University Independent Medical Care in the COVID-19 Era. Internet Journal of Allied Health Sciences and Practice 20(2), Art. 6, 2022. DOI 10.46743/1540-580X/2022.2093 (https://nsuworks.nova.edu/ijahsp/vol20/iss2/6)",
+     "locator": "Abstract / introduction on NCAA independent medical care legislation",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "colletti-ijahsp-2022",
+     "primary": false,
+     "quote": "unchallengeable autonomous authority",
+     "value": true
+    },
+    {
+     "citation": "Lavigne P. Documents, claims bring NCAA medical care issues into question. ESPN Outside the Lines, 2019-11-26 (https://africa.espn.com/espn/otl/story/_/id/28116817/documents-claims-bring-ncaa-medical-care-issues-question)",
+     "locator": "body text on the rules",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn-otl-2019",
+     "primary": false,
+     "quote": "unchallengeable authority",
+     "value": true
+    }
+   ],
+   "usedBy": [],
+   "notes": "Every source is an NCAA document (one group). Constitution 3.2.4.17 (2016), restated as Bylaw 20.2.4.19 (2024-08-01). Cross-checks: NATA inter-association best practices and Colletti et al. 2022 quote the same phrase; ESPN 2019 says unchallengeable authority.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0006",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "NCAA concussion rules leave the final return-to-sport decision to the team physician; no independent consultant must confirm it.",
+   "value": false,
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA SSI, Concussion Safety Protocol Checklist (2020) (https://ncaaorg.s3.amazonaws.com/ssi/concussion/2020_Concussion_Safety_Protocol_Checklist.pdf)",
+     "locator": "Return-to-sport section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "Final determination of unrestricted return-to-sport is from the team physician or medically qualified physician designee.",
+     "value": false
+    },
+    {
+     "citation": "NCAA.org, Concussion Safety & Management (June 2026 modifications) (https://www.ncaa.org/sports/medicine/concussion-safety)",
+     "locator": "Page body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "concussion management plans be consistent with the Checklist",
+     "value": false
+    },
+    {
+     "citation": "UNC Chapel Hill Dept. of Athletics and Dept. of Sports Medicine, Policies and Procedures Regarding Sports-Related Concussions (Policy 00091118; page published 2021-04-09, modified 2026-08-31) (https://policies.unc.edu/TDClient/2833/Portal/KB/ArticleDet?ID=131323)",
+     "locator": "Sections E.8.1 and E.8.5",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "unc-sports-medicine-policy",
+     "primary": false,
+     "quote": "shall have the authority to provide medical clearance for such Student-Athlete's return",
+     "value": false
+    },
+    {
+     "citation": "BGSU Policy 3341-8-1, Concussion and Head Injury Management (registered 2015-03-20; amended 2017-04-14, 2020-11-02) (https://www.bgsu.edu/policies/athletics/3341-8-1.html)",
+     "locator": "return-to-play provision",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bgsu-policy",
+     "primary": false,
+     "quote": "Final determination of return-to-play will be made by the Bowling Green State University physician",
+     "value": false
+    },
+    {
+     "citation": "Carrabis AB. Head Hunters: The Rise of Neurological Concussions in American Football and Its Legal Implications. Harvard Journal of Sports & Entertainment Law 2(2), 2011, pp. 372-386 (https://journals.law.harvard.edu/jsel/wp-content/uploads/sites/78/2011/06/Carrabis.pdf)",
+     "locator": "NCAA and NFL concussion sections",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "carrabis-harvard-jsel-2011",
+     "primary": false,
+     "quote": "currently lets individual college teams make their own decisions about concussions",
+     "value": false
+    }
+   ],
+   "usedBy": [],
+   "notes": "Rests on the NCAA checklist's wording; NCAA documents only (one group). Cross-checks: UNC and BGSU policies give return-to-play clearance to the team physician or designee; no consultant step in either.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0007",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "No NCAA-wide availability report is required for regular-season football; the NCAA policy covers only the Division I basketball championships (conferences set their own football reports).",
+   "value": "none",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA, Player Availability Reporting Policy (version dated 010526) (https://ncaa.com/_flysystem/public-s3/files/NCAA%20Player%20Availability%20Reporting%20Policy_010526.pdf)",
+     "locator": "Scope clause",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "applicable to all competitions in the Division I Men's and Women's Basketball Championships ... not currently applicable to other postseason basketball championships",
+     "value": "none"
+    },
+    {
+     "citation": "SI, An Explanation of the SEC's New 'Availability Report' Rule (Sept 2024) (https://www.si.com/college/florida/explanation-of-the-sec-new-availability-report-rule-01j7gw225xf2)",
+     "locator": "SEC conference games",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sec-policy",
+     "primary": false,
+     "quote": "initial report is due on Wednesday by 8 p.m. EST ... no later than 90 minutes until game time",
+     "value": "none"
+    },
+    {
+     "citation": "Altoona Mirror, Big Ten upping availability reports (2026-08-28) (https://www.altoonamirror.com/sports/psu/2026/08/cfb-bigten-upping-availability-reports/)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bigten-policy",
+     "primary": false,
+     "quote": "By 8 p.m. ET on Wednesday, Thursday, and Friday before the game ... Two hours before kickoff on Saturday",
+     "value": "none"
+    },
+    {
+     "citation": "ESPN, Big 12 to issue player availability reports (2025-08-13) (https://www.espn.com/college-football/story/_/id/45968809/big-12-issue-player-availability-reports-first)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "big12-policy",
+     "primary": false,
+     "quote": "Teams submit daily reports starting three days before each conference game",
+     "value": "none"
+    },
+    {
+     "citation": "CBS Sports, CFP will require player availability reports beginning with 2025 season (2025-06-18) (https://www.cbssports.com/college-football/news/college-football-playoff-will-require-teams-to-provide-player-availability-reports-beginning-with-2025-season)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cfp-policy",
+     "primary": false,
+     "quote": "College Football Playoff will require teams to provide player availability reports beginning with 2025 season",
+     "value": "none"
+    }
+   ],
+   "usedBy": [],
+   "notes": "SEC, Big Ten and Big 12 reports are conference rules, not the level's rule; the CFP requires reports for its games only.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers); research file research/camp-medical-keys-2026-11-29.json. Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0008",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "An NFL player with a concussion returns through the league's five-step (five-phase) return-to-participation protocol.",
+   "value": "league_five_step",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NFL Collective Bargaining Agreement (March 15, 2020), Appendix: NFL Head, Neck and Spine Committee's Concussion Diagnosis and Management Protocol, Section IV Return to Participation Protocol",
+     "locator": "lines 18711-18860 (Step One 18765, Two 18783, Three 18811, Four 18828, Five 18836; Table 1 at 18863); CBA pp. 417-421",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "Step Five: Full Football Activity/Clearance",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "NFL Head, Neck and Spine Committee's Concussion Diagnosis and Management Protocol, 'Updated September 2024' (https://static.www.nfl.com/image/upload/v1758892132/league/qjqlkfe9ffaivuugiqcf.pdf)",
+     "locator": "Return-to-Participation Protocol, Phases One to Five",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-publications",
+     "primary": true,
+     "quote": "Phase Four: Club-based Non-contact Training Drills",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "Jacobi J, Wasserman EB, Mack CD, et al. The National Football League Concussion Protocol: A Review. HSS J 2023;19(3):269-276. doi:10.1177/15563316231177207 (PMC10331260) (https://pmc.ncbi.nlm.nih.gov/articles/PMC10331260)",
+     "locator": "section 'Return-to-Participation'",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "hss-journal-2023",
+     "primary": false,
+     "quote": "The NFL has a structured 5-phase concussion return-to-participation (RTP) protocol that must be completed in sequential order",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "Kadlick M. How does the NFL concussion protocol work? (Sports Illustrated, 2025-11-06) (https://www.si.com/nfl/how-does-concussion-protocol-work-look-leagues-return-to-play-policy)",
+     "locator": "return-to-participation list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si-2025",
+     "primary": false,
+     "quote": "Club-based Non-contact Training Drills",
+     "value": "league_five_step"
+    },
+    {
+     "citation": "CBS Sports, Podell G. NFL concussion protocol: Here's what steps a player must take to return to play (2023-12-21) (https://www.cbssports.com/nfl/news/nfl-concussion-protocol-heres-what-steps-a-player-must-take-to-return-to-play-how-some-dont-miss-a-game/)",
+     "locator": "protocol overview",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-2023",
+     "primary": false,
+     "quote": "five-step process",
+     "value": "league_five_step"
+    }
+   ],
+   "usedBy": [],
+   "notes": "CBA appendix (2020) names Steps One to Five; the league's current protocol (updated 2024) names Phases One to Five with slightly different labels. Count unchanged.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Run health, camp and cutdown in careers). Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-medrule-0009",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "An NCAA student-athlete with a concussion returns through a supervised six-step return-to-sport progression; steps 1 to 3 are symptom-limited and step 4 begins only after signs and symptoms resolve.",
+   "value": "graduated_six_stage",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA Sport Science Institute, Concussion Safety Protocol Checklist ('Updated June 2026'; footer NCAA/07/01/2026) (https://ncaaorg.s3.amazonaws.com/ssi/concussion/SSI_ConcussionSafetyProtocolChecklist.pdf)",
+     "locator": "p. 10, Return-to-Sport, Steps 1-6",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "ncaa-documents",
+     "primary": true,
+     "quote": "Proceed to Step 4 only after resolution of signs and symptoms related to the current concussion, including with and after physical exertion. ... Step 6: Unrestricted return-to-sport.",
+     "value": "graduated_six_stage"
+    },
+    {
+     "citation": "College of the Holy Cross, Policy on Management of Sports Related Concussion, Appendix H Graduated Return-to-Sport Protocol (https://holycross.edu/document/policy-on-management-of-sports-related-concussion)",
+     "locator": "Appendix H table, Stages 1-6",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "school-policy-holy-cross",
+     "primary": false,
+     "quote": "Stage 5-Full-contact practice ... Stage 6-Return to Sport",
+     "value": "graduated_six_stage"
+    },
+    {
+     "citation": "CDC HEADS UP, Returning to Sports, '6-Step Return to Play Progression' (reviewed Sept. 15, 2025; cites the Amsterdam 2022 consensus) (https://www.cdc.gov/heads-up/guidelines/returning-to-sports.html)",
+     "locator": "Steps 1-6",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "cdc",
+     "primary": false,
+     "quote": "Step 5: Practice & full contact ... Step 6: Competition",
+     "value": "graduated_six_stage"
+    },
+    {
+     "citation": "Patricios JS, Schneider KJ, et al. Consensus statement on concussion in sport: the 6th International Conference on Concussion in Sport, Amsterdam, October 2022. Br J Sports Med 2023;57(11):695-711. doi:10.1136/bjsports-2023-106898",
+     "locator": "return-to-sport strategy table",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bjsm-amsterdam-2022",
+     "primary": false,
+     "quote": "Athletes may begin Step 1 (ie, symptom-limited activity) within 24 hours of injury.",
+     "value": "graduated_six_stage"
+    }
+   ],
+   "usedBy": [
+    
+   ],
+   "notes": "The NCAA checklist is the binding Division I autonomy concussion protocol document; Holy Cross is one school's adopted version and CDC is the public-health version of the same Amsterdam 2022 strategy. Older NCAA Interassociation paper (2016) listed five stages after rest; the 2026 checklist supersedes it. Differs from the NFL's five phases: an unrestricted-practice stage precedes return to sport, and stages 1-3 may be done while mildly symptomatic.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Finish health, camp and cutdown). Status as the fact register computes it from the sources."
+    }
+   ]
+  }
+ ]
+}

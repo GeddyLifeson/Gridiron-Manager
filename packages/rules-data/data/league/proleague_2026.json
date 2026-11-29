@@ -201,6 +201,32 @@
    "factId": "F-league-0032"
   },
   {
+   "key": "medical.independent_authority",
+   "value": true,
+   "factId": "F-medrule-0001"
+  },
+  {
+   "key": "medical.concussion_protocol",
+   "value": "league_five_step",
+   "factId": "F-medrule-0008"
+  },
+  {
+   "key": "medical.concussion_consultant_confirms",
+   "value": true,
+   "factId": "F-medrule-0002"
+  },
+  {
+   "key": "medical.report_practice_days",
+   "value": 3,
+   "unit": "count",
+   "factId": "F-medrule-0003"
+  },
+  {
+   "key": "medical.injury_report_rule",
+   "value": "weekly_practice_and_status",
+   "factId": "F-medrule-0004"
+  },
+  {
    "key": "roster.ir_return_designations",
    "value": 8,
    "unit": "count",
@@ -540,6 +566,101 @@
    "value": 6,
    "unit": "days",
    "factId": "F-league-0089"
+  },
+  {
+   "key": "work.camp_padded_runs_max",
+   "value": 3,
+   "unit": "count",
+   "factId": "F-camp-0001"
+  },
+  {
+   "key": "work.camp_padded_run_gap_days",
+   "value": 3,
+   "unit": "days",
+   "factId": "F-camp-0002"
+  },
+  {
+   "key": "work.camp_acclimation_days",
+   "value": 5,
+   "unit": "days",
+   "factId": "F-camp-0003"
+  },
+  {
+   "key": "work.camp_day_off_after_acclimation",
+   "value": true,
+   "factId": "F-camp-0004"
+  },
+  {
+   "key": "work.camp_days_off_min_short_preseason",
+   "value": 8,
+   "unit": "days",
+   "factId": "F-camp-0005"
+  },
+  {
+   "key": "work.camp_short_preseason_games",
+   "value": 3,
+   "unit": "games",
+   "factId": "F-camp-0006"
+  },
+  {
+   "key": "work.camp_days_off_after_last_game",
+   "value": 4,
+   "unit": "days",
+   "factId": "F-camp-0007"
+  },
+  {
+   "key": "work.camp_final_days_off_run",
+   "value": 3,
+   "unit": "days",
+   "factId": "F-camp-0008"
+  },
+  {
+   "key": "work.camp_post_game_off_within_days",
+   "value": 2,
+   "unit": "days",
+   "factId": "F-camp-0009"
+  },
+  {
+   "key": "work.camp_post_game_off_exempt_gap_days",
+   "value": 5,
+   "unit": "days",
+   "factId": "F-camp-0010"
+  },
+  {
+   "key": "work.camp_day_off_every_days",
+   "value": 7,
+   "unit": "days",
+   "factId": "F-camp-0011"
+  },
+  {
+   "key": "work.camp_facility_hours_max",
+   "value": 11,
+   "unit": "hours",
+   "factId": "F-camp-0012"
+  },
+  {
+   "key": "work.camp_facility_hours_reduced",
+   "value": 10,
+   "unit": "hours",
+   "factId": "F-camp-0013"
+  },
+  {
+   "key": "work.camp_facility_reduced_after_game",
+   "value": 2,
+   "unit": "games",
+   "factId": "F-camp-0014"
+  },
+  {
+   "key": "work.joint_practice_days_per_week_max",
+   "value": 2,
+   "unit": "days",
+   "factId": "F-camp-0015"
+  },
+  {
+   "key": "work.joint_practice_days_season_max",
+   "value": 4,
+   "unit": "days",
+   "factId": "F-camp-0016"
   },
   {
    "key": "work.season_day_off_per_week",

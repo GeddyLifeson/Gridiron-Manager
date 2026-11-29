@@ -55,6 +55,10 @@ export const PARAMS: ParamFile = {
     // rusher is at his set depth (about two body radii, so the block stays in contact). Design values.
     p('passSet.pocketDepthYd', 7, 4, 10, 'yd', 'J4.1.3'),
     p('passSet.mirrorGapYd', 0.9, 0.5, 1.5, 'yd', 'J4.1.3'),
+    // Field goal and try protection (protectKick, F12): a six-inch jab step down with the inside foot, the outside foot
+    // never moves, the inside gap is his, and he gives no ground (USA Football, Donovan 2017; Inside The Pylon glossary,
+    // Zodda 2015; research/tuning/kick-blocks/README.md). Six inches = 0.17 yd.
+    p('passSet.kickStepYd', 0.17, 0, 0.5, 'yd', 'J4.1.3'),
     p('combo.holdS', 1.0, 0.3, 2.5, 's', 'J4.1.3'),
     p('chip.holdS', 0.4, 0.1, 1.2, 's', 'J4.1.3'),
     p('scan.rangeYd', 6, 3, 12, 'yd', 'J4.1.3'),
@@ -82,7 +86,7 @@ export interface Consts {
   readonly onLineDepth: number; readonly headUp: number; readonly shade: number; readonly gap: number; readonly walkedUpDepth: number; readonly engageRange: number; readonly holdUpLead: number;
   readonly moveSpeed: number; readonly deepDepth: number; readonly pocketHalfWidth: number; readonly scrambleSpeed: number; readonly ballArea: number; readonly eyesConeCos: number;
   readonly bunchWidth: number; readonly backfieldDepth: number; readonly trailOffset: number; readonly offLeadS: number; readonly offCushion: number; readonly deepZoneHalfWidth: number; readonly shoulderOffset: number; readonly containWidth: number;
-  readonly rushTrackOffset: number; readonly spyDepth: number; readonly passSetDepth: number; readonly passSetPocketDepth: number; readonly passSetMirrorGap: number; readonly comboHoldS: number; readonly chipHoldS: number;
+  readonly rushTrackOffset: number; readonly spyDepth: number; readonly passSetDepth: number; readonly passSetPocketDepth: number; readonly passSetMirrorGap: number; readonly passSetKickStep: number; readonly comboHoldS: number; readonly chipHoldS: number;
   readonly scanRange: number; readonly climbMinDepth: number; readonly pursueLeadS: number; readonly pursueMaxLeadS: number; readonly pursueAnticipateS: number; readonly pursueAttackYd: number; readonly pursueCutback: number; readonly kickClearance: number;
   readonly secureEffort: number; readonly sidelineRun: number; readonly sidelineRoom: number;
 }
@@ -96,7 +100,7 @@ export function constsOf(t: ParamTable): Consts {
     onLineDepth: n('front.onLineDepthYd'), headUp: n('front.headUpYd'), shade: n('front.shadeYd'), gap: n('front.gapYd'), walkedUpDepth: n('front.walkedUpDepthYd'), engageRange: n('front.engageRangeYd'), holdUpLead: n('front.holdUpLeadYd'),
     moveSpeed: n('read.moveSpeedYps'), deepDepth: n('safety.deepDepthYd'), pocketHalfWidth: n('pocket.halfWidthYd'), scrambleSpeed: n('qb.scrambleSpeedYps'), ballArea: n('ball.areaRadiusYd'), eyesConeCos: n('eyes.coneCos'),
     bunchWidth: n('bunch.widthYd'), backfieldDepth: n('backfield.depthYd'), trailOffset: n('trail.offsetYd'), offLeadS: n('trail.offLeadS'), offCushion: n('trail.offCushionYd'), deepZoneHalfWidth: n('deepZone.halfWidthYd'), shoulderOffset: n('shoulder.offsetYd'), containWidth: n('contain.widthYd'),
-    rushTrackOffset: n('rush.trackOffsetYd'), spyDepth: n('spy.depthYd'), passSetDepth: n('passSet.depthYd'), passSetPocketDepth: n('passSet.pocketDepthYd'), passSetMirrorGap: n('passSet.mirrorGapYd'), comboHoldS: n('combo.holdS'), chipHoldS: n('chip.holdS'),
+    rushTrackOffset: n('rush.trackOffsetYd'), spyDepth: n('spy.depthYd'), passSetDepth: n('passSet.depthYd'), passSetPocketDepth: n('passSet.pocketDepthYd'), passSetMirrorGap: n('passSet.mirrorGapYd'), passSetKickStep: n('passSet.kickStepYd'), comboHoldS: n('combo.holdS'), chipHoldS: n('chip.holdS'),
     scanRange: n('scan.rangeYd'), climbMinDepth: n('climb.minDepthYd'), pursueLeadS: n('pursue.leadS'), pursueMaxLeadS: n('pursue.maxLeadS'), pursueAnticipateS: n('pursue.anticipateS'), pursueAttackYd: n('pursue.attackYd'), pursueCutback: n('pursue.cutbackYd'), kickClearance: n('kick.clearanceYd'),
     secureEffort: n('secure.effort'), sidelineRun: n('sideline.runYd'), sidelineRoom: n('route.sidelineRoomYd'),
   };

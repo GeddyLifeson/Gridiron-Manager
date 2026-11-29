@@ -29,7 +29,8 @@ import { NOT_IN_PROTECTION, type ProtectionBinding } from '../protection/bind.ts
 
 const DOWN = MOVE_MODES.indexOf('down');
 const code = (b: Behavior): number => BEHAVIORS.indexOf(b);
-const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick')]);
+// The snapper of a kicking unit protects after the snap (F12; vocabulary `snapper`: "Snap, then protect or cover").
+const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick'), code('snapper')]);
 const RUSHERS = new Set([code('passRush'), code('blitz')]);
 const RUN_BLOCKERS = new Set([code('runBlock'), code('pull'), code('returnBlock'), code('kickReturnBlock')]);
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);
@@ -76,7 +77,7 @@ export interface Interact {
    * Call before the loop's `begin`. `startAdvantage(blockerSlot, defenderSlot)` gives the J5.6.1
    * get-off term for the first contest of a defender; null when the play has no snap count.
    */
-  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null): void;
+  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null, puntShield?: boolean): void;
   /** True while contest `index` of `world.contests` is still being fought. */
   isOpen(index: number): boolean;
   /**
@@ -101,6 +102,8 @@ export function createInteract(): Interact {
   const freeNoted = new Uint8Array(SLOT_COUNT);
   /** `beaten[blocker * SLOT_COUNT + coverMan]`: this blocker's hold-up of this cover man is over for the play. */
   const beaten = new Uint8Array(SLOT_COUNT * SLOT_COUNT);
+  /** The play is a punt: the shield's protectors can whiff on their man (J9.4.3 protection breakdown). */
+  let puntShield = false;
 
   const isDown = (w: TickWorld, s: number): boolean => w.players.moveMode[s] === DOWN || w.tick < w.players.onGroundUntilTick[s]!;
   const meanZ = (w: TickWorld, s: number, mixes: TechniqueMixes): number => {
@@ -303,6 +306,21 @@ export function createInteract(): Interact {
     }
     if (best < 0) return;
     const existing = pl.engagement[best]!;
+    // J9.4.3 punt protection breakdown: the first time a shield protector meets a given rusher before the kick, he
+    // can miss him (wrong man, late step, lunge), and that rusher is past him for the play. Its own keyed draw, once
+    // per pair, so no other stream moves. Rate fitted to blocks by rush count (research/tuning/kick-blocks).
+    if (puntShield && pass && existing < 0 && beaten[b * SLOT_COUNT + best] === 0 && w.ball.kind === 'held') {
+      const ib = w.slots[b]!.playerId, id = w.slots[best]!.playerId, sit = w.situation;
+      const u = w.streams('contest', [sit.gameId, sit.playNumber, ib < id ? ib : id, ib < id ? id : ib, 'puntWhiff']).uniform();
+      if (u < q['interact.puntWhiffRate']!) {
+        beaten[b * SLOT_COUNT + best] = 1;
+        // Past him as after a shed: he slips by the protector's body and no one can pick him up again at once.
+        freeUntil[best] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S);
+        w.emit({ type: 'detail', t: roundSimS((w.tick + 1) * TICK_S), code: 'protection.punt_whiff', playerIds: [ib, id], spot: null, value: null });
+        return;
+      }
+      beaten[b * SLOT_COUNT + best] = 2;
+    }
     if (existing >= 0) { w.contests[existing]!.helperSlots.push(b); pl.engagement[b] = existing; return; }
     const type: ContestType = pass ? 'passBlock' : 'runBlock';
     const idB = w.slots[b]!.playerId, idD = w.slots[best]!.playerId, sit = w.situation;
@@ -366,7 +384,7 @@ export function createInteract(): Interact {
   return {
     stage, limit,
     slipping: (w, slot) => w.tick >= 0 && w.tick < freeUntil[slot]!,
-    setPlay(c, start) { contests = c; startAdvantage = start; binding = null; passer = null; },
+    setPlay(c, start, punt = false) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; },
     setProtection(b, who) { binding = b; passer = who; },
     blockTarget: (w, slot) => { const t = assigned(w, slot, p ?? (p = tickResolverParams(w.params))); return t === NOT_IN_PROTECTION ? -1 : t; },
     isOpen: (index) => open[index] === true,

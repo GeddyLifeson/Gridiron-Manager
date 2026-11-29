@@ -78,6 +78,8 @@ describe('career year', () => {
     expect(world.date.seasonYear).toBe(year + 1);
     expect(y.season.options.seasonYear).toBe(year + 1);
     expect(loop.unboundSteps(y.systems).map((u) => u.step)).not.toContain('moves');
+    // D11: the health step runs in a career (its cases open once the games report injuries).
+    expect(loop.unboundSteps(y.systems).map((u) => u.step)).not.toContain('health');
   }, 600_000);
 });
 

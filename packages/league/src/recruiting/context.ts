@@ -52,6 +52,12 @@ export interface ProgramFacts {
   rosterLimit?(teamId: number): number | undefined;
   /** Where a staff member grew up or coached high school, a region code, for his recruiting area (areas.ts, fact 0007). */
   homeRegionOf?(staffId: number): string | undefined;
+  /**
+   * The staff member who coaches a position group at the program, or null for none (fact F-recruiting-area-0002:
+   * a prospect is recruited by his area recruiter and by the position coach who would coach him). Left out,
+   * only the main recruiter recruits.
+   */
+  positionCoachOf?(teamId: number, position: PositionGroup): number | null;
 }
 
 /** What a school is to one prospect on the facts alone: every preference score but the relationship (T4.1.1). */
@@ -71,7 +77,9 @@ export interface FactsMemo {
 }
 export interface InterestMemo {
   impression: number; recruiterId: number | null; hcInvolvement: number; headCoachId: number;
-  recruiterStamp: number; headCoachStamp: number; value: number;
+  recruiterStamp: number; headCoachStamp: number;
+  /** The position coach also recruiting him (interest.ts secondRecruiterOf) and his edge stamp. */
+  secondId: number | null; secondStamp: number; value: number;
 }
 
 /** Everything a recruiting step needs besides the state. */

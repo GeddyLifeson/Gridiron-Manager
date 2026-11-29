@@ -389,16 +389,39 @@
      "primary": true,
      "quote": "twenty-second day preceding the first day of the new League Year",
      "value": 22
+    },
+    {
+     "citation": "NBC Sports ProFootballTalk, Franchise tag window opens on Tuesday (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/franchise-tag-window-opens-on-tuesday-with-all-eyes-on-super-bowl-mvp-kenneth-walker-iii)",
+     "locator": "Opening sentence",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-pft",
+     "primary": false,
+     "quote": "The annual two-week window for applying the franchise tag opens on Tuesday, February 17."
+    },
+    {
+     "citation": "Bleacher Report, NFL franchise tag 2026 details and full list of players tagged (https://bleacherreport.com/articles/25397171-nfl-franchise-tag-2026-details-and-full-list-players-tagged)",
+     "locator": "Tag window sentence",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "The window for teams to use the franchise tag opened Feb. 17 and closed at 4 p.m. ET on March 3."
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). Dates only: PFT/B&R give Feb 17 as the opening day; the 22-day count follows from the league year starting Mar 11, 2026 (NFL 2026 free agency Q&A). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -420,16 +443,48 @@
      "primary": true,
      "quote": "will end at 4:00 pm New York time on the eighth day preceding the first day of the new League Year",
      "value": 8
+    },
+    {
+     "citation": "NBC Sports ProFootballTalk, Franchise tag window opens on Tuesday (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/franchise-tag-window-opens-on-tuesday-with-all-eyes-on-super-bowl-mvp-kenneth-walker-iii)",
+     "locator": "Deadline sentence",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-pft",
+     "primary": false,
+     "quote": "As some have suggested in the past, the only day that really matters is the last day for applying the tag (March 3)."
+    },
+    {
+     "citation": "Bleacher Report, NFL franchise tag 2026 details and full list of players tagged (https://bleacherreport.com/articles/25397171-nfl-franchise-tag-2026-details-and-full-list-players-tagged)",
+     "locator": "Tag window sentence",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "The window for teams to use the franchise tag opened Feb. 17 and closed at 4 p.m. ET on March 3."
+    },
+    {
+     "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+     "locator": "2026 tag window",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "teams could use this designation from February 17 to 4 p.m. ET on March 3"
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). The 8th day before the Mar 11, 2026 league year is Mar 3. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -451,16 +506,51 @@
      "primary": true,
      "quote": "the “Franchise Tag” is the average of the five largest Prior Year Salaries",
      "value": 5
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 10 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/10/section/2)",
+     "locator": "Subsection (a)(i)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "the average of the five largest Prior Year Salaries for players at the position.",
+     "value": 5
+    },
+    {
+     "citation": "Bleacher Report, NFL franchise tag 2026 details and full list of players tagged (https://bleacherreport.com/articles/25397171-nfl-franchise-tag-2026-details-and-full-list-players-tagged)",
+     "locator": "Salary calculation",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "whatever is higher between the average of the top-five salaries at his position or 120% of his previous salary",
+     "value": 5
+    },
+    {
+     "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+     "locator": "Tender calculation",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "the greater of the five-largest-PYS average at the player's position or the non-exclusive tag amount",
+     "value": 5
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -482,16 +572,51 @@
      "primary": true,
      "quote": "120% of his Prior Year Salary, whichever is greater",
      "value": 120
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 10 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/10/section/2)",
+     "locator": "Subsection (a)(i)(B)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "120% of his Prior Year Salary.",
+     "value": 120
+    },
+    {
+     "citation": "Bleacher Report, NFL franchise tag 2026 details and full list of players tagged (https://bleacherreport.com/articles/25397171-nfl-franchise-tag-2026-details-and-full-list-players-tagged)",
+     "locator": "Salary calculation",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "whatever is higher between the average of the top-five salaries at his position or 120% of his previous salary",
+     "value": 120
+    },
+    {
+     "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+     "locator": "Non-exclusive tag",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "120 percent of his Prior Year Salary",
+     "value": 120
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -513,16 +638,51 @@
      "primary": true,
      "quote": "Draft Choice Compensation of two first round draft selections",
      "value": 2
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 10 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/10/section/2)",
+     "locator": "Subsection (a)(i)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "two first round draft selections.",
+     "value": 2
+    },
+    {
+     "citation": "Bleacher Report, NFL franchise tag 2026 details and full list of players tagged (https://bleacherreport.com/articles/25397171-nfl-franchise-tag-2026-details-and-full-list-players-tagged)",
+     "locator": "Offer sheets paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "the signing team owes it two first-round picks",
+     "value": 2
+    },
+    {
+     "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+     "locator": "Non-exclusive tag",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "draft-choice compensation equivalent to two first-round picks",
+     "value": 2
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -544,16 +704,41 @@
      "primary": true,
      "quote": "(C) 144% of his Prior Year Salary",
      "value": 144
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 10 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/10/section/2)",
+     "locator": "Subsection (b)(C)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "144% of his Prior Year Salary.",
+     "value": 144
+    },
+    {
+     "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+     "locator": "Third tag",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "144 percent of his second franchise-tag salary",
+     "value": 144
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -575,16 +760,51 @@
      "primary": true,
      "quote": "is the average of the ten largest Prior Year Salaries for players at that position",
      "value": 10
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 10 Section 4 (https://overthecap.com/collective-bargaining-agreement/article/10/section/4)",
+     "locator": "Section 4(a)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "the “Transition Tag” for any League Year is the average of the ten largest Prior Year Salaries for players at that position",
+     "value": 10
+    },
+    {
+     "citation": "Bleacher Report, NFL franchise tag 2026 details and full list of players tagged (https://bleacherreport.com/articles/25397171-nfl-franchise-tag-2026-details-and-full-list-players-tagged)",
+     "locator": "Transition tag paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "the average of the top 10 salaries for the player's position",
+     "value": 10
+    },
+    {
+     "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+     "locator": "Transition tag",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "the top 10 greatest PYS at the player's position",
+     "value": 10
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -606,16 +826,51 @@
      "primary": true,
      "quote": "on July 15 of the League Year",
      "value": 15
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 10 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/10/section/2)",
+     "locator": "Subsection (k)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "on July 15 of the League Year.",
+     "value": 15
+    },
+    {
+     "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+     "locator": "Multi-year extension deadline",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-league-office",
+     "primary": false,
+     "quote": "July 15 in 2026",
+     "value": 15
+    },
+    {
+     "citation": "NFL.com, 2026 NFL franchise tag window opens today (https://www.nfl.com/news/2026-nfl-franchise-tag-window-opens-today)",
+     "locator": "Extension sentence",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-com-news",
+     "primary": false,
+     "quote": "Once a tag is used, sides have until July 15 to negotiate a multiyear extension.",
+     "value": 15
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. The 2020 CBA runs to 2030 (Article 26 table). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -1715,7 +1970,7 @@
    "id": "F-league-0041",
    "level": "pro",
    "domain": "league-rule",
-   "statement": "The trade deadline is the Tuesday after Week 9 games (set for 2024; 2026 date not found).",
+   "statement": "The trade deadline is the Tuesday after Week 9 games (2026: Tuesday Nov 10, 4 p.m. ET).",
    "value": 9,
    "unit": "week",
    "validFor": "2026",
@@ -1729,16 +1984,58 @@
      "primary": true,
      "quote": "push the 2024 trading deadline to the Tuesday after Week 9 games.",
      "value": 9
+    },
+    {
+     "citation": "NFL.com, 2026-27 NFL important dates (https://www.nfl.com/news/2026-27-national-football-league-important-dates)",
+     "locator": "Trade deadline entry (Nov 10, 2026)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-league-office",
+     "primary": true,
+     "quote": "All trading ends for 2026 at 4:00 p.m., New York time."
+    },
+    {
+     "citation": "PrizePicks, When is the NFL trade deadline 2026 (https://www.prizepicks.com/playbook-article/when-is-the-nfl-trade-deadline-2026-date-time-trade-candidates)",
+     "locator": "Date and time paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "prizepicks",
+     "primary": false,
+     "quote": "The 2026 NFL trade deadline is Tuesday, Nov. 10, at 4 p.m. ET — or 1 p.m. PT, the day after Week 9 of the regular season.",
+     "value": 9
+    },
+    {
+     "citation": "Bleacher Report, NFL trade deadline 2026 date (https://bleacherreport.com/articles/25529935-nfl-trade-deadline-2026-date-end-time-hottest-rumors-predictions-and-more)",
+     "locator": "Opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "The 2026 NFL trade deadline will arrive at 4 p.m. ET on Tuesday, November 10."
+    },
+    {
+     "citation": "ABC7 New York, 2026 NFL trade deadline updates (https://abc7ny.com/post/2026-nfl-trade-deadline-updates-latest-season-deals-news/19884108/)",
+     "locator": "Opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "abc7-new-york",
+     "primary": false,
+     "quote": "The 2026 NFL trade deadline is Nov. 10, at 4 p.m. ET."
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Source covers 2024; no page read this session gives the 2026 date.",
-   "status": "Rulebook only",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Source covers 2024; no page read this session gives the 2026 date. 2026 deadline: Tuesday Nov 10, 2026, 4 p.m. ET (day after Week 9). Statement updated 2026-11-29 with the 2026 date. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -2200,16 +2497,51 @@
      "primary": true,
      "quote": "permits clubs to have one video or phone call with no more than five prospective Unrestricted Free Agent",
      "value": 5
+    },
+    {
+     "citation": "NBC Sports ProFootballTalk, Owners approve video or phone call with up to five players during negotiating window (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/owners-approve-video-or-phone-call-with-up-to-five-players-during-negotiating-window)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-pft",
+     "primary": false,
+     "quote": "permanently allow teams to have a video or phone call with as many as five free agents",
+     "value": 5
+    },
+    {
+     "citation": "CBS Sports, NFL makes significant change to legal tampering period (https://www.cbssports.com/nfl/news/nfl-makes-significant-change-to-legal-tampering-period-that-will-have-huge-impact-on-free-agency-in-2026)",
+     "locator": "Article body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "Teams can only have a phone or video call with up to five free agents.",
+     "value": 5
+    },
+    {
+     "citation": "NFL.com, NFL announces new playing rules, bylaws, resolutions for 2026 (https://www.nfl.com/news/nfl-announces-new-playing-rules-bylaws-resolutions-for-2026)",
+     "locator": "Pittsburgh resolution",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-league-office",
+     "primary": true,
+     "quote": "one video or phone call with no more than five prospective Unrestricted Free Agent",
+     "value": 5
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
-   "status": "Rulebook only",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). PFT headlines differ on duration (one says permanent, another says one year for now); the 5-call limit is the same in all. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -2231,16 +2563,61 @@
      "primary": true,
      "quote": "For right of first refusal only, a one-year salary of at least $3,520,000.",
      "value": 3520000
+    },
+    {
+     "citation": "Over the Cap, Franchise, Transition, and RFA Tenders (https://overthecap.com/franchise-transition-and-rfa-tenders)",
+     "locator": "2026 RFA tenders",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "Right of First Refusal: $3,520,000",
+     "value": 3520000
+    },
+    {
+     "citation": "Yahoo Sports, Steelers do not tender three restricted free agents (https://sports.yahoo.com/articles/steelers-not-tender-three-restricted-213211477.html)",
+     "locator": "Tender paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "would have had to at least offer them a one-year contract worth $3.52 million",
+     "value": 3520000
+    },
+    {
+     "citation": "Acme Packing Company, Packers 2026 free agent tender tracker (https://www.acmepackingcompany.com/green-bay-packers-free-agency/79913/packers-2026-free-agent-tender-tracker)",
+     "locator": "Tender levels list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "acme-packing-company",
+     "primary": false,
+     "quote": "Right of first refusal only: $3,520,000",
+     "value": 3520000
+    },
+    {
+     "citation": "CBS Sports, Seahawks' Jake Bobo: Tendered by Seattle (https://www.cbssports.com/fantasy/football/news/seahawks-jake-bobo-tendered-by-seattle/)",
+     "locator": "Tender paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "a one-year, $3.52 million deal for the 2026 campaign",
+     "value": 3520000
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
-   "status": "Rulebook only",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -2262,16 +2639,41 @@
      "primary": true,
      "quote": "a one-year salary of at least $3,674,000 or 110 percent of the 2025 Paragraph 5 salary, whichever is greater.",
      "value": 3674000
+    },
+    {
+     "citation": "CBS Sports, Agent's Take: Previewing the NFL's 2026 rookie contracts (https://www.cbssports.com/nfl/news/2026-nfl-draft-agents-take-rookie-contracts/)",
+     "locator": "Fourth-year escalator paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "The number is $3.674 million this year",
+     "value": 3674000
+    },
+    {
+     "citation": "Just Blog Baby, Raiders quietly made moves to bring back pair of solid restricted free agents (https://justblogbaby.com/raiders-quietly-made-moves-bring-back-pair-solid-restricted-free-agents-thomas-booker-jordan-meredith)",
+     "locator": "Booker tender paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "just-blog-baby",
+     "primary": false,
+     "quote": "a one-year deal worth $3.674 million",
+     "value": 3674000
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
-   "status": "Rulebook only",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). The NFL operations explainer also shows 3.674M (same league group). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -2293,16 +2695,66 @@
      "primary": true,
      "quote": "a one-year salary of at least $5,767,000 or 110 percent of the 2025 Paragraph 5 salary, whichever is greater.",
      "value": 5767000
+    },
+    {
+     "citation": "Over the Cap, Franchise, Transition, and RFA Tenders (https://overthecap.com/franchise-transition-and-rfa-tenders)",
+     "locator": "2026 RFA tenders",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "Second Round: $5,767,000",
+     "value": 5767000
+    },
+    {
+     "citation": "Yahoo Sports, Steelers do not tender three restricted free agents (https://sports.yahoo.com/articles/steelers-not-tender-three-restricted-213211477.html)",
+     "locator": "Tender paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "a second-round tender would have set the Steelers back $5.767 million",
+     "value": 5767000
+    },
+    {
+     "citation": "Acme Packing Company, Packers 2026 free agent tender tracker (https://www.acmepackingcompany.com/green-bay-packers-free-agency/79913/packers-2026-free-agent-tender-tracker)",
+     "locator": "Tender levels list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "acme-packing-company",
+     "primary": false,
+     "quote": "Second-round draft pick compensation: $5,767,000",
+     "value": 5767000
+    },
+    {
+     "citation": "CBS Sports, Agent's Take: Previewing the NFL's 2026 rookie contracts (https://www.cbssports.com/nfl/news/2026-nfl-draft-agents-take-rookie-contracts/)",
+     "locator": "Rookie contracts paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "The second-round restricted free-agent tender is $5.767 million in 2026.",
+     "value": 5767000
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
-   "status": "Rulebook only",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $5.811M, which matches the Spotrac pre-cap-announcement projection; the league's 2026 Q&A, OTC, CBS, Yahoo and club trackers all say $5,767,000. Treat 5,767,000 as correct, the operations page as stale. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Superseded source (removed 2026-11-29 on the newest-official-figure rule): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) gave 5811000, a pre-release projection matching Spotrac's estimate; the NFL.com 2026 free agency Q&A (league office, published with the final 2026 cap) and OTC, Yahoo, CBS give the row value.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Conflict",
+     "reason": "Draft/FA market pass: web cross-checks added"
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Conflict resolved: stale operations.nfl.com projection superseded by the newest official 2026 figure."
     }
    ]
   },
@@ -2324,16 +2776,66 @@
      "primary": true,
      "quote": "a one-year salary of at least $8,046,000 or 110 percent of the 2025 Paragraph 5 salary, whichever is greater.",
      "value": 8046000
+    },
+    {
+     "citation": "Over the Cap, Franchise, Transition, and RFA Tenders (https://overthecap.com/franchise-transition-and-rfa-tenders)",
+     "locator": "2026 RFA tenders",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "First Round: $8,046,000",
+     "value": 8046000
+    },
+    {
+     "citation": "Yahoo Sports, Steelers do not tender three restricted free agents (https://sports.yahoo.com/articles/steelers-not-tender-three-restricted-213211477.html)",
+     "locator": "Tender paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "A first-round tender this year cost $8.046 million",
+     "value": 8046000
+    },
+    {
+     "citation": "Acme Packing Company, Packers 2026 free agent tender tracker (https://www.acmepackingcompany.com/green-bay-packers-free-agency/79913/packers-2026-free-agent-tender-tracker)",
+     "locator": "Tender levels list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "acme-packing-company",
+     "primary": false,
+     "quote": "First-round draft pick compensation: $8,046,000",
+     "value": 8046000
+    },
+    {
+     "citation": "Sports Illustrated, Packers 2026 free agency tracker day 3 (https://www.si.com/nfl/packers/onsi/packers-free-agency-tracker-2026-day-3)",
+     "locator": "Tender list",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "First-round tender: $8.046 million",
+     "value": 8046000
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
-   "status": "Rulebook only",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $8.107M (stale estimate); the league's 2026 Q&A, OTC, Yahoo, SI and club trackers say $8,046,000. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Superseded source (removed 2026-11-29 on the newest-official-figure rule): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) gave 8107000, a pre-release projection matching Spotrac's estimate; the NFL.com 2026 free agency Q&A (league office, published with the final 2026 cap) and OTC, Yahoo, CBS give the row value.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Conflict",
+     "reason": "Draft/FA market pass: web cross-checks added"
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Conflict resolved: stale operations.nfl.com projection superseded by the newest official 2026 figure."
     }
    ]
   },
@@ -2358,13 +2860,18 @@
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Only the league Q&A states 8,546,000; OTC and other outlets do not list this level. Football Nation USA repeats it but is derived from the league Q&A, so not counted.",
    "status": "Rulebook only",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -2711,16 +3218,31 @@
      "primary": true,
      "quote": "for players at that position for the five preceding League Years",
      "value": 5
+    },
+    {
+     "citation": "Over the Cap, Franchise, Transition, and RFA Tenders (https://overthecap.com/franchise-transition-and-rfa-tenders)",
+     "locator": "Franchise tag calculation",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "calculated by adding the respective tag numbers, divided by the sum of the salary caps, from the previous five seasons",
+     "value": 5
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far.",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -2742,16 +3264,31 @@
      "primary": true,
      "quote": "120% of the average of the five largest Prior Year Salaries",
      "value": 120
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 10 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/10/section/2)",
+     "locator": "Subsection (b)(B)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "120% of the average of the five largest Prior Year Salaries.",
+     "value": 120
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session; one source so far.",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session; one source so far. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -6225,16 +6762,31 @@
      "primary": true,
      "quote": "but not later than one day before the Draft (unless the parties agree otherwise)",
      "value": 1
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 9 Section 3 (https://overthecap.com/collective-bargaining-agreement/article/9/section/3)",
+     "locator": "Section 3(b)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "one day before the Draft",
+     "value": 1
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -6256,16 +6808,31 @@
      "primary": true,
      "quote": "unless the Offer Sheet is received by the Prior Club later than two days before",
      "value": 2
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 9 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/9/section/2)",
+     "locator": "Section 2(j)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "the Offer Sheet is received by the Prior Club later than two days before that League Year's Draft",
+     "value": 2
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -6287,16 +6854,31 @@
      "primary": true,
      "quote": "by the Tuesday following the tenth week of the regular season, at 4:00pm New York time",
      "value": 10
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 9 Section 2 (https://overthecap.com/collective-bargaining-agreement/article/9/section/2)",
+     "locator": "Section 2(f)(ii)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "has not signed a Player Contract by the Tuesday following the tenth week of the regular season, at 4:00pm New York time",
+     "value": 10
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -6318,16 +6900,31 @@
      "primary": true,
      "quote": "such incentives may not exceed 15% of the Salary in the Offer Sheet",
      "value": 15
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 9 Section 3 (https://overthecap.com/collective-bargaining-agreement/article/9/section/3)",
+     "locator": "Section 3(e)(i)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "such incentives may not exceed 15% of the Salary in the Offer Sheet",
+     "value": 15
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
@@ -6349,16 +6946,31 @@
      "primary": true,
      "quote": "for at least one calendar year, unless the player consents to such trade",
      "value": 1
+    },
+    {
+     "citation": "Over the Cap, NFL CBA Article 9 Section 3 (https://overthecap.com/collective-bargaining-agreement/article/9/section/3)",
+     "locator": "Section 3(h)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "quote": "may not trade that player to the Club that submitted the Offer Sheet for at least one calendar year",
+     "value": 1
     }
    ],
    "usedBy": [],
-   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found).",
-   "status": "Rulebook only",
+   "notes": "Primary text read directly this session (CBA 2020, executed copy, no later amendment found). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by G-10 from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Draft/FA market pass: web cross-checks added"
     }
    ]
   },
