@@ -33,6 +33,12 @@ export {
   type StaffWeekContext, type StaffWorkState, type SeasonFilm, type OpenWeek, type OpenTeamWeek, type UserWeek, type UserProduct, type FamilyRecord, type HandInResult,
 } from './staff-work-desk.ts';
 export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, type SeatDay, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
+// The pro staff's draft circuit (gap audit 2026-11-29 item 4): pro days, private workouts, facility visits, staff grades.
+export {
+  openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed, staffDraftOrder, staffDraftVoice, circuitGradeCell, userCircuit,
+  DRAFT_CIRCUIT_KEY, FACILITY_VISITS, VISIT_DEADLINE_DAYS, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS,
+  type CircuitState, type CircuitContext, type CircuitResult, type ProDay, type Trip, type TripKind, type Look, type ProDayLine, type UserCircuitView,
+} from './draft-circuit.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
 export { ownerWeek, answerOwnerItem, respondToOwner, ownerOfficeView, ownerOfficeOf, ownerRelationship, userHeadChair, loggedItems, resultsVsExpectation, bossRecord, OWNER_OFFICE_KEY, type OwnerOfficeView, type OwnerOfficeState, type OfficeItem, type OfficeMeeting, type OfficeRequest, type OfficeHistoryRow } from './owner-office.ts';

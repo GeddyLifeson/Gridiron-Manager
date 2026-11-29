@@ -83,6 +83,12 @@ export interface UserBoards {
   readonly draft?: UserVoice;
   /** C8 signings: free agents and undrafted players (L5.2.1 `final_say_roster`, M3 "signings"). */
   readonly signings?: UserVoice;
+  /**
+   * The coaching staff's draft order from its own pro days, workouts and grades (F-draft-circuit-0005): `decide`
+   * when the head coach holds the draft (L5.2.1), so the staff's order is the club's over the prospects it graded;
+   * `advise` otherwise, blended at the general manager's coach voice weight. Applied before the user's own list.
+   */
+  readonly staffDraft?: UserVoice;
   /** C7.3.1: this year's draft as run live in the draft room, every selection. When present the moves step takes it as the draft. */
   readonly draftResult?: readonly DraftedSlot[];
   /** C7.2.3: picks that changed hands in the draft room, pick id (`<year>-r<round>-c<club>`) to new owner. Applied to any year's ledger. */
