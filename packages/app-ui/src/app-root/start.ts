@@ -115,7 +115,14 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
   });
   // Every step that moves the season hands its save to the host (the career save writes it).
-  const saved = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); onSeasonChange?.(sp.save()); deskSaved(); };
+  // A pooled step returns a promise: save once it settles, and hand the promise on so the root keeps its progress
+  // line up until then and clears it after (a dropped promise left "69 of 69" up for good and saved the week before).
+  const saved = <A extends unknown[]>(f: (...a: A) => void | Promise<void>) => (...a: A): void | Promise<void> => {
+    const write = (): void => { onSeasonChange?.(sp.save()); deskSaved(); };
+    const r = f(...a);
+    if (r instanceof Promise) return r.then(write);
+    write();
+  };
   const port: CareerPort = onSeasonChange || onDeskChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
   // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
   const redraws = new Set<() => void>();
