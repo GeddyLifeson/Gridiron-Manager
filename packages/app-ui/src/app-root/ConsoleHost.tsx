@@ -100,7 +100,7 @@ export function watchAction(session: GameSession, action: string): void {
     return;
   }
   if (action === 'watch.continue') session.resumeWatch();
-  else if (action === 'watch.timeout') session.callTimeout();
+  else if (action === 'watch.halt_clock') session.callTimeout();
   else if (action === 'watch.sim_series') session.simulateTo('series');
   else if (action === 'watch.cycle_mode') {
     const now = session.watchPace ?? 'watch';
@@ -125,7 +125,7 @@ export function StaffStrip({ session, bindings }: StaffStripProps): ReactNode {
         {session.watchPace ? <span data-watch={session.watchPace}> · {rt(`root.staff.${session.watchPace}`)}</span> : null}
       </div>
       {w?.paused ? <div role="status" data-watch-paused>{rt('root.staff.paused', { reason: w.reason ?? '', key: k('watch.continue') })}</div> : null}
-      <div data-staff-keys>{rt('root.staff.keys', { offense: k('watch.toggle_offense'), defense: k('watch.toggle_defense'), special: k('watch.toggle_special'), management: k('watch.toggle_management'), mode: k('watch.cycle_mode'), timeout: k('watch.timeout'), series: k('watch.sim_series') })}</div>
+      <div data-staff-keys>{rt('root.staff.keys', { offense: k('watch.toggle_offense'), defense: k('watch.toggle_defense'), special: k('watch.toggle_special'), management: k('watch.toggle_management'), mode: k('watch.cycle_mode'), timeout: k('watch.halt_clock'), series: k('watch.sim_series') })}</div>
     </section>
   );
 }

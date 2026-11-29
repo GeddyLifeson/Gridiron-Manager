@@ -869,7 +869,7 @@
    "context": "global",
    "action": "watch.toggle_offense",
    "keys": [
-    "Ctrl+Digit1"
+    "Alt+Digit1"
    ],
    "device": "keyboard",
    "note": "Take the offense from the OC, or hand it back. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"
@@ -878,7 +878,7 @@
    "context": "global",
    "action": "watch.toggle_defense",
    "keys": [
-    "Ctrl+Digit2"
+    "Alt+Digit2"
    ],
    "device": "keyboard",
    "note": "Take the defense from the DC, or hand it back. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"
@@ -887,7 +887,7 @@
    "context": "global",
    "action": "watch.toggle_special",
    "keys": [
-    "Ctrl+Digit3"
+    "Alt+Digit3"
    ],
    "device": "keyboard",
    "note": "Take special teams, or hand them back. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"
@@ -896,7 +896,7 @@
    "context": "global",
    "action": "watch.toggle_management",
    "keys": [
-    "Ctrl+Digit4"
+    "Alt+Digit4"
    ],
    "device": "keyboard",
    "note": "Keep game management, or hand it to the assistant head coach. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"
@@ -905,7 +905,7 @@
    "context": "global",
    "action": "watch.continue",
    "keys": [
-    "Ctrl+Space"
+    "Alt+Space"
    ],
    "device": "keyboard",
    "note": "Go on after a stop rule halted the game. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"
@@ -914,16 +914,16 @@
    "context": "global",
    "action": "watch.cycle_mode",
    "keys": [
-    "Ctrl+KeyW"
+    "Alt+KeyQ"
    ],
    "device": "keyboard",
    "note": "Watch, double speed, summary. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"
   },
   {
    "context": "global",
-   "action": "watch.timeout",
+   "action": "watch.halt_clock",
    "keys": [
-    "Ctrl+KeyT"
+    "Alt+KeyX"
    ],
    "device": "keyboard",
    "note": "Timeout at the next dead ball the staff is calling. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"
@@ -932,7 +932,7 @@
    "context": "global",
    "action": "watch.sim_series",
    "keys": [
-    "Ctrl+KeyN"
+    "Alt+KeyS"
    ],
    "device": "keyboard",
    "note": "Staff runs to the end of the series. Game day with the staff calling (plans/head-coach-nuance.md item 2b)"

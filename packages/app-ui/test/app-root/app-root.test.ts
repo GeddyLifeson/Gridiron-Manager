@@ -92,6 +92,8 @@ const LIVE_MS = 6000; // virtual time from a committed call to the next dead bal
 /** Plays the open game to the final whistle by keys (the season session test's loop): default prompts, a cycling pick. */
 function playByKeys(session: GameSession): number {
   let pick = 0, lastOpen = -1, stuck = 0, keys = 0;
+  // The head coach says before the game that he calls every unit himself (coordinators call by default, Marlon 19:15).
+  if (session.hasStaff) for (const u of ['offense', 'defense', 'special_teams'] as const) session.takeOver(u);
   for (let guard = 0; guard < 20000 && !session.final; guard++) {
     const s = session.driver.state;
     if (session.holding) { session.wait(LIVE_MS); continue; }
@@ -125,8 +127,6 @@ describe('a game on the staff sheets through the career port', () => {
       const session = port.startGame();
       const v = gameCalling.consoleViewOfSession(session, { keyFor: () => null });
       expect(v.prompt).not.toBeNull(); // the toss
-      // The head coach says before the game that he calls every unit himself (coordinators call by default, Marlon 19:15).
-      for (const u of ['offense', 'defense', 'special_teams'] as const) session.takeOver(u);
       expect(playByKeys(session)).toBeGreaterThan(100);
       expect(session.final).toBe(true);
       const s = session.situation();
