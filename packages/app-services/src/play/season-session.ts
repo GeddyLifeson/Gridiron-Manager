@@ -475,7 +475,7 @@ export class SeasonPlay {
     // the game included).
     let live: GameCallingSession | null = null;
     const sheets = this.seatConsole ? () => live?.driver.state.cfg.sheets ?? rest.console.sheets : null;
-    const staff = { seat: this.seatStaff(seat, deps, lineup, sheets), keep: keep ?? DEFAULT_KEEP, ...(watch === null ? {} : { watch: watch ?? { mode: 'watch' as const } }) };
+    const staff = { seat: this.seatStaff(seat, input, deps, lineup, sheets), keep: keep ?? DEFAULT_KEEP, ...(watch === null ? {} : { watch: watch ?? { mode: 'watch' as const } }) };
     const session = live = new GameCallingSession({ ...rest, input, deps, userSide: seat.side, lineup, staff });
     session.start();
     this.open = { context: seat.context, input, session };
@@ -514,7 +514,7 @@ export class SeasonPlay {
       const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
       const session = new GameCallingSession({
         input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
-        staff: { seat: this.seatStaff(seat, deps, lineup, own ? () => own : null), keep: [] },
+        staff: { seat: this.seatStaff(seat, input, deps, lineup, own ? () => own : null), keep: [] },
       });
       session.start();
       if (!session.final) throw new Error('season session: the staff-run game stopped before the end');
@@ -530,7 +530,7 @@ export class SeasonPlay {
    * The seat's staff for a game: PLACEHOLDER coordinators generated from the season seed, each calling through the
    * level's chart caller until the staff's K3 week reaches the game. The user is the head coach.
    */
-  private seatStaff(seat: SeatGame, deps: GameDeps, lineup: LineupFor, sheets: SheetCallerOptions['sheets'] | null = null): SeatStaff {
+  private seatStaff(seat: SeatGame, input: GameInput, deps: GameDeps, lineup: LineupFor, sheets: SheetCallerOptions['sheets'] | null = null): SeatStaff {
     const level = deps.rules.level === 'college' ? 'college' as const : 'pro' as const;
     const seed = seedFromHex(this.options.seedHex);
     const chartDecider = deps.deciders[seat.side];
@@ -538,8 +538,8 @@ export class SeasonPlay {
       sheets, lineup, geometry: deps.geometry,
       draw: (scope) => stream(seed, 'coachAI', ['seat_staff_sheet', seat.context.fixture.gameId, ...scope]).uniform(),
     }) : chartDecider;
-    // The analyst's fourth-down line (I5.1.2): the chart adviser, league chances as the stand-in truth (chances.ts).
-    const adviser = seatAdviserConfig({ side: seat.side, deps, home: seat.home });
+    // The analyst's fourth-down line (I5.1.2): the chart adviser, the engine's own chances as the truth (engine-chances.ts).
+    const adviser = seatAdviserConfig({ side: seat.side, deps, home: seat.home, input });
     return {
       chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed }),
       ...chartCallerStaff(decider, lineup, adviser),
