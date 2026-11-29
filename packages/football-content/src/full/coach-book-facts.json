@@ -429,15 +429,23 @@
      "howRead": "dataset computed",
      "independenceGroup": "sports-reference",
      "primary": false
+    },
+    {
+     "citation": "Oregon athletics (goducks.com), 2010 football cumulative statistics",
+     "locator": "goducks.com/sports/football/stats/2010: team rushing attempts 629, passing Att-Comp-Int 395-248-9, 13 games (395/1024 = 0.386)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "goducks",
+     "primary": false
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Against FBS 0.498: runs 1.23 times, passes 0.77 times. TeamRankings page for 2010 returned no value.",
+   "notes": "Against FBS 0.498: runs 1.23 times, passes 0.77 times. TeamRankings page for 2010 returned no value. The official Oregon totals (395 passes, 629 rushes) differ from cfbstats by one play each way; both round to 0.385 to 0.386.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -509,7 +517,7 @@
    ],
    "status": "1 of 3",
    "usedBy": [],
-   "notes": "Same publisher counts Army, Navy and Georgia Tech together: top three plays 46% of 2,425 plays in 2018. One charting source. Not counted (different measure, A5.3.2 rule 4): Sports Info Solutions (2022-12-09, \"Army, Navy and their continued adaptations of the flexbone\") charts \"a form of the triple\" (veer or midline family) on 51% of Georgia Tech's 2018 snaps, Navy 43% and Army 35% in 2022; four formations made just under 70% of Georgia Tech's 2018 plays. TOF's narrower tags put Navy 2018 triple plus midline triple at 28%. Both show a few plays carrying most of the offense.",
+   "notes": "Same publisher counts Army, Navy and Georgia Tech together: top three plays 46% of 2,425 plays in 2018. One charting source. Not counted (different measure, A5.3.2 rule 4): Sports Info Solutions (2022-12-09, \"Army, Navy and their continued adaptations of the flexbone\") charts \"a form of the triple\" (veer or midline family) on 51% of Georgia Tech's 2018 snaps, Navy 43% and Army 35% in 2022; four formations made just under 70% of Georgia Tech's 2018 plays. TOF's narrower tags put Navy 2018 triple plus midline triple at 28%. Both show a few plays carrying most of the offense. Also not counted (a coach's own count, not charting): Navy OC Ivin Jasper (Riley Gates, 247Sports, December 2019, before the Liberty Bowl): \"We have about six plays that are base offense that we would like to go into every single game and run.\"",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -739,15 +747,24 @@
      "howRead": "dataset computed",
      "independenceGroup": "ngs",
      "primary": false
+    },
+    {
+     "citation": "Doug Orth, FFToday, \"Cover Beaters: preseason matchup analysis\" (2024-07-23, 2023 season; tables \"courtesy of Fantasy Points Data Suite\")",
+     "locator": "fftoday.com/articles/orth/24_cover_beaters.html, Cover-3 observations",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasypoints",
+     "primary": false,
+     "quote": "Seven teams utilized Cover-3 at least 40 percent of the time in 2023, including two teams who called it more than 50 percent"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times (PFF). NGS 2022: the top three Cover 3 defenses average 0.475, 1.96 times the league; the Rams 2.21 times. Both PFF pages are one group. Third-group search 2026-11-29: Sports Info Solutions publishes Cover 3 shares only for college teams (Georgia 2022 48% of passes, TCU 34%, North Carolina 26%); theScore (2024-09-27) quotes MatchQuarters for a league Cover 3 rate of 32.9% early in 2024 but names no data provider and no team rates, so neither counts.",
+   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times (PFF). NGS 2022: the top three Cover 3 defenses average 0.475, 1.96 times the league; the Rams 2.21 times. Both PFF pages are one group. Third-group search 2026-11-29: Sports Info Solutions publishes Cover 3 shares only for college teams (Georgia 2022 48% of passes, TCU 34%, North Carolina 26%); theScore (2024-09-27) quotes MatchQuarters for a league Cover 3 rate of 32.9% early in 2024 but names no data provider and no team rates, so neither counts. Third group found 2026-11-29: Fantasy Points Data (its own charting) puts the league at 35.8% Cover 3 in 2023 with two teams above 50%, and 29.9% in 2024 with four teams at 40% or more. That confirms the half-their-snaps share; its ratio for the top two teams is above 1.40 (a floor, since exact team rates are not printed), so it supports the direction and the share, and the 1.78 floor rests on PFF and NGS.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29; NGS feed added 2026-11-29."
     }
    ]
@@ -786,15 +803,24 @@
      "howRead": "secondary summary",
      "independenceGroup": "pff",
      "primary": false
+    },
+    {
+     "citation": "Doug Orth, FFToday, \"Cover Beaters\" (2025 preseason, 2024 season; \"All information courtesy of Fantasy Points Data Suite\")",
+     "locator": "fftoday.com/articles/orth/25_cover_beaters.html, Cover-6 observations (league 8.0% in 2024)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasypoints",
+     "primary": false,
+     "quote": "the Eagles (17.4 percent) utilized it more than any other team last season"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Ratios are the project's arithmetic. PFF pages share one group.",
+   "notes": "Ratios are the project's arithmetic. PFF pages share one group. Fantasy Points Data (its own charting, a third group) has the 2024 Eagles at 17.4% Cover 6 against a league 8.0% (2.18 times, inside the 1.7 to 2.2 range); its league Cover 4 rate was 14.2% in both 2023 and 2024.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -919,15 +945,24 @@
      "independenceGroup": "sumer",
      "primary": false,
      "quote": "OUTSIDE ZONE: Falcons, Niners, Texans"
+    },
+    {
+     "citation": "Jacob Gibbs, CBS Sports, \"The key to unlocking Fantasy Football running back breakouts: rookie RB fits with NFL rush schemes\" (2025-05-06; TruMedia run-type data, 2024 season)",
+     "locator": "cbssports.com/fantasy/football/news/the-key-to-unlocking-fantasy-football-running-back-breakouts-rookie-rb-fits-with-nfl-rush-schemes/ (Outside Zone Specialists list)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "trumedia",
+     "primary": false,
+     "quote": "62% - Falcons 53% - 49ers 53% - Saints"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
+   "notes": "TruMedia 2024 (third group): the seven most outside-zone-heavy offenses by share of RB runs were ATL 62%, SF 53%, NO 53%, DET 50%, HOU 47%, MIA 46%, NYJ 45%; six had Shanahan-tree play callers (Zac Robinson from McVay's Rams; Kyle Shanahan; Klint Kubiak, CBS Sports 2024-09-16 \"staying true to Shanahan's schematic roots\"; Bobby Slowik from the 49ers; Mike McDaniel, USA Today via AOL \"Mike McDaniel's spin of the Shanahan offense\"; the Jets kept Mike LaFleur's offense under Nathaniel Hackett, Yahoo \"Robert Saleh says there will be some carryover on offense\"), the exception Detroit (Ben Johnson, Gase and Philbin background): 6 of 7 again. TruMedia is named as the database; the article does not say which charting vendor feeds its run types, so if it is PFF this source would fold into the pff group. Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29; SumerSports 2024 leaders added 2026-11-29."
     }
    ]
