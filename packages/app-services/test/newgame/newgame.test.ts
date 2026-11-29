@@ -3,6 +3,7 @@
 // The world is a trimmed cut of the real content (4 clubs, 4 schools) so the real engine runs in seconds.
 import { describe, expect, it } from 'vitest';
 import * as career from '@gm/career';
+import { seedFromHex, stream } from '@gm/engine-core';
 import { contracts, generation, loop, season, turnover } from '@gm/world';
 import { newgame } from '../../src/index.ts';
 
@@ -231,3 +232,29 @@ describe('the worker protocol', { timeout: 300_000 }, () => {
     expect((await client.choices(2026)).at(-1)!.seasons).toBe(157);
   });
 });
+
+describe('every ladder start on a short history (X10 dating rule)', () => {
+  // Founding people have no past (X10.2.2), so written years before the first season carry no mentors;
+  // every preset must still start, with no hunting for a creation seed that validates.
+  for (const historySeasons of [0, 2]) {
+    it(`every preset starts after ${historySeasons} history seasons`, () => {
+      const d = newgame.runDraft({ ...CHOICE, historySeasons }, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
+      for (const p of career.coach.PRESETS) {
+        const team = d.built.world.teams.find((t) => turnover.levelOfTeam(d.built.world, t.id) === p.level)!.id;
+        const cw = newgame.creationWorld(d.built.world, CHOICE.careerStartYear);
+        for (let seed = 1; seed <= 30; seed++) {
+          const r = career.coach.createCoach({ ...career.coach.choicesFromPreset(p, seed, team, false), name: { first: 'Lee', last: 'Roe' } }, cw, newgame.coachRules(), stream(seedFromHex(CHOICE.seedHex), 'career.coach_creation', [seed]), 99_999);
+          expect(r.ok, `${p.id} seed ${seed} at ${historySeasons}: ${r.ok ? '' : JSON.stringify(r.problems)}`).toBe(true);
+          if (r.ok && historySeasons === 0) expect(r.coach.mentors).toEqual([]);
+        }
+      }
+      // And the whole start on this world: the head coach preset is seated in its chair.
+      const head = career.coach.PRESETS.find((p) => p.start === 'head_coach')!;
+      const team = d.built.world.teams.find((t) => turnover.levelOfTeam(d.built.world, t.id) === head.level)!.id;
+      const r = newgame.startCareer(d, { ...career.coach.choicesFromPreset(head, 11, team, false), name: { first: 'Lee', last: 'Roe' } }, 'short-head');
+      expect(r.ok, JSON.stringify(r).slice(0, 300)).toBe(true);
+      if (r.ok) expect(r.start.seatTeamId).toBe(team);
+    }, 600_000);
+  }
+});
+

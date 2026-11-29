@@ -133,7 +133,21 @@ export const SimTeam = z.object({
   teamDiscipline: truth(z.object({
     defCoverage: truth(z.number(), 'ratio'),
     postPlay: truth(z.number(), 'ratio'),
+    /** L3.4.1 pre-snap fouls by this team on offense (false start). Absent: 1. */
+    offPresnap: truth(z.number(), 'ratio').optional(),
+    /** L3.4.1 pre-snap fouls by this team on defense (offside, encroachment, neutral zone). Absent: 1. */
+    defPresnap: truth(z.number(), 'ratio').optional(),
   })),
+  /**
+   * I1.6.1 and I8.2.2: the head coach's talk as a z-shift on the team's focus (composure and communication, the
+   * channel J12.8.1 familiarity uses). Each talk starts at `z` at `fromGameMin` and falls linearly to 0 at
+   * `untilGameMin` (game minutes from kickoff). Absent: no talk effect (every AI team and every history game).
+   */
+  talkFocus: truth(z.array(z.object({
+    z: truth(z.number(), 'z'),
+    fromGameMin: truth(z.number().min(0), 'min'),
+    untilGameMin: truth(z.number().min(0), 'min'),
+  }).strict())).optional(),
 }).strict();
 export type SimTeam = z.infer<typeof SimTeam>;
 

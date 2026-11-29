@@ -200,8 +200,11 @@ export function gamesStepBatch(schedule: SchedulePort, playAll: GameBatchPort): 
     const played = reqs.length === 0 ? [] : playAll(reqs);
     if (played.length !== reqs.length) throw new Error(`games step: ${reqs.length} games asked, ${played.length} answered`);
     let points = 0;
-    let reportedGames = 0;
-    const injuries: (GameInjury & { gameId: number })[] = [];
+    // Games played outside the schedule this week (a career's season session) may have left their reports first.
+    const before = world.systemState.get(GAME_INJURIES_KEY) as WeekInjuries | undefined;
+    const carried = before && before.seasonYear === world.date.seasonYear && before.week === world.week ? before : null;
+    let reportedGames = carried?.reportedGames ?? 0;
+    const injuries: (GameInjury & { gameId: number })[] = carried ? [...carried.injuries] : [];
     reqs.forEach((req, i) => {
       const game = req.game, r = played[i]!;
       const row: GameResult = {

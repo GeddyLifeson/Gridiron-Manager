@@ -15,7 +15,7 @@ import { drawTeam, type TeamDraws } from './draws.ts';
 /** Internal skill scale points per standard deviation (schema `issToZ`). */
 const ISS_PER_Z = 10;
 import {
-  alignTravelS, audibleCostS, checkDurationS, checkRecognitionS, classifyDefensiveForm, defenderKeyDelayS, defensiveOffsideChance,
+  alignTravelS, clip, audibleCostS, checkDurationS, checkRecognitionS, classifyDefensiveForm, defenderKeyDelayS, defensiveOffsideChance,
   disguiseQualityOf, falseStartChance, holdEndS, huddleDeliveryChance, noHuddleDeliveryChance, offenseStartS, protectionRecognitionChance,
   relayGarbleChance, relayTimeS, type RelayInput,
   readCorrectChance, runOnS, unitLateS, unitSetS, snapMotionSdS, substitutionErrorChance, targetClockAtSnapS, tightenSplit, unblockedAfterSet,
@@ -65,6 +65,17 @@ export interface PresnapSide {
   readonly noise: number;
   /** J12.8.1 residual familiarity: a z bonus to this side's communication at its home venue. Absent: 0. */
   readonly familiarityZ?: number;
+  /**
+   * L3.4.1 the team's coach-controlled part of this side's pre-snap foul hazard (offense: false start; defense:
+   * offside, encroachment, neutral zone), clipped to `foul.team{Off,Def}PresnapMin/Max`. Absent: 1.
+   */
+  readonly foulTeamMult?: number;
+  /**
+   * J4.6.1 a unit the coaches sent out short or long (the call's players were not eleven): team slots whose player
+   * never came on, and whether a twelfth man stayed on. Applied on top of the J5.1.1 draws, which are still taken.
+   * Absent: none.
+   */
+  readonly fielded?: { readonly missing: readonly number[]; readonly extra: boolean };
 }
 
 export interface PresnapDefense extends PresnapSide {
@@ -324,6 +335,9 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
         mentalErrors.push({ slot, cause: 'knowledge', form: u < pErr * p['sub.extraShare']! ? 'substitution_extra' : 'substitution_missing' });
       }
     }
+    // J4.6.1 the unit as the coaches sent it: a man who never came on is missing; a twelfth man draws the flag.
+    for (const ts of S.fielded?.missing ?? []) { const slot = side * SLOTS_PER_TEAM + ts; if (!missing.includes(slot)) missing.push(slot); }
+    if (S.fielded?.extra) { if (side === 0) offenseExtra = true; else defenseExtra = true; }
   }
 
   // --- Offensive spots (J5.2.1) with alignment errors (J4.5.3).
@@ -669,6 +683,9 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
     const late = sit.insideTwoMinute && sit.clockStatus === 'running';
     fouls.push({ foulId: late ? 'false_start' : 'illegal_shift', slot: null, deadBall: late });
   }
+  // L3.4.1 team layer on the pre-snap hazards (1 when the side carries none, so AI and history games are unchanged).
+  const teamMultO = O.foulTeamMult === undefined ? 1 : clip(O.foulTeamMult, p['foul.teamOffPresnapMin']!, p['foul.teamOffPresnapMax']!);
+  const teamMultD = D.foulTeamMult === undefined ? 1 : clip(D.foulTeamMult, p['foul.teamDefPresnapMin']!, p['foul.teamDefPresnapMax']!);
   const venueD: Venue = input.venue === 'home' ? 'road' : input.venue === 'road' ? 'home' : 'neutral';
   const stemming = disguiseBy.size > 0;
   // Interior linemen are the players on the line inside its two ends.
@@ -680,11 +697,11 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
       const a = O.assignments[s]!;
       const interior = a.preSnap.onLine && spot[s]!.py > lineMinPy && spot[s]!.py < lineMaxPy;
       const base = interior ? p['foul.baseFalseStartLine']! : p['foul.baseFalseStartOther']!;
-      const pr = falseStartChance(base, testedDiscipline(w, s, p), input.venue, {
+      const pr = clip(teamMultO * falseStartChance(base, testedDiscipline(w, s, p), input.venue, {
         // I2.5.3: a silent count removes the crowd from the line's false-start risk (they move on the centre, not a voice).
         noise: input.silentCount ? 0 : O.noise, hardCountOwn: input.hardCount, defensiveMovement: stemming, rushedSnap: input.tempo === 'hurry_up',
         longCount: input.longCount, fatigue: w.players.fatigueNow[s]!,
-      }, math, p);
+      }, math, p), 0, 1);
       const u = w.streams('foul', [sit.gameId, sit.playNumber, w.slots[s]!.playerId, 'false_start']).uniform();
       if (!ok && u < pr && exists('false_start')) fouls.push({ foulId: 'false_start', slot: s, deadBall: true });
     }
@@ -692,9 +709,9 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
       if (missing.includes(s)) continue;
       const exposed = spot[s]!.px <= ON_LINE_DEPTH || rushers.includes(s);
       if (!exposed) continue;
-      const pr = defensiveOffsideChance(p['foul.baseDefOffside']!, testedDiscipline(w, s, p), venueD, {
+      const pr = clip(teamMultD * defensiveOffsideChance(p['foul.baseDefOffside']!, testedDiscipline(w, s, p), venueD, {
         hardCountOpp: input.hardCount, anticipated: input.snapsOnSameCount >= p['getoff.anticipationSnaps']!, aggression: D.aggressiveGetOff, fatigue: w.players.fatigueNow[s]!,
-      }, math, p);
+      }, math, p), 0, 1);
       const id = w.slots[s]!.playerId;
       const u = w.streams('foul', [sit.gameId, sit.playNumber, id, 'defensive_offside']).uniform();
       if (ok || u >= pr) continue;

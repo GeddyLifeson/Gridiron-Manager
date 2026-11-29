@@ -28,7 +28,7 @@ function run(state: recruiting.RecruitingState, tier: 1 | 2 | 3) {
 
 describe('recruiter judgements into the career record', () => {
   it('writes a unit result for each judged area recruiter, above or below his staff', () => {
-    const rows = run(stateWith(3, 1), 1);
+    const rows = run(stateWith(4, 0), 1);
     expect(rows.map((r) => [r.actors![0]!.personId, r.payload!.aboveExpectation])).toEqual([[1, true], [2, false]]);
     for (const r of rows) {
       expect(r).toMatchObject({ type: 'record_unit_result', teamId: 10, witnesses: { kind: 'public' }, tier: 1 });
@@ -38,6 +38,6 @@ describe('recruiter judgements into the career record', () => {
   });
 
   it('writes nothing for a team farther out than the record type keeps (MA-66)', () => {
-    expect(run(stateWith(3, 1), 3)).toEqual([]);
+    expect(run(stateWith(4, 0), 3)).toEqual([]);
   });
 });

@@ -61,7 +61,7 @@ if (process.env.KB_CHILD) {
   let play = 10000;
   let cur: { ballX: number; ballY: number; attackDir: number } | null = null;
   let curOpp: readonly { playerId: string | number }[] = [];
-  const replay = (base0: PlayInput | PlayInput[], toGoal: number | null, key: string): void => {
+  const replay = (base0: PlayInput | PlayInput[], toGoal: number | null, key: string, rushK: number | null = null): void => {
    const bases = Array.isArray(base0) ? base0 : [base0];
    for (let r0 = 0; r0 < reps; r0++) {
     const base = bases[r0 % bases.length]!;
@@ -71,15 +71,20 @@ if (process.env.KB_CHILD) {
     {
       const situation = { ...base.situation, playNumber: ++play, ballX: base.situation.ballX + dir * (baseToGoal - (toGoal ?? baseToGoal)) };
       cur = situation; curOpp = base.calls.opposing.players;
-      const res = resolver!.simulatePlay({ ...base, situation, options: { detail: 'summary' } });
+      // A forced punt rush count: every share but the one for `rushK` reads 0 (6 = all of r0..r5 at 0).
+      const params = rushK === null ? base.params : { version: base.params.version, has: (n: string) => base.params.has(n), num: (n: string) => (n.startsWith('stlook.puntRush.r') ? (n === `stlook.puntRush.r${rushK}` ? 1 : 0) : base.params.num(n)) };
+      const res = resolver!.simulatePlay({ ...base, params, situation, options: { detail: 'summary' } });
       tally(key, res.truth.events);
     }
    }
   };
-  if (caught.fg) for (const d of FG_DIST) replay(all.fg, d - 17, `fg ${d}`);
-  if (caught.try) replay(all.try, null, 'try');
+  const puntOnly = !!process.env.KB_PUNT_ONLY;
+  if (caught.fg && !puntOnly) for (const d of FG_DIST) replay(all.fg, d - 17, `fg ${d}`);
+  if (caught.try && !puntOnly) replay(all.try, null, 'try');
   if (caught.punt) {
     for (const f of PUNT_FROM) replay(all.punt, f, `punt own ${100 - f}`);
+    // By rush count at midfield, for the fit to blocks by rusher count (PFF puntRushers).
+    for (let k = 0; k <= 6; k++) replay(all.punt, 55, `punt rush ${k}`, k);
     const o = caught.punt.calls.opposing;
     if (o.unit === 'return') replay({ ...caught.punt, calls: { ...caught.punt.calls, opposing: { ...o, returnKind: 'punt_block' } } }, 55, 'punt block call');
   }
