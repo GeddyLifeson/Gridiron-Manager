@@ -52,6 +52,8 @@ export interface SeasonPortHost {
    * kickoff, or null with no gate (head coach, no chair below one, no world). The console refuses the rest.
    */
   learned?(): ReadonlySet<string> | null;
+  /** Keeps the football desk on the book the user works in (his head coach's, below the head chair) before the week's sheets are read. */
+  syncBook?(): void;
   /** Called once when the seat's game week closes at kickoff: what the week's meetings, practice and film taught him. */
   weekTaught?(loop: weekLoop.SeatWeekLoop): void;
 }
@@ -84,7 +86,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   let gameDay = false;
   let field: LiveField | null = null;
   // The desk's game week is the seat's next game: a new game gets the staff's fresh sheets, the same game keeps edits.
-  const syncDesk = () => { if (host.football) { const g = sp.nextSeatGame(); host.football.prepare(g ? String(g.context.fixture.gameId) : null); } };
+  const syncDesk = () => { host.syncBook?.(); if (host.football) { const g = sp.nextSeatGame(); host.football.prepare(g ? String(g.context.fixture.gameId) : null); } };
   // The user's breakdown tags reach the staff's opponent study (S3.3.1 rule 4).
   const loopOptions: weekLoop.WeekLoopOptions = host.userTags ? { userTags: (o) => host.userTags!(o) } : {};
   // The seat's week for the coming step, opened when the office first advances into it.

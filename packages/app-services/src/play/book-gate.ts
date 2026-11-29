@@ -26,6 +26,13 @@ export function learnedOf(world: loop.LiveWorld | null | undefined): ReadonlySet
   return ids === null ? null : new Set([...ids, ...ALWAYS_CALLABLE]);
 }
 
+/** His head coach's book while he holds a chair below one (the book his sheets are drafted from), or null. */
+export function bossBookOf(world: loop.LiveWorld | null | undefined): { readonly teamId: number; readonly headId: number; readonly ids: readonly string[] } | null {
+  if (!world || world.userPersonId === null) return null;
+  const wb = turnover.workingBook(world, world.userPersonId);
+  return wb === null ? null : { teamId: wb.teamId, headId: wb.headId, ids: full.bookIds(wb.book) };
+}
+
 /** The console setup with the book gate set (unchanged when there is no gate). */
 export function gatedConsole(cfg: ConsoleConfig, learned: ReadonlySet<string> | null): ConsoleConfig {
   return learned === null ? cfg : { ...cfg, learned };

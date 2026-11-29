@@ -6,7 +6,8 @@ import { describe, it, expect } from 'vitest';
 import type { PersonRecord } from '@gm/schema';
 import { full, type gameplan as gp } from '@gm/football-content';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
-import { SeasonPlay, gatedConsole, learnFromWeek, learnedOf, weekBookLearning } from '../../src/play/index.ts';
+import { FootballDesk, SeasonPlay, bossBookOf, gatedConsole, learnFromWeek, learnedOf, weekBookLearning } from '../../src/play/index.ts';
+import { playbook as pb } from '@gm/football-content';
 import { SeatWeekLoop } from '../../src/week-loop/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
@@ -141,5 +142,25 @@ describe("boss's book gate on game days", () => {
     expect(views.some((v) => v.learned)).toBe(true);
     expect(views.some((v) => !v.learned)).toBe(true);
     expect(gatedConsole(cfg, null)).toBe(cfg);
+  });
+
+  it("the desk drafts from the head coach's own book: every sheet play is in his book, a new head brings a new book", () => {
+    const world = seatedWorld();
+    const boss = bossBookOf(world)!;
+    expect(boss).not.toBeNull();
+    const clock = new Set(full.FULL_PLAYS.filter((p) => p.kind === 'kneel' || p.kind === 'spike').map((p) => p.id));
+    const inBook = new Set([...boss.ids, ...clock]);
+    const desk = new FootballDesk({ teamId: boss.teamId, ruleSetId: 'college_2026', level: 'college' });
+    // The generic starter book holds plays outside his boss's book.
+    expect([...desk.playbook.plays.keys()].some((id) => !inBook.has(id))).toBe(true);
+    expect(desk.adoptBook(boss.ids)).toBe(true);
+    expect(desk.adoptBook(boss.ids)).toBe(false);
+    expect([...desk.playbook.plays.keys()].sort()).toEqual([...inBook].filter((id) => full.FULL_PLAYS.some((p) => p.id === id) || full.FULL_DEFENSE.some((d) => d.id === id)).sort());
+    const sheets = desk.sheets();
+    const sheetPlays = [...sheets.offense.boxes, ...sheets.defense.boxes].flatMap((b) => b.entries.map((e) => e.call.playId));
+    expect(sheetPlays.length).toBeGreaterThan(0);
+    for (const id of sheetPlays) expect(inBook.has(id)).toBe(true);
+    // The starter book is unchanged by the generalised builder.
+    expect([...pb.starterBook('1').book.plays.keys()].length).toBe(20);
   });
 });

@@ -86,13 +86,25 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // The week's install meetings, practice reps and self-scout film on the desk's sheets (the ones he calls from) teach it.
   const liveWorld = s.live?.world ?? null;
   const learned = () => play.learnedOf(liveWorld);
+  // Below the head coach the desk's sheets are drafted from the head coach's own book, not the generic starter: a
+  // new head coach (or a new job) brings a new book. As head coach he keeps the book he has built.
+  let bookKey: string | null = null;
+  const syncBook = (): void => {
+    const b = play.bossBookOf(liveWorld);
+    const key = b ? `${b.teamId}:${b.headId}` : 'own';
+    if (key === bookKey) return;
+    bookKey = key;
+    if (b) football.adoptBook(b.ids);
+  };
+  syncBook();
   const weekTaught = (l: weekLoop.SeatWeekLoop): void => {
     if (!liveWorld) return;
+    syncBook();
     const sheets = football.sheets();
     play.learnFromWeek(liveWorld, play.weekBookLearning(sheets, l.installFor(sheets), l.selfScout !== null));
   };
   const base0 = careerPortFromSeason(sp, {
-    seatRole, learned, weekTaught,
+    seatRole, learned, weekTaught, syncBook,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
