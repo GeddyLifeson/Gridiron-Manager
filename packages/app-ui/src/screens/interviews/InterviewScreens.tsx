@@ -17,6 +17,8 @@ const box = { border: `1px solid ${v('line.default')}`, background: v('surface.p
 export interface SitSource {
   view(): SitView | null;
   act(a: SitAction): void;
+  /** Take or turn down an offered job (shown once offered). */
+  answerOffer?(accept: boolean): void;
 }
 export interface HireSource {
   view(): HireView | null;
@@ -68,6 +70,12 @@ export function InterviewScreen({ source, readOnly = false, onOpenTool }: Interv
       <Tasks tasks={view.tasks} onOpen={onOpenTool} readOnly={!open} />
       <p className="gm-line">{it('iv.progress', { done: view.done, total: view.questions.length })}</p>
       {open ? <button type="button" disabled={!view.canSubmit} onClick={() => source.act({ kind: 'submit' })}>{it('iv.submit')}</button> : null}
+      {view.stage === 'offered' && !readOnly && source.answerOffer ? (
+        <div role="group">
+          <button type="button" onClick={() => source.answerOffer!(true)}>{it('iv.accept')}</button>{' '}
+          <button type="button" onClick={() => source.answerOffer!(false)}>{it('iv.turn_down')}</button>
+        </div>
+      ) : null}
     </section>
   );
 }

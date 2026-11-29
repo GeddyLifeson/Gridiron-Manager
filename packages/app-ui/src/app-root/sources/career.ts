@@ -3,7 +3,7 @@
 // (never true ratings) and gives each screen its empty view when the save holds nothing for it yet. The career
 // root spreads these fields into buildRoutes through the port's route-sources hook, so this file never edits
 // CareerRoot.
-import type { careerScreens } from '@gm/app-services';
+import type { careerScreens, interviewRoom } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { NotebookHost } from '../../screens/notebook/index.ts';
 import { screenById } from '../../shell/registry.ts';
@@ -20,7 +20,7 @@ export function screenPath(screenId: string): string | null {
  * screens here only read, so it is kept for the commands the career core adds later (CR-CS-2).
  * The assignment list mounts only while the coach holds a ladder seat (O7.2.1).
  */
-export function careerSources(host: careerScreens.CareerHost, _redraw?: () => void): Pick<RouteSources, 'career' | 'assignments'> {
+export function careerSources(host: careerScreens.CareerHost, _redraw?: () => void, onIntent?: NonNullable<RouteSources['career']>['onIntent']): Pick<RouteSources, 'career' | 'assignments'> {
   if (host.personId === null) return {};
   const out: { -readonly [K in 'career' | 'assignments']?: RouteSources[K] } = {
     career: {
@@ -30,6 +30,7 @@ export function careerSources(host: careerScreens.CareerHost, _redraw?: () => vo
       record: () => host.record(),
       finance: () => host.finance(),
       life: () => host.life(),
+      ...(onIntent ? { onIntent } : {}),
     },
   };
   const first = host.assignments();
@@ -68,5 +69,34 @@ export function notebookSource(host: careerScreens.CareerHost, o: NotebookSource
       return r;
     },
     exportText: () => { o.save?.(host.notebookText()); },
+  };
+}
+
+/**
+ * The interview screens over the world's searches: people.hiring for his own staff (he reads the candidates,
+ * marks answers, passes, offers or hands a chair to the lead below him) and coach.interview for the jobs he
+ * applied for (he answers the panel and hands in his work; offered, he takes or turns down the job). His acts
+ * go to the world as commands and take effect on the next pass. Each screen mounts only while it has
+ * something to show.
+ */
+export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHost | null; readonly sit?: interviewRoom.SitHost | null }, redraw?: () => void): Pick<RouteSources, 'interviews'> {
+  const out: { hire?: NonNullable<RouteSources['interviews']>['hire']; sit?: NonNullable<RouteSources['interviews']>['sit'] } = {};
+  const hire = hosts.hire;
+  const sit = hosts.sit;
+  if (hire && hire.chairs().length > 0) out.hire = { view: () => hire.view(), act: (a) => { if (hire.act(a).ok) redraw?.(); } };
+  if (sit && sit.view() !== null) {
+    out.sit = {
+      view: () => sit.view(), act: (a) => { if (sit.act(a).ok) redraw?.(); },
+      answerOffer: (accept) => { if (sit.answerOffer(accept).ok) redraw?.(); },
+    };
+  }
+  return out.hire || out.sit ? { interviews: out } : {};
+}
+
+/** The job market's apply button (`market.apply`, target the opening's chair) over the world's held chairs. */
+export function applyIntent(sit: interviewRoom.SitHost, redraw?: () => void): NonNullable<NonNullable<RouteSources['career']>['onIntent']> {
+  return (_p, i) => {
+    if (i.command !== 'market.apply' || typeof i.target !== 'number') return;
+    if (sit.apply(i.target).ok) redraw?.();
   };
 }

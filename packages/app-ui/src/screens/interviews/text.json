@@ -20,6 +20,8 @@
     "iv.stage.submitted": "Done. They will be in touch.",
     "iv.stage.offered": "They offered you the job.",
     "iv.stage.not_offered": "They went another way.",
+    "iv.accept": "Take the job",
+    "iv.turn_down": "Turn it down",
     "grade.excellent": "excellent",
     "grade.good": "good",
     "grade.fair": "fair",
