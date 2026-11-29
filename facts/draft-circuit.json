@@ -95,9 +95,7 @@
      "quote": "They don't count against your 30s, so that's a good thing."
     }
    ],
-   "usedBy": [
-    "packages/app-services/src/play/draft-circuit.ts"
-   ],
+   "usedBy": [],
    "notes": "Not yet in the game: the world carries no club or school geography to decide who is local (DC-03).",
    "status": "Verified",
    "statusHistory": [
@@ -328,9 +326,7 @@
      "quote": "draft prospects who played high school or college ball locally"
     }
    ],
-   "usedBy": [
-    "packages/app-services/src/play/draft-circuit.ts"
-   ],
+   "usedBy": [],
    "notes": "Corrects the 50-mile reading in the first handoff. PFT says the league office decides the metro area from the 2011 Rand-McNally Road Atlas. In the game since 2026-11-29 for the college part: club and school metros from metro-areas.json (0008, DC-03). The grew-up part waits for world hometowns.",
    "status": "Verified",
    "statusHistory": [
@@ -378,10 +374,7 @@
      "quote": "All 370 site rows: the three paths name the same MSA or all name none (0 disagreements)."
     }
    ],
-   "usedBy": [
-    "packages/app-services/src/play/draft-circuit.ts",
-    "packages/football-content/data/world/metro-areas.json"
-   ],
+   "usedBy": [],
    "notes": "Read and rebuilt by research/metro-areas/fetch.py and build.py; the build refuses any site where the paths disagree. A first pass with the 20m plotly county outlines missed lake and coast points and two border points, so path c uses the legal TIGER extents. The OMB area stands in for the league's own metro maps (F-draft-circuit-0009).",
    "status": "Verified",
    "statusHistory": [
