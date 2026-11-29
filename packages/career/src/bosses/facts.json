@@ -32,9 +32,17 @@
         }
       ],
       "status": "1 of 3",
-      "usedBy": ["career.bosses power.odds.*"],
+      "usedBy": [
+        "career.bosses power.odds.*"
+      ],
       "notes": "Both sources relay one survey, so they are one independence group. The article text says four head coaches; its own table lists five (Atlanta included). Ten years old: used as a starting distribution only (L5.2.1).",
-      "statusHistory": [{ "date": "2026-11-26", "status": "1 of 3", "reason": "G-48 load; Bleacher Report table read 2026-11-26 confirms the R35 tally." }]
+      "statusHistory": [
+        {
+          "date": "2026-11-26",
+          "status": "1 of 3",
+          "reason": "G-48 load; Bleacher Report table read 2026-11-26 confirms the R35 tally."
+        }
+      ]
     },
     {
       "id": "F-bosses-0002",
@@ -57,9 +65,17 @@
         }
       ],
       "status": "1 of 3",
-      "usedBy": ["career.bosses (evidence only: shows owners holding final say far more often than the 2016 survey)"],
+      "usedBy": [
+        "career.bosses (evidence only: shows owners holding final say far more often than the 2016 survey)"
+      ],
       "notes": "Classification of owner-presidents is a judgment call. Not used as odds; recorded because it disagrees with F-bosses-0001 on the owner share.",
-      "statusHistory": [{ "date": "2026-11-26", "status": "1 of 3", "reason": "G-48 load." }]
+      "statusHistory": [
+        {
+          "date": "2026-11-26",
+          "status": "1 of 3",
+          "reason": "G-48 load."
+        }
+      ]
     },
     {
       "id": "F-bosses-0003",
@@ -82,8 +98,80 @@
         }
       ],
       "status": "1 of 3",
-      "usedBy": ["career.bosses (evidence only: the head-coach weight of 5 still matches in 2026)"],
-      "statusHistory": [{ "date": "2026-11-26", "status": "1 of 3", "reason": "G-48 load." }]
+      "usedBy": [
+        "career.bosses (evidence only: the head-coach weight of 5 still matches in 2026)"
+      ],
+      "statusHistory": [
+        {
+          "date": "2026-11-26",
+          "status": "1 of 3",
+          "reason": "G-48 load."
+        }
+      ]
+    },
+    {
+      "id": "F-bosses-0004",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Some pro club owners hold a standing in-season meeting with the head coach each week, the day after the game (L5.1.2 meeting cadence). A count of reported examples, not a share of owners: no source measures how many owners do this.",
+      "value": "weekly",
+      "unit": "meetings",
+      "validFor": "2020 to 2025 seasons",
+      "sources": [
+        {
+          "citation": "Browns transcript, Jimmy Haslam press conference, 2020-01-14 (WTAM)",
+          "locator": "https://wtam.iheart.com/content/2020-01-14-browns-transcript-jimmy-haslam-press-conference-jan-14-2020/ (read through a fetch extract; research/owner-meetings-sources-2026-11-29.md 1a, A2)",
+          "dateRead": "2026-11-29",
+          "howRead": "primary text",
+          "independenceGroup": "haslam-browns-2020",
+          "primary": false,
+          "quote": "If you owned a pro football team, would you meet with the head coach Monday after the game? Of course you would. Of course we would. ... And they are 30 minutes to an hour meeting.",
+          "value": "weekly"
+        },
+        {
+          "citation": "Yardbarker (The SportsRush), 2025-12-31, Liam Coen on The Pat McAfee Show",
+          "locator": "https://www.yardbarker.com/nfl/articles/we_meet_every_monday_liam_coen_reveals_how_shahid_khans_weekly_meetings_are_fueling_jaguars_success_this_season/s1_17667_43269974 (fetch extract; research file 1a, B)",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "khan-jaguars-2025",
+          "primary": false,
+          "quote": "We meet every Monday and go through it. Go through the game, go through what's next,",
+          "value": "weekly"
+        },
+        {
+          "citation": "Heavy.com, 2026-01-30, 'Seahawks Drops Rare Detail on Owner Jody Allen's Role Going Into Super Bowl'",
+          "locator": "https://heavy.com/sports/nfl/seattle-seahawks/mike-macdonald-jody-allen-weekly-zoom-meetings/ (fetch extract; research file 1a, C)",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "allen-seahawks-2025",
+          "primary": false,
+          "quote": "It's on Zoom",
+          "value": "weekly"
+        },
+        {
+          "citation": "Atlanta Journal-Constitution, 2025-12-09, 'Falcons' Raheem Morris feels he has 100% of Arthur Blank's support'",
+          "locator": "https://www.ajc.com/sports/2025/12/falcons-raheem-morris-feels-he-has-100-of-arthur-blanks-support (fetch extract; research file 1a, D)",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "blank-falcons-2025",
+          "primary": false,
+          "quote": "their Monday meetings",
+          "value": "weekly"
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [
+        "career.bosses meeting.weeklyInvolvement (cadence)",
+        "app-services play/owner-office.ts"
+      ],
+      "notes": "Four owners, four origins (Haslam, Khan, Allen, Blank). Counter-examples exist (Lurie with Sirianni 2022: no meetings; the Pegulas 2017: as needed), so the game keeps both weekly and monthly cadences by involvement. Pages were read through a fetch extract; re-open each URL to confirm the quote wording when next touched. The 0.6 involvement cut between weekly and monthly has no source (no measured share of owners exists).",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "Owner meetings thread: four independent reported examples, research/owner-meetings-sources-2026-11-29.md 1a."
+        }
+      ]
     }
   ]
 }

@@ -26,7 +26,7 @@ Owner, general manager and athletic director relations, business side. Bible: L5
 
 ## Facts
 
-`facts.json`: F-bosses-0001 (2016 ESPN survey, 21:5:4:2; two outlets relay one survey, so 1 of 3), F-bosses-0002 (a 2015 list, 20:3:9:0, which disagrees on the owner share), F-bosses-0003 (January 2026: five head coaches named with final say). The odds in `params.ts` are the bible's starting values anchored on F-bosses-0001; every other number is a named parameter (basis `bible` with its leaf, or `assumption`).
+`facts.json`: F-bosses-0001 (2016 ESPN survey, 21:5:4:2; two outlets relay one survey, so 1 of 3), F-bosses-0002 (a 2015 list, 20:3:9:0, which disagrees on the owner share), F-bosses-0003 (January 2026: five head coaches named with final say), F-bosses-0004 (some owners meet the head coach weekly, the day after games: four reported examples, Verified; no measured share exists, so the weekly/monthly cut stays an assumption). The odds in `params.ts` are the bible's starting values anchored on F-bosses-0001; every other number is a named parameter (basis `bible` with its leaf, or `assumption`).
 
 ## Contracts and requests owed
 
