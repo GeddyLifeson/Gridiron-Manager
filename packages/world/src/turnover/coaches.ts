@@ -653,7 +653,8 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     const prev = last.get(id);
     const boss = reviewingBoss(c.world, s.level, bossJob, bossId);
     let lastOverall = prev && prev.bossId === bossId ? prev.overall : null;
-    if (founding && !prev) {
+    // The user starts his career this season, so he has no past season under this boss.
+    if (founding && !prev && id !== u) {
       const h = stream(c.world.seed, STREAM_COACHES, ['staff_review_history', id]);
       if (h.chance(param('coach.foundingSameBossShare'))) lastOverall = foundingLastOverall(standards.get(s.level)!, h);
     }

@@ -163,7 +163,7 @@ export interface StaffReview {
  */
 /**
  * SR-9 founding history: the staffs a world starts with did not all arrive this year. At the world's first review
- * an assistant with no review on record has worked last season under the same boss with chance
+ * an assistant with no review on record (never the user, who starts his career that season) has worked last season under the same boss with chance
  * `coach.foundingSameBossShare`; that season's overall is the boss's read of a holder drawn from the job's own spread
  * (placed on the pooled scale, independent of this season's mark) plus the read error (SR-7). Without it the first
  * review lets nobody go and the second meets a staff where almost every assistant has two seasons under one boss
