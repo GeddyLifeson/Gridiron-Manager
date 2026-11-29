@@ -38,6 +38,17 @@ function pickLabel(p: UiPickLabel): string {
 }
 
 function Clock({ view }: { view: DraftRoomUi }) {
+  // Before the draft no clock runs yet: the first pick's club is shown, and the user orders his board.
+  if (view.myList) {
+    const c = view.clock;
+    return (
+      <div role="status" data-draft="before" style={box}>
+        <strong>{dt('dr.before.title')}</strong>
+        {c ? <p className="gm-line">{dt('dr.before.first', { club: c.clubName })}</p> : null}
+        <p className="gm-line">{dt(`dr.before.${view.authority.authority}`)}</p>
+      </div>
+    );
+  }
   if (view.complete) return <p role="status" data-draft="complete">{dt('dr.complete')}</p>;
   const c = view.clock;
   if (!c) return <p role="status">{view.waitingForDay !== null ? dt('dr.waitingDay', { day: view.waitingForDay }) : dt('dr.none')}</p>;
@@ -62,7 +73,7 @@ function Lean({ view, readOnly, onIntent }: { view: DraftRoomUi; readOnly: boole
       <h2>{dt(advise ? 'dr.lean.gm' : 'dr.lean.title')}</h2>
       {top ? <p>{dt('dr.lean.likes', { name: top.name, position: top.position })}</p> : null}
       {view.lean.length ? <p className="gm-line">{dt('dr.lean.top', { names: view.lean.map((l) => l.name).join(', ') })}</p> : null}
-      {advise ? (
+      {advise && !view.myList ? (
         <>
           <p data-stance={view.stance?.kind ?? 'silent'}>{dt('dr.stance.current', { stance: stanceText(view, view.stance ?? { kind: 'silent' }) })}</p>
           <p className="gm-line">{dt(`dr.insist.${view.nextInsist}`, { count: view.insistsMade })}</p>
@@ -74,7 +85,7 @@ function Lean({ view, readOnly, onIntent }: { view: DraftRoomUi; readOnly: boole
           ) : null}
         </>
       ) : null}
-      {!readOnly && !userMayAct(view) && !view.complete ? <button type="button" onClick={() => onIntent({ kind: 'advance' })}>{dt('dr.lean.advance')}</button> : null}
+      {!readOnly && !view.myList && !userMayAct(view) && !view.complete ? <button type="button" onClick={() => onIntent({ kind: 'advance' })}>{dt('dr.lean.advance')}</button> : null}
     </section>
   );
 }
@@ -85,8 +96,24 @@ function Grade({ line }: { line: UiBoardLine }) {
   return <span data-grade="graded" title={dt('dr.board.band', { band: g.bandText })}>{g.text}</span>;
 }
 
+/** Before the draft: the user's board moves (add, up, to the top, off). A delegated field takes no list. */
+function ListActions({ line, list, view, onIntent }: { line: UiBoardLine; list: readonly number[]; view: DraftRoomUi; onIntent(i: DraftIntent): void }) {
+  if (view.authority.authority === 'delegated') return null;
+  const at = list.indexOf(line.personId);
+  const move = (to: number | null) => onIntent({ kind: 'list', personId: line.personId, at: to });
+  if (at < 0) return <button type="button" data-list-add={line.personId} onClick={() => move(list.length)}>{dt('dr.list.add', { name: line.name })}</button>;
+  return (
+    <>
+      {at > 0 ? <><button type="button" data-list-up={line.personId} onClick={() => move(at - 1)}>{dt('dr.list.up', { name: line.name })}</button>{' '}</> : null}
+      {at > 1 ? <><button type="button" data-list-top={line.personId} onClick={() => move(0)}>{dt('dr.list.top', { name: line.name })}</button>{' '}</> : null}
+      <button type="button" data-list-off={line.personId} onClick={() => move(null)}>{dt('dr.list.off', { name: line.name })}</button>
+    </>
+  );
+}
+
 function Actions({ line, view, readOnly, onIntent }: { line: UiBoardLine; view: DraftRoomUi; readOnly: boolean; onIntent(i: DraftIntent): void }) {
   if (readOnly || line.taken) return null;
+  if (view.myList) return <ListActions line={line} list={view.myList} view={view} onIntent={onIntent} />;
   const a = view.authority.authority;
   if (a === 'decide') {
     return userMayAct(view) ? <button type="button" onClick={() => onIntent({ kind: 'pick', personId: line.personId })}>{dt('dr.board.pick', { name: line.name })}</button> : null;

@@ -143,6 +143,8 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     ruleSetId: s.ruleSetId, setDepthChart: (d) => sp.setDepthChart(d),
     ...(s.year ? { year: s.year } : {}),
   };
+  // The world's front office reads the user's offseason lists as his (draft room, free agency; OD-02 by his job).
+  if (s.year) s.year.userPersonId = live.userPersonId;
   // The seat's games are played from the user's depth chart (the staff's opening chart until he edits it).
   sp.setDepthChart(play.seatDepthOf(seat.world, seat.teamId));
   // One live seat per open game, built at kickoff from the sheet and the game's rule set (headset cap).

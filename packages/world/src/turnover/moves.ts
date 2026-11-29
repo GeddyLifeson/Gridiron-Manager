@@ -9,6 +9,7 @@ import { development, draft } from '@gm/league';
 import { cohorts } from '@gm/people';
 import type { RuleSet } from '@gm/schema';
 import { applyForfeits } from '../compliance/penalties.ts';
+import { contractsOf, lastYear } from '../contracts/state.ts';
 import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import { RELEASED } from '../loop/events.ts';
@@ -366,6 +367,24 @@ export function draftPreview(world: LiveWorld, b: TurnoverBinding, level: Level)
 /** The free agents the next `moves` pass offers, oldest pool first (C8). */
 export function freeAgentPreview(world: LiveWorld): number[] {
   return freeAgentPools(world).flatMap((k) => world.pools.get(k) ?? []).filter((id) => available(world, id));
+}
+
+/**
+ * The pending free agents of the coming moves pass (C8.1.1): pro players still on a club's roster whose contract's
+ * last league year is before the world's league year. Their club decides on each at the start of the pass
+ * (`letWalk`, K7.4.1 rule 3); the ones it does not keep join the market. Empty in a world without contracts,
+ * where nobody's contract runs out.
+ */
+export function pendingFreeAgents(world: LiveWorld, b: TurnoverBinding): { readonly personId: number; readonly teamId: number }[] {
+  const season = world.date.seasonYear;
+  const out: { personId: number; teamId: number }[] = [];
+  for (const c of contractsOf(world).active) {
+    // A league with a seasons-of-competition limit (college) has no free agency (P1.3.3: the rule key, not the level).
+    if (lastYear(c) >= season || b.rule(levelOfTeam(world, c.teamId), 'eligibility.seasons_of_competition') !== undefined) continue;
+    if (!(world.rosters.get(c.teamId) ?? []).includes(c.personId) || !available(world, c.personId)) continue;
+    out.push({ personId: c.personId, teamId: c.teamId });
+  }
+  return out.sort((a, b) => a.personId - b.personId);
 }
 
 function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<number, number>): number[] {
