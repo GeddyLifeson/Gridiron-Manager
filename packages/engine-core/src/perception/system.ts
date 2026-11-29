@@ -9,7 +9,7 @@
 // it stays there, so a peripheral track is offset, not jittering at the tick rate. This is a reading
 // of the leaf, listed in the WP report.
 import {
-  BALL_STATES, MOVE_MODES, SLOT_COUNT, SLOTS_PER_TEAM, TICK_S, issToZ, roundSimS,
+  BALL_STATES, BEHAVIORS, MOVE_MODES, SLOT_COUNT, SLOTS_PER_TEAM, TICK_S, issToZ, roundSimS,
   type PerceivedView, type RandomStream, type TickWorld,
 } from '@gm/schema';
 import { dCos, dSin, PI, TWO_PI } from '../dmath.ts';
@@ -27,6 +27,13 @@ const Z_BEHIND = 0, Z_CENTRAL = 1, Z_PERIPHERAL = 2;
 const HELD = BALL_STATES.indexOf('held'), LOOSE = BALL_STATES.indexOf('loose');
 const PASS_FLIGHT = BALL_STATES.indexOf('passInFlight'), KICK_FLIGHT = BALL_STATES.indexOf('kickInFlight');
 const M_DOWN = MOVE_MODES.indexOf('down');
+/**
+ * Blockers (J3.1.2 "the assignment's priority order"): a blocker's assignment is a defender, so with no keys of his
+ * own his eyes go to the nearest opponents before the nearest teammates. Without this a fullback or a pulling guard
+ * standing among his own linemen filled his whole attention set with team-mates, lost every defender after
+ * `staleDropS` and stood still (power's kick-out back did not move for 1.2 s).
+ */
+const BLOCKERS = new Set(['runBlock', 'pull', 'passSet', 'returnBlock', 'kickReturnBlock', 'protectKick'].map((b) => BEHAVIORS.indexOf(b as never)).filter((i) => i >= 0));
 const R_UNKNOWN = 0, R_RUN = 1, R_PASS = 2, R_SCREEN = 3, R_DRAW = 4;
 const G_HEADING = 0, G_SLOT = 1, G_BALL = 2, G_POINT = 3, G_HOLD = 4;
 const MAX_CALLS = 64;
@@ -373,6 +380,15 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
       for (let k = 0; k < myKeys.length && n < room; k++) {
         const e = myKeys[k]!;
         if (e >= 0 && e < SLOT_COUNT && zone[e] !== Z_BEHIND && picked[e] === 0) { picked[e] = 1; n++; }
+      }
+      if (BLOCKERS.has(pl.behavior[s]!)) {
+        const oppLo = s < SLOTS_PER_TEAM ? SLOTS_PER_TEAM : 0;
+        while (n < room) {
+          let best = -1;
+          for (let e = oppLo; e < oppLo + SLOTS_PER_TEAM; e++) if (zone[e] !== Z_BEHIND && picked[e] === 0 && (best < 0 || dist2[e]! < dist2[best]!)) best = e;
+          if (best < 0) break;
+          picked[best] = 1; n++;
+        }
       }
       while (n < room) {
         let best = -1;
