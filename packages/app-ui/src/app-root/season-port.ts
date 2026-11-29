@@ -42,6 +42,13 @@ export interface SeasonPortHost {
    * coordinator keeps only his own unit on the console; any other seat below head coach calls nothing.
    */
   seatRole?(): ReturnType<typeof play.seatRoleOf>;
+  /**
+   * The seat's film room carried from earlier seasons (and the save). A room for another team (a new job) is not
+   * used: the port opens a fresh one.
+   */
+  readonly film?: weekLoop.SeatFilmRoom;
+  /** Called after the film screens change the room (a grade, a note, a correction accepted, a reel built). */
+  filmChanged?(): void;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -106,11 +113,12 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     level: host.level, coachId: 0, market: host.marketOf?.(sp.keyOf(sp.seatTeamId)) ?? MIDDLE_MARKET, nameOf: (id) => sp.nameOf(id),
   });
   const desk = host.weekRules ? new weekLoop.WeekDesk(viewLoop, { rules: host.weekRules, countable: host.level === 'college', trip, pressSession }) : null;
-  const film = new weekLoop.SeatFilmRoom(sp.seatTeamId, sp.options.seedHex);
+  const film = host.film && host.film.teamId === sp.seatTeamId ? host.film : new weekLoop.SeatFilmRoom(sp.seatTeamId, sp.options.seedHex);
+  film.season = host.seasonYear;
   // The film field is the club's own games' field, known once the first game is filed; the strips are the club's
   // home strip and the theme's away colours (the film room holds games against many opponents).
   const filmColours = () => host.colours?.(sp.keyOf(sp.seatTeamId)) ?? TOKEN_TEAMS[0];
-  let filmView: FilmView = { geometry: null, home: TOKEN_TEAMS[0], away: TOKEN_TEAMS[1] };
+  let filmView: FilmView = { geometry: film.geometry, home: film.geometry ? filmColours() : TOKEN_TEAMS[0], away: TOKEN_TEAMS[1] };
   let filmTap: presentationLive.LiveTap | null = null;
   let filmFixture: { readonly home: number; readonly away: number } | null = null;
   // A staff-run seat game is filmed like a called one (N1): its resolver is tapped for each play's path and the
@@ -243,7 +251,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       if (!host.pool) { sp.finishGame(); done(); return; }
       return sp.finishGameIn(host.pool, onProgress).then(done);
     },
-    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id)), ...statisticsSources(sp) }),
+    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id), () => host.filmChanged?.()), ...statisticsSources(sp) }),
     liveField: () => field,
     delegateGame: (onProgress) => {
       const done = () => { gameDay = false; loop = null; };

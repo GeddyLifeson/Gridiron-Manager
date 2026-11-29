@@ -8,11 +8,13 @@ import { RULE_SET_FILES, LEAGUE_RULES_IDS } from '@gm/rules-data';
 import { DUMMY_PARAMETER_SET, ENGINE_VERSION } from '@gm/engine-game';
 import { type SaveHeader, type WorldState, type WorldSummaryModel, WorldSummaryModel as WorldSummarySchema } from '@gm/schema';
 import {
-  save as saveCore, migrations, type SqlDriver, type ContentItem, type ReplayDeps,
+  save as saveCore, migrations, retention, type SqlDriver, type ContentItem, type ReplayDeps,
 } from '@gm/store';
 import type { Platform } from './platform.ts';
 import type { CareerYear, CareerYearOptions } from './play/career-year.ts';
 import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta } from './play/career-save.ts';
+import { readFilm, writeFilm } from './play/film-save.ts';
+import type { SeatFilmRoom } from './week-loop/film-room.ts';
 
 export const APP_SERVICES_VERSION = `app 0.0.1 / ${ENGINE_VERSION}`;
 
@@ -274,6 +276,19 @@ export class WorldService {
   loadCareerYear(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>): Promise<CareerYear | null> {
     return readCareerYear(this.driver, o);
   }
+
+  /**
+   * Writes the seat's film room into this save and flushes it (P5.4.1): first the room drops the games older than
+   * the save's user-film window (store.retention.<profile>.userFilm, the current season counting as one).
+   */
+  async saveFilm(room: SeatFilmRoom, currentSeason: number): Promise<void> {
+    room.prune(currentSeason, retention.retentionPolicy(this.save.header().settings.retentionProfile).userFilm);
+    await writeFilm(this.driver, room);
+    await this.platform.flushSave(this.saveName, this.driver);
+  }
+
+  /** The film room this save holds, or null when it has none. */
+  loadFilm(): Promise<SeatFilmRoom | null> { return readFilm(this.driver); }
 
   /** Where the saved live world stands, without restoring it; null when the save has none. */
   liveWorldMeta(): Promise<LiveWorldMeta | null> { return readLiveWorldMeta(this.driver); }

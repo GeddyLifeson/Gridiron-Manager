@@ -28,6 +28,8 @@ export interface CareerSeasonStart {
    * on a quick start (no world).
    */
   readonly year?: play.CareerYear;
+  /** The seat's film room from earlier seasons or the save (P5.4.1): its games and the film work carry on. */
+  readonly film?: weekLoop.SeatFilmRoom;
 }
 
 /** The seat's football desk and play designer in the career save. */
@@ -37,7 +39,7 @@ export interface CareerDeskSave {
 }
 
 /** What the shell host supplies. Without `consoleConfig` the console calls from the football desk's sheets. */
-export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleConfig' | 'football'> & {
+export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleConfig' | 'football' | 'film' | 'filmChanged'> & {
   readonly consoleConfig?: SeasonPortHost['consoleConfig'];
   /** Key bindings for the desk's console setup (sheet key hints skip the console's own keys). */
   readonly bindings?: readonly { readonly context: string; readonly keys: readonly string[] }[];
@@ -49,7 +51,9 @@ export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleC
    * The offseason, once the season is over (career year only): the host runs the world's season point and opens
    * the next season with a fresh port. The coach's desk of this season comes with it.
    */
-  readonly onOffseason?: (desk: CareerDeskSave, onProgress?: (p: { readonly done: number; readonly total: number }) => void) => void | Promise<void>;
+  readonly onOffseason?: (desk: CareerDeskSave, onProgress?: (p: { readonly done: number; readonly total: number }) => void, film?: weekLoop.SeatFilmRoom) => void | Promise<void>;
+  /** Called with the film room whenever a game was filed or the film screens changed it (the career save writes it). */
+  readonly onFilmChange?: (film: weekLoop.SeatFilmRoom, seasonYear: number) => void;
 };
 
 export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, host: CareerHost): CareerPort {
@@ -73,19 +77,34 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // on the call sheet is the sheet called on game day.
   const football = new play.FootballDesk({ teamId: sp.seatTeamId, ruleSetId: s.ruleSetId, level: s.level });
   if (s.restoreDesk) football.restore(s.restoreDesk.football);
-  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, onOffseason, ...rest } = host;
+  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, onOffseason, onFilmChange, ...rest } = host;
+  // One film room for the seat team across seasons: the save's, the last season's, or a fresh one (a new team).
+  const film = s.film && s.film.teamId === sp.seatTeamId ? s.film : new weekLoop.SeatFilmRoom(sp.seatTeamId, sp.options.seedHex);
+  let filmKey = film.version;
+  const filmSaved = (): void => {
+    if (!onFilmChange || film.version === filmKey) return;
+    filmKey = film.version;
+    onFilmChange(film, s.seasonYear);
+  };
   // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
   const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
   const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
   const base0 = careerPortFromSeason(sp, {
     seatRole,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
-    ...rest, level: s.level, seasonYear: s.seasonYear, football,
+    ...rest, level: s.level, seasonYear: s.seasonYear, football, film, filmChanged: filmSaved,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
   });
   // Every step that moves the season hands its save to the host (the career save writes it).
-  const saved = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); onSeasonChange?.(sp.save()); deskSaved(); };
-  const port: CareerPort = onSeasonChange || onDeskChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
+  // A step run in the pool returns a promise: the save follows when it settles.
+  const saved = <A extends unknown[], R>(f: (...a: A) => R) => (...a: A): R => {
+    const after = () => { onSeasonChange?.(sp.save()); deskSaved(); filmSaved(); };
+    const r = f(...a);
+    if (r instanceof Promise) return r.then((v: unknown) => { after(); return v; }) as R;
+    after();
+    return r;
+  };
+  const port: CareerPort = onSeasonChange || onDeskChange || onFilmChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
   // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
   const redraws = new Set<() => void>();
   // The desk goes to the host only when the coach's football work changed: a desk edit, or in the designer a
@@ -131,7 +150,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const offseason = s.year && onOffseason ? {
     offseason: (onProgress?: (p: { readonly done: number; readonly total: number }) => void) => {
       if (sp.stage !== 'final') throw new Error('The season is not over yet.');
-      return onOffseason({ football: football.save(), designer: designer.save() }, onProgress);
+      return onOffseason({ football: football.save(), designer: designer.save() }, onProgress, film);
     },
   } : {};
   const hub = { ...port, ...offseason, sources: () => sources, subscribe: (f: () => void) => { redraws.add(f); return () => { redraws.delete(f); }; } };
