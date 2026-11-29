@@ -14,6 +14,8 @@ export interface AppWorldContent {
   readonly names: generation.PersonNameSource;
   /** State code a newcomer grew up in, drawn by the G-18 hometowns shares (recruiting area pieces are state codes). */
   readonly homeState: (s: import('@gm/schema').RandomStream) => string;
+  /** Town a person grew up in, inside his state (G-18 hometowns; "City, ST", or null for the table's tail). */
+  readonly hometown: generation.HometownSource;
   /** League rules, then the rule set, then the schedule module's games-per-club row (as the fixtures do). */
   readonly lookup: Readonly<Record<Level, generation.RuleLookup>>;
   /** Names of the league-rules keys of each level (the contracts module reads the minimum salary bands from them). */
@@ -51,7 +53,7 @@ export function appWorldContent(): AppWorldContent {
   const collegeRules = leagueRules.resolveLeagueRules(LEAGUE_RULES_OF.college);
   const leagueKeys = { pro: proRules.keys(), college: collegeRules.keys() };
   cached = {
-    content, names: generation.makeNameSource(raw), homeState: generation.makeHomeStateSource(raw), lookup: { pro, college }, leagueKeys, rulesYear: proRules.seasonYear,
+    content, names: generation.makeNameSource(raw), homeState: generation.makeHomeStateSource(raw), hometown: generation.makeHometownSource(raw), lookup: { pro, college }, leagueKeys, rulesYear: proRules.seasonYear,
     leagueValue: { pro: proRules.lookup, college: collegeRules.lookup },
   };
   return cached;

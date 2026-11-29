@@ -389,7 +389,7 @@
    "id": "F-draft-circuit-0009",
    "level": "pro",
    "domain": "career",
-   "statement": "The league office decides which suburbs make up a club's metropolitan area for local pre-draft visits from the 2011 Rand McNally Road Atlas metro maps.",
+   "statement": "The league office decides which suburbs make up a club's metropolitan area for local pre-draft visits from Rand McNally Road Atlas metro maps (contiguous suburbs).",
    "value": 2011,
    "unit": "atlas edition",
    "validFor": "2011-2026",
@@ -401,17 +401,324 @@
      "howRead": "secondary summary",
      "independenceGroup": "pft",
      "primary": false,
-     "quote": "(paraphrase from the F-draft-circuit-0007 reading; verbatim line not kept)"
+     "quote": "(2011 article) the league uses the 2011 Rand-McNally Road Atlas to determine a city's metropolitan area; 'Metropolitan area' is defined as contiguous suburbs"
+    },
+    {
+     "citation": "NFL Draft Diamonds (Damond Talbot), NFL pro day rules, 2019-03-30 (https://www.nfldraftdiamonds.com/2019/03/nfl-pro-day-rules/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfldraftdiamonds",
+     "primary": false,
+     "quote": "According to the NFL, a metropolitan area is defined as 'contiguous suburbs.' ... uses the 2019 Rand-McNally Road Atlas"
     }
    ],
    "usedBy": [],
-   "notes": "FLAGGED 1 of 3. The atlas maps are not public, so the game uses the OMB Metropolitan Statistical Area (F-draft-circuit-0008) in their place (DC-03). A web search on 2026-11-29 found no second source. Owed: second and third sources, and a check of OMB areas against the atlas maps.",
-   "status": "1 of 3",
+   "notes": "2 of 3, FLAGGED. PFT (2011) names the 2011 atlas, NFL Draft Diamonds (2019) the 2019 atlas, so the league appears to use a current edition; the value 2011 is the first-reported edition. Succeed in Football (Inside the League, 2022-04-01) confirms the league office approves who is local by geography (a player 90 miles from team headquarters was approved) but does not name the atlas, so it is not counted. The atlas maps are not public, so the game uses the OMB Metropolitan Statistical Area (F-draft-circuit-0008) in their place (DC-03).",
+   "status": "2 of 3",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed from 1 independent source group."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed from 2 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0010",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Publicly reported pre-draft facility (top 30) visits average about 15 to 16 per club per year; trackers built from media reports undercount, so this is a floor, and almost no club is reported at the 30 cap.",
+   "value": 16,
+   "unit": "reported visits per club per year (floor)",
+   "validFor": "2025-2026",
+   "sources": [
+    {
+     "citation": "Walter Football, 2025 NFL Draft prospect meetings by team (https://walterfootball.com/ProspectMeetingsByTeam2025.php)",
+     "locator": "by-team table, updated 2025-04-23",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "walterfootball",
+     "primary": false,
+     "quote": "32 clubs, 522 entries tagged T30 summed by us: mean 16.3, min 0, max 34 (duplicates and local tags included); 'acquired via Charlie Campbell and other media sources'"
+    },
+    {
+     "citation": "CBS Sports, NFL Draft top 30 visits tracker 2026 (https://www.cbssports.com/nfl/news/nfl-draft-top-30-visits-tracker-2026/)",
+     "locator": "per-team lists, published 2026-04-11",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbssports",
+     "primary": false,
+     "quote": "'Each team may bring up to 30 players in for top 30 visits'; 24 of 32 clubs read, 348 visits summed by us: mean 14.5"
+    }
+   ],
+   "usedBy": [],
+   "notes": "2 of 3. A third reading (an X post summarising the CBS 2026 tracker: 'average number of publicly reported Top 30 visits per team is 15') was seen only as a search snippet and is the same CBS data, so not independent. The CBS 2025 tracker snapshot (mean 9.6) is an early capture. Teams do not disclose all visits (Fantasy Footballers; Walter: 'Teams lie strategically'). No source says how many clubs use all 30. Use varies by club (read 2026-11-29, not counted as sources for the 16): Bills 2012 'used all 30 visits' (buffalobills.com, 2012-04-19); Packers 2018-2024 '190 confirmed reports of players visiting', about 30 a year outside the two virtual years (Packers Wire via Yahoo, 2025-04-05); Rams have 'mostly stopped bringing prospects in' and the Jaguars 'do not host prospects on top-30 visits' (Detroit Free Press via Yahoo, 2025-04-17). PFN 2026 (all 32 clubs, 716 visits) gives mean 22.4, median 24, a third reading of a different size; read 2026-11-29 but left out of the count because it is a different year from Walter and runs past the cap. Since 2026-11-29 AI clubs draw a per-club habit from the reported table instead of using this mean (F-draft-circuit-0015).",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed from 2 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0011",
+   "level": "pro",
+   "domain": "career",
+   "statement": "A club's local day (local pro day) at its facility hosts about 25 to 60 area prospects, none counting against the 30 visits.",
+   "value": 25,
+   "unit": "prospects per local day, low end of the 25 to 60 range",
+   "validFor": "2024-2026",
+   "sources": [
+    {
+     "citation": "Kansas City Chiefs, Chiefs host 53 area prospects for annual local pro day (https://www.chiefs.com/news/chiefs-host-53-area-prospects-for-annual-local-pro-day-at-the-team-facility-)",
+     "locator": "2025; also 2024 (33) and 2026 (37) articles",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "chiefs",
+     "primary": false,
+     "quote": "'hosted their annual local pro day on Monday, which invited 53 area prospects'"
+    },
+    {
+     "citation": "Sports Illustrated (Lions), Lions list 2025 local pro day invitees (https://www.si.com/nfl/lions/news/lions-list-2025-local-pro-day-invitees)",
+     "locator": "2025-04-08, 25 invitees",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "'do not officially count against the limit of 30 total official pre-draft visits'"
+    },
+    {
+     "citation": "ESPN, Dallas Cowboys Dallas Day 2025 (https://www.espn.com.au/nfl/story/_/id/44506455/nfl-draft-dallas-cowboys-ashton-jeanty-quinn-ewers-dallas-day)",
+     "locator": "April 2025",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "normally 40 to 50 visitors, 2025 'pushing 60'; Stephen Jones: 'They don't count against your 30s.' (read through a summarising fetch)"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Verified on three clubs. The 50-mile CONFLICT is settled 2026-11-29: no league mileage radius exists (PFT 2011: 'There isn't a 25-mile, 50-mile, or any other type of mileage radius rule'; NFL Draft Diamonds 2019: mileage rules are 'not the case'; Succeed in Football 2022: the league office approved a player 90 miles from team headquarters). Mileage figures are clubs' own invite habits: Jaguars 'usually stayed within 60 miles ... as a rule of thumb' (Succeed in Football 2022), Broncos 2016 invitees all went to high school within 20 miles of the stadium (denverbroncos.com), and the 50-mile line in Behind the Steel Curtain (2018) and Yahoo (2026). The game keeps the metro rule (F-draft-circuit-0007, 0008).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0012",
+   "level": "pro",
+   "domain": "career",
+   "statement": "At a club's local day the area prospects work out for the club's coaches and scouts (timed and tested, like a pro day); some top prospects attend without working out.",
+   "value": 1,
+   "unit": "workout per local prospect",
+   "validFor": "2025-2026",
+   "sources": [
+    {
+     "citation": "Kansas City Chiefs (Matt McMullen), Chiefs host 53 area prospects for annual local pro day, 2025-04-07 (https://www.chiefs.com/news/chiefs-host-53-area-prospects-for-annual-local-pro-day-at-the-team-facility-)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "chiefs",
+     "primary": false,
+     "quote": "invited 53 area prospects to the team facility for an organized workout."
+    },
+    {
+     "citation": "ESPN (Todd Archer), How Cowboys get a draft advantage with their 'Dallas Day', 2025-04-04 (https://www.espn.com.au/nfl/story/_/id/44506455/nfl-draft-dallas-cowboys-ashton-jeanty-quinn-ewers-dallas-day)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "Most of the players will be timed and tested, like it's another type of combine or pro day."
+    },
+    {
+     "citation": "Detroit Free Press (Dave Birkett) via Yahoo Sports, Some NFL teams are cancelling pre-draft visits, 2025-04-17 (https://sports.yahoo.com/article/nfl-teams-cancelling-pre-draft-184502695.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "freep",
+     "primary": false,
+     "quote": "[clubs] can bring in an unlimited number of players from their defined 'local' area for visits, physicals and workouts"
+    }
+   ],
+   "usedBy": [],
+   "notes": "ESPN: top Dallas Day invitees 'will not work out'; the world gives every local one workout look (no rate for those who skip).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0013",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Local day visitors meet the club's staff: the top ones the front office, down to the position coaches.",
+   "value": 1,
+   "unit": "interview per local prospect",
+   "validFor": "2025-2026",
+   "sources": [
+    {
+     "citation": "ESPN (Todd Archer), How Cowboys get a draft advantage with their 'Dallas Day', 2025-04-04 (https://www.espn.com.au/nfl/story/_/id/44506455/nfl-draft-dallas-cowboys-ashton-jeanty-quinn-ewers-dallas-day)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "the top-tier \"Dallas Day\" visitors will meet with the front office ... all the way down to the position coaches"
+    },
+    {
+     "citation": "Washington Commanders (commanders.com), Washington Commanders local pro day, NFL draft 2026, 2026-04-09 (https://www.commanders.com/news/washington-commanders-local-pro-day-nfl-draft-2026)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "commanders",
+     "primary": false,
+     "quote": "ending the day with meetings with the coaching staff"
+    },
+    {
+     "citation": "Tennessee Titans (tennesseetitans.com), Titans host NFL draft prospects at local pro day, 2019-04-12 (https://www.tennesseetitans.com/news/titans-host-nfl-draft-prospects-at-local-pro-day)",
+     "locator": "body; also 2023-04-06 local pro day article (group meeting with Vrabel and Carthon)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "titans",
+     "primary": false,
+     "quote": "met with coaches on the field and in meetings"
+    },
+    {
+     "citation": "Denver Broncos (denverbroncos.com), Broncos pro day: 'This was a dream come true', 2016-04-12 (https://www.denverbroncos.com/news/broncos-pro-day-this-was-a-dream-come-true-17017827)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "broncos",
+     "primary": false,
+     "quote": "chatted with Broncos coaches and personnel officials"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Verified 2026-11-29 on four clubs (Cowboys, Commanders, Titans, Broncos). The Cowboys' own site (quoted by SI, 2025-03-12) says 'teams can conduct interviews, workouts, and written tests' at these visits. Chiefs 2025, Lions 2025 and Patriots 2026 local day pages do not say either way. The world gives every local one interview at the local day.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0014",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Prospects with a pre-draft criminal charge are drafted about 15 to 16 picks later than similar players with clean records, and those with a college team suspension about 22 to 25 picks later.",
+   "value": 15,
+   "unit": "picks later (criminal charge); 22 to 25 for a team suspension",
+   "validFor": "2005-2013",
+   "sources": [
+    {
+     "citation": "Wu and Weir, Criminal Records and the Labor Market for Professional Athletes: The Case of the National Football League, Journal of Sports Economics 15(6) 617 (DOI 10.1177/1527002513487739), via Hamilton College release on ScienceDaily 2015-04-28 (https://sciencedaily.com/releases/2015/04/150428124725.htm) and Newswise (https://www.newswise.com/articles/criminal-records-and-the-nfl-draft-who-is-the-best-pick)",
+     "locator": "press release; data 1,273 players drafted 2005-2009",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wuweir",
+     "primary": false,
+     "quote": "players charged with a crime are picked about 15 spots (nearly half a round) later than similarly qualified players ... suspended ... roughly 25 spots later"
+    },
+    {
+     "citation": "Daly, Draft Now, Lose Later: Evaluating NFL Prospects' Draft Stock Based on Character Concerns, Southern New Hampshire University undergraduate research, May 2014 (https://academicarchive.snhu.edu/bitstream/handle/10474/2482/ucur2014daly.pdf?sequence=1)",
+     "locator": "results; 1,016 players drafted 2010-2013 (student work, model marked unfinished)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "daly2014",
+     "primary": false,
+     "quote": "Having an arrest accompanied by formal criminal charges increases draft number by roughly 16 spots ... a team suspension drops a player almost 22 spots"
+    }
+   ],
+   "usedBy": [],
+   "notes": "2 of 3, FLAGGED; not wired into the AI board. Disagreeing study: Palmer, Duhan and Soebbing, College deviance and the effects on NFL amateur draft selection, Journal of Sports Analytics 2015 (DOI 10.3233/JSA-150016; 4,061 picks 1999-2013) measure deviance as newspaper articles in the year before the draft and find it improved draft position before 2007 (about 4.4% per article) and had no effect after, except lower picks for defensive skill players. Deadspin 2012 and the Hamilton 2014 news page restate Wu and Weir (Hamilton: 'fell between 16 and 22 spots' for pooled character concerns), so they are the same group. Daly also finds a general 'character concerns' flag costs 10 spots (p 0.057). World prospects carry D5 character facets, not charge or suspension records, so turning picks into a board shift needs a link from facets to these events that no source gives yet.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed from 2 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0015",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Clubs' use of the 30 pre-draft facility visits is a club habit spread from none to the full 30: in each public tracker a few clubs report almost none (Jaguars, Rams) and some report about 30 (Steelers), with most between about 13 and 29.",
+   "value": 30,
+   "unit": "visits, top of the per-club range (low end 0)",
+   "validFor": "2018-2026",
+   "sources": [
+    {
+     "citation": "Walter Football, 2025 NFL Draft prospect visits tracker by team, updated 2025-04-23 (https://walterfootball.com/ProspectMeetingsByTeam2025.php)",
+     "locator": "T30 tags per team, all 32 clubs, counted by us",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "walterfootball",
+     "primary": false,
+     "quote": "JAX 0, LAR 2, LAC 7 ... NE 27, PIT 33 unique T30 entries; median 16 (locals and duplicate lines removed)"
+    },
+    {
+     "citation": "Pro Football Network, NFL Draft top 30 visits tracker 2026 (https://www.profootballnetwork.com/nfl-draft-hq/top-30-visits)",
+     "locator": "team headers, 2026 draft",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pfn",
+     "primary": false,
+     "quote": "'716 visits across 32 teams'; JAX 1, LAR 5, DET 8 ... PHI 29, PIT 32, MIA 34 (median 24)"
+    },
+    {
+     "citation": "CBS Sports, NFL Draft top 30 visits tracker 2026, 2026-04-11 (https://www.cbssports.com/nfl/news/nfl-draft-top-30-visits-tracker-2026/)",
+     "locator": "24 complete team sections read",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbssports",
+     "primary": false,
+     "quote": "Jaguars 'TBD' (0), Rams 4, Lions 6 ... Panthers and Cowboys 23; median 15"
+    },
+    {
+     "citation": "DK Pittsburgh Sports, Steelers draft visitors, 2018-04-18 (https://www.dkpittsburghsports.com/2018/04/18/steelers-draft-visitors)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "dkps",
+     "primary": false,
+     "quote": "the Steelers always use all 30 of their visits"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Verified 2026-11-29. Trackers undercount (0010), and PFN 2026 lists MIA 34 and PIT 32, past the cap, so it holds some non-T30 visits; the game caps at 30. The Rams and Jaguars may hide rather than skip visits (Fantasy Footballers 2026: they 'do not publicly disclose most of their top-30 visits'; Detroit Free Press 2025: the Jaguars 'do not host'). Club habits hold across years: low clubs (JAX, LAR) and high clubs (PIT) match in Walter 2025, CBS 2026 and PFN 2026; Packers about 30 a year 2018-2024 (Packers Wire 2025). The world gives each AI club one draw from the 64 Walter 2025 and PFN 2026 club counts capped at 30 (visits.ts REPORTED_VISITS_PER_CLUB, mean 19.0), kept every season.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 4 independent source groups."
     }
    ]
   }

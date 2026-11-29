@@ -30,18 +30,18 @@ const CONTENT: seasons.LeagueContent = {
 /** TEST DOUBLE for the world's own games (not a result model). */
 const doubleGames: loop.GamePort = () => ({ homePoints: 1, awayPoints: 0, passPlays: 0, runPlays: 0 });
 
-function careerYear(): { y: play.CareerYear; seat: SeatWorld } {
+function careerYear(level: 'pro' | 'college' = 'pro'): { y: play.CareerYear; seat: SeatWorld } {
   const app = newgame.appWorldContent();
   const setup = generation.createSetup({
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026', eraProgression: false, firstSeasonYear: 2026,
   });
   const world = loop.createWorld({ setup, content: app.content, names: app.names, ...newgame.worldLogInput() });
-  const teamId = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+  const teamId = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === level)!.id;
   // The seat team's head coach (highest rung) stands in for the user, as in the service tests.
   const job = [...world.jobs.values()].filter((x) => x.teamId === teamId && x.holderPersonId !== null).sort((a, b) => b.rung - a.rung || a.id - b.id)[0]!;
   world.userPersonId = job.holderPersonId!;
   const y = play.CareerYear.start({ world, content: CONTENT, seatTeamId: teamId, games: doubleGames, resolver: 'reference' });
-  const seat: SeatWorld = { world: world as never, teamId, userPersonId: world.userPersonId, level: 'pro', leagueRules: CONTENT.proLeagueRules, ruleSetId: 'pro_2026', year: y };
+  const seat: SeatWorld = { world: world as never, teamId, userPersonId: world.userPersonId, level, leagueRules: level === 'pro' ? CONTENT.proLeagueRules : CONTENT.collegeLeagueRules, ruleSetId: `${level}_2026`, year: y };
   return { y, seat };
 }
 
@@ -81,12 +81,30 @@ describe('room screens click-through (career year)', () => {
     const responses = attrs(open.html, 'data-response');
     expect(responses.length).toBeGreaterThan(3);
     expect(responses.every((r) => !r.endsWith(':delegate'))).toBe(true);
-    expect(responses.filter((r) => r.includes(':promise:')).every((r) => r.endsWith(':promise:start'))).toBe(true);
+    const promised = responses.filter((r) => r.includes(':promise:')).map((r) => r.split(':')[2]);
+    const PRO_PROMISES = ['start', 'snap_share', 'touches', 'targets', 'position', 'compete', 'hear_first', 'speak_to_gm'];
+    expect(promised.every((t) => PRO_PROMISES.includes(t!))).toBe(true);
+    expect(new Set(promised)).toEqual(new Set(PRO_PROMISES));
 
     // Press every response button: each holds a talk (or he declines, in words), never an error, and the reply shows.
+    // A usage promise's button sends the size its controls show (games, share or per game, position), as its onClick does.
     const talksBefore = play.playerTalksState(world).talks.length;
     for (const r of responses) {
-      host.dispatch({ kind: 'say', personId: starter.id, responseId: unescape(r) });
+      const li = open.html.slice(open.html.indexOf(`data-response="${r}"`)).split('</li>')[0]!;
+      const sizer = /data-promise-size="([a-z_]+)"/.exec(li)?.[1];
+      const num = (k: string) => Number(new RegExp(`value="([0-9.]+)"[^>]*data-size="${k}"|data-size="${k}"[^>]*value="([0-9.]+)"`).exec(li)?.slice(1).find(Boolean));
+      const pos = /<option value="([A-Z]+)" selected/.exec(li)?.[1];
+      const size = sizer === undefined ? undefined
+        : sizer === 'snap_share' ? { games: num('games'), snapPct: num('amount') }
+          : sizer === 'position' ? { games: num('games'), position: pos! } : { games: num('games'), perGame: num('amount') };
+      if (sizer) {
+        expect(size!.games, r).toBe(1);
+        if ('snapPct' in size!) expect(size.snapPct).toBeGreaterThanOrEqual(5);
+        if ('perGame' in size!) expect(size.perGame).toBeGreaterThanOrEqual(1);
+        if ('position' in size!) expect(size.position).toBe(starter.slot);
+      }
+      host.dispatch({ kind: 'say', personId: starter.id, responseId: unescape(r), ...(size ? { size } : {}) });
+      expect(host.lastLine!(), r).not.toMatch(/needs a|threshold/);
       const line = host.lastLine!()!;
       expect(line, r).not.toMatch(/not on the roster|does not hold|not judged|is not one you can give/);
       expect(line.length).toBeGreaterThan(5);
@@ -100,8 +118,21 @@ describe('room screens click-through (career year)', () => {
     const promises = play.playerTalksState(world).promises.filter((p) => p.toPersonId === starter.id);
     if (responses.some((r) => r.includes(':promise:'))) {
       expect(promises.length).toBeGreaterThan(0);
+      // Each sized promise carries the size its controls sent.
+      for (const p of promises.filter((x) => play.USAGE_PROMISE_TYPES.includes(x.type))) expect(p.measure.games).toBe(1);
       expect(show(routes, PEOPLE_WORK_SCREEN_IDS.meeting, { person: String(starter.id), tab: 'promises' }).html).toContain(`data-promise="${promises[0]!.id}"`);
     }
+
+    // The roster meeting (L5.2.3): one button per predicted role; each press logs him with that role.
+    const raise = attrs(after.html, 'data-raise');
+    expect(raise).toEqual(['starter', 'rotation', 'special_teams', 'practice_squad', 'cut']);
+    for (const r of raise) {
+      host.dispatch({ kind: 'raiseInMeeting', personId: starter.id, predicted: r });
+      expect(host.lastLine!()).toMatch(/^Raised in the roster meeting as /);
+    }
+    expect(y.rosterMeetingLog().map((x) => x.predicted)).toEqual(raise);
+    // The speak-to-GM promise made by the press above is kept at the roster meeting a week on.
+    expect(play.playerTalksState(world).promises.filter((p) => p.type === 'speak_to_gm' && p.toPersonId === starter.id).map((p) => p.status)).toEqual(['open']);
 
     // Demotion prompts: drop starters a role, then each choice button answers one prompt and clears it.
     const st = play.rosterStandings(world, seat.teamId);
@@ -122,6 +153,30 @@ describe('room screens click-through (career year)', () => {
     // A second answer for the same player is refused in words, not thrown.
     host.dispatch({ kind: 'answerDemotion', playerId: waiting[0]!, choice: 'tell_now' });
     expect(host.lastLine!()).toMatch(/^No demotion waiting/);
+  }, 600_000);
+
+  it('college meeting screen: the redshirt talk offers redshirt promises; no roster meeting or speak-to-GM', () => {
+    const { y, seat } = careerYear('college');
+    const host = peopleWorkHostFor(seat, () => {});
+    const routes = peopleWorkRoutes(host);
+    const world = y.world;
+    const id = (world.rosters.get(seat.teamId) ?? [])[0]!;
+    Object.assign(world.people.get(id)!.playing!.eligibility.college, { clockStartYear: 2026, redshirtUsed: false });
+    const open = show(routes, PEOPLE_WORK_SCREEN_IDS.meeting, { person: String(id) });
+    expect(attrs(open.html, 'data-raise')).toEqual([]);
+    const responses = attrs(open.html, 'data-response');
+    expect(responses.some((r) => r.endsWith(':promise:speak_to_gm'))).toBe(false);
+    const red = responses.filter((r) => r.startsWith('redshirt:promise:'));
+    expect(red).toEqual(['redshirt:promise:redshirt', 'redshirt:promise:no_redshirt']);
+    for (const r of red) {
+      host.dispatch({ kind: 'say', personId: id, responseId: r });
+      expect(host.lastLine!(), r).not.toMatch(/not judged|is not one you can give|is past the redshirt line this season|no redshirt line in this rule set|under the age model/);
+    }
+    // A player under the age model (enrolled 2027 on): the press is refused in words.
+    const other = (world.rosters.get(seat.teamId) ?? [])[1]!;
+    Object.assign(world.people.get(other)!.playing!.eligibility.college, { clockStartYear: 2027, redshirtUsed: false });
+    host.dispatch({ kind: 'say', personId: other, responseId: 'redshirt:promise:redshirt' });
+    expect(host.lastLine!()).toMatch(/age model/);
   }, 600_000);
 
   it('player card: "schedule a meeting" opens the meeting screen on that player', () => {

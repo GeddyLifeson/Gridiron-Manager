@@ -10,10 +10,11 @@ export type LiveFrame = gameFrame.GameFrame;
 const DEFAULT_HALFTIME_THEME = 'calm_detailed';
 
 /** A new frame for the session; tasks belong to the boss when the user's seat is below head coach (S4). */
-export function newFrame(session: GameSession, port: Pick<CareerPort, 'names' | 'liveSeat'>): LiveFrame {
+export function newFrame(session: GameSession, port: Pick<CareerPort, 'names' | 'liveSeat' | 'frameContext'>): LiveFrame {
   const names = port.names(session);
   const seat = port.liveSeat?.(session) ?? null;
-  return gameFrame.frameForSession(session, { playerName: (id) => names.playerName(id), ownsTasks: seat === null });
+  const fc = port.frameContext?.(session) ?? null;
+  return gameFrame.frameForSession(session, { playerName: (id) => names.playerName(id), ownsTasks: seat === null, ...(fc ? { stakes: fc.stakes, context: fc.context } : {}) });
 }
 
 /** The route source of the frame screens: views from the frame, commands back into it, then a redraw. */

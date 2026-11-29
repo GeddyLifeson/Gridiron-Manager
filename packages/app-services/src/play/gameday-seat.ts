@@ -22,7 +22,7 @@ import { seedFromNumber, stream } from '@gm/engine-core';
 import { yardsFromOwnGoal, type Decision, type FieldGeometry, type GameEvent, type GameSituation, type JobRecord, type PlayRecord } from '@gm/schema';
 import { choiceOf, resultAfter } from '../commands/game-calling/decision-record.ts';
 import { distanceBand, fieldZone } from '../read-models/film/index.ts';
-import type { SeatUnit } from '../commands/game-calling/staff-seat.ts';
+import type { SeatUnit, StaffIds } from '../commands/game-calling/staff-seat.ts';
 import { checkSeatCommand, type SeatCommand, type SeatRefusal } from '../commands/seats/index.ts';
 import { buildRoleReportView, buildSeatView, type RoleReportView, type SeatView } from '../read-models/seats/index.ts';
 
@@ -72,6 +72,30 @@ export function seatDayOf(w: SeatWorldTables, teamId: number, userPersonId: numb
   const sheet = seats.buildSheet(staffSeatsOf(w, teamId, userPersonId), rules);
   const line = seats.userLine(sheet);
   return line ? { sheet, line, layout: seats.seatLayout(line), group: w.jobs.get(line.seatId)?.positionGroup ?? 'none' } : null;
+}
+
+/**
+ * The seat team's game-day chart slots from the club's sheet (staff-seat `placeholderStaffChart` ids): the user in the
+ * head coach's slot (the session's chart puts the user there and keeps what he holds), each coordinator from his
+ * calling role, the assistant who takes game management from the real head coach when the user is below him (else
+ * the side assistant), and the analyst from the booth's game-management seat. Slots nobody on the sheet fills are
+ * left out; the user never fills a staff slot.
+ */
+export function seatStaffIdsOf(w: SeatWorldTables, teamId: number, userPersonId: number | null): Partial<StaffIds> {
+  const sheet = seats.buildSheet(staffSeatsOf(w, teamId, userPersonId), { c2pAllowed: false });
+  const first = (...roles: seats.SeatRole[]): number | undefined => {
+    for (const role of roles) {
+      const r = sheet.find((x) => x.role === role && x.personId !== userPersonId);
+      if (r) return r.personId;
+    }
+    return undefined;
+  };
+  const ids: Record<string, number | undefined> = {
+    ...(userPersonId === null ? {} : { headCoach: userPersonId }),
+    offense: first('caller_offense'), defense: first('caller_defense'), specialTeams: first('special_teams_coordinator'),
+    assistant: first('head_coach', 'caller_assistant', 'position_bench'), analyst: first('game_management', 'booth_offense', 'booth_coverage', 'booth_front'),
+  };
+  return Object.fromEntries(Object.entries(ids).filter(([, v]) => v !== undefined)) as Partial<StaffIds>;
 }
 
 /** The role alone (no rules needed): what the console must know at kickoff. */
