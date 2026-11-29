@@ -19,12 +19,12 @@
 // season is under 70 KB, about 2 MB at season 30 before compression (MA-75 target ~600 MB).
 import { gameday, players } from '@gm/career';
 import type { loop } from '@gm/world';
-import type { FrameRecord } from '../read-models/game-frame/host.ts';
+import type { FrameRecord, FrameTalkContext } from '../read-models/game-frame/host.ts';
 import { RELATIONSHIPS_KEY, relationshipStore, type RelationshipStore } from '../relationships/index.ts';
-import { queueTalks, type QueuedTalks } from './locker-room.ts';
+import { GAMEDAY_KEY, queueTalks, roomTalkInputs, type QueuedTalks } from './locker-room.ts';
 
 /** systemState key of the user's game days. */
-export const GAMEDAY_KEY = 'career.gameday';
+export { GAMEDAY_KEY };
 
 export interface StoredGameDay extends FrameRecord {
   readonly seasonYear: number;
@@ -186,4 +186,23 @@ export function frameTalksToRoom(world: loop.LiveWorld, rec: FrameRecord): Queue
   const t = rec.postgame.talk;
   const tone = t && (gameday.allowedTones(false, false) as readonly string[]).includes(t.tone) ? t.tone as gameday.PostgameTone : null;
   return queueTalks(world, { ...(pregame ? { pregame } : {}), ...(tone && t ? { postgame: tone, points: t.points.slice(0, 2) } : {}) });
+}
+
+// ------------------------------------------------------------------------------------------- the frame's inputs
+
+/** I10.5.2 rule 4: the window a Victory Monday keeps counting against the next one. */
+const OFF_REPEAT_WEEKS = gameday.PARAMS.params.find((p) => p.name === 'dayafter.offRepeatWeeks')!.value;
+
+/** Victory Mondays granted in the four weeks before `week` this season (I10.5.2 rule 4). */
+export function offsInLastFourWeeks(world: loop.LiveWorld, seasonYear: number, week: number): number {
+  return gameDaysOf(world).games.filter((g) => g.seasonYear === seasonYear && g.week < week && g.week >= week - OFF_REPEAT_WEEKS && g.postgame.dayAfter === 'off').length;
+}
+
+/**
+ * The real inputs of a seat game's frame (G-62): the room's talk inputs (expectation from the two records going in,
+ * the young share, the head coach's credibility, theme and tone repeats) and the Victory Mondays already granted, so
+ * the talks and the day after on the screens score as the locker room scores them after the game.
+ */
+export function frameContextOf(world: loop.LiveWorld, o: { readonly teamId: number; readonly coachId: number; readonly opponentId: number; readonly gameId: number }): FrameTalkContext {
+  return { ...roomTalkInputs(world, o.teamId, o.coachId, o.opponentId, o.gameId), offsInLastFourWeeks: offsInLastFourWeeks(world, world.date.seasonYear, world.week) };
 }

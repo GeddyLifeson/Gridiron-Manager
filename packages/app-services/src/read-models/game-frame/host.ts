@@ -120,9 +120,34 @@ export interface GameFrameOptions {
   readonly ownsTasks?: boolean;
   /** Rival or elimination game (C3). */
   readonly stakes?: gameday.Stakes;
+  /**
+   * What the room brings to this game's talks and day after (play/game-day `frameContextOf`): the inputs the locker
+   * room scores the talks with after the game, so the screens show the same fit the record keeps. Absent (tests, a
+   * world without the user's room): the neutral values.
+   */
+  readonly context?: FrameTalkContext;
   /** The live call sheet; absent where no sheet exists (a staff-only console), and then no new call can be added. */
   readonly calls?: FrameCalls;
 }
+
+/** The room's inputs to the frame's talks and day after (I1.6.1, I10.2.1, I10.5.2). */
+export interface FrameTalkContext {
+  /** I10.2.1 result against expectation: the two teams' records going in (no point spread is kept). */
+  readonly expectation: gameday.GameSummary['expectation'];
+  /** I1.6.1 share of the room under 25. */
+  readonly youngShare: number;
+  /** L2 the head coach's credibility with the room, 0 to 1. */
+  readonly credibility: number;
+  /** Repeats: the last pregame theme and postgame tone given and how many games running. */
+  readonly lastTheme: string | null;
+  readonly themeStreak: number;
+  readonly lastTone: string | null;
+  readonly toneStreak: number;
+  /** I10.5.2 rule 4: Victory Mondays granted in the last four weeks. */
+  readonly offsInLastFourWeeks: number;
+}
+
+const NEUTRAL_CONTEXT: FrameTalkContext = { expectation: 'even', youngShare: 0, credibility: 0.5, lastTheme: null, themeStreak: 0, lastTone: null, toneStreak: 0, offsInLastFourWeeks: 0 };
 
 /** The frame state of one game. Commands are applied in order, so a save replays them (Q1.3.1). */
 export class GameFrame {
@@ -140,6 +165,8 @@ export class GameFrame {
   private game: FrameGame | null = null;
   private closed = false;
   private newCalls = 0;
+
+  private get ctx(): FrameTalkContext { return this.o.context ?? NEUTRAL_CONTEXT; }
 
   constructor(private readonly o: GameFrameOptions) {
     this.rules = gameDayRulesOf(o.ruleSetId);
@@ -184,7 +211,7 @@ export class GameFrame {
         const r = c.type === 'pregame.do_task' ? gameday.doTask(this.pregame, id, c.costMin) : gameday.delegate(this.pregame, id, c.staffId);
         if (!r.ok) return this.refuse(r.reason);
         this.pregame = r.state;
-        if (id === 'talk' && c.type === 'pregame.do_task') this.pregameTalk = gameday.pregameTalk({ theme: (c.theme as gameday.PregameTheme | undefined) ?? 'calm_detailed', stakes: this.o.stakes ?? 'normal', youngShare: 0, sameThemeStreak: 0, keys: [] });
+        if (id === 'talk' && c.type === 'pregame.do_task') { const theme = (c.theme as gameday.PregameTheme | undefined) ?? 'calm_detailed'; this.pregameTalk = gameday.pregameTalk({ theme, stakes: this.o.stakes ?? 'normal', youngShare: this.ctx.youngShare, sameThemeStreak: theme === this.ctx.lastTheme ? this.ctx.themeStreak : 0, keys: [] }); }
         return true;
       }
       case 'pregame.advance': if (this.kickedOff) return this.refuse('kicked_off'); this.pregame = gameday.advanceToNextDeadline(this.pregame); return true;
@@ -232,7 +259,7 @@ export class GameFrame {
       }
       case 'postgame.talk': {
         if (this.postgame.talk) return this.refuse('already_done');
-        const effect = gameday.postgameTalk({ tone: c.tone, points: c.points, game: this.summary(), credibility: 0.5, sameToneStreak: 0, callouts: [] });
+        const effect = gameday.postgameTalk({ tone: c.tone, points: c.points, game: this.summary(), credibility: this.ctx.credibility, sameToneStreak: c.tone === this.ctx.lastTone ? this.ctx.toneStreak : 0, callouts: [] });
         this.postgame = { ...this.postgame, talk: { tone: c.tone, points: [...c.points], effect, captainSpoke: false } };
         this.postgameEffect.talk = effect;
         return true;
@@ -260,7 +287,7 @@ export class GameFrame {
       }
       case 'postgame.day_after': {
         if (this.postgame.dayAfter) return this.refuse('already_done');
-        this.postgameEffect.dayAfter = gameday.dayAfter({ choice: c.choice, won, sloppy: this.summary().sloppy, offsInLastFourWeeks: 0, arrivalHourAfterMidnight: null });
+        this.postgameEffect.dayAfter = gameday.dayAfter({ choice: c.choice, won, sloppy: this.summary().sloppy, offsInLastFourWeeks: this.ctx.offsInLastFourWeeks, arrivalHourAfterMidnight: null });
         this.postgame = { ...this.postgame, dayAfter: c.choice };
         return true;
       }
@@ -305,7 +332,7 @@ export class GameFrame {
     const turnovers = (mine['pass_interceptions'] ?? 0) + (mine['fumble_lost'] ?? 0);
     const sloppy = turnovers >= 3 || (mine['penalties'] ?? 0) >= 10;
     const supports = [turnovers >= 2 ? 'turnovers' : null, (mine['penalties'] ?? 0) >= 8 ? 'penalties' : null, 'effort'].filter((x): x is string => x !== null);
-    return { won: r.won, margin: r.margin, expectation: 'even', sloppy, lowEffort: false, supports };
+    return { won: r.won, margin: r.margin, expectation: this.ctx.expectation, sloppy, lowEffort: false, supports };
   }
 
   /** Box score from the credits of every play (P3.1.1). */
@@ -420,7 +447,9 @@ export class GameFrame {
         media: media?.effects ?? [],
         acts: media?.acts ?? [],
         recognitions: this.postgame.gameBalls,
+        dayAfter: day,
       },
+      summary: this.summary(),
     };
   }
 }
@@ -445,7 +474,11 @@ export interface FrameRecord {
     readonly media: readonly gameday.MediaEffect[];
     readonly acts: readonly gameday.BreakableAct[];
     readonly recognitions: readonly gameday.RecognitionEvent[];
+    /** The day-after choice's own effect (I10.5.2), kept apart so the room takes it once. Absent in older saves. */
+    readonly dayAfter?: gameday.DayAfterEffect | null;
   };
+  /** The game as the players saw it (N2 summary): the room scores the postgame talk against it. Absent in older saves. */
+  readonly summary?: gameday.GameSummary;
 }
 
 /** The live session as the frame factory reads it (GameCallingSession satisfies it). */
@@ -482,7 +515,7 @@ export function sessionCalls(session: FrameSession): FrameCalls | undefined {
  * The frame of one live game: rules from the session's rule set, draws from the game's own seed under the
  * stream named coachAI under the scope ['game_frame', game id] (J13.4.1), and attached to the session.
  */
-export function frameForSession(session: FrameSession, o: Pick<GameFrameOptions, 'playerName' | 'ownsTasks' | 'stakes'> = {}): GameFrame {
+export function frameForSession(session: FrameSession, o: Pick<GameFrameOptions, 'playerName' | 'ownsTasks' | 'stakes' | 'context'> = {}): GameFrame {
   const gameId = String(session.gameId);
   const s = session.streams('coachAI', ['game_frame', gameId]); // its own scope: no other draw sequence moves
   const calls = sessionCalls(session);
