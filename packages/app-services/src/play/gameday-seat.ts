@@ -19,7 +19,7 @@
 // when that call was the one he advised (otherwise nobody can say how his advice would have gone).
 import { seats } from '@gm/career';
 import { seedFromNumber, stream } from '@gm/engine-core';
-import { yardsFromOwnGoal, type FieldGeometry, type GameEvent, type GameSituation, type JobRecord, type PlayRecord } from '@gm/schema';
+import { yardsFromOwnGoal, type Decision, type FieldGeometry, type GameEvent, type GameSituation, type JobRecord, type PlayRecord } from '@gm/schema';
 import { choiceOf, resultAfter } from '../commands/game-calling/decision-record.ts';
 import { distanceBand, fieldZone } from '../read-models/film/index.ts';
 import type { SeatUnit } from '../commands/game-calling/staff-seat.ts';
@@ -239,7 +239,12 @@ export interface LiveSeatOptions {
   readonly groupOf?: (playerId: number) => string | undefined;
   /** A player's composure and learning style for corrections (S5.2.2); absent: the career seats defaults. */
   readonly playerOf?: (playerId: number) => seats.PlayerState | undefined;
+  /** The play clock in seconds for the advice timer when the session's rules are not seen yet (`clock.play_clock_s`). */
+  readonly playClockS?: number;
 }
+
+/** The last-down choices the head coach can take from advice. */
+type LastDownChoice = (typeof ADVICE_CHOICES)[number];
 
 /**
  * True causes of failure at his position on one play (S5.2.2, J6 contests lost, J4.5.3 mental errors, missed or
@@ -325,6 +330,11 @@ export class LiveSeat {
   readonly corrEffects: seats.RepeatEffect[] = [];
   /** Consequences of graded substitutions (12 men, 10 men, wrong player), in order, for the role report. */
   readonly subResults: seats.SubResult[] = [];
+  /** The session asks the seat before a call goes in (SeatGamePort): the advice the head coach took, the call as fielded. */
+  private readonly adviceTaken = new Map<number, LastDownChoice | null>();
+  private readonly fielded = new Map<number, { readonly decision: Decision; readonly timeout?: boolean } | null>();
+  private playClockS: number | null = null;
+  private readonly subClosed = new Map<number, { readonly r: seats.SubResult; readonly o: OpenSub }>();
 
   constructor(day: SeatDay, gameId: number, opts: LiveSeatOptions = {}) {
     this.day = day;
@@ -341,6 +351,7 @@ export class LiveSeat {
   /** Takes in the session's new events at real second `nowS`: the staff's calls go out on their channels; each play grades the seat. */
   hear(s: SeatSessionLike): void {
     const nowS = s.driver.nowMs / 1000;
+    this.notePlayClock(s);
     for (; this.seen < s.events.length; this.seen++) {
       const e = s.events[this.seen]!;
       if (e.type === 'decision_made') this.onDecision(e.decision, s.userSide, nowS);
@@ -375,8 +386,9 @@ export class LiveSeat {
 
   /**
    * His unit comes off the field: the correction window opens with the list (S5.2.2): every true cause of the series
-   * plus as many decoys: failure kinds seen this game paired with players of his group it did not happen to (ASSUMPTION: one decoy per real cause, so the list
-   * does not give the answer away; the leaf names decoys but no count). No window when nothing failed.
+   * plus decoys: failure kinds seen this game paired with players of his group it did not happen to. Two decoys per
+   * real cause (`corr.decoysPerCause`): a diagnostic choice works best with three options per item, beyond which
+   * plausible wrong answers run out (fact F-seat-0001). No window when nothing failed.
    */
   private onDriveEnded(unit: 'offense' | 'defense', nowS: number): void {
     if (!this.corrects || !this.coversUnit(unit)) return;
@@ -386,7 +398,7 @@ export class LiveSeat {
     if (!causes.length) return;
     const st = stream(seedFromNumber(this.opts.seed ?? this.gameId), 'seat.corr', [this.lastPlayIndex, unit]);
     const catalogue = [...this.corrPlayers].sort((a, b) => a - b).flatMap((playerId) => [...this.corrKinds].sort().map((kind) => ({ playerId, kind })));
-    const options = seats.correctionList(causes, catalogue, causes.length, () => st.uniform());
+    const options = seats.correctionList(causes, catalogue, causes.length * seats.sp('corr.decoysPerCause'), () => st.uniform());
     this.corr = { unit, opensS: nowS, options, given: [] };
   }
 
@@ -438,18 +450,20 @@ export class LiveSeat {
   }
 
   /** Grades the open substitution with `resolveSub` (late or missing entries leave the group as it was). */
-  private closeSub(): void {
+  private closeSub(): seats.SubResult | null {
     const o = this.sub;
     this.sub = null;
-    if (!o) return;
+    if (!o) return null;
     const st = stream(seedFromNumber(this.opts.seed ?? this.gameId), 'seat.sub', [o.requestId]);
     const e = o.entry ?? { sendIn: [], takeOut: [], atS: null };
     const r = seats.resolveSub(o.task, e, this.opts.rules ?? { c2pAllowed: false }, () => st.uniform());
     this.subResults.push(r);
+    this.subClosed.set(o.requestId, { r, o });
     const list = (xs: readonly number[]) => xs.join(',');
     const error = !r.onTime ? 'late' : r.correct ? null : 'wrong';
     this.note('substitution', o.requestId, o.entry ? `in ${list(e.sendIn)} out ${list(e.takeOut)} -> ${list(r.onField)}` : null, list(o.task.required), r.correct && r.onTime ? 1 : 0,
       e.atS === null ? null : e.atS - o.task.calledAtS, seats.sp('sub.windowS'), o.personnel ? `personnel/${o.personnel}` : 'personnel', error);
+    return r;
   }
 
   // ---------- S5.3.3 game-management advice ----------
@@ -462,10 +476,75 @@ export class LiveSeat {
       if (this.momentsSeen.has(n.requestId)) continue;
       this.momentsSeen.add(n.requestId);
       if (this.moment) this.closeMoment();
-      const has = s.rules?.keys ? s.rules.keys().includes('clock.play_clock_s') : s.rules !== undefined;
-      const playClockLeftS = has && s.rules ? s.rules.num('clock.play_clock_s') : 0;
-      this.moment = { moment: { id: n.requestId, kind: 'fourth_down', openedAtS: nowS, playClockLeftS }, best: n.truth?.best ?? null, advice: null };
+      this.openMoment(n, nowS);
     }
+  }
+
+  private notePlayClock(s: SeatSessionLike): void {
+    if (this.playClockS !== null || !s.rules) return;
+    const has = s.rules.keys ? s.rules.keys().includes('clock.play_clock_s') : true;
+    if (has) this.playClockS = s.rules.num('clock.play_clock_s');
+  }
+
+  private openMoment(n: LastDownMoment, nowS: number): void {
+    this.momentsSeen.add(n.requestId);
+    if (this.moment) this.closeMoment();
+    const playClockLeftS = this.playClockS ?? this.opts.playClockS ?? 0;
+    this.moment = { moment: { id: n.requestId, kind: 'fourth_down', openedAtS: nowS, playClockLeftS }, best: n.truth?.best ?? null, advice: null };
+  }
+
+  /**
+   * SeatGamePort: a last down the staff priced. The head coach waits for the card (it is timed off the play clock);
+   * once it closes he takes the advice when it arrived in time and he follows it (S5.3.3 `followChance`: his trust in
+   * analytics and in the user). Without a head coach profile nobody can say he followed, so he decides alone.
+   */
+  lastDown(note: LastDownMoment, nowMs: number): LastDownChoice | 'wait' | null {
+    if (!this.day.line.rights.includes('advise')) return null;
+    const nowS = nowMs / 1000;
+    if (!this.momentsSeen.has(note.requestId)) this.openMoment(note, nowS);
+    const m = this.moment;
+    if (m && m.moment.id === note.requestId) {
+      if (m.advice === null && nowS <= this.deadline(m)) return 'wait';
+      this.closeMoment();
+    }
+    return this.adviceTaken.get(note.requestId) ?? null;
+  }
+
+  /**
+   * SeatGamePort: the staff's call of his side before it goes in. When it changes his group's players the call waits
+   * for his substitution (S5.2.1, `sub.windowS`); then the players who really reached the field go in the call: a
+   * wrong man in a package keeps the slot, a man who never came on leaves the unit at ten, a man who never came off
+   * makes twelve (the engine flags it, B2.4). A burned timeout lets them fix it (the call goes in as called).
+   */
+  /** SeatGamePort: the corrections he gave, in force for every later snap of the game (engine tick/repeat.ts). */
+  repeat(): Record<string, { kind: string; factor: number }[]> | null { return repeatMap(this.corrEffects); }
+
+  call(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
+    if (this.fielded.has(d.requestId)) return this.fielded.get(d.requestId)!;
+    const call = d.snappingCall ?? d.opposingCall;
+    if (!this.substitutes || !call || (call.unit !== 'offense' && call.unit !== 'defense')) return null;
+    const nowS = nowMs / 1000;
+    // The unit's first call of the game: the starters run on together as called; nothing to change yet.
+    if (this.groupOnField[call.unit].length === 0 && this.sub?.requestId !== d.requestId) {
+      this.groupOnField[call.unit] = groupPlayers(call.players, this.day.group ?? 'none', this.opts.groupOf);
+      this.fielded.set(d.requestId, null);
+      return null;
+    }
+    if (!this.subClosed.has(d.requestId)) {
+      if (this.sub?.requestId !== d.requestId) {
+        this.openSub(d.requestId, call, nowS);
+        if (this.sub?.requestId !== d.requestId) { this.fielded.set(d.requestId, null); return null; }
+      }
+      if (this.sub!.entry === null && nowS - this.sub!.task.calledAtS <= seats.sp('sub.windowS')) return 'wait';
+      this.closeSub();
+    }
+    const { r, o } = this.subClosed.get(d.requestId)!;
+    const out = r.consequence === 'none' ? null
+      : r.consequence === 'timeout_burned' ? { decision: d, timeout: true }
+        : { decision: fieldedDecision(d, call.players, o.task.required, r.onField) };
+    if (r.consequence !== 'timeout_burned') this.groupOnField[o.unit] = [...r.onField];
+    this.fielded.set(d.requestId, out);
+    return out;
   }
 
   private deadline(m: OpenMoment): number { return m.moment.openedAtS + seats.promptTimerS(m.moment); }
@@ -481,6 +560,7 @@ export class LiveSeat {
     const out = seats.resolveAdvice(m.moment, m.advice, m.best, hc ?? { analyticsTrust: 0, userTrust: 0 }, draw);
     if (hc && out.followed !== null) this.followed.set(m.moment.id, out.followed);
     const a = out.delivered ? m.advice : null;
+    this.adviceTaken.set(m.moment.id, a && hc && out.followed ? (a.choice as LastDownChoice) : null);
     const timer = seats.promptTimerS(m.moment);
     this.note('advice', m.moment.id, a?.choice ?? null, m.best, out.matchedModel ? 1 : 0, a && a.confirmedAtS !== null ? a.confirmedAtS - m.moment.openedAtS : null, timer, m.moment.kind);
     if (a) this.awaiting.push({ at: this.records.length - 1, requestId: m.moment.id, choice: a.choice });
@@ -510,7 +590,7 @@ export class LiveSeat {
     const call = d.type === 'snapping_call' ? d.snappingCall : d.type === 'opposing_call' ? d.opposingCall : null;
     if (!call) return;
     if (this.corr && call.unit === this.corr.unit) this.closeCorr(nowS);
-    if (this.substitutes) this.openSub(d.requestId, call as Parameters<LiveSeat['openSub']>[1], nowS);
+    if (this.substitutes && !this.fielded.has(d.requestId)) this.openSub(d.requestId, call as Parameters<LiveSeat['openSub']>[1], nowS);
     const channel = CHANNEL_OF_UNIT[call.unit]!;
     const from = this.day.sheet.find((r) => r.role === CALLER_ROLE[channel]) ?? this.day.sheet.find((r) => r.role === 'head_coach') ?? null;
     if (!from) return;
@@ -676,3 +756,37 @@ export class LiveSeat {
 }
 
 const fam = (l: string | null): string | null => (l === null ? null : l.split('/')[0] ?? l);
+
+/**
+ * The corrections in force by player id (S5.2.2), for the engine (`PlayInput.repeat`, tick/repeat.ts): every effect of
+ * the game so far, in the order given (kind `*`: every failure of a hesitant man). A correction that changes nothing (factor 1) is left off. Null when none.
+ */
+export function repeatMap(effects: readonly seats.RepeatEffect[]): Record<string, { kind: string; factor: number }[]> | null {
+  const by: Record<string, { kind: string; factor: number }[]> = {};
+  let any = false;
+  for (const e of effects) {
+    if (e.factor === 1) continue;
+    (by[String(e.playerId)] ??= []).push({ kind: e.kind, factor: e.factor });
+    any = true;
+  }
+  return any ? by : null;
+}
+
+/**
+ * The call with the players who reached the field (S5.2.1). Slots of his group keep their order: a required man who
+ * is on keeps his slot; one who never came on gives his slot to a man of the group who should have gone off (wrong
+ * player), else the slot is empty (ten men); a man left over goes in last (twelve men). Other groups are untouched.
+ */
+export function fieldedDecision(d: Decision, players: readonly { readonly playerId: number; readonly role: string }[], required: readonly number[], onField: readonly number[]): Decision {
+  const req = new Set(required), on = new Set(onField);
+  const spare = onField.filter((p) => !req.has(p));
+  const out: { playerId: number; role: string }[] = [];
+  for (const p of players) {
+    if (!req.has(p.playerId) || on.has(p.playerId)) { out.push({ playerId: p.playerId, role: p.role }); continue; }
+    const w = spare.shift();
+    if (w !== undefined) out.push({ playerId: w, role: p.role });
+  }
+  for (const w of spare) out.push({ playerId: w, role: 'extra' });
+  if (d.snappingCall) return { ...d, snappingCall: { ...d.snappingCall, players: out } as typeof d.snappingCall };
+  return { ...d, opposingCall: { ...d.opposingCall!, players: out } as NonNullable<typeof d.opposingCall> };
+}

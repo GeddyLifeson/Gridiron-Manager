@@ -5,7 +5,6 @@
 // offers turned into signees against the rest of his own staff (binding ruling: people are described by
 // demonstrated behaviour).
 import { recruiting } from '@gm/league';
-import { param } from './params.ts';
 
 export type RecruitingVerdict = 'above_staff' | 'with_staff' | 'below_staff' | 'too_few_offers';
 
@@ -39,20 +38,56 @@ function lineFor(r: recruiting.LedgerRow, classYear: number): string {
 }
 
 /**
- * One program's class, judged coach by coach. A coach with fewer than `recruit.minAreaOffers` area offers
- * is not judged (too small a sample). The bar is the staff's own conversion over all areas: a coach above
- * it by `recruit.aboveMargin` landed more of his area than the staff did elsewhere.
+ * The test a staff's numbers can bear. A coach's area class is a handful of offers, so the comparison is the
+ * exact binomial test (facts/college-recruiting-areas.json F-recruiting-area-0014: the exact method where the
+ * normal approximation's sample rule fails) at the conventional two-sided 5 percent level (F-recruiting-area-0013,
+ * Verified). No margin or minimum count is chosen: a coach is judged when his offers could show a real
+ * difference at that level, and above or below only when they do.
+ */
+export const JUDGE_ALPHA = 0.05;
+
+/** Binomial probabilities P(X = i), i = 0..n, by products only (core math, P1.1.1). */
+function binomialPmf(n: number, p: number): number[] {
+  const out: number[] = [];
+  for (let i = 0; i <= n; i++) {
+    let v = 1;
+    for (let j = 0; j < i; j++) v *= ((n - j) / (j + 1)) * p;
+    for (let j = 0; j < n - i; j++) v *= 1 - p;
+    out.push(v);
+  }
+  return out;
+}
+
+/** One-sided exact tails for k successes in n at rate p: P(X >= k) and P(X <= k). */
+export function binomialTails(k: number, n: number, p: number): { atLeast: number; atMost: number } {
+  const pmf = binomialPmf(n, p);
+  let atLeast = 0, atMost = 0;
+  for (let i = 0; i <= n; i++) { if (i >= k) atLeast += pmf[i]!; if (i <= k) atMost += pmf[i]!; }
+  return { atLeast, atMost };
+}
+
+/**
+ * One program's class, judged coach by coach. The bar is the conversion of the rest of his staff over their
+ * areas (his own offers left out, so he is not tested against himself). A coach whose offers could not show a
+ * difference at `JUDGE_ALPHA` either way (all signed or none signed would still be chance) is not judged.
  */
 export function judgeRecruiters(rows: readonly recruiting.LedgerRow[], classYear: number): RecruiterJudgement[] {
   const offered = rows.reduce((n, r) => n + r.areaOffered, 0);
   const signed = rows.reduce((n, r) => n + r.areaOfferedSigned, 0);
   const staffRate = offered > 0 ? signed / offered : null;
-  const margin = param('recruit.aboveMargin');
+  const tail = JUDGE_ALPHA / 2;
   return rows.map((r) => {
     const areaRate = r.areaOffered > 0 ? r.areaOfferedSigned / r.areaOffered : null;
+    const restOffered = offered - r.areaOffered;
+    const bar = restOffered > 0 ? (signed - r.areaOfferedSigned) / restOffered : null;
     let verdict: RecruitingVerdict = 'too_few_offers';
-    if (areaRate !== null && staffRate !== null && r.areaOffered >= param('recruit.minAreaOffers')) {
-      verdict = areaRate >= staffRate + margin ? 'above_staff' : areaRate <= staffRate - margin ? 'below_staff' : 'with_staff';
+    if (areaRate !== null && bar !== null) {
+      const best = binomialTails(r.areaOffered, r.areaOffered, bar).atLeast;
+      const worst = binomialTails(0, r.areaOffered, bar).atMost;
+      if (best <= tail || worst <= tail) {
+        const t = binomialTails(r.areaOfferedSigned, r.areaOffered, bar);
+        verdict = t.atLeast <= tail ? 'above_staff' : t.atMost <= tail ? 'below_staff' : 'with_staff';
+      }
     }
     return { staffId: r.staffId, classYear, verdict, areaRate, staffRate, signees: r.signees, areaSignees: r.areaSignees, ranked: r.ranked, line: lineFor(r, classYear) };
   });

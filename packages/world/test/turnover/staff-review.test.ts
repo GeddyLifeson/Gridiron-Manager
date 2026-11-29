@@ -126,6 +126,26 @@ describe('boss reviews of assistants (S4.3.2, S4.5.1)', () => {
     expect(turnover.reviewAssistant(b, a.person, { x: 60 }, true, null, draws).overall).toBeLessThan(60);
   });
 
+  it('SR-6: each job is judged against its own standard, so the low end of every job sits alike', () => {
+    // Two jobs on different marks: one graded near the boss's neutral 60 with a narrow spread, one near 85.
+    const plan = [56, 58, 60, 62, 64].map((x, i) => ({ teamId: i, job: 'pos:plan', areas: { plan_slice: x } }));
+    const tag = [79, 82, 85, 88, 91].map((x, i) => ({ teamId: i, job: 'pos:tag', areas: { film_tagging: x } }));
+    const std = turnover.jobStandard([...plan, ...tag]);
+    // The worst of each job gets the same mark, and so does the middle.
+    expect(std.overall('pos:plan', 56)).toBeCloseTo(std.overall('pos:tag', 79), 6);
+    expect(std.overall('pos:plan', 60)).toBeCloseTo(std.overall('pos:tag', 85), 6);
+    expect(std.area('plan_slice', 64)).toBeCloseTo(std.area('film_tagging', 91), 6);
+    // The middle lands on the pooled mean of every overall.
+    expect(std.overall('pos:plan', 60)).toBeCloseTo((56 + 58 + 60 + 62 + 64 + 79 + 82 + 85 + 88 + 91) / 10, 6);
+    // A job with fewer holders than STANDARD_MIN_GROUP is taken as graded.
+    const small = turnover.jobStandard([...plan, { teamId: 0, job: 'pos:lone', areas: { scout: 40 } }]);
+    expect(small.overall('pos:lone', 40)).toBe(40);
+    expect(turnover.placed(70, { mean: 60, sd: 0, n: 9, teams: 9 }, { mean: 75, sd: 8, n: 20, teams: 9 })).toBe(70);
+    // One staff's own holders are not the competition's norm.
+    const oneStaff = turnover.jobStandard([56, 58, 60, 62, 64].map((x) => ({ teamId: 7, job: 'pos:plan', areas: { plan_slice: x } })));
+    expect(oneStaff.overall('pos:plan', 56)).toBe(56);
+  });
+
   it('a world with no work record reviews nobody', () => {
     const g = season(null);
     g.w.userPersonId = assistantOf(g.w).person;

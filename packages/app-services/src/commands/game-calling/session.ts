@@ -22,7 +22,7 @@
 import { flow } from '@gm/engine-game';
 import { staff as staffAi } from '@gm/coach-ai';
 import { gameday as careerGameday } from '@gm/career';
-import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type Side } from '@gm/schema';
+import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type RepeatScale, type Side } from '@gm/schema';
 import { openRequest, playClockAt, type ConsoleConfig, type ConsoleCommand, type OpenInput, type SentCall } from './console.ts';
 import { callDecision, defaultDecision, optionDecision, type LineupFor } from './decision.ts';
 import { ConsoleKeyDriver, type ConsoleKeyDriverOptions } from './driver.ts';
@@ -149,6 +149,27 @@ export interface LastDownNote {
   readonly truth: staffAi.FourthDownPrice | null;
 }
 
+/**
+ * The user's game-day seat below head coach as the session asks it (S5.2.1, S5.3.3). The staff's decision for a
+ * request waits on it: real time runs while his advice card or his substitution window is open, as it does on a real
+ * sideline before the snap. The session never reads his grades; it takes what reaches the field.
+ */
+export interface SeatGamePort {
+  /** A last down the staff priced: 'wait' while his card is open; the choice the head coach takes from his advice; null when the head coach decides alone. */
+  lastDown(note: LastDownNote, nowMs: number): staffAi.LastDownChoice | 'wait' | null;
+  /**
+   * The staff's call before it goes in: 'wait' while his substitution window is open; the call with the players
+   * who really reached the field (a wrong man, ten or twelve), and `timeout` when the head coach burned one to fix
+   * it; null leaves the call as it is.
+   */
+  call(decision: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null;
+  /**
+   * The sideline corrections in force, by player id (S5.2.2): true values the engine reads at each snap
+   * (`PlayInput.repeat`), never put on a call. Null or absent: none.
+   */
+  repeat?(): Readonly<Record<string, readonly RepeatScale[]>> | null;
+}
+
 export class GameCallingSession {
   game: GameState;
   readonly events: GameEvent[] = [];
@@ -191,6 +212,11 @@ export class GameCallingSession {
   /** Each last down of the user's side as the staff priced it, by request id (decision-record.ts reads them). */
   readonly lastDownNotes = new Map<number, LastDownNote>();
   private readonly timedOutReqs = new Set<number>();
+  /** The user's seat below head coach (G-79): the request it holds, the staff's decision waiting on it, the head coach's taken advice. */
+  private seatPort: SeatGamePort | null = null;
+  private seatHold: number | null = null;
+  private readonly seatDecided = new Map<number, Decision>();
+  private readonly seatTaken = new Map<number, staffAi.LastDownChoice | null>();
 
   /** The game input the flow reads: the session's input, with any halftime talk added to the user's team (I8.2.2). */
   private liveInput: GameInput;
@@ -252,6 +278,23 @@ export class GameCallingSession {
     this.leaveHalftime();
   }
 
+  /**
+   * A talk given on the game-day frame (G-62; I1.6.1 pregame before kickoff, I8.2.2 halftime while the frame holds the
+   * clock): its focus reaches the user's team from `fromGameMin` and falls to 0 by `untilGameMin`, as the room's
+   * queued pregame talk and `halftimeTalk` do. Once per window start; refused once the game is final.
+   */
+  addTalkFocus(t: { readonly z: number; readonly fromGameMin: number; readonly untilGameMin: number }): boolean {
+    if (this.final || !(t.untilGameMin > t.fromGameMin)) return false;
+    const side = this.o.userSide;
+    const team = this.liveInput.teams[side];
+    if ((team.talkFocus ?? []).some((x) => x.fromGameMin === t.fromGameMin)) return false;
+    if (t.z === 0) return true;
+    const mine = { ...team, talkFocus: [...(team.talkFocus ?? []), t] };
+    const teams = (side === 0 ? [mine, this.liveInput.teams[1]] : [this.liveInput.teams[0], mine]) as unknown as GameInput['teams'];
+    this.liveInput = { ...this.liveInput, teams };
+    return true;
+  }
+
   constructor(o: GameSessionOptions) {
     this.o = o;
     this.liveInput = o.input;
@@ -271,13 +314,21 @@ export class GameCallingSession {
         timedOut: (request) => this.timedOutReqs.has(request.requestId),
         lastDown: (view) => this.lastDowns.get(view.request.requestId) ?? null,
       };
+      // S5.3.3: the head coach takes the user's advice on a last down when he follows it (and his instructions allow it).
+      const mgr = seat.manager;
+      const manager: staffAi.ManagerPort = {
+        choose: (v, c) => mgr.choose(v, c),
+        lastDown: (v, c) => { const t = this.seatTaken.get(v.request.requestId) ?? null; return t !== null && c.allowedUnits.includes(t) ? { choice: t, errorId: null } : mgr.lastDown(v, c); },
+        advise: (v, a, d) => mgr.advise(v, a, d),
+        genericLine: (v) => mgr.genericLine(v),
+      };
       const dec = staffAi.createStaffDecider({
         side: o.userSide, chart: this.chart, chartNow: () => this.chart!, geometry: o.deps.geometry, lastDown: o.deps.rules.num('series.downs'),
-        instructions: seat.instructions ?? [], caller: seat.caller, manager: seat.manager, user: userSeat, draws: (scope) => seat.draws(scope),
+        instructions: seat.instructions ?? [], caller: seat.caller, manager, user: userSeat, draws: (scope) => seat.draws(scope),
         ...(seat.sheets ? { sheets: seat.sheets } : {}), ...(seat.conservative ? { conservative: (v: staffAi.DecisionView) => seat.conservative!(v) } : {}),
       });
       this.staffDecider = dec;
-      user = { side: o.userSide, decide: (view) => { this.noteLastDown(view); return this.halftimeHolds(view) || this.holdFor(view) ? null : dec.decide(view); } };
+      user = { side: o.userSide, decide: (view) => { this.noteLastDown(view); return this.halftimeHolds(view) || this.holdFor(view) ? null : this.seatDecide(view, dec); } };
       if (o.staff.watch) {
         this.watchMode = o.staff.watch.mode ?? 'watch';
         this.stopRules = o.staff.watch.stopRules ?? defaultStopRules();
@@ -303,6 +354,10 @@ export class GameCallingSession {
 
   /** The game's rule set (strip clock lengths, challenge counts). */
   get rules(): GameDeps['rules'] { return this.deps.rules; }
+
+  /** The game's id and its seeded stream source, for the game-day frame around it (G-62). */
+  get gameId(): number { return this.o.input.gameId; }
+  get streams(): GameDeps['streams'] { return this.deps.streams; }
 
   /** The game's parameter table (the statistics module reads it for the play-by-play rows). */
   get params(): GameDeps['params'] { return this.deps.params; }
@@ -332,6 +387,8 @@ export class GameCallingSession {
     if (this.deferred && this.driver.nowMs >= this.holdUntilMs) { const r = this.deferred; this.deferred = null; this.open(r); }
     const w = this.watching;
     if (w && !w.paused && this.driver.nowMs >= w.untilMs) this.releaseHold();
+    // The seat's card or substitution window: ask again as real time runs.
+    if (this.seatHold !== null && !this.final) { this.seatHold = null; this.step(); }
   }
 
   private count(type: GameEvent['type'], pred: (e: GameEvent) => boolean = () => true): number {
@@ -372,7 +429,7 @@ export class GameCallingSession {
   /** Steps the flow until it waits on the user's team or the game is final. */
   private step(): void {
     for (let guard = 0; guard < 100_000; guard++) {
-      const r = flow.advance(this.game, this.liveInput, this.deps, this.o.flowOptions ?? {}, this.resume);
+      const r = flow.advance(this.game, this.liveInput, this.deps, this.flowOptions(), this.resume);
       this.events.push(...r.events);
       this.game = r.state;
       this.resume = r.resume;
@@ -385,6 +442,7 @@ export class GameCallingSession {
         if (this.beginHold()) continue;
         return;
       }
+      if (this.seatHold === req.requestId) { this.pending = null; return; }
       if (this.staffDecider && req.type === 'timeout' && this.timeoutWanted && !this.ownsCallAt(flow.situationOf(this.deps, this.game))) {
         this.timeoutWanted = false;
         this.queue(req, optionDecision(req, flow.OPT.timeout, this.game.playClockTenths), this.driver.nowMs);
@@ -562,6 +620,41 @@ export class GameCallingSession {
     }
     this.pending = null;
     return true;
+  }
+
+  /** The flow options with the seat's corrections in force (S5.2.2): read by the flow at each snap. */
+  private flowOptions(): flow.FlowOptions {
+    const o = this.o.flowOptions ?? {};
+    return this.seatPort?.repeat ? { ...o, repeat: () => this.seatPort?.repeat?.() ?? null } : o;
+  }
+
+  /** Attaches the user's seat below head coach (G-79); null takes it off. From the next request the staff's calls wait on it. */
+  attachSeat(port: SeatGamePort | null): void { this.seatPort = port; }
+
+  /**
+   * The staff's decision with the user's seat in it (S5.2.1, S5.3.3): his advice card on a last down closes before
+   * the head coach decides; his substitution window closes before the call goes in. The staff decide once per request.
+   */
+  private seatDecide(view: staffAi.DecisionView, dec: staffAi.StaffDecider): Decision | null {
+    const port = this.seatPort;
+    if (!port) return dec.decide(view);
+    const id = view.request.requestId;
+    const note = this.lastDownNotes.get(id);
+    if (note && !this.seatTaken.has(id)) {
+      const t = port.lastDown(note, this.driver.nowMs);
+      if (t === 'wait') { this.seatHold = id; return null; }
+      this.seatTaken.set(id, t);
+    }
+    let d = this.seatDecided.get(id) ?? dec.decide(view);
+    if (d === null) return null;
+    if (d.type === 'snapping_call' || d.type === 'opposing_call') {
+      this.seatDecided.set(id, d);
+      const r = port.call(d, this.driver.nowMs);
+      if (r === 'wait') { this.seatHold = id; return null; }
+      this.seatDecided.delete(id);
+      if (r) { d = r.decision; if (r.timeout) this.timeoutWanted = true; }
+    }
+    return d;
   }
 
   /** The head coach's own go, punt or field goal for a last down his coordinator called, if he made it. */

@@ -141,6 +141,21 @@ describe('season session', () => {
     play.finishGame();
   }, 300_000);
 
+  it('G-62: a talk given on the game-day frame joins the team focus once per window and never after the final', () => {
+    const play = SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, resolver: FAST, seatTeamKey: firstKey('pro_2026') });
+    const session = play.openGame({ console: testConsoleConfig(), resolve, keyIntervalMs: KEY_MS, startMs: 0, liveMs: () => LIVE_MS, keep: [], watch: null, halftimeStop: true });
+    const focus = () => ((session as unknown as { liveInput: { teams: { talkFocus?: unknown[] }[] } }).liveInput.teams[session.userSide]!.talkFocus ?? []);
+    const before = focus().length;
+    expect(session.addTalkFocus({ z: 0.08, fromGameMin: 30, untilGameMin: 45 })).toBe(true);
+    expect(session.addTalkFocus({ z: 0.05, fromGameMin: 30, untilGameMin: 45 })).toBe(false);
+    expect(session.addTalkFocus({ z: 0.05, fromGameMin: 45, untilGameMin: 30 })).toBe(false);
+    expect(focus().length).toBe(before + 1);
+    session.endHalftime();
+    for (let i = 0; i < 60_000 && !session.final; i++) { session.wait(5000); session.resumeWatch(); }
+    expect(session.addTalkFocus({ z: 0.08, fromGameMin: 60, untilGameMin: 75 })).toBe(false);
+    play.finishGame();
+  }, 300_000);
+
   it('I8.2.2: with halftimeStop the staff-run console game waits at halftime; the talk reaches the second half only', () => {
     const play = SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, resolver: FAST, seatTeamKey: firstKey('pro_2026') });
     const session = play.openGame({ console: testConsoleConfig(), resolve, keyIntervalMs: KEY_MS, startMs: 0, liveMs: () => LIVE_MS, keep: [], watch: null, halftimeStop: true });

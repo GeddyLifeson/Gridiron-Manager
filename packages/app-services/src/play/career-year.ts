@@ -23,6 +23,7 @@ import { calendar } from '@gm/league';
 import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
+import { ownerRelationship, ownerWeek } from './owner-office.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import { coachStateOf, ensureCoachState } from '../read-models/career/coach-state.ts';
 import { worldLogInput } from '../newgame/event-types.ts';
@@ -33,7 +34,7 @@ import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
-import { runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
+import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
@@ -42,7 +43,9 @@ import { fileParticipation } from './participation.ts';
 import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
 import { buildMeeting, type MeetingView } from '../read-models/meeting/model.ts';
 import type { players as careerPlayers } from '@gm/career';
+import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
+import { openCircuit, type CircuitContext } from './draft-circuit.ts';
 
 export interface CareerYearOptions {
   /** The world after the history run (newgame `startCareer`). It is kept and changed in place. */
@@ -63,6 +66,24 @@ export interface CareerYearOptions {
    */
   readonly restoreSeason?: SeasonPlaySave;
 }
+
+/** Where the user's job hunt stands (`CareerYear.huntState`). */
+export interface JobHuntState {
+  readonly hired: boolean;
+  /** The team the season is built for: his provisional seat until hired, then his team. */
+  readonly seatTeamId: number;
+  /** Chairs held for him to apply for. */
+  readonly held: number;
+  /** Applications the panels have not finished with. */
+  readonly live: number;
+  readonly offered: boolean;
+  /** Every application he has made, finished ones too. */
+  readonly tried: number;
+  /** No game played yet: a job taken now moves the season to that team. */
+  readonly canMoveSeat: boolean;
+}
+
+const HUNT_LIVE: ReadonlySet<turnover.ApplicationStage> = new Set(['applied', 'interview', 'submitted', 'offered', 'accepted']);
 
 export interface CareerYearSave {
   readonly version: 1;
@@ -87,6 +108,8 @@ export interface CareerYearSave {
    * callers' own books all season (F14.1.1). Absent in saves from before coach books: those seasons use the starter book.
    */
   readonly bookCallers?: readonly turnover.TeamCallers[];
+  /** The user's cutdown requests on his club and the last cut's report (absent in saves from before the desk). */
+  readonly cutdown?: CutdownDeskSave;
 }
 
 /** What the office shows for the year: where the world and the season stand. */
@@ -133,6 +156,8 @@ export class CareerYear {
   scouting: ScoutingDesk = new ScoutingDesk();
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
+  /** The user's cutdown requests on his club (M6.4). */
+  cutdown: CutdownDesk = new CutdownDesk();
   /** The user's draft board and signing list (C7, C8), read by the world's front office for the seat club. */
   offseason: OffseasonDesk = new OffseasonDesk();
   /** The user's person id (the app sets it from the career); null reads as the seat's head coach (`userHeadsClub`). */
@@ -156,10 +181,14 @@ export class CareerYear {
       games: this.gamePort(o.games),
       recruiting: true,
       livingWorld: true,
+      // E4.2.2 monthly relationship term: the boss's L1.1.1 record of the coach (owner meetings, L5.1.2).
+      relationship: ownerRelationship,
       // Bosses review each assistant's graded staff work at the offseason (S4.3.2, S4.5.1; CY-21).
       workRecord: (w, personId) => staffWorkState(w).record[String(personId)] ?? null,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
+      // His cutdown requests on his own club, laid over the general manager's board (M6.4, L5.2.1).
+      cutdownUser: (w) => this.cutdown.binding(w, this.seatTeamId, this.onSeatStaff()),
       rosterUser: (w) => this.offseason.boards(w, this.seatTeamId, this.userPersonId),
       ...(o.worldContent ? { content: o.worldContent } : {}),
       // The seat's competition is played by the season session; its games are written in, not scheduled.
@@ -280,6 +309,52 @@ export class CareerYear {
     this.scouting = new ScoutingDesk(); // the staff's eye on a new roster starts empty (D6)
   }
 
+  /** No weekly pass has run this season: a first job can still move the seat before a game is played (S2). */
+  private notStarted(): boolean { return this.world.week === 0 && this.injected.size === 0; }
+
+  /** Where his job hunt stands (S2, S6): the chairs held for him, his live applications, and whether he is hired. */
+  huntState(): JobHuntState {
+    const jobs = turnover.userJobsOf(this.world);
+    const live = jobs.applications.filter((a) => HUNT_LIVE.has(a.stage));
+    return {
+      hired: this.jobTeam() !== null, seatTeamId: this.seatTeamId, held: jobs.held.length, live: live.length,
+      offered: live.some((a) => a.stage === 'offered'), tried: jobs.applications.length, canMoveSeat: this.notStarted(),
+    };
+  }
+
+  /**
+   * One turn of the hiring winter while he holds no job (S2, S6; Marlon 2026-11-29: hired on real fit). The panels
+   * answer his applications (world turnover `runJobHuntPass`). When every chair held for him has been tried and none
+   * is left, the next chairs up the first-job list open (`openFirstJobs` with the ones he tried left out). Once he
+   * holds a job and the season has not started, the seat moves to that team and the season is rebuilt there.
+   */
+  jobHuntPass(): JobHuntState & { readonly seatMoved: boolean; readonly reopened: number } {
+    let reopened = 0;
+    if (this.jobTeam() === null && this.world.userPersonId !== null) {
+      turnover.runJobHuntPass(this.world, this.bound.binding);
+      const st = this.huntState();
+      if (st.held === 0 && st.live === 0 && !st.hired) {
+        const tried = new Set(turnover.userJobsOf(this.world).applications.map((a) => a.seatId));
+        reopened = turnover.openFirstJobs(this.world, turnover.FIRST_JOB_MIN_CHAIRS, tried).length;
+      }
+    }
+    const seatMoved = this.takeFirstSeat();
+    return { ...this.huntState(), seatMoved, reopened };
+  }
+
+  /** Before the first pass of a season: the seat follows the job he now holds, and the season is built at that team. */
+  private takeFirstSeat(): boolean {
+    if (!this.notStarted()) return false;
+    const before = this.seatTeamId;
+    this.followJob();
+    if (this.seatTeamId === before) return false;
+    this.season = this.newSeason();
+    this.hook();
+    this.mapTeams();
+    this.bindBooks();
+    return true;
+  }
+
   /** The career's first year, on the world the new game built. */
   static start(o: CareerYearOptions): CareerYear { return new CareerYear(o, null); }
 
@@ -296,6 +371,7 @@ export class CareerYear {
     if (save.offseason) y.offseason = OffseasonDesk.restore(save.offseason);
     if (save.rosters) y.rosterState = save.rosters;
     if (save.bookCallers) y.bindBooks(save.bookCallers);
+    if (save.cutdown) y.cutdown = CutdownDesk.restore(save.cutdown);
     return y;
   }
 
@@ -383,6 +459,9 @@ export class CareerYear {
     writeBackRosters(this.world, r.state, clubsOf(tx));
     return r;
   }
+
+  /** The draft circuit's view of this career year (draft-circuit.ts): the live world, the moves binding and the seat club. */
+  circuitContext(): CircuitContext { return { world: this.world, binding: this.bound.binding, teamId: this.seatTeamId }; }
 
   /** The turnover binding the world's moves step runs with (the draft room reads the coming draft through it). */
   get turnoverBinding(): turnover.TurnoverBinding { return this.bound.binding; }
@@ -497,6 +576,14 @@ export class CareerYear {
     };
   }
 
+  /**
+   * The user's handed-in breakdown of the coming opponent, by play ref, for the seat's week loop (`userTags`): the
+   * staff's opponent study uses his tags as he entered them (S3.3.1 rule 4).
+   */
+  opponentTagsOf(opponentSeasonId: number): ReturnType<typeof opponentTagsOf> {
+    return opponentTagsOf(this.staffWorkContext(), opponentSeasonId);
+  }
+
   /** The world's weekly pass, after the season session's step, while the world's season has weeks left. */
   private worldPass(): void {
     // The week's practice (the user's plans or the staff week), then the staff's eye on it and on the seat's game.
@@ -515,6 +602,8 @@ export class CareerYear {
     // One-on-one talks and promises (L1.2, L1.3): due promises are judged on this week's roles.
     this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId));
     this.lastPass = { practices, gamesSeen: seen.length, locker };
+    // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
+    ownerWeek(this.world);
     // The staff work week (S3.1.1): the week just worked is graded against the film, and the coming week opens.
     this.lastStaffWeek = runStaffWorkWeek(this.staffWorkContext());
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
@@ -605,6 +694,8 @@ export class CareerYear {
     this.bindRoom();
     this.mapTeams();
     this.bindBooks();
+    // The spring before the draft: the club's assistants go out on the pro days (draft-circuit.ts, DC-02).
+    openCircuit(this.circuitContext());
     return summary;
   }
 
@@ -632,6 +723,7 @@ export class CareerYear {
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(), offseason: this.offseason.save(),
       ...(this.rosterState ? { rosters: this.rosterState } : {}),
       ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
+      cutdown: this.cutdown.save(),
     };
   }
 }

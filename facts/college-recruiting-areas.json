@@ -870,6 +870,100 @@
      "quote": "The evaluation period is officially open for schools so they can now send coaches out to evaluate prospects at their schools."
     }
    ]
+  },
+  {
+   "id": "F-recruiting-area-0013",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "The conventional significance level for a hypothesis test is 5 percent (alpha = 0.05, the complement of 95 percent confidence): a difference is called real only when chance would produce one as large less than 5 percent of the time.",
+   "unit": "probability",
+   "validFor": "2016-2026",
+   "usedBy": [],
+   "notes": "Replaces the guessed career params recruit.aboveMargin 0.05 and recruit.minAreaOffers 3 (PR 415): an assistant's area conversion is judged against the rest of his staff by an exact test at this level (F-recruiting-area-0014), so no margin or minimum count is chosen. Applied two-sided, 2.5 percent in each tail. Used by packages/career/src/staff/recruiting.ts (JUDGE_ALPHA).",
+   "sources": [
+    {
+     "citation": "NIST/SEMATECH e-Handbook of Statistical Methods, 7.2.4 Does the proportion of defectives meet requirements? (https://itl.nist.gov/div898/handbook/prc/section2/prc24.htm)",
+     "locator": "worked example, test decision",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nist",
+     "primary": true,
+     "quote": "For a test at significance level α = 0.05, the hypothesis of no degradation is validated if the test statistic z is less than the critical value"
+    },
+    {
+     "citation": "Penn State Eberly College of Science, STAT 200 Elementary Statistics, 8.1 One Sample Proportion (https://online.stat.psu.edu/stat200/book/export/html/144)",
+     "locator": "hypothesis test steps",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "psu",
+     "primary": true,
+     "quote": "Unless stated otherwise, assume that α=.05."
+    },
+    {
+     "citation": "The Open University, OpenLearn, Data analysis: hypothesis testing, 2.1 Statistical significance (https://www.open.edu/openlearn/science-maths-technology/data-analysis-hypothesis-testing/content-section-4.1)",
+     "locator": "alpha from the confidence level",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "open-university",
+     "primary": true,
+     "quote": "Typically, decision-makers set confidence level at 95% when establishing a confidence interval."
+    }
+   ],
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Three independent statistics references (NIST, Penn State, Open University)."
+    }
+   ]
+  },
+  {
+   "id": "F-recruiting-area-0014",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "A proportion from a small sample is tested with the exact binomial method rather than the normal approximation; the approximation's sample rule (np and n(1-p) at least 5, or at least 10, by source) fails for an assistant's handful of area offers.",
+   "unit": "method",
+   "validFor": "2016-2026",
+   "usedBy": [],
+   "notes": "Sources disagree on the normal-approximation rule (NIST and Penn State STAT 500: 5; Penn State STAT 200: 10), which is why the exact test is used: it needs no sample rule. The fact register should show that disagreement only on the rule this model does not use. Used by packages/career/src/staff/recruiting.ts (binomialTails, judgeRecruiters).",
+   "sources": [
+    {
+     "citation": "Penn State Eberly College of Science, STAT 200 Elementary Statistics, 8.1 One Sample Proportion (https://online.stat.psu.edu/stat200/book/export/html/144)",
+     "locator": "exact method",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "psu",
+     "primary": true,
+     "quote": "the sampling distribution may be approximated using a binomial distribution. This is known as the exact method."
+    },
+    {
+     "citation": "NIST/SEMATECH, Dataplot Reference Manual, BINOMIAL PROPORTION TEST (https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/binotest.htm)",
+     "locator": "note under the test",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nist",
+     "primary": true,
+     "quote": "For small samples, it is recommended that the Fisher exact test be used instead of this test."
+    },
+    {
+     "citation": "R Core Team, R stats package manual, binom.test: Exact Binomial Test (https://search.r-project.org/CRAN/refmans/stats/html/binom.test.html)",
+     "locator": "Description",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "r-project",
+     "primary": true,
+     "quote": "Performs an exact test of a simple null hypothesis about the probability of success in a Bernoulli experiment."
+    }
+   ],
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Three independent references (Penn State, NIST, R Core)."
+    }
+   ]
   }
  ]
 }
