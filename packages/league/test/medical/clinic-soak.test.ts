@@ -6,7 +6,8 @@
 import { expect, it } from 'vitest';
 import { P } from '../../src/medical/index.ts';
 import { stream, seedFromNumber } from '@gm/engine-core';
-import { REGION_TABLE, pickRegion } from '../../../engine-core/src/fouls-injuries/formulas.ts';
+import { foulsInjuries } from '@gm/engine-core';
+const { REGION_TABLE, pickRegion } = foulsInjuries;
 import { caseDay, openCase, numericGrades, row, type MedicalStaff, type MedicalCase } from '../../src/medical/index.ts';
 import { CATALOGUE, PRO, injury, streams } from './helpers.ts';
 
