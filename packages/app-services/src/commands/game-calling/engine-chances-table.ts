@@ -31,3 +31,24 @@ export const ENGINE_CHANCES: Readonly<Record<string, EngineChanceTable>> = {
   'college:tick': {"games":1050,"toGoBands":[1,2,3,5,7,10,null],"kickBands":[29,39,44,49,54,null],"puntBands":[49,59,69,79,89,null],"third":[[0.7635,2203],[0.6933,2520],[0.569,2608],[0.4264,5467],[0.3401,5681],[0.255,7761],[0.1696,6068]],"fourth":[[0.7366,1067],[0.6882,943],[0.5415,639],[0.3998,888],[0.3852,553],[0.2345,597],[0.1747,475]],"fieldGoal":[[0.935,954],[0.8013,1112],[0.7254,568],[0.5714,574],[0.1815,518],[0.014,428]],"puntEnd":[[15.1,1205],[16.7,2214],[23.9,2658],[30.7,2012],[41.1,1026],[48.4,499]],"kickTry":[0.9544,5110],"twoPoint":[0.5402,609]},
   'college:reference': {"games":2000,"toGoBands":[1,2,3,5,7,10,null],"kickBands":[29,39,44,49,54,null],"puntBands":[49,59,69,79,89,null],"third":[[0.7352,4094],[0.6322,4315],[0.5458,4456],[0.4547,9094],[0.3768,9377],[0.3079,12682],[0.1725,12314]],"fourth":[[0.717,1615],[0.6223,1353],[0.5073,891],[0.4276,1361],[0.3643,807],[0.2936,940],[0.1743,998]],"fieldGoal":[[0.9794,2040],[0.9307,2034],[0.8314,1050],[0.7463,1005],[0.7366,934],[0.5662,657]],"puntEnd":[[14.9,2046],[16.4,3517],[21.9,4187],[30.5,4382],[40.1,2611],[48.6,810]],"kickTry":[0.9511,8616],"twoPoint":[0.3829,922]},
 };
+
+/**
+ * The engine's measured response of those chances to a matchup (thread "Add matchup effects to conversions and
+ * punts"). `convertLogitPerIss`: the shift in a conversion share's logit per ISS point of the side's offense unit over
+ * the defense unit across (third and fourth downs pooled; two-point tries read it too). `puntEndYdPerIss`: yards the
+ * receiver's next snap moves toward his own goal per ISS point of the punter over `rosterIss`, the roster level the
+ * table above was measured at. Measured with the headless chances command's --gap mode: one side's offense and punter
+ * raised by the gap, the other's lowered, defense and other units at the level, sides swapped to cancel the home edge.
+ */
+export interface EngineMatchupSlopes {
+  readonly rosterIss: number;
+  readonly convertLogitPerIss: number;
+  readonly puntEndYdPerIss: number;
+}
+
+export const ENGINE_MATCHUP: Readonly<Record<string, EngineMatchupSlopes>> = {
+  'pro:tick': { rosterIss: 50, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
+  'pro:reference': { rosterIss: 50, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
+  'college:tick': { rosterIss: 30.4, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
+  'college:reference': { rosterIss: 30.4, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
+};

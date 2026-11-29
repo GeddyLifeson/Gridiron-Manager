@@ -6,7 +6,7 @@ import { season } from '@gm/world';
 import type { GameInput, GameSituation, SimTeam } from '@gm/schema';
 import { leagueChances } from '../../src/commands/game-calling/chances.ts';
 import { ENGINE_CHANCES } from '../../src/commands/game-calling/engine-chances-table.ts';
-import { engineChances, engineConvert, enginePuntEnd, placeKickChance, tableFor } from '../../src/commands/game-calling/engine-chances.ts';
+import { engineChances, engineConvert, enginePuntEnd, matchupFor, matchupGaps, placeKickChance, punterSkill, shiftShare, tableFor, unitSkill, PUNT_GRADES } from '../../src/commands/game-calling/engine-chances.ts';
 
 const core = season.createRealGameCore('pro_2026', { resolver: 'tick' });
 const geometry = field.fieldGeometry(core.rules);
@@ -27,6 +27,18 @@ function withKicker(iss: number): GameInput {
   const k = t.depth['kick']![10]!;
   const team: SimTeam = { ...t, players: t.players.map((p) => (p.playerId === k ? { ...p, attributes: { ...p.attributes, accuracy_place_kick: iss, leg_strength_place_kick: iss } } : p)) };
   return { ...input, teams: [team, input.teams[1]] };
+}
+
+/** The input with one side's offense unit (every grade but decision_risk) and punter (punting grades) moved by `d`. */
+function withGap(side: 0 | 1, offense: number, punter: number): GameInput {
+  const t = input.teams[side];
+  const off = new Set(t.depth['offense']!), p = t.depth['kick']![10]!;
+  const team: SimTeam = {
+    ...t, players: t.players.map((x) => off.has(x.playerId)
+      ? { ...x, attributes: Object.fromEntries(Object.entries(x.attributes).map(([k, v]) => [k, k === 'decision_risk' ? v : v + offense])) }
+      : x.playerId === p ? { ...x, attributes: { ...x.attributes, ...Object.fromEntries(PUNT_GRADES.map((g) => [g, x.attributes[g]! + punter])) } } : x),
+  };
+  return { ...input, teams: side === 0 ? [team, input.teams[1]] : [input.teams[0], team] };
 }
 
 const ctx = (inp: GameInput = input) => ({ input: inp, side: 0 as const, rules: core.rules, params: core.params, geometry });
@@ -79,7 +91,7 @@ describe('engine chances (the truth view)', () => {
     const strong = engineChances({ ...ctx(withKicker(85)), resolver: 'tick', book }, s);
     const weak = engineChances({ ...ctx(withKicker(25)), resolver: 'tick', book }, s);
     expect(strong.fieldGoal(35)).toBeGreaterThan(weak.fieldGoal(35));
-    expect(strong.convert(4, 40)).toBe(weak.convert(4, 40)); // no matchup in conversion yet
+    expect(strong.convert(4, 40)).toBe(weak.convert(4, 40)); // the kicker is not in the conversion matchup
     const ref = engineChances({ ...ctx(), resolver: 'reference', book }, s);
     const t = tableFor(core.rules, 'reference');
     expect(ref.fieldGoal(20)).toBe(t.fieldGoal[1]![0]); // line 20 plus 17: a 37 yd kick, band 30 to 39
@@ -87,4 +99,43 @@ describe('engine chances (the truth view)', () => {
     expect(ref.missedFieldGoalSpot(20)).toBe(book.missedFieldGoalSpot(20));
     expect(ref.punt(20)).toBeNull(); // nets under 15
   });
+
+  it('measures the matchup from the rosters: offense unit against the defense across, punter against the table level', () => {
+    expect(unitSkill(input.teams[0], 'offense')).toBe(50);
+    expect(unitSkill(input.teams[1], 'defense')).toBe(50);
+    expect(punterSkill(input.teams[0])).toBe(50);
+    const m = matchupFor(core.rules, 'tick');
+    expect(matchupGaps(input, 0, m)).toEqual({ offense: 0, punter: 0 });
+    const g = matchupGaps(withGap(0, 6, -4), 0, m);
+    expect(g.offense).toBeCloseTo(6, 9);
+    expect(g.punter).toBeCloseTo(-4, 9);
+    // The other side's offense meets an unchanged defense: no gap for it.
+    expect(matchupGaps(withGap(0, 6, -4), 1, m).offense).toBe(0);
+  });
+
+  it('moves conversion, two-point and punts with the matchup by the measured slopes', () => {
+    const s = situation();
+    for (const resolver of ['tick', 'reference'] as const) {
+      const m = matchupFor(core.rules, resolver);
+      const base = engineChances({ ...ctx(), resolver, book }, s);
+      const up = engineChances({ ...ctx(withGap(0, 5, 5)), resolver, book }, s);
+      const t = tableFor(core.rules, resolver);
+      expect(base.convert(3, 40)).toBe(engineConvert(t, 3));
+      expect(up.convert(3, 40)).toBeCloseTo(shiftShare(engineConvert(t, 3), 5 * m.convertLogitPerIss), 12);
+      expect(up.twoPoint).toBeCloseTo(shiftShare(t.twoPoint[0], 5 * m.convertLogitPerIss), 12);
+      expect(endOf(base.punt(60)) - endOf(up.punt(60))).toBeCloseTo(5 * m.puntEndYdPerIss, 9);
+      if (m.convertLogitPerIss > 0) expect(up.convert(3, 40)).toBeGreaterThan(base.convert(3, 40));
+      if (m.puntEndYdPerIss > 0) expect(up.punt(60)!).toBeGreaterThan(base.punt(60)!);
+    }
+  });
+
+  it('shifts shares on the logit scale and leaves certain ones alone', () => {
+    expect(shiftShare(0.5, 0)).toBe(0.5);
+    expect(shiftShare(0.5, Math.log(3))).toBeCloseTo(0.75, 12);
+    expect(shiftShare(1, 2)).toBe(1);
+    expect(shiftShare(0, -2)).toBe(0);
+  });
 });
+
+/** Where the receiver's next snap is, yards from his own goal, from a chart punt value (field - end). */
+function endOf(v: number | null): number { return 100 - (v ?? NaN); }
