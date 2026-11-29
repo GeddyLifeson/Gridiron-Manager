@@ -5,12 +5,22 @@
 // hashing sorts keys anyway), and the world hash does not change. `set` stores a live record again.
 // Records in this table are never changed in place (every update is a new record through `set`), which is
 // what makes a parsed copy as good as the original. This is storage only: no rule reads coldness.
+// Live records keep their playing block packed (packed-playing.ts): same keys and values, less heap.
 import type { PersonRecord } from '@gm/schema';
+import { isPackedPlaying, packPlaying } from './packed-playing.ts';
 
 /** A record held as JSON text. */
 class Cold { constructor(readonly json: string) {} }
 
 type Slot = PersonRecord | Cold;
+
+/** A live record with its playing block packed (packed-playing.ts); the same record when there is nothing to pack. */
+function packed(v: PersonRecord): PersonRecord {
+  const pl = v.playing;
+  if (!pl || isPackedPlaying(pl)) return v;
+  const p = packPlaying(pl);
+  return p === pl ? v : { ...v, playing: p };
+}
 
 const thaw = (v: Slot | undefined): PersonRecord | undefined => (v instanceof Cold ? (JSON.parse(v.json) as PersonRecord) : v);
 
@@ -33,7 +43,12 @@ export class PeopleTable extends Map<number, PersonRecord> {
 
   /** Store an entry from `rawEntries`: a string goes back cold. */
   setRaw(id: number, v: PersonRecord | string): void {
-    super.set(id, (typeof v === 'string' ? new Cold(v) : v) as PersonRecord);
+    super.set(id, (typeof v === 'string' ? new Cold(v) : packed(v)) as PersonRecord);
+  }
+
+  /** Store a live record; its rating blocks are kept packed (storage only, packed-playing.ts). */
+  override set(id: number, v: PersonRecord): this {
+    return super.set(id, v && typeof v === 'object' ? packed(v) : v);
   }
 
   override get(id: number): PersonRecord | undefined { return thaw(super.get(id) as Slot | undefined); }

@@ -1,0 +1,593 @@
+{
+  "domain": "career",
+  "rows": [
+    {
+      "id": "F-medcal-0001",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Clubs differ widely in injury burden: in 2023 the average NFL team lost 68.9 adjusted games (AGL), with a range from 26.4 (Rams) to 159.1 (Texans); 2024 ranged from 16.3 (Ravens) to 141.2 (49ers). The 2021 median was 81.8. League means run about 69-81 with club extremes roughly 0.4x to 2x the mean.",
+      "value": 68.9,
+      "unit": "mean AGL per club, 2023",
+      "validFor": "2021-2024",
+      "sources": [
+        {
+          "citation": "FTN Fantasy (Football Outsiders AGL), 2023 injury review (https://ftnfantasy.com/?p=34236)",
+          "locator": "2023 league average and table",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "ftn",
+          "primary": false,
+          "quote": "The average team's AGL was 68.9, our lowest figure since 2013."
+        },
+        {
+          "citation": "FTN Fantasy (Football Outsiders AGL), 2024 team AGL table (https://ftnfantasy.com/?p=147574)",
+          "locator": "2024 team table",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "ftn",
+          "primary": false,
+          "quote": "San Francisco 141.2 (rank 32), Baltimore 16.3 (rank 1)"
+        },
+        {
+          "citation": "The 33rd Team, 2021 strength-of-schedule and injury luck article (https://www.the33rdteam.com/?p=14510)",
+          "locator": "AGL median",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "the33rdteam",
+          "primary": false,
+          "quote": "the 2021 median for a team's adjusted games lost (AGL) of 81.8"
+        }
+      ],
+      "status": "2 of 3",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "2 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. No source publishes an SD; range only. SD not computed from memory. The two FTN pages share one publisher and count as one independence group."
+    },
+    {
+      "id": "F-medcal-0002",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Club-level injury burden barely persists year to year: the AGL year-to-year correlation was 0.29 over the last decade (excluding COVID seasons) and -0.14 from 2022 to 2023; PFF says its WAR-based injury metric 'isn't stable from one year to the next' while The 33rd Team calls AGL only 'slightly stable'. Mostly luck with a small club effect.",
+      "value": 0.29,
+      "unit": "year-to-year correlation of club AGL",
+      "validFor": "2013-2023",
+      "sources": [
+        {
+          "citation": "FTN Fantasy (Football Outsiders AGL), 2023 injury review (https://ftnfantasy.com/?p=34236)",
+          "locator": "correlation passage",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "ftn",
+          "primary": false,
+          "quote": "the year-to-year correlation for AGL has been .29"
+        },
+        {
+          "citation": "PFF, WAIL: WAR-adjusted injuries lost (https://www.pff.com/news/nfl-pff-data-study-war-adjusted-injuries-lost)",
+          "locator": "persistence section",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "pff",
+          "primary": false,
+          "quote": "WAIL isn't stable from one year to the next"
+        },
+        {
+          "citation": "The 33rd Team, injury impact article (https://www.the33rdteam.com/?p=3087)",
+          "locator": "persistence passage",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "the33rdteam",
+          "primary": false,
+          "quote": "AGL is slightly stable from season to season."
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "3 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Maps to: share of clinic-quality variance that is persistent club trait (about r 0.29 at most)."
+    },
+    {
+      "id": "F-medcal-0003",
+      "level": "pro",
+      "domain": "career",
+      "statement": "NFL hamstring injuries keep players out roughly 2 to 3.5 weeks: mean 2.2 weeks on the injury report for first injuries (2.4 for reinjuries) in 2008-2020 data; grade 2 injuries 22.5 to 25.7 days in a one-club cohort; elite European football median lay-off 13 days.",
+      "value": 2.2,
+      "unit": "weeks on injury report, first hamstring injury (NFL)",
+      "validFor": "2008-2024",
+      "sources": [
+        {
+          "citation": "Jenkins et al., Risk and Prognosis of Hamstring Injuries in the National Football League: A 12-Year Review, Orthopaedic Journal of Sports Medicine 12(12), Dec 2024 (https://researchconnect.stonybrook.edu/en/publications/risk-and-prognosis-of-hamstring-injuries-in-the-national-football/)",
+          "locator": "time-missed results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sage-ojsm",
+          "primary": false,
+          "quote": "mean 2.2 weeks (SD 1.7) for initial injuries"
+        },
+        {
+          "citation": "Platelet-Rich Plasma Shortens Return to Play in National Football League Players With Acute Hamstring Injuries, Orthopaedic Journal of Sports Medicine 8(4), 2020 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7168779)",
+          "locator": "days missed",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sage-ojsm",
+          "primary": false,
+          "quote": "22.5 vs 25.7 days (PRP vs none)"
+        },
+        {
+          "citation": "Ekstrand et al., hamstring injury rates in elite European football, Br J Sports Med 2022 (https://pmc.ncbi.nlm.nih.gov/articles/PMC9985757)",
+          "locator": "lay-off time",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "bmj",
+          "primary": false,
+          "quote": "Median: 13 days (IQR 7-22)"
+        }
+      ],
+      "status": "2 of 3",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "2 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Jenkins 2.2 weeks figure and its SD 1.7 are as reported by the summarizer. Maps to: base recovery time for a hamstring strain; the two SAGE items share one independence group."
+    },
+    {
+      "id": "F-medcal-0004",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Hamstring recurrence is common in the NFL: of 2,075 hamstring injuries 2009-2020, 38.4% were recurrent and 11.9% were same-season reinjuries; the weekly reinjury risk was highest (13.4%) when players returned within 2 weeks, and fewer weeks between injury and return predicted same-season reinjury. 33% of players with a hamstring injury had a reinjury (27% of those in the same season). In European elite football 18% of hamstring injuries were recurrences, 69% of them within 2 months of return.",
+      "value": 11.9,
+      "unit": "percent of NFL hamstring injuries that were same-season reinjuries",
+      "validFor": "2009-2022",
+      "sources": [
+        {
+          "citation": "Recurrence of Hamstring Injuries and Risk Factors in the National Football League, Taylor & Francis (Phys Sportsmed 2021, doi 10.1080/00913847.2021.2013106) (https://researchworks.creighton.edu/esploro/outputs/journalArticle/Recurrence-of-Hamstring-Injuries-and-Risk/991006236832902656)",
+          "locator": "abstract",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "taylor-francis",
+          "primary": false,
+          "quote": "796 (38.4%) were recurrent. 247 (11.9%) were same-season reinjuries."
+        },
+        {
+          "citation": "Jenkins et al., Risk and Prognosis of Hamstring Injuries in the NFL, OJSM Dec 2024 (https://researchconnect.stonybrook.edu/en/publications/risk-and-prognosis-of-hamstring-injuries-in-the-national-football/)",
+          "locator": "recurrence results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sage-ojsm",
+          "primary": false,
+          "quote": "442 of 1,354 players (33%) had at least one reinjury; 27% in the same season"
+        },
+        {
+          "citation": "Ekstrand et al., Br J Sports Med 2022 (https://pmc.ncbi.nlm.nih.gov/articles/PMC9985757)",
+          "locator": "reinjury results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "bmj",
+          "primary": false,
+          "quote": "475 of 2,636 hamstring injuries (18%) were recurrences; 325 early recurrences within 2 months"
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "3 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Maps to: reinjury probability and extra risk when a player is cleared early (risk concentrated in first 2 weeks to 2 months after return)."
+    },
+    {
+      "id": "F-medcal-0005",
+      "level": "pro",
+      "domain": "career",
+      "statement": "High (syndesmosis) ankle sprains cost NFL players about a month: 30.1 +/- 20 days lost (range 8-90, 17 sprains in 16 players); a 533-injury league-wide 2009-2020 review reports mean return time 80.5 +/- 132.9 days with 89.7% returning (a mean pulled up by long absences).",
+      "value": 30.1,
+      "unit": "days lost per syndesmosis sprain (NFL, small sample)",
+      "validFor": "2009-2020",
+      "sources": [
+        {
+          "citation": "Magnetic Resonance Imaging as a Predictor of Return to Play Following Syndesmosis (High) Ankle Sprains in Professional Football Players, Sports Health 4(6), 2012 (https://pmc.ncbi.nlm.nih.gov/articles/PMC3497951)",
+          "locator": "results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sage-sportshealth",
+          "primary": false,
+          "quote": "the number of days lost to injury averaged 30.1 +/- 20 days (range, 8-90 days)"
+        },
+        {
+          "citation": "Defining the contemporary epidemiology and return to play of high ankle sprains in the NFL, Taylor & Francis 2021 (https://researchworks.creighton.edu/esploro/outputs/journalArticle/Defining-the-contemporary-epidemiology-and-return/991006236830402656)",
+          "locator": "abstract",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "taylor-francis",
+          "primary": false,
+          "quote": "Average RTP time overall: 80.5 +/- 132.9 days; returned 478 of 533 (89.7%)"
+        }
+      ],
+      "status": "2 of 3",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "2 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Journal and title of the 2021 paper inferred from page slug and copyright line only. Maps to: high-ankle-sprain recovery length (median far below the long-tailed mean)."
+    },
+    {
+      "id": "F-medcal-0006",
+      "level": "pro",
+      "domain": "career",
+      "statement": "MCL sprains: in the NFL more than half take 3 or more weeks to return (slowest of the common lower-body sprains studied, 129 MCL sprains 2007-2015); in NCAA Division I football grade I averaged 10 days missed and grade II 35 days.",
+      "value": 3,
+      "unit": "weeks (NFL, majority of MCL sprains take at least)",
+      "validFor": "2007-2017",
+      "sources": [
+        {
+          "citation": "Using Survival Analysis to Estimate Injury Resolution Times and Positional Variation in the NFL, NESSIS 2017 (https://www.nessis.org/nessis17/Binney.pdf)",
+          "locator": "MCL results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nessis",
+          "primary": false,
+          "quote": "more than 50% took 3+ weeks to return to play"
+        },
+        {
+          "citation": "Incidence, Positional Distribution, Severity, and Time Missed in MCL Injuries of the Knee in NCAA Division I Football Athletes, J Am Acad Orthop Surg Glob Res Rev 1(5), 2017 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6132294)",
+          "locator": "days missed",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "jaaos-global",
+          "primary": false,
+          "quote": "Days missed, grade I: averaged 10 days; grade II: averaged 35 days"
+        }
+      ],
+      "status": "2 of 3",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "2 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Maps to: MCL recovery bands by grade."
+    },
+    {
+      "id": "F-medcal-0007",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Acute:chronic workload ratio (ACWR) bands in sports science: 0.8-1.3 is treated as the 'sweet spot' (lowest injury risk) and risk rises above about 1.5. In elite rugby league, risk was higher at ACWR 1.2-1.6 (RR 2.88) and 3.4-5.8 times higher at 1.6 and above versus 1.0-1.2.",
+      "value": 1.5,
+      "unit": "ACWR red threshold (acute:chronic)",
+      "validFor": "2016-2021",
+      "sources": [
+        {
+          "citation": "Gabbett, Low chronic workload and the acute:chronic workload ratio are more predictive of injury than between-match recovery time, Br J Sports Med 2016 (https://pubmed.ncbi.nlm.nih.gov/26851288/)",
+          "locator": "abstract",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "bmj",
+          "primary": false,
+          "quote": "Acute:chronic workload ratios ~1.5 are associated with a greater risk of match injury"
+        },
+        {
+          "citation": "Sedeaud et al., Does an Optimal Relationship Between Injury Risk and Workload Represented by the 'Sweet Spot' Really Exist?, Front Physiol 11:1034, 2020 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7485291)",
+          "locator": "introduction",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "frontiers",
+          "primary": false,
+          "quote": "Research also suggests an increased risk of incurring injury when the ACWR exceeds 1.5."
+        },
+        {
+          "citation": "Maupin et al., The Relationship Between Acute:Chronic Workload Ratios and Injury Risk in Sports: A Systematic Review, Open Access J Sports Med 11:51-75, 2020 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7047972)",
+          "locator": "abstract",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "dove",
+          "primary": false,
+          "quote": "a trend towards the ratios of 0.80-1.30 demonstrating the lowest risk of injury"
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "3 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Zouhal et al. 2021 editorial (PMC8138569) also states 0.8-1.3 adequate and ACWR >= 1.5 higher risk, read the same day (same Frontiers group as Sedeaud). Maps to: amber about 1.3, red about 1.5. The Sedeaud paper was fetched at PMC7485291 (the PMC7534940 URL in the citation was a search hit not fetched)."
+    },
+    {
+      "id": "F-medcal-0008",
+      "level": "pro",
+      "domain": "career",
+      "statement": "The ACWR sweet spot is contested: a 2020 Frontiers study of elite French soccer and pentathlon found no evidence of a sweet spot, a 2020 systematic review found high variability between studies with non-linear risk patterns, and a 2021 critique recommends dismissing ACWR as a framework (no predictive advantage over an intercept-only model). Bands should be soft, with large uncertainty.",
+      "value": "contested; weak predictive value",
+      "unit": "evidence quality",
+      "validFor": "2020-2021",
+      "sources": [
+        {
+          "citation": "Sedeaud et al., Front Physiol 11:1034, 2020 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7485291)",
+          "locator": "conclusion",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "frontiers",
+          "primary": false,
+          "quote": "did not provide evidence supporting existence of a sweet spot diminishing injury risk"
+        },
+        {
+          "citation": "Maupin et al., Open Access J Sports Med 11:51-75, 2020 (https://pmc.ncbi.nlm.nih.gov/articles/PMC7047972)",
+          "locator": "abstract",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "dove",
+          "primary": false,
+          "quote": "found a high variability between studies"
+        },
+        {
+          "citation": "Impellizzeri et al., What Role Do Chronic Workloads Play in the Acute to Chronic Workload Ratio? Time to Dismiss ACWR and Its Underlying Theory, Sports Medicine 2021 (https://iris.univr.it/handle/11562/1139126)",
+          "locator": "abstract",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "springer",
+          "primary": false,
+          "quote": "We suggest ACWR be dismissed as a framework and model"
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "3 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Maps to: how reliable the sports science director's amber/red flags are (a skilled director's flag is only weakly predictive)."
+    },
+    {
+      "id": "F-medcal-0009",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Historically NFL coaches rarely followed the fourth-down model: in Romer's sample, where the analysis said go for it on 1,068 fourth downs teams kicked 959 times (tried 109, about 10%); where it said kick (1,604) they went for it 9 times.",
+      "value": 10,
+      "unit": "percent of model-recommended go-for-it fourth downs actually attempted (Romer sample)",
+      "validFor": "1998-2000 seasons",
+      "sources": [
+        {
+          "citation": "Romer, Do Firms Maximize? Evidence from Professional Football, Journal of Political Economy 114(2), 2006 (https://eml.berkeley.edu/%7edromer/papers/JPE_April06.pdf)",
+          "locator": "results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "jpe",
+          "primary": false,
+          "quote": "they kicked 959 times"
+        },
+        {
+          "citation": "Scientific American, Fact or Fiction: NFL teams 4th downs (https://www.scientificamerican.com/article/fact-or-fiction-nfl-teams-4th-downs/)",
+          "locator": "Romer summary",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sciam",
+          "primary": false,
+          "quote": "teams attempted only 109, or about 10 percent"
+        },
+        {
+          "citation": "NBC News, Scientist debunks football strategy (https://www.nbcnews.com/id/wbna11607114)",
+          "locator": "Romer summary",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc",
+          "primary": false,
+          "quote": "Going for it would raise win odds by about 3% on average"
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "3 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Sample years not stated by the summaries; validFor is as Romer's paper but unconfirmed here. NBC quote supports the edge size, not the rate; rate rests on two groups."
+    },
+    {
+      "id": "F-medcal-0010",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Follow rates have risen sharply but remain partial: NFL Next Gen Stats counted teams going for it in strong go-for-it situations 31% of the time in 2017 and 53% in 2020; ESPN's tally shows fourth-down errors fell from 1,246 in 2012 to 951 in 2020 while attempts rose from 481 to 780. Among coaches the optimal-call rate ranged from 79% (Stefanski 2020) to 61% (Pederson 2016-20) for the top group.",
+      "value": 53,
+      "unit": "percent of strong go-for-it situations attempted, 2020",
+      "validFor": "2017-2021",
+      "sources": [
+        {
+          "citation": "NFL.com Next Gen Stats, NFL's best fourth-down decision makers (https://www.nfl.com/news/nfl-s-best-fourth-down-decision-makers-kevin-stefanski-john-harbaugh-among-top-c)",
+          "locator": "league average",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nfl-league",
+          "primary": false,
+          "quote": "2017: teams went for it 31% of the time. 2020: teams went for it 53% of the time."
+        },
+        {
+          "citation": "ESPN, How good is your NFL coach on fourth-down calls? (https://africa.espn.com/nfl/story/_/id/32706688/how-good-your-nfl-coach-fourth-calls-rank-all-32)",
+          "locator": "league trends",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "Fourth-down errors: 1,246 in 2012, 951 in 2020"
+        }
+      ],
+      "status": "2 of 3",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "2 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Maps to: probability a head coach follows an analytics director's go/no-go recommendation (about 0.5 modern, up to about 0.8 for the most analytics-friendly coaches)."
+    },
+    {
+      "id": "F-medcal-0011",
+      "level": "pro",
+      "domain": "career",
+      "statement": "The size of the fourth-down edge: Romer estimated optimal fourth-down choices would raise a team's win probability by about 2.1 percentage points over a whole game, about 3 points for the fourth-and-goal-from-2 case; ESPN found per-coach win probability sacrificed on fourth-down errors from 10.2% (lowest) to 61.9% (highest), and Next Gen Stats best coaches reaching 79%.",
+      "value": 2.1,
+      "unit": "percentage points of win probability per game",
+      "validFor": "2006 (Romer); 2017-2021 (ESPN)",
+      "sources": [
+        {
+          "citation": "Romer, Journal of Political Economy 114(2), 2006 (https://eml.berkeley.edu/%7edromer/papers/JPE_April06.pdf)",
+          "locator": "win probability results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "jpe",
+          "primary": false,
+          "quote": "an increase of about 2.1 percentage points in the probability of winning"
+        },
+        {
+          "citation": "EurekAlert, Romer news release (https://www.eurekalert.org/news-releases/725119)",
+          "locator": "release body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "eurekalert",
+          "primary": false,
+          "quote": "increase the team's chances of winning the game by about 3 percentage points"
+        },
+        {
+          "citation": "ESPN, How good is your NFL coach on fourth-down calls? (https://africa.espn.com/nfl/story/_/id/32706688/how-good-your-nfl-coach-fourth-calls-rank-all-32)",
+          "locator": "coach table",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "Win probability sacrificed ranges from 10.2% to 61.9%"
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "3 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Romer and the EurekAlert release derive from the same study, so independence is weak despite separate publishers. Maps to: analytics director edge estimate size (about 2 points of win probability per game at the ceiling)."
+    },
+    {
+      "id": "F-medcal-0012",
+      "level": "pro",
+      "domain": "career",
+      "statement": "Coach pressure on medical staff is common: 55.3% of athletic trainers (n=436) agreed they had experienced pressure from coaches to prematurely clear a concussed athlete; 52% of 101 football sports-medicine staff said they felt pressure from football coaches to return players faster than medically advisable; 58% of about 1,800 collegiate trainers said a coach or administrator pressured them to make a decision not in the athlete's best interest.",
+      "value": 55.3,
+      "unit": "percent of athletic trainers reporting coach pressure to return athletes early (concussion survey)",
+      "validFor": "2013-2019",
+      "sources": [
+        {
+          "citation": "Pressure on Sports Medicine Clinicians to Prematurely Return Collegiate Athletes to Play After Concussion, J Athl Train 50(9):944-951, 2015 (https://pmc.ncbi.nlm.nih.gov/articles/PMC4639885)",
+          "locator": "results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "jat",
+          "primary": false,
+          "quote": "55.3% (n = 436) of athletic trainers agreed they had experienced pressure"
+        },
+        {
+          "citation": "Education Week, Survey: Collegiate Athletic Trainers Face Conflicts on Medical Decisions, 2013-09 (Chronicle of Higher Education survey) (https://www.edweek.org/leadership/survey-collegiate-athletic-trainers-face-conflicts-on-medical-decisions/2013/09)",
+          "locator": "survey results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "edweek",
+          "primary": false,
+          "quote": "52% (53 of 101) felt pressure from football coaches to return a student to play faster than medically advisable"
+        },
+        {
+          "citation": "ESPN Outside the Lines, Survey: NCAA coaches' clout concerns trainers, 2019 (https://africa.espn.com/espn/otl/story/_/id/27048906/survey-ncaa-coaches-clout-concerns-trainers)",
+          "locator": "survey results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "58% said they were pressured by a coach or administrator to make a decision not in the best interest of a student-athlete's health"
+        }
+      ],
+      "status": "Verified",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "3 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. College populations, not NFL. Maps to: base rate at which a coach pushes medical staff; about half of staff report it."
+    },
+    {
+      "id": "F-medcal-0013",
+      "level": "pro",
+      "domain": "career",
+      "statement": "How often medical staff give way is less clear than how often they are pressured: in the NATA-linked survey of about 1,800 collegiate trainers, 19% reported a coach played an athlete deemed medically out of participation, about 36% said a coach could influence hiring and firing of sports medicine staff, and about a quarter said they lacked medical autonomy.",
+      "value": 19,
+      "unit": "percent of collegiate athletic trainers reporting a coach played an athlete deemed medically out",
+      "validFor": "2019",
+      "sources": [
+        {
+          "citation": "ESPN Outside the Lines, Survey: NCAA coaches' clout concerns trainers, 2019 (https://africa.espn.com/espn/otl/story/_/id/27048906/survey-ncaa-coaches-clout-concerns-trainers)",
+          "locator": "survey results",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "About 19% reported that a coach played an athlete who had been deemed medically out of participation"
+        },
+        {
+          "citation": "NATA, Athletic Training & Rehabilitation (attr) 55(3), editorial citing the survey (https://nata.kglmeridian.com/view/journals/attr/55/3/article-p303.xml)",
+          "locator": "references",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nata",
+          "primary": false,
+          "quote": "19% of collegiate ATs reported that a coach elected to play an athlete who was medically out of participation"
+        }
+      ],
+      "status": "2 of 3",
+      "usedBy": [],
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "2 independence groups read 2026-11-29."
+        }
+      ],
+      "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Both sources report the same underlying survey; independence is not real. Maps to: probability a staff member is overridden (about 0.19 per season of a coach playing a cleared-out athlete), and coach hiring power over staff (about 0.36)."
+    }
+  ]
+}

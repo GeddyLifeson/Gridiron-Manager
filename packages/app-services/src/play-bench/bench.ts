@@ -90,7 +90,9 @@ export interface BenchBlock {
 }
 
 export interface BenchReport {
-  readonly refusedBecause: 'in_game' | 'not_graded_values' | 'no_opponents' | null;
+  readonly refusedBecause: 'in_game' | 'not_graded_values' | 'no_opponents' | 'cannot_run' | null;
+  /** With `cannot_run`: what the engine said the play lacks ("a pass needs at least one read"). */
+  readonly problems?: readonly string[];
   readonly runsRequested: number;
   readonly runsDone: number;
   readonly partial: boolean;
@@ -217,8 +219,8 @@ function block(label: string, runs: readonly RunSummary[]): BenchBlock {
 export function runBench(req: BenchRequest, deps: BenchDeps): BenchReport {
   const runsRequested = req.runs ?? benchParam('bench.runs.default');
   const hours = { actionClass: 'bench_session' as const, hours: benchParam('bench.hours.perSession') };
-  const refuse = (why: NonNullable<BenchReport['refusedBecause']>): BenchReport => ({
-    refusedBecause: why, runsRequested, runsDone: 0, partial: false, seed: req.seed,
+  const refuse = (why: NonNullable<BenchReport['refusedBecause']>, problems?: readonly string[]): BenchReport => ({
+    refusedBecause: why, ...(problems ? { problems } : {}), runsRequested, runsDone: 0, partial: false, seed: req.seed,
     resolver: { id: '', version: '', mayProduceSavedResults: false }, overall: null, byOpponent: [], hourCharge: { ...hours, hours: 0 }, runsList: [],
   });
   if (req.inGame) return refuse('in_game');
@@ -235,7 +237,15 @@ export function runBench(req: BenchRequest, deps: BenchDeps): BenchReport {
       if (deps.shouldCancel?.(i)) { partial = true; break; }
     }
     const input = benchInput(req, deps, i);
-    runs.push(summarise(req, i, input, resolver.simulatePlay(input)));
+    let result: ReturnType<typeof resolver.simulatePlay>;
+    try { result = resolver.simulatePlay(input); } catch (e) {
+      // A play the engine cannot run (a drawn pass with no routes yet): the bench refuses with the engine's words
+      // rather than failing the screen. Anything else is a real fault and still throws.
+      const problems = cannotRun(e);
+      if (problems) return refuse('cannot_run', problems);
+      throw e;
+    }
+    runs.push(summarise(req, i, input, result));
   }
   deps.onProgress?.(runs.length, runsRequested);
   return {
@@ -246,4 +256,11 @@ export function runBench(req: BenchRequest, deps: BenchDeps): BenchReport {
     hourCharge: hours,
     runsList: runs,
   };
+}
+
+/** The engine's "cannot run" refusal (qb stage: "quarterback play cannot run: a; b"), split into its problems; null otherwise. */
+const CANNOT_RUN = /^quarterback play cannot run: (.+)$/;
+function cannotRun(e: unknown): string[] | null {
+  const m = e instanceof Error ? CANNOT_RUN.exec(e.message) : null;
+  return m ? m[1]!.split('; ') : null;
 }

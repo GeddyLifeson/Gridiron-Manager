@@ -6,6 +6,7 @@ import { clamp, type RecruitingContext } from './context.ts';
 import { P } from './params.ts';
 import { addEvidence, boardOf, interestTable } from './interest.ts';
 import { prospectsOfClass } from './indexes.ts';
+import { creditSignee } from './areas.ts';
 import { tieOf, tiesOfProspect } from './limits.ts';
 import { activeOffer, refuseCommitment, setCommittable } from './offers.ts';
 import { rivalVisitThisWeek } from './visits.ts';
@@ -66,6 +67,7 @@ function commit(state: RecruitingState, p: Prospect, teamId: number, day: number
 function sign(state: RecruitingState, p: Prospect, day: number, early: boolean): void {
   const st = state.status[p.personId]!;
   st.status = 'signed'; st.signedDay = day; st.signedEarly = early;
+  if (st.teamId !== null) creditSignee(state, p, st.teamId);
   for (const t of tiesOfProspect(state, p.personId)) {
     addEvidence(state, t.teamId, p.personId, { kind: 'signed', day, byStaffId: null, signal: t.teamId === st.teamId ? 'we_lead' : 'no_real_chance', rivalTeamId: null, reason: null });
   }

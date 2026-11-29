@@ -91,7 +91,7 @@ if (process.env.ST_CHILD) {
   L.push(`field goals ${FG.length} (${(FG.length / tg).toFixed(2)} per team-game): ${pct(FG.filter((r) => r.good).length, FG.length)}  blocked ${pct(FG.filter((r) => r.blocked).length, FG.length)}`);
   for (const [lo, hi] of [[0, 29], [30, 39], [40, 49], [50, 54], [55, 59], [60, 99]] as const) {
     const B = FG.filter((r) => r.dist! >= lo && r.dist! <= hi);
-    L.push(`  ${lo}-${hi}: ${pct(B.filter((r) => r.good).length, B.length)} of ${B.length}`);
+    L.push(`  ${lo}-${hi}: ${pct(B.filter((r) => r.good).length, B.length)} of ${B.length}  blocked ${B.filter((r) => r.blocked).length}`);
   }
   L.push(`extra points ${XP.length}: ${pct(XP.filter((r) => r.good).length, XP.length)}  blocked ${pct(XP.filter((r) => r.blocked).length, XP.length)}`);
   const text = L.join('\n') + '\n';
