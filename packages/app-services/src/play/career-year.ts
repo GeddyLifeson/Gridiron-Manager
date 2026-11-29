@@ -38,7 +38,7 @@ import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
-import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
+import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
 import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 import { openCircuit, type CircuitContext } from './draft-circuit.ts';
@@ -382,6 +382,10 @@ export class CareerYear {
   queueTalks(q: Partial<QueuedTalks>): QueuedTalks { return queueTalks(this.world, q); }
   /** The talks given, open crises and their history on the user's team. */
   lockerRoom(): LockerRoomView { return lockerRoomView(this.world, this.seatTeamId); }
+  /** This season's captains, elected by the players at the first pass of the season (L2.2.1). */
+  captains(): CaptainsView { return captainsView(this.world, this.seatTeamId); }
+  /** Appoint captains or veto one, once a season, at the bible's trust cost (L2.2.1). */
+  changeCaptains(change: CaptainChange): CaptainsView { changeCaptains(this.world, this.seatTeamId, change); return this.captains(); }
 
   /**
    * The room reaches the seat's games (L3.4.1, I1.6.1): the team discipline multipliers and the queued pregame talk
