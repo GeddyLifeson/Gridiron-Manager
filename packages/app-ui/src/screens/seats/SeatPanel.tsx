@@ -38,6 +38,8 @@ export interface SeatPanelView {
   line: readonly { id: number; kind: string; fromSeat: number; text: string }[];
   queued: readonly { id: number; channel: ChannelName; ageS: number }[];
   simulated: boolean;
+  /** The charter's open row (S5.3.2); absent or null when no snap is open to chart. */
+  chart?: { playId: number; fields: Readonly<Record<string, readonly string[]>>; filled: Readonly<Record<string, string | null>> } | null;
 }
 
 export interface RoleReportPanelView {
@@ -79,6 +81,25 @@ function PickLists({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatComm
   );
 }
 
+/** The charter's row for the last snap (S5.3.2): one tap per field, sent as he goes; graded at the next snap. */
+function ChartForm({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
+  const c = v.chart ?? null;
+  return (
+    <section aria-label={st('seat.chart.title')} data-panel="charting_form">
+      <h3>{st('seat.chart.title')}</h3>
+      {c === null ? <p>{st('seat.chart.none')}</p> : Object.entries(c.fields).map(([field, opts]) => (
+        <div key={field} role="group" aria-label={st(`seat.chart.f.${field}`)} data-chart-field={field}>
+          <span>{st(`seat.chart.f.${field}`)}</span>
+          {opts.map((o) => (
+            <button key={o} type="button" disabled={readOnly} aria-pressed={c.filled[field] === o}
+              onClick={() => send({ type: 'seat.chart_row', playId: c.playId, row: { [field]: o } })}>{words(o)}</button>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
 function Corrections({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
   return (
     <section aria-label={st('seat.corr.title', { left: v.correctionsLeft })} data-panel="position_group">
@@ -103,7 +124,7 @@ function LowerPanel({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCom
     case 'pick_lists': return <PickLists v={v} send={send} readOnly={readOnly} />;
     case 'position_group': return <Corrections v={v} send={send} readOnly={readOnly} />;
     case 'decision_card': return <section data-panel="decision_card"><h3>{st('seat.advice.title')}</h3></section>;
-    case 'charting_form': return <section data-panel="charting_form"><h3>{st('seat.chart.title')}</h3></section>;
+    case 'charting_form': return <ChartForm v={v} send={send} readOnly={readOnly} />;
     case 'signal_card': return <section data-panel="signal_card"><h3>{st('seat.signal.title')}</h3></section>;
     case 'substitution_counter': return <section data-panel="substitution_counter"><h3>{st('seat.sub.title')}</h3>{v.onField !== null ? <p>{st('seat.onField', { n: v.onField })}</p> : null}</section>;
     default: return <section data-panel={v.panel}><h3>{st('seat.sheet.title')}</h3></section>;

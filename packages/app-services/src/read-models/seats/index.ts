@@ -51,6 +51,14 @@ export interface SeatViewInput {
   readonly correctionsLeft: number;
   readonly onField: number | null;
   readonly simulated: boolean;
+  /** The charter's open row (S5.3.2): the play it is for, each field's pad, and what he has filled so far (no truth). */
+  readonly chart?: SeatChartView | null;
+}
+
+export interface SeatChartView {
+  readonly playId: number;
+  readonly fields: Readonly<Record<string, readonly string[]>>;
+  readonly filled: Readonly<Record<string, string | null>>;
 }
 
 export interface SeatView {
@@ -72,7 +80,7 @@ export interface SeatView {
   readonly onField: number | null;
   readonly line: readonly { readonly id: number; readonly kind: string; readonly fromSeat: number; readonly text: string }[];
   readonly queued: readonly { readonly id: number; readonly channel: ChannelName; readonly ageS: number }[];
-  readonly simulated: boolean;
+  readonly simulated: boolean;  readonly chart: SeatChartView | null;
 }
 
 /** Fields a live view may never carry (truth or engine values; index rule 9, E9.3.4 rule 3). */
@@ -112,6 +120,7 @@ export function buildSeatView(i: SeatViewInput): SeatView {
     corrections: bench ? i.corrections.map((c) => ({ id: c.id, playerId: c.playerId, kind: c.kind })) : [],
     correctionsLeft: bench ? i.correctionsLeft : 0,
     onField: i.onField,
+    chart: i.chart ?? null,
     line: i.line.shown.map((m) => ({ id: m.id, kind: m.kind, fromSeat: m.fromSeat, text: bodyText(m.body) })),
     queued: i.line.queued.map((q) => ({ id: q.message.id, channel: q.message.channel, ageS: Math.round(q.ageS) })),
     simulated: i.simulated,
