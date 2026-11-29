@@ -12,6 +12,7 @@
     "team.health": { "kind": "staff" },
     "team.roster_moves": { "kind": "staff", "minBand": "3" },
     "team.draft": { "kind": "staff", "minBand": "3", "levels": ["pro"] },
+    "team.draft_circuit": { "kind": "staff", "minBand": "3", "levels": ["pro"] },
     "team.free_agency": { "kind": "staff", "minBand": "3", "levels": ["pro"] },
     "team.cap": { "kind": "staff", "minBand": "3", "levels": ["pro"] },
     "football.playbook": { "kind": "staff" },
