@@ -45,13 +45,22 @@
      "independenceGroup": "nfl-ops",
      "primary": false,
      "quote": "the prevalence of three or more WR formations has increased from 55% of all offensive snaps to 65%"
+    },
+    {
+     "citation": "SumerSports, team offensive personnel tendency by season (2022, 2023, 2024 pages, read 2026-11-29)",
+     "locator": "sumersports.com/teams/offensive/personnel-tendency/?personnel=11&season=2022 (and 12, 21, 13, 22; 2023, 2024)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "League Avg. Usage 60.96% (2022), 61.71% (2023), 61.09% (2024)"
     }
    ],
    "status": "Verified",
    "usedBy": [
     "football-content full/scheme-units.ts"
    ],
-   "notes": "The outside sources agree on the size (over half; about 60%; 65% for all three-plus receiver sets). Bible F14 had 63.2% at 1 of 3.",
+   "notes": "SumerSports season pages agree within one point each season. The outside sources agree on the size (over half; about 60%; 65% for all three-plus receiver sets). Bible F14 had 63.2% at 1 of 3.",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -127,6 +136,15 @@
      "independenceGroup": "sumer",
      "primary": false,
      "quote": "League Avg. Usage 5.82%"
+    },
+    {
+     "citation": "SumerSports, team offensive personnel tendency by season (2022, 2023, 2024 pages, read 2026-11-29)",
+     "locator": "sumersports.com/teams/offensive/personnel-tendency/?personnel=11&season=2022 (and 12, 21, 13, 22; 2023, 2024)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "21 personnel League Avg. Usage 8.66% (2022), 7.69% (2023), 6.54% (2024)"
     }
    ],
    "status": "2 of 3",
@@ -342,18 +360,36 @@
      "primary": false,
      "quote": "43% usage on third-and-long (7-10) over the past three years",
      "value": 0.43
+    },
+    {
+     "citation": "nflverse pbp_participation 2022-2023 only (NGS personnel), computed by the project",
+     "locator": "research/scheme-units/third_long.py (third_long_output.json)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "quote": "six or more defensive backs on 2009 of 4610 third downs with 7 to 10 to go (43.6%), 2022-2023"
+    },
+    {
+     "citation": "nflverse pbp_participation 2024 only (FTN personnel charting), computed by the project",
+     "locator": "research/scheme-units/third_long.py (third_long_output.json)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ftn",
+     "primary": false,
+     "quote": "six or more defensive backs on 898 of 2177 third downs with 7 to 10 to go (41.3%), 2024"
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [
     "football-content full/scheme-units.ts"
    ],
-   "notes": "Backs the dime trigger (third down, 7 or more to go). Owed: a second and third source.",
+   "notes": "Backs the dime trigger (third down, 7 or more to go). The two charting feeds (NGS 2022-2023, FTN 2024) are separate charting sources; 2022-2024 together give 42.8%, so the trigger has held from 2018 to 2024.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "status": "Verified",
+     "reason": "Raised 2026-11-29: NGS and FTN charting reproduce PFF."
     }
    ]
   },
@@ -406,17 +442,26 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 67.2
+    },
+    {
+     "citation": "NFL gamebook offensive snap counts via Pro Football Reference (nflverse snap_counts 2022-2024), computed by the project",
+     "locator": "research/scheme-units/snaps_ppg.py (snaps_ppg_output.json)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-gamebook",
+     "primary": false,
+     "quote": "65.7 offensive snaps per team game (2022 65.82, 2023 65.93, 2024 65.35), 1,708 team games"
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [
     "football-content full/scheme-units.ts"
    ],
-   "notes": "Sets the floor a grouping must reach to be its own depth chart unit (one snap a game). Owed: outside count on the same definition.",
+   "notes": "Sets the floor a grouping must reach to be its own depth chart unit (one snap a game). The gamebook counts snapped plays; the participation count adds about 1.5 pre-snap penalties a game, which are in the share denominators too, so 67.2 is the matching floor. Owed: a third count.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
+     "status": "2 of 3",
      "reason": "Computed 2026-11-29."
     }
    ]
@@ -425,9 +470,9 @@
    "id": "F-personnel-0011",
    "level": "college",
    "domain": "measured-rate",
-   "statement": "FBS offenses use groupings without both a back and a tight end (10, 20, empty) on 13.3% of snaps against 4.2% in the NFL (3.17 times), and 22, 21 or 13 on 9.6% against 16.6% (0.58 times) (2022).",
-   "value": 3.17,
-   "unit": "ratio",
+   "statement": "FBS offenses use groupings without both a back and a tight end (10, 20, empty) on 13.3% of snaps (2022; NFL 4.2%).",
+   "value": 0.133,
+   "unit": "share",
    "validFor": "2022",
    "sources": [
     {
@@ -437,19 +482,29 @@
      "howRead": "secondary summary",
      "independenceGroup": "statsbomb",
      "primary": false,
-     "quote": "using groups without both running backs and tight ends (10, 20 and empty) more than 3 times as frequently (13.3% to 4.2% combined)"
+     "quote": "using groups without both running backs and tight ends (10, 20 and empty) more than 3 times as frequently (13.3% to 4.2% combined)",
+     "value": 0.133
+    },
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data), table \"Package Usage\" (image Package-Usage.png in the article)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "10 9.1% / 20 2.1% / Empty 2.2% (FBS); 2.1% / 1.0% / 1.1% (NFL)"
     }
    ],
    "status": "1 of 3",
    "usedBy": [
     "football-content full/scheme-units.ts"
    ],
-   "notes": "The two ratios turn a pro profile into a college one; the heavy ratio 0.58 is from the same article (\"a combined 16.6% of NFL snaps featuring 22, 21 or 13 personnel compared to 9.6% of FBS snaps\"). Owed: a second and third college source.",
+   "notes": "College target share: a college staff scales its light groupings so the college league reaches this share (scheme-units.ts rule 4). Owed: a second and third college charting source (PFF and SIS college tables are behind paywalls).",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "reason": "Changed 2026-11-29 from a ratio (3.17) to the FBS share itself."
     }
    ]
   },
@@ -457,9 +512,9 @@
    "id": "F-personnel-0012",
    "level": "college",
    "domain": "measured-rate",
-   "statement": "FBS offenses use 22, 21 or 13 personnel 0.58 times as often as the NFL (9.6% against 16.6%, 2022).",
-   "value": 0.58,
-   "unit": "ratio",
+   "statement": "FBS offenses use 22, 21 or 13 personnel on 9.6% of snaps (2022; NFL 16.6%).",
+   "value": 0.096,
+   "unit": "share",
    "validFor": "2022",
    "sources": [
     {
@@ -469,19 +524,29 @@
      "howRead": "secondary summary",
      "independenceGroup": "statsbomb",
      "primary": false,
-     "quote": "a combined 16.6% of NFL snaps featuring 22, 21 or 13 personnel compared to 9.6% of FBS snaps"
+     "quote": "a combined 16.6% of NFL snaps featuring 22, 21 or 13 personnel compared to 9.6% of FBS snaps",
+     "value": 0.096
+    },
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data), table \"Package Usage\" (image Package-Usage.png in the article)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "22 2.5% / 21 5.5% / 13 1.6% (FBS)"
     }
    ],
    "status": "1 of 3",
    "usedBy": [
     "football-content full/scheme-units.ts"
    ],
-   "notes": "Owed: a second and third college source.",
+   "notes": "College target share for heavy groupings. Owed: a second and third college source.",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "reason": "Changed 2026-11-29 from a ratio (0.58) to the FBS share itself."
     }
    ]
   },
@@ -502,18 +567,362 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 96
+    },
+    {
+     "citation": "SumerSports, team offensive personnel tendency by season (2022, 2023, 2024 pages, read 2026-11-29)",
+     "locator": "sumersports.com/teams/offensive/personnel-tendency/?personnel=11&season=2022 (and 12, 21, 13, 22; 2023, 2024); compared by research/scheme-units/sumer_compare.py",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "431 team-season usage rates (11, 12, 21, 13, 22 personnel, 2022-2024): mean difference from the project profiles 0.94 points, 91% within 2 points"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Each profile was checked against SumerSports charting of the same team and season (largest gaps are 11 against 12 or 21 splits on a handful of teams). Owed: a third charting feed (PFF, SIS) for the team-seasons.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Raised 2026-11-29: SumerSports team-season pages agree."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0014",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS offenses use 11 personnel on 54.8% of snaps (2022; NFL 60.1%).",
+   "value": 0.548,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data), table \"Package Usage\" (image Package-Usage.png in the article)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "11 54.8% (FBS) 60.1% (NFL)",
+     "value": 0.548
+    },
+    {
+     "citation": "PFF, \"How new offensive coordinator Josh Gattis can transform Michigan's identity\" (2019, 2018 FBS season)",
+     "locator": "pff.com/news/college-how-new-offensive-coordinator-josh-gattis-can-transform-michigans-identity",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "Alabama used 11 personnel on 61% of offensive snaps in 2018 (51% FBS average)"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "College target share for 11 personnel. PFF 2018 is four seasons earlier and a little lower; 11 use has risen at every level. Owed: a third source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0015",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS offenses use 12 personnel on 22.1% of snaps (2022; NFL 19.2%): more than the NFL.",
+   "value": 0.221,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data), table \"Package Usage\" (image Package-Usage.png in the article)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "12 22.1% (FBS) 19.2% (NFL)",
+     "value": 0.221
+    },
+    {
+     "citation": "Best of Arkansas Sports, \"The Personnel Grouping That Should Most Determine Arkansas' 2024 Fate\" (2024-04-16), citing Sports Info Solutions 2023 charting",
+     "locator": "bestofarkansassports.com/arkansas-football-personnel-most-determine-fate/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis",
+     "primary": false,
+     "quote": "Arkansas ran 12 personnel on 18% of snaps, which was three percentage points lower than the national average"
+    },
+    {
+     "citation": "PFF, \"How new offensive coordinator Josh Gattis can transform Michigan's identity\" (2019, 2018 FBS season)",
+     "locator": "pff.com/news/college-how-new-offensive-coordinator-josh-gattis-can-transform-michigans-identity",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "They also mixed in 12 personnel on 23% of offensive snaps (above FBS average of 17%)"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "SIS 2023 puts the national rate at about 21%, PFF 2018 at 17%; the rise from 2018 matches the college move to tight end sets that StatsBomb notes. College target share for 12 personnel.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29; three groups."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0016",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "A classic flexbone (triple option) offense plays three backs (fullback and two slotbacks) and two receivers, 30 personnel, on nearly every snap: Paul Johnson rarely used a tight end.",
+   "value": 1.0,
+   "unit": "share",
+   "validFor": "2018",
+   "sources": [
+    {
+     "citation": "Sports Info Solutions, \"Army, Navy, and Their Continued Adaptations of the Flexbone\" (2022-12-09, 2022 season charting)",
+     "locator": "sportsinfosolutions.com/2022/12/09/army-navy-and-their-continued-adaptations-of-the-flexbone/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis",
+     "primary": false,
+     "quote": "He rarely used a tight end, instead bringing a receiver in tight when he went \"Heavy\""
+    },
+    {
+     "citation": "Capital Gazette / Baltimore Sun, Bill Wagner, \"Navy football incorporating tight ends into the triple-option offense\" (2023-04-29)",
+     "locator": "baltimoresun.com/2023/04/29/navy-football-incorporating-tight-ends-into-the-triple-option-offense-new-assistant-jon-williams-taking-charge-of-the-group/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "baltimore-sun",
+     "primary": false,
+     "quote": "After spending many years bringing big-bodied wide receivers in tight to the formation in what was dubbed the double-flex look, the coaching staff decided to take things a step further and add tight ends"
+    },
+    {
+     "citation": "Wikipedia, \"Flexbone formation\" (read 2026-11-29)",
+     "locator": "en.wikipedia.org/wiki/Flexbone_formation",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wikipedia",
+     "primary": false,
+     "quote": "a quarterback, five offensive linemen, three running backs, and varying numbers of tight ends and wide receivers"
+    },
+    {
+     "citation": "Triple Option Football, \"Flexbone Formation: Heavy\" (2024-11-03)",
+     "locator": "tripleoptionfootball.com/2024/11/03/flexbone-formation-heavy/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "tripleoptionfootball",
+     "primary": false,
+     "quote": "A common setup places a tackle at tight end on the three-man side"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Heavy looks in the classic system put a tackle or a receiver in tight, not a tight end, so the personnel stays 30. Profile \"Classic flexbone\" in scheme-units.ts.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0017",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Navy (2022) had a tight end on the field on 22% of plays (31 personnel), the rest 30.",
+   "value": 0.22,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "Sports Info Solutions, \"Army, Navy, and Their Continued Adaptations of the Flexbone\" (2022-12-09, 2022 season charting)",
+     "locator": "sportsinfosolutions.com/2022/12/09/army-navy-and-their-continued-adaptations-of-the-flexbone/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis",
+     "primary": false,
+     "quote": "The Midshipmen meanwhile use one 22% of the time as extra blockers and to create unbalanced lines for certain packages",
+     "value": 0.22
+    },
+    {
+     "citation": "Capital Gazette / Baltimore Sun, Bill Wagner, \"Navy football incorporating tight ends into the triple-option offense\" (2023-04-29)",
+     "locator": "baltimoresun.com/2023/04/29/navy-football-incorporating-tight-ends-into-the-triple-option-offense-new-assistant-jon-williams-taking-charge-of-the-group/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "baltimore-sun",
+     "primary": false,
+     "quote": "Navy ... during the 2022 offseason ... decided to take things a step further and add tight ends"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Profile \"Navy 2022\" in scheme-units.ts. Owed: a third source with a number.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0018",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Army (2022) had a tight end on the field on 56% of plays (31 personnel), the rest 30.",
+   "value": 0.56,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "Sports Info Solutions, \"Army, Navy, and Their Continued Adaptations of the Flexbone\" (2022-12-09, 2022 season charting)",
+     "locator": "sportsinfosolutions.com/2022/12/09/army-navy-and-their-continued-adaptations-of-the-flexbone/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis",
+     "primary": false,
+     "quote": "On 56% of their plays the Black Knights use a tight end, an essential piece of their offense",
+     "value": 0.56
+    },
+    {
+     "citation": "Sports Illustrated, \"Find a Way to Win: Jeff Monken, Army and the Pursuit of Modern Football Warfare\" (2023-06-29)",
+     "locator": "si.com/college/2023/06/29/army-jeff-monken-option-scheme-new-look-offense-daily-cover",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "tight end Joshua Lingenfelter ... Tight end meetings at Drinkall's house"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Profile \"Army 2022\" in scheme-units.ts. Air Force also plays a tight end in its base flexbone (\"The Falcons usually employ a single wide receiver and a tight end\", Mountain West Connection 2020) but no share is published. Owed: a third source with a number.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0019",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS offenses use 10 personnel (one back, no tight end, four receivers) on 9.1% of snaps (2022; NFL 2.1%).",
+   "value": 0.091,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data), table \"Package Usage\" (image Package-Usage.png in the article)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "10 9.1% (FBS) 2.1% (NFL)",
+     "value": 0.091
     }
    ],
    "status": "1 of 3",
    "usedBy": [
     "football-content full/scheme-units.ts"
    ],
-   "notes": "One charting source; team spot checks agree with Sharp and Sumer (SF 21 personnel, F-personnel-0004).",
+   "notes": "Splits the light total (F-personnel-0011) so a college staff reaches each light grouping, not only the total. Owed: a second and third college source.",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
-     "reason": "Computed 2026-11-29."
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0020",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS offenses use 20 personnel (two backs, no tight end) on 2.1% of snaps (2022; NFL 1.0%).",
+   "value": 0.021,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data), table \"Package Usage\" (image Package-Usage.png in the article)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "20 2.1% (FBS) 1.0% (NFL)",
+     "value": 0.021
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Splits the light total (F-personnel-0011) so a college staff reaches each light grouping, not only the total. Owed: a second and third college source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0021",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS offenses use empty personnel (no back in the backfield) on 2.2% of snaps (2022; NFL 1.1%).",
+   "value": 0.022,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data), table \"Package Usage\" (image Package-Usage.png in the article)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "Empty 2.2% (FBS) 1.1% (NFL)",
+     "value": 0.022
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Splits the light total (F-personnel-0011) so a college staff reaches each light grouping, not only the total. Owed: a second and third college source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
     }
    ]
   }
