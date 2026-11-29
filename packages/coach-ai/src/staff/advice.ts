@@ -4,6 +4,7 @@
 // report is stated exactly like a right one; the true look goes only to the review log (N3.1.2).
 import type { Draws } from '../profile/index.ts';
 import type { AnyCall, DecisionView } from './contract.ts';
+import { fourthDownLean, leanedFourthDown } from './lean.ts';
 import { dutyCount, member } from './owners.ts';
 import { P, byQuality, clamp } from './params.ts';
 import type { AdvisorLine, CallContext, CallerPort, ManagerPort } from './ports.ts';
@@ -123,6 +124,38 @@ export interface AdvisorResult {
   /** The analyst who signed it, or null for the generic decision-book cell. */
   readonly analystId: number | null;
   readonly delayTenths: number;
+  /**
+   * The line before his lean, for the decision record (plan item 1: true, staff and leaned values). Equal to `line`
+   * when no lean applied. Truth data for the review log; the decision bar shows `line`.
+   */
+  readonly unleaned: AdvisorLine | null;
+  /** The lean applied, in win-probability share added to "go" (0 when none). */
+  readonly lean: number;
+}
+
+/** The option id of going for it on the last down (J11.6.1). */
+const GO = 'go';
+
+/**
+ * His fourth-down line as he says it: his own estimates with his lean on "go" (lean.ts), re-ranked. The margin stays
+ * over the conventional option, which on fourth down is the kick (K5.2.1 rule 2), so the lean does not move it. The
+ * line is close when it was close already or when his lean alone is larger than the margin he states.
+ */
+export function leanedAdvisorLine(line: AdvisorLine, lean: number): AdvisorLine {
+  const est = line.estimates;
+  if (!est || lean === 0 || !est.some((e) => e.optionId === GO)) return line;
+  const trueBest = est.find((e) => e.optionId === line.optionId);
+  if (!trueBest) return line;
+  const conventionalWp = trueBest.wp - line.margin;
+  const r = leanedFourthDown(est, [GO], lean);
+  const top = r.said[0]!;
+  const margin = top.wp - conventionalWp;
+  return { optionId: top.optionId, margin, close: line.close || Math.abs(margin) <= Math.abs(lean), estimates: r.said };
+}
+
+function isLastDown(view: DecisionView): boolean {
+  const s = view.situation;
+  return s.playKind === 'scrimmage' && s.down !== null && s.down >= 4;
 }
 
 /**
@@ -132,8 +165,14 @@ export interface AdvisorResult {
 export function advisorLine(chart: StaffChart, view: DecisionView, manager: ManagerPort, draws: (scope: readonly (string | number)[]) => Draws): AdvisorResult {
   const a = chart.assignments[DUTY.gameManagementAdvice];
   const analyst = a && a.holderId !== null ? member(chart, a.holderId) : null;
-  if (analyst === null || !analyst.available) return { line: manager.genericLine(view), analystId: null, delayTenths: 0 };
-  const line = manager.advise(view, analyst, draws([view.situation.gameId, view.request.requestId, analyst.personId, 'advise']));
+  if (analyst === null || !analyst.available) {
+    const generic = manager.genericLine(view);
+    return { line: generic, analystId: null, delayTenths: 0, unleaned: generic, lean: 0 };
+  }
+  const own = manager.advise(view, analyst, draws([view.situation.gameId, view.request.requestId, analyst.personId, 'advise']));
   const delayTenths = Math.round(byQuality(analyst.profile.behavior.evaluation, P('advisor_delay_max_tenths'), P('advisor_delay_min_tenths')));
-  return { line, analystId: analyst.personId, delayTenths };
+  // Item 1: on the last down his number leans the way he leans (risk tolerance, the OC's pull to stay on the field).
+  const lean = own !== null && isLastDown(view) && own.estimates ? fourthDownLean(analyst) : 0;
+  const line = own !== null && lean !== 0 ? leanedAdvisorLine(own, lean) : own;
+  return { line, analystId: analyst.personId, delayTenths, unleaned: own, lean };
 }
