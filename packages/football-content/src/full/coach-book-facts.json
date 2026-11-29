@@ -945,15 +945,24 @@
      "independenceGroup": "sumer",
      "primary": false,
      "quote": "OUTSIDE ZONE: Falcons, Niners, Texans"
+    },
+    {
+     "citation": "Jacob Gibbs, CBS Sports, \"The key to unlocking Fantasy Football running back breakouts: rookie RB fits with NFL rush schemes\" (2025-05-06; TruMedia run-type data, 2024 season)",
+     "locator": "cbssports.com/fantasy/football/news/the-key-to-unlocking-fantasy-football-running-back-breakouts-rookie-rb-fits-with-nfl-rush-schemes/ (Outside Zone Specialists list)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "trumedia",
+     "primary": false,
+     "quote": "62% - Falcons 53% - 49ers 53% - Saints"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
+   "notes": "TruMedia 2024 (third group): the seven most outside-zone-heavy offenses by share of RB runs were ATL 62%, SF 53%, NO 53%, DET 50%, HOU 47%, MIA 46%, NYJ 45%; six had Shanahan-tree play callers (Zac Robinson from McVay's Rams; Kyle Shanahan; Klint Kubiak, CBS Sports 2024-09-16 \"staying true to Shanahan's schematic roots\"; Bobby Slowik from the 49ers; Mike McDaniel, USA Today via AOL \"Mike McDaniel's spin of the Shanahan offense\"; the Jets kept Mike LaFleur's offense under Nathaniel Hackett, Yahoo \"Robert Saleh says there will be some carryover on offense\"), the exception Detroit (Ben Johnson, Gase and Philbin background): 6 of 7 again. TruMedia is named as the database; the article does not say which charting vendor feeds its run types, so if it is PFF this source would fold into the pff group. Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29; SumerSports 2024 leaders added 2026-11-29."
     }
    ]
