@@ -5,8 +5,8 @@ import { environment } from '@gm/engine-game';
 import { season } from '@gm/world';
 import type { GameInput, GameSituation, SimTeam } from '@gm/schema';
 import { leagueChances } from '../../src/commands/game-calling/chances.ts';
-import { ENGINE_CHANCES } from '../../src/commands/game-calling/engine-chances-table.ts';
-import { engineChances, engineConvert, enginePuntEnd, matchupFor, matchupGaps, placeKickChance, punterSkill, shiftShare, tableFor, unitSkill, PUNT_GRADES } from '../../src/commands/game-calling/engine-chances.ts';
+import { ENGINE_CHANCES, ENGINE_KICK_BLOCKS } from '../../src/commands/game-calling/engine-chances-table.ts';
+import { engineBlockShare, engineChances, engineConvert, enginePuntEnd, matchupFor, matchupGaps, placeKickChance, punterSkill, shiftShare, tableFor, unitSkill, PUNT_GRADES } from '../../src/commands/game-calling/engine-chances.ts';
 
 const core = season.createRealGameCore('pro_2026', { resolver: 'tick' });
 const geometry = field.fieldGeometry(core.rules);
@@ -81,9 +81,20 @@ describe('engine chances (the truth view)', () => {
       geometry, environment: input.environment, holdX: geometry.goalLineEastX - 27, holdY: s.ballY, attackDir: 1, zLeg: z, zAccuracy: z, zComposure: z,
       pressure: environment.pressureOfMoment({ period: 2, clockTenths: 4000, down: null, goalToGo: false, score: [10, 10] }, input.environment.noiseBase, core.rules, core.params),
     }, { zSnap: z, zHold: z, hurried: false }, p);
-    expect(placeKickChance(ctx(), s, ytg)).toBeCloseTo(direct, 12);
+    // A 37-yard kick: the engine's measured block share there comes off the make chance (J9.4.3).
+    const blocked = engineBlockShare(ENGINE_KICK_BLOCKS.pro, 'field_goal', ytg + 17);
+    expect(blocked).toBeGreaterThan(0.005);
+    expect(placeKickChance(ctx(), s, ytg)).toBeCloseTo((1 - blocked) * direct, 12);
     expect(placeKickChance(ctx(withKicker(80)), s, 40)).toBeGreaterThan(placeKickChance(ctx(withKicker(30)), s, 40));
     expect(placeKickChance(ctx(), s, 45)).toBeLessThan(placeKickChance(ctx(), s, 15));
+  });
+
+  it('reads block shares by kick distance, linear between the measured points', () => {
+    const b = { fgDistYd: [20, 30], fgBlocked: [0.01, 0.03], tryBlocked: 0.007 };
+    expect(engineBlockShare(b, 'field_goal', 10)).toBe(0.01);
+    expect(engineBlockShare(b, 'field_goal', 25)).toBeCloseTo(0.02, 12);
+    expect(engineBlockShare(b, 'field_goal', 60)).toBe(0.03);
+    expect(engineBlockShare(b, 'try_kick', 33)).toBe(0.007);
   });
 
   it('is the truth: tick field goals follow the kicker, the book does not', () => {

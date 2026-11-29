@@ -1,0 +1,565 @@
+{
+  "domain": "league-rule",
+  "rows": [
+    {
+      "id": "F-dmkt-0001",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Number of trades made during the 2023 NFL Draft weekend: 43.",
+      "value": 43,
+      "unit": "trades",
+      "validFor": "2023",
+      "sources": [
+        {
+          "citation": "Fox News, NFL teams make record-setting 43 trades during 2023 draft weekend (https://www.foxnews.com/sports/nfl-teams-make-record-setting-43-trades-during-2023-draft-weekend)",
+          "locator": "Body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "fox-news",
+          "primary": false,
+          "quote": "Teams executed 43 trades.",
+          "value": 43
+        },
+        {
+          "citation": "ESPN, 2026 NFL draft trades: Tracking deals of picks, players (https://www.espn.com/nfl/draft2026/story/_/page/nfldrafttradetracker48440450/2026-nfl-draft-trade-tracker-picks-current-future-players-deals)",
+          "locator": "Total sentence",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "There were 41 draft-weekend trades this year, two short of the most in a single draft since 1990 (there were 43 in 2023).",
+          "value": 43
+        }
+      ],
+      "usedBy": [],
+      "notes": "CBS Sports counted the 41st trade in mid-round 6 as the record at that moment, which is not a final total. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "2 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0002",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Number of trades made during the 2024 NFL Draft weekend: 28 (Day 1 5, Day 2 11, Day 3 12).",
+      "unit": "trades",
+      "validFor": "2024",
+      "sources": [
+        {
+          "citation": "ESPN, Philadelphia Eagles tie NFL draft record with eight trades (https://www.espn.com/nfl/story/_/id/40041201/)",
+          "locator": "Opening paragraphs",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "There were only 28 over the past three days, tied for the fewest in the past eight drafts.",
+          "value": 28
+        },
+        {
+          "citation": "NFL.com, 2024 NFL Draft trade tracker: full details on every draft-related move (https://www.nfl.com/news/2024-nfl-draft-trade-tracker-full-details-on-every-draft-related-move-since-start-of-new-league-year)",
+          "locator": "Draft-day entries, counted by day (5, 11, 12)",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nfl-league-office",
+          "primary": false,
+          "value": 28
+        },
+        {
+          "citation": "Fox Sports, 2024 NFL Draft Trade Tracker: recap of every deal from every round (https://www.foxsports.com/stories/nfl/2024-nfl-draft-trade-tracker)",
+          "locator": "Entries by round, counted (R1 5, R2-3 11, R4-7 12)",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "fox-sports",
+          "primary": false,
+          "value": 28
+        }
+      ],
+      "usedBy": [],
+      "notes": "ESPN states the total; NFL.com and Fox Sports trackers were counted row by row (the count is ours, the rows are theirs). ESPN 2024 tracker cross-check: round 1 five deals, round 2 seven, round 3 four. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Research file: /mnt/project-files/plans/research/draft-fa-market-sources-2026-11-29.md.",
+      "status": "Verified",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Unverified",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        },
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "Total found: ESPN states 28; two trackers counted to 28"
+        }
+      ],
+      "value": 28
+    },
+    {
+      "id": "F-dmkt-0003",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Number of trades made during the 2025 NFL Draft weekend: 22.",
+      "value": 22,
+      "unit": "trades",
+      "validFor": "2025",
+      "sources": [
+        {
+          "citation": "Grokipedia, 2025 NFL draft (https://grokipedia.com/page/2025_NFL_draft)",
+          "locator": "Trades summary",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "grokipedia",
+          "primary": false,
+          "quote": "A total of 22 trades were completed during the event.",
+          "value": 22
+        }
+      ],
+      "usedBy": [],
+      "notes": "Single weak source (AI-generated encyclopedia); ESPN, CBS, Wikipedia, OTC, Fox trackers read did not state a total. Needs two more sources. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0004",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Number of trades made during the 2026 NFL Draft weekend: 41.",
+      "value": 41,
+      "unit": "trades",
+      "validFor": "2026",
+      "sources": [
+        {
+          "citation": "ESPN, 2026 NFL draft trades: Tracking deals of picks, players (https://www.espn.com/nfl/draft2026/story/_/page/nfldrafttradetracker48440450/2026-nfl-draft-trade-tracker-picks-current-future-players-deals)",
+          "locator": "Total sentence",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "There were 41 draft-weekend trades this year, two short of the most in a single draft since 1990 (there were 43 in 2023).",
+          "value": 41
+        }
+      ],
+      "usedBy": [],
+      "notes": "Only ESPN states a total; NFL.com and Bleacher Report trackers carry no count sentence. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0005",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Trades during Round 1 of the 2023 NFL Draft: 6.",
+      "value": 6,
+      "unit": "trades",
+      "validFor": "2023",
+      "sources": [
+        {
+          "citation": "Fox News, NFL teams make record-setting 43 trades during 2023 draft weekend (https://www.foxnews.com/sports/nfl-teams-make-record-setting-43-trades-during-2023-draft-weekend)",
+          "locator": "Body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "fox-news",
+          "primary": false,
+          "quote": "Thursday night featured six trades during the opening round.",
+          "value": 6
+        },
+        {
+          "citation": "CBS Sports, 2023 NFL Draft: Teams set record with 41 trades, with majority coming on Day 3 (https://www.cbssports.com/nfl/news/2023-nfl-draft-teams-set-record-with-41-trades-with-majority-coming-on-day-3)",
+          "locator": "Body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "cbs-sports",
+          "primary": false,
+          "quote": "We saw a total of six trades in the first round",
+          "value": 6
+        }
+      ],
+      "usedBy": [],
+      "notes": "Counts trades made during round 1 (all moved first-round picks or round-1 pick slots). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "2 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0006",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Trades on Day 1 of the 2024 NFL Draft: 5.",
+      "value": 5,
+      "unit": "trades",
+      "validFor": "2024",
+      "sources": [
+        {
+          "citation": "ESPN, 2024 NFL draft trade tracker (https://www.espn.com/nfl/draft2024/story/_/page/nfltradetracker24/2024-nfl-draft-trade-tracker-players-current-future-picks)",
+          "locator": "Day 1 summary",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "espn",
+          "primary": false,
+          "quote": "The first day of the draft saw five deals",
+          "value": 5
+        }
+      ],
+      "usedBy": [],
+      "notes": "ESPN also says four deals before the draft shook up the first round; the NFL IQ table lists 10 first-round picks traded in 2024 (different measure). CBS (Eagles story) says the Eagles made no first-round trade. Needs more sources. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0007",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Trades in 2025 that involved a first-round pick: 4.",
+      "value": 4,
+      "unit": "trades",
+      "validFor": "2025",
+      "sources": [
+        {
+          "citation": "Sports Illustrated, Revisiting every 2025 NFL Draft trade involving a first-round pick (https://www.si.com/nfl/draft/revisiting-every-2025-nfl-draft-trade-first-round-pick)",
+          "locator": "Intro",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sports-illustrated",
+          "primary": false,
+          "quote": "four deals that included 2025 first-round picks",
+          "value": 4
+        }
+      ],
+      "usedBy": [],
+      "notes": "NFL IQ: six first-round picks traded in 2025 (picks, not trades). Mockdraftscores lists six traded first-round picks across four trade pairs (not stated as a count by the page). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0008",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Trades during Round 1 of the 2026 NFL Draft: 8.",
+      "value": 8,
+      "unit": "trades",
+      "validFor": "2026",
+      "sources": [
+        {
+          "citation": "CBS Sports, 2026 NFL Draft Round 1 tracker (https://www.cbssports.com/nfl/news/2026-nfl-draft-live-updates-round-1-picks-trades-tracker/live/)",
+          "locator": "Wrap-up paragraph",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "cbs-sports",
+          "primary": false,
+          "quote": "featuring eight trades and multiple surprises",
+          "value": 8
+        },
+        {
+          "citation": "Front Office Sports, NFL Draft brings flurry of trades (https://frontofficesports.com/article/chiefs-make-first-trade-of-nfl-draft-take-40m-cornerback-out-of-lsu/)",
+          "locator": "Summary sentence",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "front-office-sports",
+          "primary": false,
+          "quote": "The first round of the 2026 NFL Draft brought eight trades Thursday night, as 11 teams added excitement and drama",
+          "value": 8
+        },
+        {
+          "citation": "Sports Illustrated, 2026 NFL Draft trade tracker (https://www.si.com/nfl/draft/2026-nfl-draft-trade-tracker-full-details-on-every-deal)",
+          "locator": "Round 1 section",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sports-illustrated",
+          "primary": false,
+          "quote": "We saw a whopping eight first-round trades go down over the course of Thursday night's start of the 2026 NFL draft",
+          "value": 8
+        }
+      ],
+      "usedBy": [],
+      "notes": " Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "Verified",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0009",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "2026 negotiating (legal tampering) window length: 2 days, noon ET Monday March 9 to 3:59:59 p.m. ET Wednesday March 11 (league year opens 4 p.m. ET).",
+      "value": 2,
+      "unit": "days",
+      "validFor": "2026",
+      "sources": [
+        {
+          "citation": "NFL.com, 2026 NFL free agency questions and answers (https://www.nfl.com/news/2026-nfl-free-agency-questions-answers)",
+          "locator": "Negotiating window Q&A",
+          "dateRead": "2026-11-29",
+          "howRead": "primary text",
+          "independenceGroup": "nfl-league-office",
+          "primary": true,
+          "quote": "From 12:00 p.m. ET on Monday, March 9 until 3:59:59 p.m. ET on Wednesday, March 11, clubs are permitted to contact and enter into contract negotiations with the certified agents of players who will become unrestricted free agents."
+        },
+        {
+          "citation": "NBC Sports ProFootballTalk, Owners approve video or phone call with up to five players (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/owners-approve-video-or-phone-call-with-up-to-five-players-during-negotiating-window)",
+          "locator": "Article body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc-sports-pft",
+          "primary": false,
+          "quote": "during the two-day negotiating period before the league year starts",
+          "value": 2
+        },
+        {
+          "citation": "Yardbarker, NFL drops significant rule change 48 hours before free agency opens (https://www.yardbarker.com/nfl/articles/nfl_drops_significant_rule_change_on_32_teams_48_hours_before_96b_free_agency_opens/s1_17755_43591374)",
+          "locator": "Article body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "yardbarker",
+          "primary": false,
+          "quote": "The legal tampering window ran from noon ET on Monday, March 9, to 4 p.m. ET on Wednesday, March 11, roughly 52 hours total."
+        }
+      ],
+      "usedBy": [],
+      "notes": "Dates from the league Q&A; the 2-day label from PFT and the league resolution text (Two-Day Negotiation Period). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "Verified",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0010",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "2026 franchise and transition tag deadline: 4 p.m. ET on Tuesday March 3, 2026 (window opened February 17); the tag window closes before the negotiating window opens March 9.",
+      "value": "2026-03-03",
+      "unit": "date",
+      "validFor": "2026",
+      "sources": [
+        {
+          "citation": "NFL Football Operations, Franchise Tags (https://operations.nfl.com/calendar-events/nfl-free-agency/franchise-tags)",
+          "locator": "2026 tag window",
+          "dateRead": "2026-11-29",
+          "howRead": "primary text",
+          "independenceGroup": "nfl-league-office",
+          "primary": true,
+          "quote": "teams could use this designation from February 17 to 4 p.m. ET on March 3",
+          "value": "2026-03-03"
+        },
+        {
+          "citation": "NFL.com, 2026 NFL franchise tag window opens today (https://www.nfl.com/news/2026-nfl-franchise-tag-window-opens-today)",
+          "locator": "Opening sentence",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nfl-com-news",
+          "primary": false,
+          "quote": "The NFL's franchise tag window opens today, Tuesday, Feb. 17, and runs through March 3 at 4 p.m. ET.",
+          "value": "2026-03-03"
+        },
+        {
+          "citation": "NBC Sports ProFootballTalk, Franchise tag window opens on Tuesday (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/franchise-tag-window-opens-on-tuesday-with-all-eyes-on-super-bowl-mvp-kenneth-walker-iii)",
+          "locator": "Deadline sentence",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc-sports-pft",
+          "primary": false,
+          "quote": "As some have suggested in the past, the only day that really matters is the last day for applying the tag (March 3).",
+          "value": "2026-03-03"
+        },
+        {
+          "citation": "Bleacher Report, NFL franchise tag 2026 details and full list of players tagged (https://bleacherreport.com/articles/25397171-nfl-franchise-tag-2026-details-and-full-list-players-tagged)",
+          "locator": "Tag window sentence",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "bleacher-report",
+          "primary": false,
+          "quote": "The window for teams to use the franchise tag opened Feb. 17 and closed at 4 p.m. ET on March 3.",
+          "value": "2026-03-03"
+        }
+      ],
+      "usedBy": [],
+      "notes": "So a tag must be designated before the negotiating window (Mar 9) opens. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "Verified",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "First load: Draft/FA market pass, web sources read 2026-11-29"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0011",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Official length of round 1 of the 2026 NFL Draft: 2 hours 53 minutes for 32 picks under the 8-minute clock (about 324 seconds a pick, 68 percent of the clock, trade pauses included).",
+      "value": 173,
+      "unit": "min",
+      "validFor": "2026",
+      "sources": [
+        {
+          "citation": "NBC Sports ProFootballTalk, New eight-minute limit to pick results in first round finishing in less than three hours (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/new-eight-minute-limit-to-pick-results-in-first-round-finishing-in-less-than-three-hours)",
+          "locator": "Article body, citing NFL spokesman Brian McCarthy",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc-pft",
+          "primary": false,
+          "quote": "the official time of this year's first round was 2 hours, 53 minutes",
+          "value": 173
+        }
+      ],
+      "usedBy": [],
+      "notes": "Only one independent source states the official time. Front Office Sports (https://frontofficesports.com/nfl-drafts-shorter-clock-delivers-faster-tighter-first-round/) measures from the broadcast start: the last pick came 'three hours and five minutes after the showcase started' (185 min), a different measure, so it is not counted as a second value. Front Office Sports also says 'many teams did not use the full amount of that time'. Find a second source for the official time. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Research file: /mnt/project-files/plans/research/draft-fa-market-sources-2026-11-29.md. Calibrates live_draft.ai_clock_share (app-services live-market params).",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: live market params pass"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0012",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Official length of round 1 of the 2025 NFL Draft: 3 hours 29 minutes for 32 picks under the 10-minute clock (about 392 seconds a pick, 65 percent of the clock).",
+      "value": 209,
+      "unit": "min",
+      "validFor": "2025",
+      "sources": [
+        {
+          "citation": "NBC Sports ProFootballTalk, New eight-minute limit to pick results in first round finishing in less than three hours (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/new-eight-minute-limit-to-pick-results-in-first-round-finishing-in-less-than-three-hours)",
+          "locator": "Article body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc-pft",
+          "primary": false,
+          "quote": "36 minutes shorter than last year's first round, which lasted 3 hours, 29 minutes",
+          "value": 209
+        }
+      ],
+      "usedBy": [],
+      "notes": "One source for the official time. Pro Football Network (https://www.profootballnetwork.com/how-long-does-the-nfl-draft-last-draft-picks-schedule-for-2026/) says 'last year's first round ran about three hours and 43 minutes across 32 picks', and Front Office Sports puts the last 2025 first-round pick at 11:43 p.m. ET; both measure from the 8 p.m. broadcast start, a different measure (223 min). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Research file: /mnt/project-files/plans/research/draft-fa-market-sources-2026-11-29.md. Calibrates live_draft.ai_clock_share (app-services live-market params).",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: live market params pass"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0013",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Average premium a club moving up in the draft paid over chart value, 2016-2022 trades: 22.2 percent with current-year picks only, 18.8 percent with future picks included (Rich Hill chart for re-traded picks, Fitzgerald-Spielberger for used picks).",
+      "value": 0.222,
+      "unit": "ratio",
+      "validFor": "2016-2022",
+      "sources": [
+        {
+          "citation": "Patton Analytics, Trades with Draft Picks (https://pattonanalytics365.substack.com/p/the-nfl-trade-market)",
+          "locator": "Premium section, 222 trades 2016-2022",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "patton-analytics",
+          "primary": false,
+          "quote": "The average premium rate for this blended approach is 22.2%",
+          "value": 0.222
+        }
+      ],
+      "usedBy": [],
+      "notes": "One source. Over The Cap's 2025 trade valuations (https://overthecap.com/valuing-the-trades-of-the-2025-nfl-draft) price 17 trades with the Fitzgerald-Spielberger chart but state no average; an average computed from that table is still owed. Not wired to live_draft.ai_offer_premium: the room prices offers on its own pool chart (LD-02), not on these charts, so the percent does not carry over until the room uses a published chart. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Research file: /mnt/project-files/plans/research/draft-fa-market-sources-2026-11-29.md.",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: live market params pass"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0014",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Franchise and transition tags used per league year: 2020 15 (14 franchise, 1 transition), 2021 10, 2022 8, 2023 6, 2024 9 (8 franchise, 1 transition), 2025 2, 2026 4 (3 franchise, 1 transition). Mean 2020-2026: 7.7 a year across 32 clubs.",
+      "value": 7.7,
+      "unit": "tags per year",
+      "validFor": "2020-2026",
+      "sources": [
+        {
+          "citation": "NBC Sports ProFootballTalk, yearly franchise tag recaps 2021-2026 (https://www.nbcsports.com/nfl/profootballtalk/)",
+          "locator": "2021: \"10 players got tagged this year\"; 2022: \"eight teams placed those tags\"; 2023: \"Six players were given the non-exclusive franchise tag\"; 2024: \"nine is the number\"; 2025: \"All two of them\"; 2026: \"Only three teams used a franchise tag\"",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc-pft",
+          "primary": false,
+          "value": 7.7
+        },
+        {
+          "citation": "Spotrac, NFL franchise tag history (https://www.spotrac.com/nfl/contracts/franchise-tag)",
+          "locator": "Yearly tables 2020-2025 (2026 table not used: rows duplicated)",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "spotrac",
+          "primary": false
+        },
+        {
+          "citation": "NFL.com, 2026 franchise tag tracker; Sports Illustrated 2025 tag recap; CBS Sports 2020 tag tracker; theScore 2021",
+          "locator": "Per-year lists",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nfl-league-office",
+          "primary": false
+        }
+      ],
+      "usedBy": [],
+      "notes": "Per year sources: 2020 Spotrac, CBS, ESPN (3); 2021 PFT, theScore, Spotrac (3); 2022 PFT, Spotrac (2); 2023 PFT says 6, Spotrac lists 5 (open); 2024 PFT, SI, Spotrac (3); 2025 SI, PFT, Spotrac (3); 2026 NFL.com, Fox Sports, PFT (3). The 2023 count is the weak year; the mean moves to 7.6 with 5. Calibration target for AI clubs' tags (owed). Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Research file: /mnt/project-files/plans/research/draft-fa-market-sources-2026-11-29.md.",
+      "status": "Verified",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "First load: tag counts by year from three groups"
+        }
+      ]
+    }
+  ]
+}

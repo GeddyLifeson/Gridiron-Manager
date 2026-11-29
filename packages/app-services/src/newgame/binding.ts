@@ -60,6 +60,8 @@ export interface SystemsOptions {
   readonly recruiting?: boolean;
   /** The user's own program in the recruiting week (a college career): left out of the AI programs, his queued acts taken. */
   readonly recruitingUser?: (world: loop.LiveWorld) => recruiting.UserRecruiting | undefined;
+  /** The user's draft board and signing list for his club (a career's offseason desk), read by the front office. */
+  readonly rosterUser?: (world: loop.LiveWorld) => turnover.UserBoards | null | undefined;
   /**
    * The rest of the living world (wiring audit item 2): statistics, notability and labels (X3, X4, X2.2.2),
    * memory, ties, needs and culture (X5 to X9), compliance (L8.2.5) and news routing (X12.2.1). On for a
@@ -107,7 +109,7 @@ export function withUserCutdown(policy: turnover.RosterPolicy, user: (world: loo
   };
 }
 
-export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding }
+export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding; readonly contracts: contracts.ContractsBinding }
 
 /** Every built system bound to an existing world: the draft binding, and the career's after its start. */
 export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundSystems {
@@ -122,7 +124,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
-  const gmPolicy = turnover.gmPolicy({ contracts: cb });
+  const gmPolicy = turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}) });
   const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}), ...(opts.relationship ? { relationship: opts.relationship } : {}) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
@@ -171,7 +173,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     moves,
     ...living,
   }, opts.unboundReason ?? 'owning system not built yet');
-  return { systems, schedule, binding };
+  return { systems, schedule, binding, contracts: cb };
 }
 
 let catalogue: medical.Catalogue | null = null;
