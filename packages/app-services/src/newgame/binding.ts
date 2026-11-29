@@ -8,6 +8,7 @@ import { calendar, medical } from '@gm/league';
 import { world as worldContent } from '@gm/football-content';
 import { worldLogInput } from './event-types.ts';
 import { appWorldContent, type AppWorldContent, type Level } from './content.ts';
+import { resolveCutdown, type CutdownOrders, type CutdownResult, type CutdownVoice } from '../play/cutdown.ts';
 
 export interface DraftSetupInput {
   readonly seedHex: string;
@@ -62,17 +63,43 @@ export interface SystemsOptions {
   /**
    * The rest of the living world (wiring audit item 2): statistics, notability and labels (X3, X4, X2.2.2),
    * memory, ties, needs and culture (X5 to X9), compliance (L8.2.5) and news routing (X12.2.1). On for a
-   * career; off for the history drafts, which keep the master run's steps. Health (D11) is `health`.
+   * career; off for the history drafts, which keep the master run's steps. Health (D11) rides with it: the
+   * injuries the week's games report open league.medical cases that each club's own medical people run.
    */
   readonly livingWorld?: boolean;
+  /**
+   * The user's cutdown orders on his own club (M6.4, L5.2.1 final say on the roster). Read when the roster
+   * cycle cuts that club down; absent or for another club, the general manager's board stands.
+   */
+  readonly cutdownUser?: (world: loop.LiveWorld) => UserCutdown | undefined;
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
-  /**
-   * D11 off-screen health (world/health): injuries the games report open cases, and cases heal by the day. On for
-   * careers; off for the new-game history, whose games report none (placeholder rosters) and whose hash stays put.
-   */
-  readonly health?: boolean;
+}
+
+export interface UserCutdown {
+  readonly orders: CutdownOrders;
+  readonly voice: Omit<CutdownVoice, 'seed' | 'season'>;
+  /** Told what was kept and how each request went (the cutdown report, M6.4.3). */
+  readonly onResolved?: (result: CutdownResult) => void;
+}
+
+/** The general manager's cutdown with the user's orders laid over it on the user's club (M6 "Who decides"). */
+export function withUserCutdown(policy: turnover.RosterPolicy, user: (world: loop.LiveWorld) => UserCutdown | undefined): turnover.RosterPolicy {
+  return {
+    ...policy,
+    cutdown(pc, teamId, roster, limit, minByPosition) {
+      const gmKeep = policy.cutdown?.(pc, teamId, roster, limit, minByPosition) ?? null;
+      const u = user(pc.world);
+      if (!u || u.orders.teamId !== teamId) return gmKeep;
+      const r = resolveCutdown(
+        { roster, limit, minByPosition, positionOf: (id) => pc.world.people.get(id)?.playing?.position ?? '', gmKeep },
+        u.orders, { ...u.voice, seed: pc.world.seed, season: pc.season },
+      );
+      u.onResolved?.(r);
+      return r.keep;
+    },
+  };
 }
 
 export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding }
@@ -90,7 +117,8 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
-  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb }) };
+  const gmPolicy = turnover.gmPolicy({ contracts: cb });
+  const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
@@ -106,6 +134,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   // It is bound once it is fast enough for a played week.
   const moves = contracts.contractsStep(cb, turnover.movesStep(binding, roster));
   const living = opts.livingWorld ? {
+    health: health.healthStep(healthBinding(app)),
     statistics: records.statisticsStep({ schedule }),
     notability: records.notabilityStep(),
     labels: records.labelsStep(),
@@ -134,20 +163,24 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     development: turnover.developmentStep(binding),
     moves,
     ...living,
-    ...(opts.health ? { health: health.healthStep(healthBinding(lookup)) } : {}),
   }, opts.unboundReason ?? 'owning system not built yet');
   return { systems, schedule, binding };
 }
 
+let catalogue: medical.Catalogue | null = null;
+
 /**
- * The health step's binding from the app's league rules: the D11.2.1 catalogue, and the medical rules from the
- * `medical.*` keys where the rules file has them (the G-33 fallback values otherwise, world/health `medicalRulesFrom`).
+ * The D11 health step's binding for an app world: the injury catalogue from football-content and each
+ * level's medical rules from its league-rules file (every medical.* key is a fact-backed rule value; a key
+ * missing there would fall back to world/health FALLBACK_RULES, which `medicalFallbacks` reports).
  */
-export function healthBinding(lookup: Readonly<Record<Level, generation.RuleLookup>>): health.HealthBinding {
-  const rules = { pro: health.medicalRulesFrom('pro', (k) => lookup.pro(k)).rules, college: health.medicalRulesFrom('college', (k) => lookup.college(k)).rules };
-  return {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    catalogue: medical.catalogueFrom(worldContent.INJURY_CATALOGUE_ROWS as any),
-    rules: (lvl) => rules[lvl], levelOfTeam: (w, id) => turnover.levelOfTeam(w, id) as 'pro' | 'college',
-  };
+export function healthBinding(app: AppWorldContent = appWorldContent()): health.HealthBinding {
+  catalogue ??= medical.catalogueFrom(worldContent.INJURY_CATALOGUE_ROWS as Parameters<typeof medical.catalogueFrom>[0]);
+  const rules = { pro: health.medicalRulesFrom('pro', app.leagueValue.pro).rules, college: health.medicalRulesFrom('college', app.leagueValue.college).rules };
+  return { catalogue, rules: (lvl) => rules[lvl], levelOfTeam: (w, id) => turnover.levelOfTeam(w, id) as 'pro' | 'college' };
+}
+
+/** The medical rule keys a level reads from the fallback table instead of its league-rules file (empty when all are sourced). */
+export function medicalFallbacks(app: AppWorldContent = appWorldContent()): Readonly<Record<Level, readonly string[]>> {
+  return { pro: health.medicalRulesFrom('pro', app.leagueValue.pro).fallbackKeys, college: health.medicalRulesFrom('college', app.leagueValue.college).fallbackKeys };
 }
