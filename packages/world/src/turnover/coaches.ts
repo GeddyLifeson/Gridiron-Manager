@@ -24,6 +24,7 @@ import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
+import { offLadderStep, type OffLadderOptions } from './off-ladder.ts';
 import { userPermission } from './permission.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
 import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, type StandardEntry, type WorkTotals } from './staff-review.ts';
@@ -1869,13 +1870,16 @@ export function runJobHuntPass(world: LiveWorld, b: TurnoverBinding): Readonly<R
   return counts;
 }
 
-/** The whole K7 `moves` step: coaching changes first, then the roster cycle (C4 order). */
-export function movesStep(b: TurnoverBinding, roster: StepHandler): StepHandler {
+/** The whole K7 `moves` step: coaching changes first, then off-ladder staff when bound, then the roster cycle (C4 order). */
+export function movesStep(b: TurnoverBinding, roster: StepHandler, opts: { readonly offLadder?: OffLadderOptions } = {}): StepHandler {
   const coaches = coachMovesStep(b);
+  // OL-04: off-ladder turnover only where bound (careers); the master history keeps its fixed behaviour.
+  const offLadder = opts.offLadder ? offLadderStep(opts.offLadder) : null;
   return (ctx) => {
     const a = coaches(ctx) ?? {};
+    const o = offLadder ? offLadder(ctx) ?? {} : {};
     const r = roster(ctx) ?? {};
-    return { ...a, ...r };
+    return { ...a, ...o, ...r };
   };
 }
 
