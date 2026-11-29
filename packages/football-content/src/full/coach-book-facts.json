@@ -105,16 +105,24 @@
      "independenceGroup": "sumer",
      "primary": false,
      "quote": "home base is still the outside zone play"
+    },
+    {
+     "citation": "NFL Next Gen Stats, Next Gen Trends (nfl.com/stats/ngs/trends and the 32 team pages, run blocking concepts from player tracking), league history 2018-2026 and team rates 2026 to 2026-11-29; computed by the project",
+     "locator": "research/playbook-sources/ngs_runs.py and ngs_runs_output.txt (project files) (2026 to date: the seven most outside-zone-heavy offenses ran 840 of the league's 2472 outside zone runs, 0.340, 1.55 times 7/32)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Ratio is the project's arithmetic (0.37 / (7/32)). League outside zone share 22.7% of runs (PFF 2019, Monson). SumerSports supports the base play, not the size.",
+   "notes": "Ratio is the project's arithmetic (0.37 / (7/32)). League outside zone share 22.7% of runs (PFF 2019, Monson); NGS tracking puts 2019 at 24.7%. SumerSports supports the base play, not the size. NGS Next Gen Trends (third group, 2026 season to date) gives 1.55 times, a little under PFF's 1.69 with the league now running more outside zone (30.4%).",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
-     "reason": "Read 2026-11-29."
+     "status": "Verified",
+     "reason": "Read 2026-11-29; NGS Next Gen Trends added 2026-11-29."
     }
    ]
   },
@@ -144,15 +152,23 @@
      "independenceGroup": "pff",
      "primary": false,
      "quote": "inside zone 28.4% of rush attempts"
+    },
+    {
+     "citation": "NFL Next Gen Stats, Next Gen Trends (nfl.com/stats/ngs/trends and the 32 team pages, run blocking concepts from player tracking), league history 2018-2026 and team rates 2026 to 2026-11-29; computed by the project",
+     "locator": "research/playbook-sources/ngs_runs.py and ngs_runs_output.txt (project files) (2026 to date: Cincinnati 0.407 inside zone against a league 0.193, 2.11 times; the top four CIN, DAL, NO, PHI average 0.339, 1.76 times; league 2019 0.273)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
-   "notes": "Four teams (HOU, CIN, SEA, NYG) tied at 46%. Both pages are PFF charting, so one group. Used for the inside-zone lean of gap and pro-style books and for the pet-play multiplier on offense.",
+   "notes": "Four teams (HOU, CIN, SEA, NYG) tied at 46%. Both pages are PFF charting, so one group. NGS tracking (second group) puts the 2019 league at 27.3% inside zone (PFF 28.2%) and the 2026 inside-zone leaders at 1.76 to 2.11 times the league, so 1.63 is the low end. Used for the inside-zone lean of gap and pro-style books and for the pet-play multiplier on offense.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
+     "status": "2 of 3",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -174,16 +190,24 @@
      "independenceGroup": "pff",
      "primary": false,
      "quote": "just 6% of the Giants' rushes were outside zone calls"
+    },
+    {
+     "citation": "NFL Next Gen Stats, Next Gen Trends (nfl.com/stats/ngs/trends and the 32 team pages, run blocking concepts from player tracking), league history 2018-2026 and team rates 2026 to 2026-11-29; computed by the project",
+     "locator": "research/playbook-sources/ngs_runs.py and ngs_runs_output.txt (project files) (2026 to date: New England 0.107 and the Giants 0.154 outside zone against a league 0.304, 0.35 and 0.51 times; the four most gap-heavy offenses MIA, TEN, HOU, TB run it 0.57 to 0.91 times; league 2019 0.247)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
-   "notes": "One team, one season.",
+   "notes": "PFF: one team, one season. NGS tracking (second group) agrees on direction but not size: the lowest outside-zone offense in 2026 is at 0.35 times the league, and the most gap-heavy offenses still run outside zone 0.57 to 0.91 times as often, so 0.26 is an extreme case. NGS 2019 league outside zone 24.7% (PFF 22.7%).",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29; NGS Next Gen Trends added 2026-11-29."
     }
    ]
   },
@@ -951,18 +975,18 @@
      "locator": "cbssports.com/fantasy/football/news/the-key-to-unlocking-fantasy-football-running-back-breakouts-rookie-rb-fits-with-nfl-rush-schemes/ (Outside Zone Specialists list)",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
-     "independenceGroup": "trumedia",
+     "independenceGroup": "pff-galina",
      "primary": false,
      "quote": "62% - Falcons 53% - 49ers 53% - Saints"
     }
    ],
-   "status": "Verified",
+   "status": "2 of 3",
    "usedBy": [],
-   "notes": "TruMedia 2024 (third group): the seven most outside-zone-heavy offenses by share of RB runs were ATL 62%, SF 53%, NO 53%, DET 50%, HOU 47%, MIA 46%, NYJ 45%; six had Shanahan-tree play callers (Zac Robinson from McVay's Rams; Kyle Shanahan; Klint Kubiak, CBS Sports 2024-09-16 \"staying true to Shanahan's schematic roots\"; Bobby Slowik from the 49ers; Mike McDaniel, USA Today via AOL \"Mike McDaniel's spin of the Shanahan offense\"; the Jets kept Mike LaFleur's offense under Nathaniel Hackett, Yahoo \"Robert Saleh says there will be some carryover on offense\"), the exception Detroit (Ben Johnson, Gase and Philbin background): 6 of 7 again. TruMedia is named as the database; the article does not say which charting vendor feeds its run types, so if it is PFF this source would fold into the pff group. Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
+   "notes": "TruMedia 2024 (third group): the seven most outside-zone-heavy offenses by share of RB runs were ATL 62%, SF 53%, NO 53%, DET 50%, HOU 47%, MIA 46%, NYJ 45%; six had Shanahan-tree play callers (Zac Robinson from McVay's Rams; Kyle Shanahan; Klint Kubiak, CBS Sports 2024-09-16 \"staying true to Shanahan's schematic roots\"; Bobby Slowik from the 49ers; Mike McDaniel, USA Today via AOL \"Mike McDaniel's spin of the Shanahan offense\"; the Jets kept Mike LaFleur's offense under Nathaniel Hackett, Yahoo \"Robert Saleh says there will be some carryover on offense\"), the exception Detroit (Ben Johnson, Gase and Philbin background): 6 of 7 again. TruMedia is named as the database; the article does not say which charting vendor feeds its run types, and TruMedia is a licensed-data aggregator that packages third-party feeds including PFF (Shaun Newkirk, \"The state of public facing NFL analytics\", The Analytics Say, 2023-02: \"they also combine it with third party data from places like PFF\"), so under A5.2.2 it is counted in the PFF group, not as its own (checked 2026-11-29). Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "Verified",
+     "status": "2 of 3",
      "reason": "Read 2026-11-29; SumerSports 2024 leaders added 2026-11-29."
     }
    ]
