@@ -50,6 +50,7 @@ export { PLAYER_TALKS_KEY, CAREER_PROMISE_TYPES, playerTalksState, playerTalksWe
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
+export { roomText, talkablePlayers, careerMeeting, talkRequestOf, talkOutcomeText, demotionRows, DEMOTION_CHOICES, roomPanels, runRoomCommand, refusalText, type TalkablePlayer, type DemotionRow, type RoomPanels, type RoomCommand } from './room-screens.ts';
 export { cutdownView, cutdownGrade, applyCutdownCommand, type CutdownView, type CutdownLine, type CutdownGrade, type CutdownCommand, type CutdownSeat } from './cutdown-view.ts';
 export { ownerWeek, answerOwnerItem, respondToOwner, ownerOfficeView, ownerOfficeOf, ownerRelationship, userHeadChair, loggedItems, resultsVsExpectation, bossRecord, OWNER_OFFICE_KEY, type OwnerOfficeView, type OwnerOfficeState, type OfficeItem, type OfficeMeeting, type OfficeRequest, type OfficeHistoryRow } from './owner-office.ts';
 export { seatOptionsOf } from './seat-options.ts';
