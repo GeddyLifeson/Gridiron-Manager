@@ -139,6 +139,9 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       await newGame.client.run(r.choice, r.rerun, (p) => setMsg(`Opening ${n}: season ${p.seasonYear}, ${p.done} of ${p.of} seasons played.`));
       const out = await newGame.client.start(r.choices, n);
       if (!out.ok) { setMsg(`${n} could not be rebuilt: ${out.problems.map((p) => p.key).join(', ')}`); return; }
+      // Never open a different world under this career's name.
+      const mismatch = newgame.rebuildMismatch(r, out.start);
+      if (mismatch !== null) { setMsg(`${n} could not be rebuilt: ${mismatch}.`); return; }
       setMsg('');
       enterCareer(out.start, out.world);
     } catch (e) { setMsg((e as Error).message); }
