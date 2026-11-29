@@ -114,6 +114,31 @@ describe('roster, staff, coach card, locker room and owner screens (O4.2.1 to O4
     expect(h).toContain('His reason: reason.cap');
     expect(h).toContain('move.sign: the general manager');
   });
+
+  it('owner office: agenda items with answers, the request with responses, and intents carry the ids (L5.1.2, L5.1.3)', () => {
+    const o: UiOwner = {
+      clubId: 3, owner: { personId: 50, name: 'P50 L50', goalKeys: [], confidence: null, comments: [], nextMeeting: null },
+      gm: { personId: null, name: null, relationship: null, say: [], requests: [], upcoming: [] },
+      office: {
+        bossName: 'P50 L50', bossKind: 'owner', cadence: 'monthly', nextMeetingWeek: 8, standing: 'He might go either way.',
+        meeting: { id: 4, items: [{ itemId: 1, kind: 'loss', gameId: 12, answer: null }, { itemId: 2, kind: 'fourth_down', gameId: 11, answer: 'deflect' }] },
+        request: { id: 5, kind: 'fire_staff', subjectName: 'D C' }, answers: ['take_responsibility', 'deflect'], responses: ['comply', 'refuse_flatly'],
+        learned: ['asks about losses'], history: [{ kind: 'request', key: 'fire_staff', because: 'interest wins_now' }],
+      },
+    };
+    const h = render(OwnerScreen, { view: o, readOnly: false, onIntent: noop });
+    expect(h).toContain('Meetings with P50 L50');
+    expect(h).toContain('He meets you once a month');
+    expect(h).toContain('The loss in game 12');
+    expect(h).toContain('Your fourth-down call in game 11 · Deflect');
+    expect(h).toContain('Let D C go');
+    expect(h).toContain('Refuse flatly');
+    expect(h).toContain('asks about losses');
+    expect(h).toContain('He might go either way.');
+    const ro = render(OwnerScreen, { view: o, readOnly: true, onIntent: noop });
+    expect(ro).not.toContain('data-answer=');
+    expect(ro).not.toContain('data-response=');
+  });
 });
 
 const home: UiHome = {

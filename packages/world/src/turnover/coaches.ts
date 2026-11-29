@@ -24,10 +24,11 @@ import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
+import { offLadderStep, type OffLadderOptions } from './off-ladder.ts';
 import { userPermission } from './permission.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
 import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, type StandardEntry, type WorkTotals } from './staff-review.ts';
-import { userTies } from './user-ties.ts';
+import { userTies, userWorkedSeasons } from './user-ties.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -319,6 +320,14 @@ function views(world: LiveWorld): Views {
   const champs = new Set<number>(world.seasons.length === 0 ? [] : Object.values(world.seasons[world.seasons.length - 1]!.champions));
   const user = world.userPersonId;
   const uTies = userTies(world, last);
+  // His background staff seasons count toward his record as served seasons (handoff finding, 2026-11-29): the
+  // same team-season win share anyone on that staff carries. Seasons the world logged him on a staff already count.
+  if (user !== null) {
+    const own = served.get(user) ?? [];
+    const have = new Set(own.map((s) => `${s.season}:${s.team}`));
+    for (const s of userWorkedSeasons(world, last)) if (!have.has(`${s.season}:${s.team}`)) own.push(s);
+    if (own.length > 0) served.set(user, own);
+  }
   const tieCache = new Map<number, Map<number, number>>();
   const colleagueCache = new Map<number, readonly number[]>();
   const tiesOf = (a: number): Map<number, number> => {
@@ -457,7 +466,10 @@ function inSeason(c: Cycle): void {
     }
     const quarter = Math.max(1, Math.round(spec.seasonGames / 4));
     const qp = games.some((g) => g.kind === 'regular') && h.games % quarter === 0 ? { winShareSoFar: h.wins / h.games, expectedWinShare: h.expected / h.games } : null;
-    const week = { ...quietWeek(`${c.season}:${c.world.week}`), games: readings, quarterPoint: qp };
+    // E4.2.2 monthly relationship term: the decider's L1.1.1 record of the head coach, where one is kept (OO-4).
+    const monthly = c.world.week % param('coach.relationshipEveryWeeks') === 0;
+    const relationship = monthly ? (c.b.relationship?.(c.world, dm.personId, h.personId) ?? null) : null;
+    const week = { ...quietWeek(`${c.season}:${c.world.week}`), games: readings, quarterPoint: qp, relationship };
     h.conf = stakeholders.updateConfidence(h.conf, dm, model, week).state;
     userSigns(c, teamId, h, dm, false, false);
     if (games.length === 0 || h.games >= spec.seasonGames || games.every((g) => g.kind !== 'regular')) continue;
@@ -1858,13 +1870,16 @@ export function runJobHuntPass(world: LiveWorld, b: TurnoverBinding): Readonly<R
   return counts;
 }
 
-/** The whole K7 `moves` step: coaching changes first, then the roster cycle (C4 order). */
-export function movesStep(b: TurnoverBinding, roster: StepHandler): StepHandler {
+/** The whole K7 `moves` step: coaching changes first, then off-ladder staff when bound, then the roster cycle (C4 order). */
+export function movesStep(b: TurnoverBinding, roster: StepHandler, opts: { readonly offLadder?: OffLadderOptions } = {}): StepHandler {
   const coaches = coachMovesStep(b);
+  // OL-04: off-ladder turnover only where bound (careers); the master history keeps its fixed behaviour.
+  const offLadder = opts.offLadder ? offLadderStep(opts.offLadder) : null;
   return (ctx) => {
     const a = coaches(ctx) ?? {};
+    const o = offLadder ? offLadder(ctx) ?? {} : {};
     const r = roster(ctx) ?? {};
-    return { ...a, ...r };
+    return { ...a, ...o, ...r };
   };
 }
 

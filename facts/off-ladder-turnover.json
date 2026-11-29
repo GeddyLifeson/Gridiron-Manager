@@ -1,0 +1,248 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-offladder-0001",
+   "level": "pro",
+   "domain": "career",
+   "statement": "An NFL club changes its general manager (top football decision-maker) about 0.14 times a season: about four to five new GMs a year across 32 clubs, with single cycles from three to seven.",
+   "value": 0.14,
+   "unit": "changes per club-season",
+   "validFor": "2012-2025",
+   "sources": [
+    {
+     "citation": "NFL Football Operations, Occupational Mobility Patterns Volume X, February 2021 (https://operations.nfl.com/media/4989/nfl-occupational-mobility-report-volume-x-february-2021.pdf)",
+     "locator": "General Manager Mobility Patterns (about p. 22; read as fetch summary)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-operations",
+     "primary": false,
+     "quote": "NFL teams hired 37 general managers ... (Sept. 5, 2012 to Feb. 7, 2021) -> 37 / 8.4 seasons / 32 = 0.138"
+    },
+    {
+     "citation": "Pro Football Rumors, The NFL's Longest-Tenured GMs, 2022-06-30 and 2025-07-05 (https://www.profootballrumors.com/2022/06/the-nfls-longest-tenured-gms ; https://www.profootballrumors.com/2025/07/the-nfls-longest-tenured-gms-3)",
+     "locator": "full 32-team lists with hire dates",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-rumors",
+     "primary": false,
+     "quote": "Twelve teams have now hired a new GM in the past two offseasons (2021-22: 0.19); 2025 list shows 9 hires dated 2023-2025 plus 2 intermediate holders (Titans, Raiders): about 3.7 a year (0.115)"
+    },
+    {
+     "citation": "Greg Bishop, When It Comes to Leadership Hires, NFL Teams Keep Doing the Same Thing, Sports Illustrated, 2021-02-19 (https://www.si.com/nfl/2021/02/19/teams-keep-making-same-hires-at-gm-while-expecting-different-outcome)",
+     "locator": "2021 cycle paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "There was more turnover (2.5 openings above the average) ... seven franchises decided on new leadership -> average about 4.5 a year (0.14)"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence group(s) read 2026-11-29."
+    }
+   ],
+   "notes": "Total change rate of the chair; the param is the role share (total less age retirement). Sources span 0.115 to 0.19 by window; 0.14 is the long-window NFL count and the SI average. Pages read through the cloud web fetch summarizer on 2026-11-29 (page text not saved locally); quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-offladder-0002",
+   "level": "pro",
+   "domain": "career",
+   "statement": "An NFL club changes its controlling owner about 0.026 times a season: 22 changes of controlling owner across the 32 clubs from 2000 through 2025, about 9 by sale and 13 by death or family handover.",
+   "value": 0.026,
+   "unit": "changes per club-season",
+   "validFor": "2000-2025",
+   "sources": [
+    {
+     "citation": "ESPN, Who are the current NFL team owners?, dated 2026-07-14 (https://www.espn.com/nfl/story/_/id/39387572)",
+     "locator": "team-by-team owner entries",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "e.g. 'purchasing the Falcons for $545 million in 2002'; 'Following Jim Irsay's death in May 2025'; counted 22 controlling-owner changes 2000-2025 (Jets, 49ers 2000; Falcons 2002; Vikings 2005; Chiefs 2006; Dolphins 2008; Raiders, Jaguars 2011; Browns 2012; Bills 2014; Titans 2015; Steelers 2017; Panthers, Texans, Saints, Seahawks 2018; Cardinals 2019; Lions 2020; Broncos 2022; Texans 2024; Colts, Bears 2025)"
+    },
+    {
+     "citation": "Washington Times, Commanders sale: how fast do sports teams sell, 2022-11-08 (https://m.washingtontimes.com/news/2022/nov/8/commanders-sale-how-fast-do-sports-teams-sell-fast/)",
+     "locator": "sale timeline paragraphs",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "washington-times",
+     "primary": false,
+     "quote": "In September 2014, the Bills were sold to Kim and Terry Pegula ... Tepper took official control of the Panthers that July"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "2 independence group(s) read 2026-11-29."
+    }
+   ],
+   "notes": "FLAGGED 2 of 3: the second source confirms dates of two sales, not the full count; the Commanders 2023 sale is excluded because the page gave no year, so the true rate is at least this. Role share (sales) about 0.011; deaths come through the age hazard. Pages read through the cloud web fetch summarizer on 2026-11-29 (page text not saved locally); quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-offladder-0003",
+   "level": "college",
+   "domain": "career",
+   "statement": "A college athletic director chair changes holder about 0.12 to 0.20 times a season (Division I about 0.12 to 0.15 from 2016-17 counts and a 6.83-year average tenure; FBS about 0.20 from a 4.99-year average current tenure in 2023); 0.17 used.",
+   "value": 0.17,
+   "unit": "changes per school-season",
+   "validFor": "2016-2023",
+   "sources": [
+    {
+     "citation": "Glenn Wong, The Path to the Athletic Director's Chair, AthleticDirectorU, 2017-12-17 (https://athleticdirectoru.com/articles/the-path-to-the-athletic-directors-chair/)",
+     "locator": "opening data section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "athleticdirectoru",
+     "primary": false,
+     "quote": "Since January of 2016, over 18 percent (64) of all Division I AD jobs have turned over ... The average tenure of all 348 Division I ADs is 6.83 years"
+    },
+    {
+     "citation": "Sports Illustrated, Jack Swarbrick's Retirement Points to a Dying Breed of Athletic Directors, 2023-06-12 (https://www.si.com/college/2023/06/12/jack-swarbrick-retirement-dying-breed-athletic-directors)",
+     "locator": "tenure paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "the average current tenure for Power 5 conference athletic directors is 5.67 years ... For the entirety of NCAA Division I FBS, the average is 4.99 years"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "2 independence group(s) read 2026-11-29."
+    }
+   ],
+   "notes": "FLAGGED 2 of 3. Average current tenure T converts to a yearly hazard of about 1/T under a steady state. The SportsBusinessDaily AD pieces (2015, 2017) failed to load; the ADU tracker table did not render. Pages read through the cloud web fetch summarizer on 2026-11-29 (page text not saved locally); quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-offladder-0004",
+   "level": "college",
+   "domain": "career",
+   "statement": "A university president chair changes holder about 0.17 to 0.20 times a season: presidents had served 5.9 years on average in 2022 (8.5 in 2006), 55 percent planned to leave within five years, and large private research universities saw one in four change in 2023-24 and one in five in 2025.",
+   "value": 0.18,
+   "unit": "changes per school-season",
+   "validFor": "2022-2025",
+   "sources": [
+    {
+     "citation": "American Council on Education / TIAA Institute, The American College President: 2023 Edition, executive summary (https://www.tiaa.org/content/dam/tiaa/institute/pdf/executive-summary/2023-07/american-college-president-2023-exec-summary.pdf)",
+     "locator": "p. 4, Figure 1 and following paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ace-acps",
+     "primary": false,
+     "quote": "In 2022, presidents had been in their position an average of 5.9 years ... Over half (55 percent) of presidents planned to step down from their current positions within the next five years"
+    },
+    {
+     "citation": "WTW, Higher education institutions see increases in interim leadership, executive consolidation, 2025-11-13 (https://www.wtwco.com/en-us/insights/2025/11/higher-education-institutions-see-increases-in-interim-leadership-executive-consolidation)",
+     "locator": "survey findings",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wtw",
+     "primary": false,
+     "quote": "From 2023 to 2024, approximately one in four universities had a turnover at the president position. That number remained high in 2025 at about one in five."
+    },
+    {
+     "citation": "Sports Illustrated, Jack Swarbrick's Retirement Points to a Dying Breed of Athletic Directors, 2023-06-12 (https://www.si.com/college/2023/06/12/jack-swarbrick-retirement-dying-breed-athletic-directors)",
+     "locator": "search-firm quote",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sports-illustrated",
+     "primary": false,
+     "quote": "Chatlos, whose firm conducts university president and chancellor searches... says those jobs at larger schools are turning over about every three years"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "3 independence group(s) read 2026-11-29."
+    }
+   ],
+   "notes": "5.9-year mean current tenure -> about 0.17; 55 percent in five years -> about 0.15; WTW (30+ large private R1) 0.20-0.25; Chatlos anecdote 0.33 at larger schools. Inside Higher Ed 2023-04-14 reports the same ACE survey (not counted as independent). Pages read through the cloud web fetch summarizer on 2026-11-29 (page text not saved locally); quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-offladder-0005",
+   "level": "college",
+   "domain": "career",
+   "statement": "Only about 40 percent of FBS programs keep the same head coach, both coordinators and head strength coach from one season to the next (56 of 136 in 2025; 55 of 134 in 2024), so the head strength chair changes far more often than a stable-staff rate would give.",
+   "value": 0.41,
+   "unit": "share of FBS staffs keeping all four",
+   "validFor": "2024-2025",
+   "sources": [
+    {
+     "citation": "FootballScoop, Which FBS schools return their head coach, both coordinators and their strength coach?, 2025-06-11 (https://www.footballscoop.com/2025/06/11/fbs-head-coach-coordinator-strength-continuity-2025)",
+     "locator": "opening paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "56 of the 136 Football Bowl Subdivision schools return the four most important members of any college football staff"
+    },
+    {
+     "citation": "FootballScoop, These teams bring back all five of the most important people in any program, mid-2024 (https://www.footballscoop.com/these-teams-bring-back-all-five-of-the-most-important-people-in-any-program)",
+     "locator": "opening paragraph",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "55 of 134 (41 percent) FBS teams will return their head coach, offensive coordinator, defensive coordinator, and strength and conditioning coach"
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "1 independence group(s) read 2026-11-29."
+    }
+   ],
+   "notes": "FLAGGED 1 of 3 (one publisher). A ceiling check, not a strength-only rate: the strength chair's yearly change share is at most 0.59. Pages read through the cloud web fetch summarizer on 2026-11-29 (page text not saved locally); quotes need a raw-text recheck."
+  },
+  {
+   "id": "F-offladder-0006",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL head athletic trainers are long-career staff: an average of 21.9 years of NFL experience (assistants about 8.4), with 26 athletic trainers at 20 or more years in 2014.",
+   "value": 21.9,
+   "unit": "years of NFL experience (head athletic trainers)",
+   "validFor": "2014",
+   "sources": [
+    {
+     "citation": "Deubert, Cohen, Fernandez Lynch, Protecting and Promoting the Health of NFL Players, Part 2 Ch. 3 Athletic Trainers, Harvard Football Players Health Study, c. 2016 (https://footballplayershealth.harvard.edu/wp-content/uploads/2016/11/08_Ch3_Ath_Trainers.pdf)",
+     "locator": "(A) Background, p. 160",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "harvard-fphs",
+     "primary": false,
+     "quote": "Head athletic trainers have an average of 21.9 years of experience in the NFL"
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "1 independence group(s) read 2026-11-29."
+    }
+   ],
+   "notes": "FLAGGED 1 of 3. Career NFL experience, not years with one club, so it bounds the career exit hazard (low), not the club-change rate. Pages read through the cloud web fetch summarizer on 2026-11-29 (page text not saved locally); quotes need a raw-text recheck."
+  }
+ ]
+}

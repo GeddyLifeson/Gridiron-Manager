@@ -22,7 +22,7 @@
 import { flow } from '@gm/engine-game';
 import { staff as staffAi } from '@gm/coach-ai';
 import { gameday as careerGameday } from '@gm/career';
-import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type Side } from '@gm/schema';
+import { yardsToGoal, type Decider, type Decision, type DecisionRequest, type GameDeps, type GameEvent, type GameInput, type GameSituation, type PlayRecord, type RepeatScale, type Side } from '@gm/schema';
 import { openRequest, playClockAt, type ConsoleConfig, type ConsoleCommand, type OpenInput, type SentCall } from './console.ts';
 import { callDecision, defaultDecision, optionDecision, type LineupFor } from './decision.ts';
 import { ConsoleKeyDriver, type ConsoleKeyDriverOptions } from './driver.ts';
@@ -36,6 +36,11 @@ type GameState = ReturnType<typeof flow.newGame>;
 
 export interface GameSessionOptions {
   readonly input: GameInput;
+  /**
+   * I8.2.2: stop at halftime (before the first decision of the second half) until the head coach gives his halftime
+   * talk (`halftimeTalk`) or goes on without one (`endHalftime`). Absent or false: the game runs through halftime.
+   */
+  readonly halftimeStop?: boolean;
   /** The game's dependencies; the decider of the user's side is replaced by the console. */
   readonly deps: GameDeps;
   readonly userSide: Side;
@@ -158,6 +163,11 @@ export interface SeatGamePort {
    * it; null leaves the call as it is.
    */
   call(decision: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null;
+  /**
+   * The sideline corrections in force, by player id (S5.2.2): true values the engine reads at each snap
+   * (`PlayInput.repeat`), never put on a call. Null or absent: none.
+   */
+  repeat?(): Readonly<Record<string, readonly RepeatScale[]>> | null;
 }
 
 export class GameCallingSession {
@@ -208,15 +218,93 @@ export class GameCallingSession {
   private readonly seatDecided = new Map<number, Decision>();
   private readonly seatTaken = new Map<number, staffAi.LastDownChoice | null>();
 
+  /** The game input the flow reads: the session's input, with any halftime talk added to the user's team (I8.2.2). */
+  private liveInput: GameInput;
+  /** The halftime talk given this game, if any (I8.2.2: one talk to the whole team). */
+  halftimeTalkGiven: { readonly z: number; readonly fromGameMin: number; readonly untilGameMin: number } | null = null;
+
+  /** Whether the game is at halftime: the second period's clock has run out, or the third has not started (B1.1.1). */
+  get atHalftime(): boolean { return this.halftimeAt(this.game.period, this.game.clockTenths, this.game.overtime !== null); }
+
+  private halftimeAt(period: number, clockTenths: number, overtime: boolean): boolean {
+    const len = this.deps.rules.num('clock.period_length_s') * 10;
+    return !overtime && ((period === 2 && clockTenths === 0) || (period === 3 && clockTenths === len));
+  }
+
+  /** The request the game stopped on for halftime (`halftimeStop`), until the talk is given or skipped. */
+  private halftimeReq: number | null = null;
+  private halftimeDone = false;
+  /** The game is stopped at halftime for the head coach (I8.2.2). */
+  get halftime(): boolean { return this.halftimeReq !== null; }
+
+  private halftimeHolds(view: { request: DecisionRequest; situation: GameSituation }): boolean {
+    if (!this.o.halftimeStop || this.halftimeDone) return false;
+    if (this.halftimeReq !== null) return this.halftimeReq === view.request.requestId;
+    if (!this.halftimeAt(view.situation.period, view.situation.clockTenths, view.situation.overtime)) return false;
+    this.halftimeReq = view.request.requestId;
+    return true;
+  }
+
+  /** I8.2.2: the head coach goes on to the second half without a talk. */
+  endHalftime(): void {
+    if (!this.atHalftime && this.halftimeReq === null) throw new Error('game session: not at halftime');
+    this.leaveHalftime();
+  }
+
+  private leaveHalftime(): void {
+    this.halftimeDone = true;
+    if (this.halftimeReq !== null) { this.halftimeReq = null; this.step(); }
+  }
+
+  /**
+   * I8.2.2: the head coach's halftime talk to the whole team, scored by the I1.6.1 rules by the caller (career gameday
+   * `pregameTalk`), reaches the user's team from the second half's kickoff: its focus starts at `z` and falls to 0 by
+   * `untilGameMin`. Only at halftime, and once a game.
+   */
+  halftimeTalk(z: number, untilGameMin: number): void {
+    if (!this.atHalftime && this.halftimeReq === null) throw new Error('game session: a halftime talk is given only at halftime');
+    if (this.halftimeTalkGiven) throw new Error('game session: the halftime talk was already given');
+    const fromGameMin = 2 * this.deps.rules.num('clock.period_length_s') / 60;
+    if (!(untilGameMin > fromGameMin)) throw new Error('game session: a halftime talk must end after the second half starts');
+    const t = { z, fromGameMin, untilGameMin };
+    this.halftimeTalkGiven = t;
+    if (z !== 0) {
+      const side = this.o.userSide;
+      const team = this.liveInput.teams[side];
+      const mine = { ...team, talkFocus: [...(team.talkFocus ?? []), t] };
+      const teams = (side === 0 ? [mine, this.liveInput.teams[1]] : [this.liveInput.teams[0], mine]) as unknown as GameInput['teams'];
+      this.liveInput = { ...this.liveInput, teams };
+    }
+    this.leaveHalftime();
+  }
+
+  /**
+   * A talk given on the game-day frame (G-62; I1.6.1 pregame before kickoff, I8.2.2 halftime while the frame holds the
+   * clock): its focus reaches the user's team from `fromGameMin` and falls to 0 by `untilGameMin`, as the room's
+   * queued pregame talk and `halftimeTalk` do. Once per window start; refused once the game is final.
+   */
+  addTalkFocus(t: { readonly z: number; readonly fromGameMin: number; readonly untilGameMin: number }): boolean {
+    if (this.final || !(t.untilGameMin > t.fromGameMin)) return false;
+    const side = this.o.userSide;
+    const team = this.liveInput.teams[side];
+    if ((team.talkFocus ?? []).some((x) => x.fromGameMin === t.fromGameMin)) return false;
+    if (t.z === 0) return true;
+    const mine = { ...team, talkFocus: [...(team.talkFocus ?? []), t] };
+    const teams = (side === 0 ? [mine, this.liveInput.teams[1]] : [this.liveInput.teams[0], mine]) as unknown as GameInput['teams'];
+    this.liveInput = { ...this.liveInput, teams };
+    return true;
+  }
+
   constructor(o: GameSessionOptions) {
     this.o = o;
+    this.liveInput = o.input;
     this.personnel = o.firstPersonnel ?? '11';
     const queuedFor = (view: { request: DecisionRequest }): Decision | null => {
       const q = this.queued[0];
       if (q && q.requestId === view.request.requestId) { this.queued.shift(); return q; }
       return null;
     };
-    let user: Decider = { side: o.userSide, decide: queuedFor };
+    let user: Decider = { side: o.userSide, decide: (view) => (this.halftimeHolds(view) ? null : queuedFor(view)) };
     if (o.staff) {
       const seat = o.staff.seat;
       for (const u of o.staff.keep ?? DEFAULT_KEEP) this.kept.add(u);
@@ -240,7 +328,7 @@ export class GameCallingSession {
         ...(seat.sheets ? { sheets: seat.sheets } : {}), ...(seat.conservative ? { conservative: (v: staffAi.DecisionView) => seat.conservative!(v) } : {}),
       });
       this.staffDecider = dec;
-      user = { side: o.userSide, decide: (view) => { this.noteLastDown(view); return this.holdFor(view) ? null : this.seatDecide(view, dec); } };
+      user = { side: o.userSide, decide: (view) => { this.noteLastDown(view); return this.halftimeHolds(view) || this.holdFor(view) ? null : this.seatDecide(view, dec); } };
       if (o.staff.watch) {
         this.watchMode = o.staff.watch.mode ?? 'watch';
         this.stopRules = o.staff.watch.stopRules ?? defaultStopRules();
@@ -266,6 +354,10 @@ export class GameCallingSession {
 
   /** The game's rule set (strip clock lengths, challenge counts). */
   get rules(): GameDeps['rules'] { return this.deps.rules; }
+
+  /** The game's id and its seeded stream source, for the game-day frame around it (G-62). */
+  get gameId(): number { return this.o.input.gameId; }
+  get streams(): GameDeps['streams'] { return this.deps.streams; }
 
   /** The game's parameter table (the statistics module reads it for the play-by-play rows). */
   get params(): GameDeps['params'] { return this.deps.params; }
@@ -337,13 +429,15 @@ export class GameCallingSession {
   /** Steps the flow until it waits on the user's team or the game is final. */
   private step(): void {
     for (let guard = 0; guard < 100_000; guard++) {
-      const r = flow.advance(this.game, this.o.input, this.deps, this.o.flowOptions ?? {}, this.resume);
+      const r = flow.advance(this.game, this.liveInput, this.deps, this.flowOptions(), this.resume);
       this.events.push(...r.events);
       this.game = r.state;
       this.resume = r.resume;
       if (r.resume === null) { this.pending = null; this.watching = null; this.heldReq = null; this.driver.state = { ...this.driver.state, open: null, step: 'idle' }; return; }
       const req = this.waiting();
       if (!req) throw new Error('game session: the flow stopped with no request for the user team');
+      // I8.2.2: stopped for halftime; the talk or `endHalftime` steps on.
+      if (this.halftimeReq !== null && req.requestId === this.halftimeReq) { this.pending = null; this.driver.state = { ...this.driver.state, open: null, step: 'idle' }; return; }
       if (this.heldReq && req.requestId === this.heldReq.requestId) {
         if (this.beginHold()) continue;
         return;
@@ -526,6 +620,12 @@ export class GameCallingSession {
     }
     this.pending = null;
     return true;
+  }
+
+  /** The flow options with the seat's corrections in force (S5.2.2): read by the flow at each snap. */
+  private flowOptions(): flow.FlowOptions {
+    const o = this.o.flowOptions ?? {};
+    return this.seatPort?.repeat ? { ...o, repeat: () => this.seatPort?.repeat?.() ?? null } : o;
   }
 
   /** Attaches the user's seat below head coach (G-79); null takes it off. From the next request the staff's calls wait on it. */
