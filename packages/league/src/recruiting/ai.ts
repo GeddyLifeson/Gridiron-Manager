@@ -13,6 +13,7 @@ import { defaultPlan } from './classplan.ts';
 import { boardRoom, gradeOf, takeLook } from './evaluation.ts';
 import { heldIndex, offersByTeam, prospectsOfClass, type HeldIndex } from './indexes.ts';
 import { boardOf } from './interest.ts';
+import { areaRecruiter, ensureAreas } from './areas.ts';
 import { breachesOf, nameRecruiters, periodOn, tieOf } from './limits.ts';
 import { takeAct, type ComplianceHook } from './actions.ts';
 import { activeOffer, makeOffer, withdrawOffer } from './offers.ts';
@@ -271,6 +272,7 @@ export function aiProgramWeek(state: RecruitingState, ctx: RecruitingContext, ho
     return !!st && st.status !== 'signed' && st.status !== 'enrolled' && st.status !== 'not_qualified' && (st.status !== 'committed' || st.teamId === teamId || gradeOf(state, teamId, id).mean >= P('ai.flipGradeLine'));
   }).sort((a, b) => gradeOf(state, teamId, b).mean - gradeOf(state, teamId, a).mean || a - b);
   const recruiters = prog.staffIds.filter((s) => s !== prog.headCoachId);
+  ensureAreas(state, prog, ctx.programs.homeRegionOf ? (s) => ctx.programs.homeRegionOf!(s) : undefined);
   const budget = new Map<number, number>(recruiters.map((s) => [s, P('ai.contactsPerRecruiterWeek')]));
   let hcLeft = P('ai.headCoachContactsWeek');
   let visitsLeft = P('ai.visitsPerWeek');
@@ -278,7 +280,11 @@ export function aiProgramWeek(state: RecruitingState, ctx: RecruitingContext, ho
   targets.forEach((id, i) => {
     const p = state.prospects[id]!;
     const t = tieOf(state, id, teamId);
-    if (t.recruiterId === null && recruiters.length > 0) t.recruiterId = recruiters[i % recruiters.length]!;
+    // The area recruiter is the main recruiter for a prospect from his area (gap 3); round robin only when no area covers him.
+    if (t.recruiterId === null && recruiters.length > 0) {
+      const area = areaRecruiter(state, teamId, p);
+      t.recruiterId = area !== null && recruiters.includes(area) ? area : recruiters[i % recruiters.length]!;
+    }
     const rec = t.recruiterId ?? prog.headCoachId;
     const left = budget.get(rec) ?? 0;
     if (left > 0) {
