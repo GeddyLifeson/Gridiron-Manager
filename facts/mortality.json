@@ -22,7 +22,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.04159, 0.06182, 0.08945, 0.13692, 0.19707, 0.2697, 0.35212, 0.44992, 0.57423, 0.73287; male e65 11.35. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.04159, 0.06182, 0.08945, 0.13692, 0.19707, 0.2697, 0.35212, 0.44992, 0.57423, 0.73287; male e65 11.35. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00367, 0.00642, 0.00753, 0.00838, 0.00960, 0.01074, 0.01268, 0.01589, 0.02154, 0.02930. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -52,7 +52,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.04151, 0.06173, 0.09027, 0.13627, 0.1885, 0.25938, 0.35123, 0.45279, 0.57789, 0.73755; male e65 11.38. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.04151, 0.06173, 0.09027, 0.13627, 0.1885, 0.25938, 0.35123, 0.45279, 0.57789, 0.73755; male e65 11.38. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00306, 0.00524, 0.00620, 0.00713, 0.00844, 0.01023, 0.01270, 0.01524, 0.02103, 0.02968. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -82,7 +82,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03714, 0.05728, 0.08558, 0.13169, 0.18477, 0.25413, 0.34109, 0.43877, 0.55999, 0.7147; male e65 11.81. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03714, 0.05728, 0.08558, 0.13169, 0.18477, 0.25413, 0.34109, 0.43877, 0.55999, 0.7147; male e65 11.81. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00334, 0.00507, 0.00566, 0.00660, 0.00748, 0.00823, 0.00986, 0.01279, 0.01809, 0.02481. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -112,7 +112,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03945, 0.05752, 0.08509, 0.12717, 0.17388, 0.2443, 0.34368, 0.44748, 0.57111, 0.72889; male e65 11.83. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03945, 0.05752, 0.08509, 0.12717, 0.17388, 0.2443, 0.34368, 0.44748, 0.57111, 0.72889; male e65 11.83. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00234, 0.00374, 0.00439, 0.00491, 0.00583, 0.00762, 0.01013, 0.01398, 0.01922, 0.02740. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -142,7 +142,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03812, 0.05611, 0.08449, 0.12749, 0.17798, 0.2483, 0.34128, 0.44202, 0.56414, 0.72; male e65 11.92. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03812, 0.05611, 0.08449, 0.12749, 0.17798, 0.2483, 0.34128, 0.44202, 0.56414, 0.72; male e65 11.92. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00154, 0.00244, 0.00292, 0.00340, 0.00428, 0.00595, 0.00860, 0.01281, 0.01878, 0.02663. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -180,7 +180,7 @@
    ],
    "status": "Verified",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03487, 0.05046, 0.07458, 0.10761, 0.15723, 0.22159, 0.29902, 0.38649, 0.49327, 0.62955; male e65 12.81. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): .03528 .05069 .07472 .10872 .16018 .22595 .30394 .39079; e65 12.74. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03487, 0.05046, 0.07458, 0.10761, 0.15723, 0.22159, 0.29902, 0.38649, 0.49327, 0.62955; male e65 12.81. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00111, 0.00180, 0.00196, 0.00213, 0.00282, 0.00436, 0.00693, 0.01094, 0.01672, 0.02476. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): .03528 .05069 .07472 .10872 .16018 .22595 .30394 .39079; e65 12.74. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -218,7 +218,7 @@
    ],
    "status": "Verified",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03515, 0.05019, 0.07091, 0.10835, 0.15344, 0.21529, 0.29557, 0.38224, 0.48784, 0.62263; male e65 12.91. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): .03474 .04936 .07035 .10598 .15768 .23320 .31416 .39242; e65 12.95. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03515, 0.05019, 0.07091, 0.10835, 0.15344, 0.21529, 0.29557, 0.38224, 0.48784, 0.62263; male e65 12.91. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00098, 0.00167, 0.00177, 0.00183, 0.00242, 0.00375, 0.00614, 0.01033, 0.01553, 0.02392. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): .03474 .04936 .07035 .10598 .15768 .23320 .31416 .39242; e65 12.95. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -248,7 +248,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03416, 0.04887, 0.07039, 0.10224, 0.14834, 0.20824, 0.28077, 0.36256, 0.46273, 0.59057; male e65 13.13. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.03416, 0.04887, 0.07039, 0.10224, 0.14834, 0.20824, 0.28077, 0.36256, 0.46273, 0.59057; male e65 13.13. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00113, 0.00209, 0.00209, 0.00209, 0.00268, 0.00402, 0.00626, 0.00972, 0.01539, 0.02348. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -278,7 +278,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.02881, 0.04312, 0.06342, 0.09204, 0.1349, 0.19232, 0.26377, 0.34225, 0.43681, 0.55749; male e65 14.04. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.02881, 0.04312, 0.06342, 0.09204, 0.1349, 0.19232, 0.26377, 0.34225, 0.43681, 0.55749; male e65 14.04. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00098, 0.00189, 0.00201, 0.00189, 0.00215, 0.00302, 0.00476, 0.00774, 0.01218, 0.01844. Used by packages/world/src/loop/data/mortality.json. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -316,7 +316,7 @@
    ],
    "status": "Verified",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.02393, 0.03617, 0.05545, 0.08448, 0.12579, 0.18509, 0.26379, 0.34516, 0.44052, 0.56223; male e65 15.06. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): .02397 .03607 .05492 .08283 .12378 .18460 .26004 .33505; e65 15.12. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.02393, 0.03617, 0.05545, 0.08448, 0.12579, 0.18509, 0.26379, 0.34516, 0.44052, 0.56223; male e65 15.06. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00089, 0.00156, 0.00177, 0.00204, 0.00256, 0.00309, 0.00416, 0.00625, 0.00989, 0.01576. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): .02397 .03607 .05492 .08283 .12378 .18460 .26004 .33505; e65 15.12. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -354,7 +354,7 @@
    ],
    "status": "Verified",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.01977, 0.03125, 0.0481, 0.07576, 0.12276, 0.19257, 0.2846, 0.37561, 0.47938, 0.61183; male e65 15.91. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): 0.019939 0.030827 0.046467 0.071426 0.114901 0.172788 0.242816 MISSING; e65 16.3. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.01977, 0.03125, 0.0481, 0.07576, 0.12276, 0.19257, 0.2846, 0.37561, 0.47938, 0.61183; male e65 15.91. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00064, 0.00127, 0.00133, 0.00135, 0.00176, 0.00258, 0.00390, 0.00545, 0.00818, 0.01268. Used by packages/world/src/loop/data/mortality.json. Cross-check, NCHS total males q(65..100 by 5): 0.019939 0.030827 0.046467 0.071426 0.114901 0.172788 0.242816 MISSING; e65 16.3. Differences come from the population (Social Security area vs US resident) and the span (decennial three-year tables); q65 within 2 percent.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -384,7 +384,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.01753, 0.02785, 0.04299, 0.06978, 0.118, 0.19307, 0.29443, 0.39134, 0.49947, 0.63746; male e65 16.55. Used by packages/world/src/loop/data/mortality.json. SSA marks period tables from 2010 on as reflecting projected mortality. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.01753, 0.02785, 0.04299, 0.06978, 0.118, 0.19307, 0.29443, 0.39134, 0.49947, 0.63746; male e65 16.55. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00056, 0.00113, 0.00114, 0.00116, 0.00160, 0.00244, 0.00363, 0.00478, 0.00691, 0.01086. Used by packages/world/src/loop/data/mortality.json. SSA marks period tables from 2010 on as reflecting projected mortality. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",
@@ -414,7 +414,7 @@
    ],
    "status": "Rulebook only",
    "usedBy": [],
-   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.01596, 0.02548, 0.03934, 0.06369, 0.11033, 0.18289, 0.28049, 0.37351, 0.4767, 0.6084; male e65 17.18. Used by packages/world/src/loop/data/mortality.json. SSA marks period tables from 2010 on as reflecting projected mortality. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
+   "notes": "Male q(x) at ages 65,70,75,80,85,90,95,100,105,110: 0.01596, 0.02548, 0.03934, 0.06369, 0.11033, 0.18289, 0.28049, 0.37351, 0.4767, 0.6084; male e65 17.18. Male q(x) at ages 15,20,25,30,35,40,45,50,55,60 (same table, read 2026-11-29 for MA-83): 0.00051, 0.00104, 0.00104, 0.00105, 0.00147, 0.00224, 0.00331, 0.00431, 0.00621, 0.00977. Used by packages/world/src/loop/data/mortality.json. SSA marks period tables from 2010 on as reflecting projected mortality. Only the SSA table was read for this decade: the NCHS decennial table (or the Human Mortality Database, blocked from the cloud) is the owed cross-check.",
    "statusHistory": [
     {
      "date": "2026-11-26",

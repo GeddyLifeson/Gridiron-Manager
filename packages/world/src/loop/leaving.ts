@@ -1,5 +1,5 @@
-// X12.1.3: leaving the world. Retired people go inactive, and retired generated people over the
-// starting age can die, shown as years of life with no cause. Never an imported real person, never
+// X12.1.3: leaving the world. Retired people go inactive, and retired generated people of any age
+// (MA-83: from 15, by the real period life table) can die, shown as years of life with no cause. Never an imported real person, never
 // someone in a job, never the user.
 import { DMATH, stream } from '@gm/engine-core';
 import type { PersonRecord } from '@gm/schema';
@@ -65,7 +65,7 @@ export function periodMortality(age: number, year: number): number {
 }
 
 /**
- * X12.1.3 rule 2: yearly chance by age in a calendar year. 0 at or below the starting age; above it the
+ * X12.1.3 rule 2 (MA-83): yearly chance by age in a calendar year. 0 at or below the starting age (14); above it the
  * real period life table of that year (sourced, facts/mortality.json), never 0 and never 1.
  */
 export function yearlyDeathChance(age: number, year: number = M_YEARS[M_YEARS.length - 1]!): number {
@@ -74,14 +74,14 @@ export function yearlyDeathChance(age: number, year: number = M_YEARS[M_YEARS.le
   return Math.min(param('death.cap'), periodMortality(age, year));
 }
 
-/** The table must be above 0, below 1 and rise with age, in every year (rule 2). Empty when it does. */
+/** The table must be above 0 and below 1 at every age, and rise with age from `death.riseFromAge` (rule 2, MA-83). Empty when it does. */
 export function deathTableProblems(maxAge = 120, years: readonly number[] = [1869, ...M_YEARS, 2030]): string[] {
   const out: string[] = [];
   for (const y of years) {
     for (let a = param('death.minAge') + 1; a <= maxAge; a++) {
       const c = yearlyDeathChance(a, y);
       if (!(c > 0 && c < 1)) out.push(`${y} age ${a}: chance ${c} must be above 0 and below 1`);
-      if (a > param('death.minAge') + 1 && c < yearlyDeathChance(a - 1, y)) out.push(`${y} age ${a}: the chance falls`);
+      if (a > param('death.riseFromAge') && c < yearlyDeathChance(a - 1, y)) out.push(`${y} age ${a}: the chance falls`);
     }
   }
   return out;
