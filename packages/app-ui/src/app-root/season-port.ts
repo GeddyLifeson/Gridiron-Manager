@@ -85,7 +85,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   const openLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     sp.advanceToGame();
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, { corrections: film.correctionFeed() });
     return loop;
   };
   /** Runs the week to kickoff and hands the season its record. */
@@ -99,7 +99,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   const viewLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     if (sp.nextSeatGame() === null) return null;
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, { corrections: film.correctionFeed() });
     return loop;
   };
   // An away week's trip: the seat's home venue to the home team's (a neutral site counts as the home team's venue).

@@ -35,6 +35,7 @@ import { liveSlots } from '../presentation/live/index.ts';
 import type { GameCallingSession } from '../commands/game-calling/index.ts';
 import { P } from './params.ts';
 import { encodePlain, decodePlain } from '../play/plain.ts';
+import { correctionKey, type CorrectionFeed, type CorrectionTaught, type WeekCorrection } from './film-corrections.ts';
 
 /** One finished game the user called: its play records, field, params, input and each play's drawn path. */
 export interface CalledGame {
@@ -69,6 +70,8 @@ export interface FilmWorkSave {
   readonly errorsByGame: readonly (readonly ErrorSnap[])[];
   readonly geometry: unknown;
   readonly room: unknown;
+  /** Accepted corrections carried out in the week (N1.5.1), by `gameId:id`. Absent in saves before it. */
+  readonly taught?: readonly (readonly [string, CorrectionTaught])[];
 }
 
 export interface FilmRoomSave { readonly work: FilmWorkSave; readonly games: readonly FilmGameSave[] }
@@ -101,6 +104,8 @@ export class SeatFilmRoom {
   private readonly errorsByGame: ErrorSnap[][] = [];
   /** Opponent of each game filed, for the game pickers. */
   private readonly opponents = new Map<number, number>();
+  /** Accepted corrections the week carried out (N1.5.1 to H4 and H3), by `gameId:id`. */
+  private readonly taughtAt = new Map<string, CorrectionTaught>();
 
   /** Files every play of a finished game (on the console or staff-run) that has a trajectory; returns the plays filed. */
   file(g: CalledGame): number {
@@ -155,6 +160,7 @@ export class SeatFilmRoom {
       for (const k of [...this.room.sheets.keys()]) if (Number(k.split(':')[0]) === g) this.room.sheets.delete(k);
       this.seasons.delete(g);
       this.opponents.delete(g);
+      for (const k of [...this.taughtAt.keys()]) if (Number(k.split(':')[0]) === g) this.taughtAt.delete(k);
     }
     const playGone = (id: string) => !this.room.library.get(id);
     for (const [id] of this.room.responsibility) if (playGone(id)) this.room.responsibility.delete(id);
@@ -204,6 +210,7 @@ export class SeatFilmRoom {
         library: r.library.dumpWork(), sheets: r.sheets, responsibility: r.responsibility, corrections: r.corrections,
         cutups: r.cutups, policies: r.policies, watched: r.watched,
       }),
+      taught: [...this.taughtAt.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
     };
   }
 
@@ -236,6 +243,7 @@ export class SeatFilmRoom {
     for (const [k, v] of room.cutups) f.room.cutups.set(k, v);
     for (const [k, v] of room.policies) f.room.policies.set(k, v);
     for (const [k, v] of room.watched) f.room.watched.set(k, v);
+    for (const [k, v] of w.taught ?? []) f.taughtAt.set(k, v);
     return f;
   }
 
@@ -279,6 +287,37 @@ export class SeatFilmRoom {
     }
     this.room.corrections.set(gameId, buildCorrections(errors, this.errorsByGame));
     this.errorsByGame.unshift(errors);
+  }
+
+  // ---- accepted corrections into the week (N1.5.1: H4 meetings, H3 practice; film-corrections.ts) ----
+
+  /** Accepted corrections not yet carried out, newest game first, each game's items in list order. */
+  pendingCorrections(): WeekCorrection[] {
+    const out: WeekCorrection[] = [];
+    for (const gameId of [...this.games].reverse()) {
+      for (const c of this.room.corrections.get(gameId) ?? []) {
+        const key = correctionKey(gameId, c.id);
+        if (c.state !== 'accepted' || this.taughtAt.has(key)) continue;
+        out.push({ key, gameId, id: c.id, unit: c.unit, concept: c.concept, cause: c.cause, fix: c.fix, personIds: c.personIds });
+      }
+    }
+    return out;
+  }
+
+  /** Where and when an accepted correction was carried out, or null. */
+  taughtOf(gameId: number, id: string): CorrectionTaught | null { return this.taughtAt.get(correctionKey(gameId, id)) ?? null; }
+
+  /** Marks accepted corrections carried out (a meeting held, a practice run). Keys of items not accepted are ignored. */
+  markTaught(keys: readonly string[], t: CorrectionTaught): void {
+    const open = new Set(this.pendingCorrections().map((c) => c.key));
+    let n = 0;
+    for (const k of keys) if (open.has(k)) { this.taughtAt.set(k, t); n++; }
+    if (n) this.version++;
+  }
+
+  /** The week's view of this room: what to carry out, and the note when it is carried out. */
+  correctionFeed(): CorrectionFeed {
+    return { pending: () => this.pendingCorrections(), taught: (keys, t) => this.markTaught(keys, t) };
   }
 
   // ---- what the film hub's pickers read ----

@@ -80,6 +80,9 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, onOffseason, onFilmChange, ...rest } = host;
   // One film room for the seat team across seasons: the save's, the last season's, or a fresh one (a new team).
   const film = s.film && s.film.teamId === sp.seatTeamId ? s.film : new weekLoop.SeatFilmRoom(sp.seatTeamId, sp.options.seedHex);
+  // N1.5.1: the film room's accepted corrections flag their players in the week's practices (H3); the week's
+  // meetings and walkthroughs get them through the season port's week loop (H4).
+  if (s.year) s.year.practice.setCorrectionFeed(film.correctionFeed());
   let filmKey = film.version;
   const filmSaved = (): void => {
     if (!onFilmChange || film.version === filmKey) return;

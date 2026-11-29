@@ -20,7 +20,8 @@ import { stream } from '@gm/engine-core';
 import { practice as pr, week as wk } from '@gm/league';
 import { loop, recruiting as wrec, turnover } from '@gm/world';
 import { practiceCredits } from './practice-reps.ts';
-import { practiceTermOf, userPeriodChecks, type PeriodChecks } from './practice-teaching.ts';
+import { periodPlayers, practiceTermOf, userPeriodChecks, type PeriodChecks } from './practice-teaching.ts';
+import { withCorrections, type CorrectionFeed } from '../week-loop/film-corrections.ts';
 
 export type PracticeLevel = 'pro' | 'college';
 
@@ -115,6 +116,8 @@ export class PracticeDesk {
   private plans: PracticePlan[] = [];
   private readonly records: PracticeRecord[] = [];
   private padded = 0;
+  /** The seat's accepted film corrections (N1.5.1 to H3): flagged in each practice the desk runs. */
+  private feed: CorrectionFeed | null = null;
 
   constructor(private readonly level: () => PracticeLevel, private readonly rules: () => (key: string) => number | undefined) {}
 
@@ -146,6 +149,12 @@ export class PracticeDesk {
   }
 
   get planned(): readonly PracticePlan[] { return this.plans; }
+
+  /**
+   * Hands the desk the film room's accepted corrections: every practice it runs flags their players in a period
+   * of the fix's kind (walkthrough, individual), and the items carried out are reported back (film-corrections.ts).
+   */
+  setCorrectionFeed(feed: CorrectionFeed | null): void { this.feed = feed; }
   get history(): readonly PracticeRecord[] { return this.records; }
   get paddedUsed(): number { return this.padded; }
 
@@ -190,8 +199,12 @@ export class PracticeDesk {
     // D7.3.1, E9.1.3 case 2: each period the user leads is judged on his own choices against truth.
     const checks = new Map<number, PeriodChecks>();
     for (const per of plan.practice.periods) if (per.leader.user) checks.set(per.number, userPeriodChecks(world, ctx, per));
+    // N1.5.1: accepted film corrections flag their players in this practice (the user's checks above judge only
+    // the flags he set himself in the plan).
+    const film = this.feed ? withCorrections(plan.practice, this.feed.pending(), (per) => periodPlayers(ctx, per), pr.P('position_coach_corrections')) : null;
+    const practice = film ? film.practice : plan.practice;
     const result = pr.resolvePractice({
-      practice: plan.practice, scripts: scriptMap(plan), ctx, rng,
+      practice, scripts: scriptMap(plan), ctx, rng,
       teachingTerm: (per) => {
         if (!per.leader.user) return pr.teachingTermOf(1);
         const c = checks.get(per.number);
@@ -204,8 +217,9 @@ export class PracticeDesk {
       for (const [room, r] of Object.entries(c.rooms).sort((a, b) => (a[0] < b[0] ? -1 : 1))) turnover.recordUserTeaching(world, room, r.checks, r.passed);
     }
     // D7.2.1: the block's reps as development credit, into the seat team's season ledger (development pass).
-    turnover.recordPracticeReps(world, teamId, practiceCredits(plan.practice, result, (id) => world.people.get(Number(id))?.playing?.position));
-    const report = pr.writeReport(plan.practice, result, new Map(), () => 0.5, rng);
+    if (film && film.placed.length) this.feed!.taught(film.placed, { how: 'practice', season: year, week, at: practice.id });
+    turnover.recordPracticeReps(world, teamId, practiceCredits(practice, result, (id) => world.people.get(Number(id))?.playing?.position));
+    const report = pr.writeReport(practice, result, new Map(), () => 0.5, rng);
     const reps: Record<string, number> = {}, fullSpeed: Record<string, number> = {};
     for (const [id, l] of [...result.load.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
       const n = l.liveReps + l.thudReps + l.teamReps + l.walkThroughReps;

@@ -316,7 +316,9 @@ async function filmFlow(p: Page, start: string, flows: FlowResult[]): Promise<vo
     const accept = p.locator('main li button', { hasText: 'Accept' });
     if (!(await accept.count())) return 'no correction to accept';
     await accept.first().click(); await sleep(200);
-    return /\[accepted\]/.test(await main()) ? null : 'correction not accepted';
+    if (!/\[accepted\]/.test(await main())) return 'correction not accepted';
+    // N1.5.1: an accepted item says where the week carries it out (a meeting, walkthrough, practice or the game plan).
+    return (await p.locator('main [data-correction-status]').count()) ? null : 'accepted correction shows no week status';
   });
   await step('film.statistics.strength', async () => {
     if (!(await goScreen(p, 'film', 'film.statistics'))) return 'could not open film.statistics';

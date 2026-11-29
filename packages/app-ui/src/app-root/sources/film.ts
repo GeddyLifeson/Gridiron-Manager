@@ -26,6 +26,13 @@ export function filmSources(room: weekLoop.SeatFilmRoom, view: FilmView, nameOf:
     games: () => room.filmGames().map((g) => ({ gameId: g.gameId, opponent: nameOf(g.opponentId), plays: g.plays })),
     players: (g) => room.gradedPlayers(g),
     reel: (id) => { const n = room.makeReel(id); onChange?.(); return n; },
+    correctionStatus: (g, id, fix) => {
+      const t = room.taughtOf(g, id);
+      if (t) return `carried out in ${t.how === 'meeting' ? 'a meeting' : 'practice'}, season ${t.season} week ${t.week}`;
+      const place = weekLoop.fixPlace(fix as weekLoop.WeekCorrection['fix']);
+      if (place === 'coach') return 'for your game plan';
+      return `waiting for the next ${place === 'meeting' ? 'meeting' : place === 'walkthrough' ? 'walkthrough' : 'individual period of practice'}`;
+    },
   };
   return { film: { ...view, source } };
 }

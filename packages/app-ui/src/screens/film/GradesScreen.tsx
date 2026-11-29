@@ -75,6 +75,7 @@ export function GradesScreen({ source, gameId: askedGame, personId: askedPerson,
         {corrections.shown.map((c) => (
           <li key={c.id}>
             {c.concept}: {c.cause} x{c.count}{c.repeats ? `, repeated ${c.repeats}` : ''}, {c.meanEpLost.toFixed(2)} EP lost each. Fix: {c.fix.replace(/_/g, ' ')}{c.forCoach ? ' (for the coach)' : ''}. [{c.state}]
+            {c.state === 'accepted' && source.correctionStatus && <span data-correction-status> This week: {source.correctionStatus(gameId, c.id, c.fix)}.</span>}
             <button onClick={() => setCorrection(c.id, 'accepted')}>Accept</button>
             <button onClick={() => setCorrection(c.id, 'dismissed')}>Dismiss</button>
           </li>
