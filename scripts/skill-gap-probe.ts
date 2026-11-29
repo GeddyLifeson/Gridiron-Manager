@@ -93,6 +93,16 @@ for (let i = i0; i < i1; i++) {
       const k = r.textKey === 'pbp.punt_returned' ? 'pr' : 'kr';
       add(1 - t, 'ret:' + k + ':n'); add(1 - t, 'ret:' + k + ':yd', Number(r.textParams.returnYards) || 0);
     }
+    // Two-point tries and short yardage (3rd/4th down, 1 to 3 whole yards to go): attempts and conversions by run or pass,
+    // and the called play kind on 1 to 2 yards, for the conversion curve (facts F-measured-rate-0490..0505).
+    if (r.playKind === 'try' && r.kickKind === null) { const k = r.dropback ? 'pass' : 'run'; add(t, 'tp:' + k + ':n'); if (r.resultType === 'try_good') add(t, 'tp:' + k + ':c'); return; }
+    if (r.playKind === 'scrimmage' && !r.kickKind && (r.down === 3 || r.down === 4) && r.distanceYd !== null && r.offenseKind !== 'kneel' && r.offenseKind !== 'spike') {
+      // PROBE_TOGO=round bins by the nearest yard (inches count as 1); the default is the calibration measure's ceiling.
+      const y = process.env.PROBE_TOGO === 'round' ? Math.max(1, Math.round(r.distanceYd)) : Math.max(1, Math.ceil(r.distanceYd - 1e-9));
+      if (y <= 3) { const k = r.dropback ? 'pass' : 'run'; const c = r.firstDown || r.touchdown ? 1 : 0;
+        add(t, `sy:${r.down}:${y}:${k}:n`); add(t, `sy:${r.down}:${y}:${k}:c`, c); add(t, `sy:${r.down}:${y}:${k}:yd`, r.yardsGained ?? 0);
+        if (y <= 2) { add(t, `syk:${r.offenseKind}:${k}:n`); add(t, `syk:${r.offenseKind}:${k}:c`, c); if (k === 'run') { const bx = (r.boxCount ?? 7) >= 8 ? 'heavy' : 'light'; add(t, `syb:${bx}:n`); add(t, `syb:${bx}:c`, c); add(t, `syb:${bx}:yd`, r.yardsGained ?? 0); } } }
+    }
     if (r.playKind !== 'scrimmage') return;
     add(t, 'plays');
     if (!r.kickKind && (r.dropback || r.offenseKind)) { gy[t] += r.yardsGained ?? 0; gp[t]!++; }
@@ -122,6 +132,10 @@ if (opt.detail) for (const t of [0, 1]) { const x = T[t]!; const g = (k: string)
   console.log(`   as ball side: tackled ${(100 * g('ev:tk:made') / tk).toFixed(1)}% of ${(tk / N).toFixed(1)} attempts (broken ${(100 * g('ev:tk:broken') / tk).toFixed(1)}, missed ${(100 * g('ev:tk:missed') / tk).toFixed(1)}) | catch points ${(cp / N).toFixed(1)}: caught ${(100 * g('ev:cp:catch') / cp).toFixed(1)}% drop ${(100 * g('ev:cp:drop') / cc).toFixed(1)}% of hands-on, breakup ${(100 * g('ev:cp:breakup') / cp).toFixed(1)}% int ${(100 * g('ev:cp:interception') / cp).toFixed(1)}% uncatchable ${(100 * g('ev:cp:uncatchable') / cp).toFixed(1)}% grounded ${(100 * g('ev:cp:grounded') / cp).toFixed(1)}% contested ${(100 * g('ev:cp:contested') / cp).toFixed(1)}%`);
   { const at = g('att'), pc = (n: number, d: number) => (100 * n / Math.max(1, d)).toFixed(1);
     console.log(`   behind line: share ${pc(g('bl:scr:b') + g('bl:oth:b'), at)}% cmp ${pc(g('bl:scr:bC') + g('bl:oth:bC'), g('bl:scr:b') + g('bl:oth:b'))}% | screens ${pc(g('bl:scr:att'), at)}% of att, cmp ${pc(g('bl:scr:cmp'), g('bl:scr:att'))}%, behind ${pc(g('bl:scr:b'), g('bl:scr:att'))}% of them, y/a behind ${(g('bl:scr:bYd') / Math.max(1, g('bl:scr:b'))).toFixed(2)} | other behind ${pc(g('bl:oth:b'), at)}% of att, cmp ${pc(g('bl:oth:bC'), g('bl:oth:b'))}%, y/a ${(g('bl:oth:bYd') / Math.max(1, g('bl:oth:b'))).toFixed(2)}`); }
+  { const pc = (c: number, n: number) => n ? `${(100 * c / n).toFixed(0)}% (${(n / N).toFixed(2)}/gm)` : '-';
+    const sy = (d: number, y: number, k: string) => pc(g(`sy:${d}:${y}:${k}:c`), g(`sy:${d}:${y}:${k}:n`));
+    const both = (d: number, y: number) => pc(g(`sy:${d}:${y}:run:c`) + g(`sy:${d}:${y}:pass:c`), g(`sy:${d}:${y}:run:n`) + g(`sy:${d}:${y}:pass:n`));
+    console.log(`   short yardage: ` + [3, 4].map((d) => [1, 2, 3].map((y) => `${d}&${y} ${both(d, y)} run ${sy(d, y, 'run')} pass ${sy(d, y, 'pass')}`).join('; ')).join(' | ') + ` | two-point run ${pc(g('tp:run:c'), g('tp:run:n'))} pass ${pc(g('tp:pass:c'), g('tp:pass:n'))}`); }
   console.log(`   returns: punt ${(g('ret:pr:n') / N).toFixed(2)}/gm at ${(g('ret:pr:yd') / g('ret:pr:n')).toFixed(2)} yd, kickoff ${(g('ret:kr:n') / N).toFixed(2)}/gm at ${(g('ret:kr:yd') / g('ret:kr:n')).toFixed(2)} yd`);
   console.log('   ' + Object.keys(x).filter((k) => k.includes(':')).sort().map((k) => `${k} ${(x[k]! / N).toFixed(2)}`).join(', '));
 }

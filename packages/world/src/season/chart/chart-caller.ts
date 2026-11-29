@@ -79,7 +79,7 @@ function pick<T>(r: number, items: readonly (readonly [T, number])[]): T {
   return items[items.length - 1]![0];
 }
 
-const SALT = { kind: 1, family: 2, personnel: 3, dir: 4, shotgun: 5, tempo: 6, fourth: 7, cover: 8, rush: 9, two: 10, box: 11, hurry: 12, timeout: 13, motion: 14, fourthKick: 15, fourthLate: 16, play: 17, call: 18 } as const;
+const SALT = { kind: 1, family: 2, personnel: 3, dir: 4, shotgun: 5, tempo: 6, fourth: 7, cover: 8, rush: 9, two: 10, box: 11, hurry: 12, timeout: 13, motion: 14, fourthKick: 15, fourthLate: 16, play: 17, call: 18, heavy: 19 } as const;
 
 export function createChartCaller(opts: ChartCallerOptions): Decider {
   const P = chartParams(opts.overrides);
@@ -92,9 +92,12 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
   const ytg = (s: GameSituation): number => (s.distanceYd === null ? 10 : s.distanceYd);
   const r = (s: GameSituation, req: DecisionRequest, salt: number): number => u01(s.gameId, s.playNumber, req.requestId, side, salt);
   const book = opts.book ?? null;
-  /** The book situation (J11): goal line inside the 3, short yardage on third or fourth and 1 (Assumption). */
+  /**
+   * The book situation (J11): goal line inside the 3 (a two-point try snaps there too), short yardage on third or fourth
+   * and 1 (Assumption).
+   */
   const situationOf = (s: GameSituation): full.BookSituation =>
-    s.playKind === 'scrimmage' && yardsToGoal(s) <= 3 ? 'goalLine' : s.playKind === 'scrimmage' && s.down !== null && s.down >= 3 && ytg(s) <= 1 ? 'shortYardage' : 'any';
+    (s.playKind === 'scrimmage' || s.playKind === 'try') && yardsToGoal(s) <= 3 ? 'goalLine' : s.playKind === 'scrimmage' && s.down !== null && s.down >= 3 && ytg(s) <= 1 ? 'shortYardage' : 'any';
 
   /**
    * Fourth-down chart for the team with the ball (also used by the defense to predict it). The draws leave the side and
@@ -120,6 +123,7 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
   const togoInt = (s: GameSituation): number => Math.max(1, Math.round(ytg(s)));
 
   function passShare(s: GameSituation): number {
+    if (s.playKind === 'try') return P('chart.passShare.twoPoint');
     if (s.playKind === 'scrimmage') {
       const line = Math.max(1, Math.round(yardsToGoal(s)));
       if (line <= 1) return P('chart.passShare.goalLine1');
@@ -134,7 +138,9 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
     const m = margin(s, s.offense);
     let mi = 0; while (mi < PASS_MARGIN_UPPER.length && m > PASS_MARGIN_UPPER[mi]!) mi++;
     const game = P(`chart.passShare.game.${PASS_PHASE_NAMES[phase]!}.${PASS_MARGIN_NAMES[mi]!}`);
-    return Math.min(1, P(`chart.passShare.${PASS_DOWN_NAMES[d]!}.${PASS_TOGO_NAMES[t]!}`) * game * P('chart.passShare.scale'));
+    // Third and fourth down split the 1-to-2 column: far more runs on 1 to go than on 2.
+    const split = t === 0 && d >= 2 ? P(togo <= 1 ? 'chart.passShare.late.togo1Ratio' : 'chart.passShare.late.togo2Ratio') : 1;
+    return Math.min(1, P(`chart.passShare.${PASS_DOWN_NAMES[d]!}.${PASS_TOGO_NAMES[t]!}`) * split * game * P('chart.passShare.scale'));
   }
 
   /** The last period of a half in regulation, with no more than `tenths` on the clock. */
@@ -197,9 +203,20 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
    * Go for two when it is the planned share, or when down by 2 late (a two-point try ties). The draw leaves the request
    * out of the hash, so the try choice (which moves the ball to the two-point spot) and the call that follows agree.
    */
-  function goesForTwo(s: GameSituation): boolean {
+  function goesForTwo(s: GameSituation, team: Side = side): boolean {
     const late = lastPeriodLate(s, P('chart.fourth.trailingLateTenths'));
-    return (late && margin(s, side) === -2) || u01(s.gameId, s.playNumber, side, SALT.two) < P('chart.try.twoPointShare');
+    return (late && margin(s, team) === -2) || u01(s.gameId, s.playNumber, team, SALT.two) < P('chart.try.twoPointShare');
+  }
+
+  /**
+   * How often the defense loads the box with the book's goal-line or short-yardage call (J11): the measured share of
+   * snaps there with eight or more defenders in the box (nflverse pbp and participation 2022 to 2023, computed by the
+   * project, research/tuning/short-yardage.md; 1 of 3). Its other snaps draw the coverage menus as usual.
+   */
+  function loadsBox(s: GameSituation, req: DecisionRequest, situation: full.BookSituation): boolean {
+    if (situation === 'any' || (s.playKind === 'try' && !goesForTwo(s, s.offense))) return false;
+    const share = s.playKind === 'try' ? P('chart.defense.loadedBox.twoPoint') : situation === 'goalLine' ? P('chart.defense.loadedBox.goalLine') : P('chart.defense.loadedBox.shortYardage');
+    return r(s, req, SALT.heavy) < share;
   }
 
   function kickCall(kickKind: KickCall['kickKind']): KickCall {
@@ -230,7 +247,9 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
       ['cover3', Math.max(0, 1 - P('chart.cover.cover1') - P('chart.cover.cover2') - P('chart.cover.cover4') - P('chart.cover.cover0') - P('chart.cover.cover6') - P('chart.cover.twoMan'))]] as const);
     const rushers = fam === 'cover0' ? 6 : pick(r(s, req, SALT.rush), [[3, P('chart.rush.three')], [5, P('chart.rush.five')], [6, P('chart.rush.six')], [7, P('chart.rush.seven')],
       [4, Math.max(0, 1 - P('chart.rush.three') - P('chart.rush.five') - P('chart.rush.six') - P('chart.rush.seven'))]] as const);
-    const call = book !== null ? full.bookCall(book, fam, situationOf(s), r(s, req, SALT.call)) : null;
+    const situation = situationOf(s);
+    const heavy = book !== null && loadsBox(s, req, situation) ? full.bookSituationalCall(book, situation, r(s, req, SALT.call)) : null;
+    const call = heavy ?? (book !== null ? full.bookCall(book, fam, situation, r(s, req, SALT.call)) : null);
     if (call !== null) {
       // The named call sets its own rush and box (its content draws them); the chart's rush and box draws stand only without a book.
       return {

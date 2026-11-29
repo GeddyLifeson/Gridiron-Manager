@@ -163,3 +163,14 @@ export function bookCall(book: StarterBook, family: CoverageFamily, situation: B
   const e = pickEntry(menuFor(menu, situation), u);
   return e === null ? null : CALL_BY_ID.get(e.id) ?? null;
 }
+
+/**
+ * A loaded-front call for a goal-line or short-yardage snap: the book's entries marked for that situation, from every
+ * coverage family, by weight. Null when the book has none. The caller decides how often it loads the box (J11).
+ */
+export function bookSituationalCall(book: StarterBook, situation: BookSituation, u: number): DefenseDef | null {
+  if (situation === 'any') return null;
+  const entries = Object.values(book.defense).flatMap((menu) => (menu ?? []).filter((e) => e.when === situation));
+  const e = pickEntry(entries, u);
+  return e === null ? null : CALL_BY_ID.get(e.id) ?? null;
+}
