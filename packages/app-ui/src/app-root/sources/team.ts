@@ -9,6 +9,8 @@
 // roster moves (league roster state, G-15), draft room and free
 // agency (offseason state of the career year), recruiting board (no app-services barrel line yet), health
 // (no screen route). See the PR description for the list.
+// Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
+// the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { CapHost } from '../../screens/cap/index.ts';
