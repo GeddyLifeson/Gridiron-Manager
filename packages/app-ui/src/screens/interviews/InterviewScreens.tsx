@@ -19,6 +19,8 @@ export interface SitSource {
   act(a: SitAction): void;
   /** Take or turn down an offered job (shown once offered). */
   answerOffer?(accept: boolean): void;
+  /** A job tool hands back a finished graded session for one interview task (items right or wrong). */
+  recordTask?(taskId: string, items: readonly { readonly correct: boolean }[]): void;
 }
 export interface HireSource {
   view(): HireView | null;
