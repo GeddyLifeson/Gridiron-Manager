@@ -164,8 +164,10 @@ export class OffseasonDesk {
     const traded = Object.keys(owners).length > 0 ? { pickOwners: owners } : {};
     // C8, L5.2.1: tags, tenders and agreements bind the club only when the user holds the contracts field.
     const fa = this.authority(w, teamId, userPersonId, 'final_say_contracts') === 'decide' ? this.market.boards(w.date.seasonYear) : {};
-    if (!d && !s && !staff && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0) return null;
-    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...(staff ? { staffDraft: staff } : {}), ...ran, ...traded, ...fa };
+    // TM-01: contacts the user made before the window are his own acts, whatever his say on contracts.
+    const early = thisYear && this.market.earlyContacts.length > 0 ? { earlyContacts: [...this.market.earlyContacts].sort((a, b) => a - b) } : {};
+    if (!d && !s && !staff && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0 && Object.keys(early).length === 0) return null;
+    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...(staff ? { staffDraft: staff } : {}), ...ran, ...traded, ...fa, ...early };
   }
 }
 
@@ -203,7 +205,7 @@ export function seatDraftRoomView(a: SeatDraftArgs): DraftRoomView | null {
   const pre = turnover.draftPreview(w, a.binding, level);
   if (!pre) return null;
   const state = draft.openDraft({ ledger: pre.ledger, order: pre.selections, pool: pre.pool, userClubId: a.teamId, startSec: 0 }, pre.rules);
-  const grades = turnover.gradeContext(w, turnover.rosteredSet(w));
+  const grades = turnover.gradeContext(w, turnover.rosteredSet(w), { prospects: pre.pool, circuitTeams: turnover.draftingClubs(w, a.binding) });
   const consensus = ranks(pre.pool, (id) => grades.publicGrade(id));
   const consensusRank = new Map(consensus.map((id, i) => [id, i + 1]));
   const staff = ranks(pre.pool, (id) => grades.grade(a.teamId, id));

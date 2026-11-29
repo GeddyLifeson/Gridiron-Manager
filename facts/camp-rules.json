@@ -672,19 +672,19 @@
    "id": "F-camp-0019",
    "level": "college",
    "domain": "league-rule",
-   "statement": "NCAA Division I football preseason: full contact only in full pads, and at most nine practices in full pads.",
+   "statement": "NCAA Division I football preseason: full contact only in full pads; full pads allowed from the sixth day of acclimatization; at most nine practices in full pads across the whole preseason.",
    "value": 9,
    "unit": "days",
    "validFor": "2026",
    "sources": [
     {
      "citation": "NCAA Division I Council May 2021 report (Proposal 2021-5, emergency legislation) (https://ncaaorg.s3.amazonaws.com/committees/d1/council/May2021D1Council_Report.pdf)",
-     "locator": "Football preseason practice model item",
+     "locator": "Sec. 1.c (Proposal 2021-5), items 1)c) and 2)b), pp. 2-3",
      "dateRead": "2026-11-29",
-     "howRead": "secondary summary",
+     "howRead": "primary text",
      "independenceGroup": "ncaa",
      "primary": true,
-     "quote": "A maximum of nine practices in full pads. / Full-contact practices may not run more than two consecutive days.",
+     "quote": "On the sixth day of activity, student-athletes may practice in full pads. ... A maximum of nine practices in full pads.",
      "value": 9
     },
     {
@@ -716,16 +716,31 @@
      "primary": true,
      "quote": "Preseason on-field practice limit: 25 total, including the acclimatization period; acclimatization period seven days (paraphrase of LSDBi summary)",
      "value": 9
+    },
+    {
+     "citation": "National Football Foundation, Future for Football: State of the Game 2023-2024 Season (https://futureforfootball.com/wp-content/uploads/2023/10/nff-2023-stateofthegame.pdf)",
+     "locator": "p. 19, Rule changes, guidance and coaching advancements",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nff-future-for-football-2023",
+     "primary": false,
+     "quote": "Reducing the maximum number of contact practices from 21 to 18 and restricting full-pads days to nine (9).",
+     "value": 9
     }
    ],
    "usedBy": [],
-   "notes": "Binding cap read as the most live-contact days in the preseason window. The NCAA SSI recommendation of three live days is advice, not a rule. One NCAA legislation summary says eight; the Council and Oversight reports say nine.",
-   "status": "2 of 3",
+   "notes": "Settled 2026-11-29: nine is the whole-preseason cap (Council report, adopted text). The bylaw wording 'up to eight' (17.11.2.5, read by others via an LSDBi summary and Presbyterian College's manual) covers only the sessions after the seven-day acclimatization; with full pads allowed from day 6 of acclimatization, eight after plus the acclimatization full-pad day is nine. The game counts full-pad days over the whole preseason from day 6 (work.acclimation_full_pads_day). The NCAA SSI recommendation of three live days is advice, not a rule.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "2 of 3",
      "reason": "First load (thread Run health, camp and cutdown in careers; Marlon approved adding the researched rows 2026-11-29). Status as the fact register computes it from the sources."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Council report re-read as primary text and a third independent group added (NFF State of the Game 2023-24); 8 vs 9 settled as scope (8 after acclimatization, 9 whole preseason). Status as the fact register computes it."
     }
    ]
   },
@@ -777,6 +792,39 @@
      "date": "2026-11-29",
      "status": "Verified",
      "reason": "First load (thread Run health, camp and cutdown in careers; Marlon approved adding the researched rows 2026-11-29). Status as the fact register computes it from the sources."
+    }
+   ]
+  },
+  {
+   "id": "F-camp-0021",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "NCAA Division I football: in the seven-day acclimatization period, helmets and spider pads only on the first two days, shoulder pads added on the next three, and full pads allowed from the sixth day of activity.",
+   "value": 6,
+   "unit": "days",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "Report of the NCAA Division I Council, May 19, 2021 videoconference, Proposal 2021-5 adopted as emergency legislation (https://ncaaorg.s3.amazonaws.com/committees/d1/council/May2021D1Council_Report.pdf)",
+     "locator": "Sec. 1.c.1)a)-c), pp. 1-2",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "On the sixth day of activity, student-athletes may practice in full pads.",
+     "value": 6
+    }
+   ],
+   "usedBy": [
+    
+   ],
+   "notes": "Adopted legislation text (Council record of Proposal 2021-5), not yet cross-checked outside the NCAA.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load (thread Finish health, camp and cutdown). Status as the fact register computes it from the sources."
     }
    ]
   }

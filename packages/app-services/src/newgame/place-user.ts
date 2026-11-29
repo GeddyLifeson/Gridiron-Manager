@@ -85,17 +85,24 @@ export interface PlacedUser {
   readonly background: readonly generation.BackgroundFact[];
   /** Chairs held for his first job; empty when his choices named a first job (E1.6.2). */
   readonly held: readonly { readonly seatId: number; readonly teamId: number }[];
+  /** The chair he was seated in when his choices named a first job (E1.6.2); null when he starts unhired. */
+  readonly seatedSeatId: number | null;
 }
 
 /**
- * Place the created coach in the career world, then (unless his choices took a named job) open and hold his
- * first-job chairs. Changes the world in place; call once per career world.
+ * Place the created coach in the career world, then seat him in the job his choices named (E1.6.2), or else open
+ * and hold his first-job chairs. Changes the world in place; call once per career world.
  */
 export function placeCareerUser(w: loop.LiveWorld, coach: career.coach.CreatedCoach, seedHex: string, rules: BackgroundRules): PlacedUser {
   const background = userBackground(w, coach, seedHex, rules);
   generation.placeUser(w, userPersonRecord(coach), background);
   w.nextIds['person'] = Math.max(w.nextIds['person'] ?? 0, coach.personId + 1);
-  if (coach.firstJob !== null) return { background, held: [] };
+  if (coach.firstJob !== null) {
+    // A named first job (coordinator or head coach of a chosen team, E1.6.2) seats him in that chair now.
+    const chair: turnover.NamedChair = coach.start === 'head_coach' ? { kind: 'head_coach' } : { kind: 'coordinator', side: coach.coaching.side };
+    const seated = turnover.seatNamedFirstJob(w, coach.firstJob.teamId, chair);
+    return { background, held: [], seatedSeatId: seated.seatId };
+  }
   const held = turnover.openFirstJobs(w).map((h) => ({ seatId: h.seatId, teamId: h.teamId }));
-  return { background, held };
+  return { background, held, seatedSeatId: null };
 }

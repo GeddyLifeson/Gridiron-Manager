@@ -5,7 +5,7 @@ import { FactFile, RuleKeyDef, RuleSetFile, computeStatus, ruleStatusShippable, 
 import { validateRuleSetFile } from '../../src/index.ts';
 
 const read = (p: string) => JSON.parse(readFileSync(new URL(`../../../../${p}`, import.meta.url), 'utf8'));
-const FILES = ['camp-rules', 'medical-rules', 'league', 'cap', 'college', 'college-keys', 'college-recruiting', 'injury'];
+const FILES = ['camp-rules', 'medical-rules', 'league', 'cap', 'college', 'college-keys', 'college-recruiting', 'injury', 'draft-circuit'];
 const rows: FactRow[] = FILES.flatMap((f) => FactFile.parse(read(`facts/${f}.json`)).rows);
 const byId = new Map(rows.map((r) => [r.id, r]));
 

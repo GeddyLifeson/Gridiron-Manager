@@ -36,7 +36,7 @@ export interface ContentCollege {
 }
 export interface ContentLocation {
   readonly id: string; readonly region: string; readonly lat: number; readonly lon: number; readonly elevationM: number; readonly timeZone: string;
-  /** Two-letter state of the named real location (reference-locations.json), the code recruiting areas use. */
+  /** Postal code of the state the location is in (reference-locations.json `state`); recruiting area pieces are state codes. */
   readonly state?: string;
 }
 
