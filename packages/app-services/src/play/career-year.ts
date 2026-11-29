@@ -20,6 +20,7 @@ import { calendar } from '@gm/league';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
+import { WORLD_EVENT_TYPES } from '../newgame/event-types.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
 import { decodePlain, encodePlain } from './plain.ts';
@@ -56,6 +57,11 @@ export interface CareerYearSave {
   readonly scouting?: ScoutingDeskSave;
   /** The user's queued recruiting acts and their record (college careers). */
   readonly recruiting?: RecruitingDeskSave;
+  /**
+   * Who called for each world team when the season began (world turnover `callersOf`): every team's games use its
+   * callers' own books all season (F14.1.1). Absent in saves from before coach books: those seasons use the starter book.
+   */
+  readonly bookCallers?: readonly turnover.TeamCallers[];
 }
 
 /** What the office shows for the year: where the world and the season stand. */
@@ -126,6 +132,7 @@ export class CareerYear {
     });
     this.season = season ?? this.newSeason();
     this.mapTeams();
+    if (!season) this.bindBooks();
   }
 
   /** The career's first year, on the world the new game built. */
@@ -134,13 +141,14 @@ export class CareerYear {
   /** A saved career year. The world comes back with the same world hash it was saved with. */
   static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave): CareerYear {
     if (save.version !== 1) throw new Error(`career year: save version ${String(save.version)} is not supported`);
-    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, { eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, { eventTypes: WORLD_EVENT_TYPES });
     const y = new CareerYear({ ...o, world, seatTeamId: save.seatTeamId }, SeasonPlay.restore(o.content, save.season));
     for (const id of save.injected) y.injected.add(id);
     const s = save.practice;
     if (s) y.practice = PracticeDesk.restore(() => y.level, () => y.practiceRules(), s);
     if (save.scouting) y.scouting = ScoutingDesk.restore(save.scouting);
     if (save.recruiting) y.recruiting = RecruitingDesk.restore(save.recruiting);
+    if (save.bookCallers) y.bindBooks(save.bookCallers);
     return y;
   }
 
@@ -175,6 +183,27 @@ export class CareerYear {
       const w = byKey.get(this.season.keyOf(t.id));
       if (w !== undefined) this.teamMap.set(t.id, w);
     }
+  }
+
+  /** Who called for each world team at the season's start (saved, so the season's games replay the same). */
+  private bookCallers: readonly turnover.TeamCallers[] | null = null;
+
+  /**
+   * Every team of the season calls from its own staff's book (F14.1.1, K2.1.2; world turnover/books.ts): its
+   * offensive caller's book on offense, its defensive caller's on defense, both in the head coach's system. The
+   * callers are read once when the season begins (or come back from the save) and kept for the season.
+   */
+  private bindBooks(saved?: readonly turnover.TeamCallers[]): void {
+    const worldIds = [...new Set(this.teamMap.values())].sort((a, b) => a - b);
+    const callers = saved ?? worldIds.map((id) => turnover.callersOf(this.world, id));
+    this.bookCallers = callers;
+    const byWorld = new Map(callers.map((c) => [c.teamId, c] as const));
+    const books = new Map<number, ReturnType<typeof turnover.teamBookOf>>();
+    for (const [seasonId, worldId] of this.teamMap) {
+      const c = byWorld.get(worldId);
+      books.set(seasonId, c ? turnover.teamBookOf(this.world, c) : null);
+    }
+    this.season.setBooks((seasonTeamId) => books.get(seasonTeamId) ?? null);
   }
 
   /** World team id of a season-session team, or null when the world has no such team. */
@@ -276,6 +305,7 @@ export class CareerYear {
     this.practice.newSeason();
     this.season = this.newSeason();
     this.mapTeams();
+    this.bindBooks();
     return summary;
   }
 
@@ -290,6 +320,7 @@ export class CareerYear {
   save(): CareerYearSave {
     return { version: 1, seatTeamId: this.seatTeamId, world: encodePlain(loop.packWorld(this.world)), season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(),
+      ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
     };
   }
 }
