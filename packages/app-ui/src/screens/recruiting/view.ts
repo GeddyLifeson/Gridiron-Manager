@@ -63,6 +63,24 @@ export interface RecruitingUi {
   area: readonly { region: string; prospects: number; graded: number; offered: number; committedToUs: number }[];
   violations: readonly { logId: number; day: number; actor: string; prospect: string | null; rules: readonly string[] }[];
   portal: { available: boolean; window: { open: number; close: number } | null; openNow: boolean; rows: readonly { personId: number; name: string; position: string; fromTeam: string; enteredDay: number }[] };
+  /** The staff's area map (app-services `buildRecruitingAreasView`), when the host supplies it. */
+  areas?: UiAreas | null;
+}
+
+/** The recruiting area screen's read model (gap 3): who covers what, the uncovered states, and the user's area board. */
+export interface UiAreas {
+  assign: RightButton;
+  staff: readonly {
+    staffId: number; name: string; isUser: boolean;
+    pieces: readonly { key: string; region: string; part: number; parts: number; prospects: number }[];
+    prospects: number; watched: number; offered: number; committed: number; signed: number;
+  }[];
+  uncovered: readonly { region: string; prospects: number }[];
+  myBoard: readonly {
+    personId: number; name: string; position: string; region: string; publicStars: number; publicRank: number | null;
+    status: 'open' | 'committed' | 'signed'; ours: boolean; watched: boolean; offered: boolean; recruiter: string | null; positionCoach: string | null;
+  }[];
+  myBoardTotal: number;
 }
 
 /** What the screen asks the host to do. The host turns each into an app-services recruiting command. */
@@ -74,7 +92,8 @@ export type RecruitingIntent =
   | { kind: 'withdraw'; prospectId: number }
   | { kind: 'queue'; prospectId: number }
   | { kind: 'grade'; prospectId: number; grade: number }
-  | { kind: 'filter'; position: string | null; region: string | null; source: string | null };
+  | { kind: 'filter'; position: string | null; region: string | null; source: string | null }
+  | { kind: 'assign_area'; toStaffId: number; pieces: readonly string[] };
 
 /** Calendar day number to an ISO date, for display only (the read model speaks in day numbers). */
 export type DayLabel = (day: number) => string;

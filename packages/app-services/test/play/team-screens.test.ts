@@ -6,7 +6,7 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generation, loop, recruiting as wrec, season as seasons, turnover } from '@gm/world';
 import { recruiting as lrec } from '@gm/league';
-import { CareerYear, OffseasonDesk, seatDraftRoomView, seatSigningsView, clubPower, seatPowerInput, seatRecruitingIntent, seatRecruitingView, seatRosterIntent, seatRosterMovesView, submittedList, recruitingRights } from '../../src/play/index.ts';
+import { CareerYear, OffseasonDesk, seatDraftRoomView, seatSigningsView, clubPower, seatPowerInput, seatRecruitingIntent, seatRecruitingView, seatRosterIntent, seatRosterMovesView, submittedList, recruitingRights, seatAssignArea, seatRecruitingAreasView } from '../../src/play/index.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
@@ -96,6 +96,15 @@ describe('team screens over the career year', () => {
     expect(y.recruiting.lastDay).not.toBeNull();
     const pool = seatRecruitingView(args, 'pool')!;
     expect(pool.teamId).toBe(seat);
+    // The Area tab (RB-04): the world keeps the user's program planned; the head coach moves a piece at once.
+    const areas = seatRecruitingAreasView(args)!;
+    expect(areas.staff.length).toBeGreaterThan(1);
+    expect(areas.assign).toBe('do_it');
+    const from = areas.staff.find((s) => s.pieces.length > 0)!;
+    const to = areas.staff.find((s) => s.staffId !== from.staffId)!;
+    const piece = from.pieces[0]!.key;
+    expect(seatAssignArea(args, to.staffId, [piece])).toMatchObject({ ok: true, kind: 'done' });
+    expect(seatRecruitingAreasView(args)!.staff.find((s) => s.staffId === to.staffId)!.pieces.map((p) => p.key)).toContain(piece);
     const r = wrec.recruitingOf(world);
     const open = Object.values(r.state.prospects).filter((p) => p.classYear === y.recruiting.lastDay!.classYear && r.state.status[p.personId]?.status === 'open');
     expect(open.length).toBeGreaterThan(0);

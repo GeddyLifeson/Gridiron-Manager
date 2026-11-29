@@ -21,7 +21,7 @@ export { PlayDesignerDesk, type PlayDesignerDeskOptions, type PublishedPlay, typ
 export { DECISION_LOG_KEY, decisionLogOf, appendGameLog, gameLogOf, type DecisionLogStore, type StoredGameLog } from './decision-store.ts';
 export { encodeDeskValue, decodeDeskValue, DESK_SAVE_VERSION } from './desk-save.ts';
 export { seatRosterMovesView, seatRosterIntent, seatPowerInput, clubPower, headCoachOf, userHeadsClub, seatWeek, submittedList, GAME_DAY_LIST_KEY, STREAM_POWER, type SeatRosterArgs, type SeatRosterIntent, type SeatRosterOutcome } from './team-roster-moves.ts';
-export { seatRecruitingView, seatRecruitingIntent, recruitingRights, type SeatRecruitingArgs, type SeatRecruitingIntent, type BoardFilter } from './team-recruiting.ts';
+export { seatRecruitingView, seatRecruitingAreasView, seatAssignArea, seatRecruitingIntent, recruitingRights, type SeatRecruitingArgs, type SeatRecruitingIntent, type BoardFilter } from './team-recruiting.ts';
 export { OffseasonDesk, seatGmPower, seatDraftRoomView, seatSigningsView, type OffseasonDeskSave, type OffseasonList, type SeatDraftArgs, type SigningLine, type SeatSigningsView } from './offseason-desk.ts';
 export { seatLiveDraftView, seatLiveDraftAct, seatMarketView, seatMarketAct, type SeatLiveArgs, type LiveDraftAct, type LiveDraftResult, type MarketAct, type MarketResult, type LiveRefusal } from './offseason-live.ts';
 export { LiveDraftRoom, poolChart, type LiveDraftSave, type ProposalAnswer } from './live-draft.ts';
