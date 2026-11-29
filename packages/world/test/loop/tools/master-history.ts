@@ -30,7 +30,7 @@ import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, 
 import { deserialize, serialize } from 'node:v8';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { COLLEGE_LOOKUP, CONTENT, NAMES, PRO_LOOKUP, generation, loop, setup, testGamePort } from '../../fixtures.ts';
+import { COLLEGE_LOOKUP, CONTENT, NAMES, PRO_LOOKUP, RAW, generation, loop, setup, testGamePort } from '../../fixtures.ts';
 import * as turnover from '../../../src/turnover/index.ts';
 import * as health from '../../../src/health/index.ts';
 import * as records from '../../../src/records/index.ts';
@@ -164,7 +164,7 @@ const systems = loop.systemsFrom({
       const pro = alive.filter((t) => turnover.levelOfTeam(world, t.id) === 'pro').length;
       return { topCollegeTeams: alive.length - pro, draftedCount: pro * (PRO_LOOKUP(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: turnover.coachEntrants(world), retiredWouldBeCoaches: 0 };
     },
-    names: NAMES, positionMix: content.levels.pro.rosterMix, homeRegion: () => 'region', kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
+    names: NAMES, positionMix: content.levels.pro.rosterMix, homeRegion: generation.makeHomeStateSource(RAW), kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
   })),
   development: timed('development', turnover.developmentStep(binding)),
   // Coach moves run before the roster cycle (C4), as the live world binds them (PR 231).
