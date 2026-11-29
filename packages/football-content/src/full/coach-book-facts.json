@@ -70,7 +70,7 @@
    ],
    "status": "2 of 3",
    "usedBy": [],
-   "notes": "PFF names the Vikings and Falcons (Shanahan tree) above two-thirds play action on opening dropbacks; it supports the direction, not the size.",
+   "notes": "PFF names the Vikings and Falcons (Shanahan tree) above two-thirds play action on opening dropbacks; it supports the direction, not the size. Against it: Sharp's 2026 table (through 2026-11-24) has the same five teams at 15.2% play action against a team mean of 15.1% (1.00 times), so the lean is not settled beyond 2022-2024 and is not counted for this row.",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -282,16 +282,24 @@
      "independenceGroup": "nflverse-ftn",
      "primary": false,
      "value": 1.36
+    },
+    {
+     "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
+     "locator": "research/playbook-sources/ngs_route.py and ngs_route_output.txt (project files; route = the primary receiver's NGS route tag, SCREEN among 13 values) (screen share of targeted passes: KC 0.140 against the league 0.104 pooled over 2022-2023, 1.35 times; 2022 1.25 times, 2023 1.41 times and first of 32)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
-   "notes": "One exemplar team; second source still owed.",
+   "notes": "Screens: two independent tags agree (FTN charting 1.36, NGS route tracking 1.35). Not counted because the data provider is not named: KC Sports Network (2025-10-23) gives KC screen rates of 14.8% (2023) and 12.8% (2024) of dropbacks; Hawk Blogger (2026-10) has KC first at 17% of dropbacks. PFF's 2025 screen study gives the league 11.0% of dropbacks in 2024 but no KC figure. Play action half is not settled: Sharp's 2026 table has KC at 18.5% against a team mean of 15.1% (1.22 times), opposite to FTN 2022-2024 (0.85 times); the row's value is the screen ratio only.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Computed 2026-11-29."
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29; NGS route tag added 2026-11-29."
     }
    ]
   },
@@ -677,16 +685,24 @@
      "howRead": "dataset computed",
      "independenceGroup": "ngs",
      "primary": false
+    },
+    {
+     "citation": "Sharp Football Analysis team tables, 2026 season through 2026-11-24 (stats-nfl/nfl-coverage-schemes, nfl-defensive-tendencies, nfl-offensive-tendencies)",
+     "locator": "research/playbook-sources/sharp-2026-11-24/ (saved tables, 32 teams each) (SD over mean across 32 teams: motion 0.128, play action 0.172, middle open 0.191, middle closed 0.201, blitz 0.322, man 0.393; median 0.196)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sharp",
+     "primary": false
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Used as the spread of a coach's own weight on each play. The median is the project's arithmetic over both feeds; each feed alone gives 0.21 and 0.235. Five-plus rushers appears in both (0.227 FTN, 0.235 NGS). Per team-season (not pooled) spreads run higher (0.28 to 0.69) because one season adds sampling noise.",
+   "notes": "Used as the spread of a coach's own weight on each play. The median is the project's arithmetic over both feeds; each feed alone gives 0.21 and 0.235, and Sharp's 2026 team tables (a third charting provider, one partial season) give 0.196 over six call rates. Five-plus rushers appears in both (0.227 FTN, 0.235 NGS). Per team-season (not pooled) spreads run higher (0.28 to 0.69) because one season adds sampling noise.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
-     "reason": "Computed 2026-11-29; NGS feed added 2026-11-29."
+     "status": "Verified",
+     "reason": "Computed 2026-11-29; NGS feed added 2026-11-29; Sharp 2026 tables added 2026-11-29."
     }
    ]
   },
@@ -809,15 +825,23 @@
      "howRead": "dataset computed",
      "independenceGroup": "sharp",
      "primary": false
+    },
+    {
+     "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
+     "locator": "research/playbook-sources/ngs_def.py and ngs_def_output.txt (project files) (2023: Dallas 0.618 man against a league 0.361, 1.71 times; the top five man defenses average 0.552, 1.53 times)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Sharp lists Cleveland at 44.4% man; its league mean is a team mean on another definition.",
+   "notes": "Sharp lists Cleveland at 44.4% man against a 2026 team mean of 18.5% (2.40 times); its definition differs. The three feeds put the most man-heavy defense at 1.5 to 2.4 times the league. Not counted: Sports Info Solutions (2020-04-17) had New England and Detroit at 54% man in 2019, without a league figure.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -886,16 +910,25 @@
      "independenceGroup": "pff-galina",
      "primary": false,
      "quote": "six of the top seven teams in terms of outside- or wide-zone percentage in 2019 have connections to Mike Shanahan."
+    },
+    {
+     "citation": "SumerSports, Quinn MacLean, \"Translating zone and gap run schemes from college to pro\" (2025-03-24)",
+     "locator": "sumersports.com/the-zone/translating-zone-and-gap-run-schemes-from-college-to-pro",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "OUTSIDE ZONE: Falcons, Niners, Texans"
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
-   "notes": "Read as the chance a mentor's play stays in a protege's book. One source.",
+   "notes": "Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29; SumerSports 2024 leaders added 2026-11-29."
     }
    ]
   },
@@ -1032,6 +1065,37 @@
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed and read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0026",
+   "level": "pro",
+   "domain": "coaching-convention",
+   "statement": "A pro defensive game plan carries about 25 calls once trimmed for a game week; a 60-call package was called too many to play fast.",
+   "value": 25,
+   "unit": "calls",
+   "validFor": "2007",
+   "sources": [
+    {
+     "citation": "Pat Kirwan, NFL.com, \"Two weeks is plenty of time to see trends develop\" (2007)",
+     "locator": "nfl.com/news/two-weeks-is-plenty-of-time-to-see-trends-develop-09000d5d8027d737",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "kirwan",
+     "primary": false,
+     "quote": "One player told me he prepared to use 60 different defensive calls in Week 1 and by Week 2 his defensive coordinator had the package down to 25 calls.",
+     "value": 25
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "One player through one reporter. Parts of a sheet, not totals, are in F-playbook-0025 notes (Coach Kou 8-12 third-down calls; Aaron Henry two or three early-down calls) and Vint (2 or 3 calls per situation by hash; up to five per wild-card formation, American Football Quarterly). The NGS floor (0025) of about 10 calls used per game fits inside 25. Coach and Coordinator (2024-10), a college DC (Gayvold): a Sunday plan ends with about 11 base-down ideas, and four or five well-practised base-down calls are better. Defensive books stay uncut until this is at least 2 of 3.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
     }
    ]
   }
