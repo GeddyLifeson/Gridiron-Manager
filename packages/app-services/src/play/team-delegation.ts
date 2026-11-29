@@ -24,7 +24,7 @@ function nameOf(w: LiveWorld, id: number): string {
 }
 
 /** The positions module's chart rebuilt from the team's job rows (as the world's coach turnover does). */
-function staffOf(w: LiveWorld, teamId: number, level: 'pro' | 'college'): positions.Staff | null {
+export function staffOf(w: LiveWorld, teamId: number, level: 'pro' | 'college'): positions.Staff | null {
   const rows = [...w.jobs.values()].filter((j: JobRecord) => j.teamId === teamId).sort((a, b) => a.id - b.id);
   if (rows.length === 0) return null;
   const seats: positions.Seat[] = rows.map((j) => {
