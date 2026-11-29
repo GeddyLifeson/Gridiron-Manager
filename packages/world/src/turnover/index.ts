@@ -36,3 +36,4 @@ export {
   STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
   type RoomChecks, type UserTeachingState, type RoomTeaching,
 } from './teaching.ts';
+export { BACKGROUND_PLAYED, BACKGROUND_WORKED, userTies } from './user-ties.ts';
