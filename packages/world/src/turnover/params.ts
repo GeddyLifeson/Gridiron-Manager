@@ -94,6 +94,10 @@ const ROWS: readonly Row[] = [
   // Permission to interview and the head coach interview staff plan (C11.6.1, L4.2.1, E2.4.3). Facts in facts/coach-exit.json.
   ['user.lateralRefuseShare', 0.22, 0, 1, 'probability', 'bible', 'L4.2.1', 'Share of lateral interview requests his club refuses where the league lets it: 6 of 27 in the offseason trackers that list grants and refusals alike (2023, 2025, 2026); 15 of 36 over every reported case is an upper bound, refusals being reported more (F-coach-exit-0011, 0006)'],
   ['coach.headSegments', 6, 1, 6, 'segments', 'bible', 'E2.4.3', 'Segments of a head coach interview (roster plan, staff, system, board work, game management, culture); the staff plan weighs one of them'],
+  // TO-41: non-local prospects an AI club brings to its facility (the 30, F-draft-circuit-0001 Verified, is the max). Reported
+  // visits average 15 to 16 a club (F-draft-circuit-0010, 2 of 3, a floor: media trackers miss some); use runs from none
+  // (Rams, Jaguars 2025) to all 30 (Bills 2012, Packers about 30 a year 2018-2024), notes on 0010.
+  ['visit.aiPerClub', 16, 0, 30, 'prospects', 'assumption', 'M4.3.3', 'Reported top-30 visits per club, mean 16.3 (Walter 2025) and 14.5 (CBS 2026): F-draft-circuit-0010, 2 of 3, a floor'],
   // D7.3.1, K2.1.4: an AI coach's hidden teaching z maps onto the 0 to 100 term; this many sds reach the ends (clamped past them).
   ['teaching.zAtScaleEdge', 2.5, 0.5, 6, 'sd', 'assumption', 'D7.3.1', 'K2 behaviour values are z-scores; D7.3.1 needs a 0 to 100 term. At 2.5 about 1 in 80 coaches sits at either end of the 0.85 to 1.15 range, and one coach SD is 0.06 of a year\'s gain: well under the school-teacher 0.3 (F-coach-effect-0002, Verified, an upper bound) and small enough that most coaches look like noise on a room\'s record, as measured in pro and college sports (F-coach-effect-0003, Verified)'],
   // Off-ladder turnover (off-ladder.ts, OL-01). Yearly leave rate of a holder for every reason but age (market.retireHazard)
