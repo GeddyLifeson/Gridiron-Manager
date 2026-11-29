@@ -15,4 +15,5 @@ export * from './reinjury.ts';
 export * from './hurt.ts';
 export * from './shutdown.ts';
 export * from './view.ts';
+export * from './clinicians.ts';
 export { openCase, caseDay, medicalDay, type OpenContext, type DayContext, type CaseEvent, type CaseEventKind } from './cases.ts';

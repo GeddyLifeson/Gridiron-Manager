@@ -15,10 +15,10 @@ import {
 import { seedFromNumber, tickResolver } from '@gm/engine-core';
 import { season } from '@gm/world';
 import { resolveRuleSet } from '@gm/rules-data';
-import { readHeader, SqlJsDriver, SaveStore, verifySaveLog } from '@gm/store';
+import { readHeader, SqlJsDriver, SaveStore, verifySaveLog, save } from '@gm/store';
 import { RULE_SET_FILES, validateRuleSetFile } from '@gm/rules-data';
 import initSqlJs from 'sql.js';
-import { replayDeps } from './replay-deps.ts';
+import { replayDeps, saveCoreDeps } from './replay-deps.ts';
 import { replayBundleFile, makeBundleFile, looksLikeBundle } from './bug-bundle.ts';
 import { goldenInputs } from './golden-inputs.ts';
 import { createRealGame } from './real-game/index.ts';
@@ -144,9 +144,25 @@ async function replay(): Promise<number> {
   const driver = SqlJsDriver.open(await initSqlJs(), new Uint8Array(await readFile(resolve(file))));
   const header = await readHeader(driver);
   console.log(`header: ${header.summary}; chain head ${header.hashChainHead}; made with ${header.createdWith}; last written with ${header.lastWrittenWith}`);
-  const r = await verifySaveLog(await SaveStore.open(driver), replayDeps());
+  if (header.saveFormatVersion <= 1) {
+    const r = await verifySaveLog(await SaveStore.open(driver), replayDeps());
+    await driver.close();
+    if (r.ok) console.log(`replay OK: ${r.commands} commands, state ${r.replayedHash}, chain head ${r.chainHead}`);
+    else console.log(`replay FAILED: ${r.problems.join('; ')}`);
+    return r.ok ? 0 : 1;
+  }
+  // Save core file (format 2 and later): load checks, then the log replayed from the creation snapshot.
+  let r: save.ReplayReport;
+  try {
+    const file = await save.SaveFile.open(driver, saveCoreDeps());
+    r = await file.verifyByReplay((await file.snapshots())[0]?.id);
+  } catch (e) {
+    await driver.close();
+    console.log(`replay FAILED: ${(e as Error).message}`);
+    return 1;
+  }
   await driver.close();
-  if (r.ok) console.log(`replay OK: ${r.commands} commands, state ${r.replayedHash}, chain head ${r.chainHead}`);
+  if (r.ok) console.log(`replay OK: ${r.commands} commands, state ${r.stateHash}, chain head ${header.hashChainHead}`);
   else console.log(`replay FAILED: ${r.problems.join('; ')}`);
   return r.ok ? 0 : 1;
 }

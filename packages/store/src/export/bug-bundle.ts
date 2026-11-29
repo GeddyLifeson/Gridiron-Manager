@@ -6,8 +6,12 @@
 // The store has no football logic, so the core's apply and hash functions are injected, exactly as
 // verifySaveLog does (verify.ts).
 import { CommandEnvelope, SaveHeader, WorldState } from '@gm/schema';
-import type { SaveStore } from '../save-store.ts';
+import type { SqlDriver } from '../driver.ts';
+import { SaveStore } from '../save-store.ts';
 import type { ReplayDeps } from '../verify.ts';
+import { readLog } from '../log/archive.ts';
+import { listSnapshots, readSnapshot } from '../snapshot/snapshots.ts';
+import { StateTracker, readStateRows } from '../snapshot/state-tables.ts';
 import { gunzip, gzip, isGzip } from './gzip.ts';
 import { countImportedPeople, replaceImportedNames } from './redact.ts';
 
@@ -89,8 +93,50 @@ function replayTo(start: WorldState, rows: readonly BundleLogRow[], deps: Bundle
   return { world: w, checkpoints, events };
 }
 
+/**
+ * What a bundle is read from: the phase 0 SaveStore (format 1) has this shape, and `bugBundleSource`
+ * gives the same shape over a save core file (format 2 and later).
+ */
+export interface BugBundleSource {
+  readonly driver: SqlDriver;
+  header(): Promise<SaveHeader>;
+  commandLog(): Promise<{ seq: number; type: string; command: string; events_hash: string; state_hash: string | null }[]>;
+  snapshots(): Promise<SnapRow[]>;
+  world(): Promise<WorldState>;
+}
+
+/** Opens a save of any format this build reads as a bug bundle source. Reads only; needs no core functions. */
+export async function bugBundleSource(driver: SqlDriver, bytesHash: (b: Uint8Array) => string): Promise<BugBundleSource> {
+  const fmt = Number((await driver.all<{ v: number }>('SELECT save_format_version AS v FROM header WHERE id = 1'))[0]?.v ?? 0);
+  if (fmt <= 1) return SaveStore.open(driver);
+  const header = async (): Promise<SaveHeader> => {
+    const r = (await driver.all<{ json: string }>('SELECT json FROM header WHERE id = 1'))[0];
+    if (!r) throw new BugBundleError('not a save file: no header row');
+    return SaveHeader.parse(JSON.parse(r.json));
+  };
+  return {
+    driver,
+    header,
+    commandLog: async () => (await readLog(driver, bytesHash)).map((r) => ({
+      seq: r.seq, type: r.type, command: JSON.stringify(r.command), events_hash: r.eventsHash, state_hash: r.stateHash,
+    })),
+    snapshots: async () => {
+      const out: SnapRow[] = [];
+      for (const m of await listSnapshots(driver)) {
+        const s = await readSnapshot(driver, m.id, bytesHash);
+        out.push({ id: m.id, kind: m.kind, log_seq: m.logSeq, state_hash: m.stateHash, json: JSON.stringify(s.state) });
+      }
+      return out;
+    },
+    world: async () => {
+      const { fields, rows, packed } = await readStateRows((sql) => driver.all(sql), bytesHash);
+      return WorldState.parse(StateTracker.load(bytesHash, fields, rows, packed).state);
+    },
+  };
+}
+
 /** Reads what a bundle at `targetSeq` would hold, without writing anything (P5.7.1 summary step). */
-export async function planBugBundle(store: SaveStore, deps: BundleDeps, o: BugBundleOptions): Promise<BugBundlePlan> {
+export async function planBugBundle(store: BugBundleSource, deps: BundleDeps, o: BugBundleOptions): Promise<BugBundlePlan> {
   const header = await store.header();
   const logRows = await store.commandLog();
   const lastSeq = logRows.at(-1)?.seq ?? 0;

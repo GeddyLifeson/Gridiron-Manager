@@ -49,7 +49,8 @@ describe('world service and save (P1.1.3, P5)', () => {
     await svc.close();
     const SQL = await initSqlJs();
     const db = new SQL.Database(p.files.get('s'));
-    db.run("UPDATE world_state SET json = replace(json, '\"seasonYear\":2026', '\"seasonYear\":2030') WHERE key = 'world'");
+    db.run("UPDATE state_rows SET json = '2030' WHERE tbl = 'calendar' AND key = 'seasonYear'");
+    expect(db.getRowsModified()).toBe(1);
     p.files.set('s', db.export());
     await expect(WorldService.load(p, 's')).rejects.toThrow(/integrity/);
   });
@@ -62,6 +63,7 @@ describe('world service and save (P1.1.3, P5)', () => {
     db.run('UPDATE header SET save_format_version = 99');
     p.files.set('s', db.export());
     await expect(WorldService.load(p, 's')).rejects.toThrow(/newer version/);
+    expect(p.files.get('s')).toBeDefined();
   });
   it('the save header holds no difficulty or pacing setting', async () => {
     const p = new MemoryPlatform();
