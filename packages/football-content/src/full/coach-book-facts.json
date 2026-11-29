@@ -1,0 +1,927 @@
+{
+ "domain": "measured-rate",
+ "rows": [
+  {
+   "id": "F-playbook-0001",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Play action on dropbacks, league: 0.213 (pro, 2022-2024 regular seasons; dropbacks include sacks and scrambles).",
+   "value": 0.213,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 0.213
+    },
+    {
+     "citation": "PFF, Daire Carragher, \"What the NFL's opening play from scrimmage reveals about offensive philosophy\" (2026-07-16)",
+     "locator": "pff.com/news/what-the-nfls-opening-play-from-scrimmage-reveals-about-offensive-philosophy",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "That's comfortably ahead of the 25.1% play-action rate across all other passing plays."
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "PFF counts 25.1% on passing plays other than the opening play since 2021; charting definitions differ (FTN tags fewer fakes). Sharp Football's 2026 team table averages about 15% on another definition and is not counted.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29; PFF agrees on the order (a fifth to a quarter of passes)."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0002",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Wide zone play-action offenses (SF, LA, MIA, GB, MIN) use play action on 0.247 of dropbacks, 1.16 times the league rate (pro, 2022-2024).",
+   "value": 1.16,
+   "unit": "ratio",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files) (team rows SF 0.197, LA 0.249, MIA 0.272, GB 0.236, MIN 0.281; league 0.213)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 1.16
+    },
+    {
+     "citation": "PFF, Daire Carragher, opening-play study (2026-07-16)",
+     "locator": "pff.com/news/what-the-nfls-opening-play-from-scrimmage-reveals-about-offensive-philosophy",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "Since 2021, 46.4% of opening-play dropbacks have featured play action."
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "PFF names the Vikings and Falcons (Shanahan tree) above two-thirds play action on opening dropbacks; it supports the direction, not the size.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0003",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "The seven most outside-zone-heavy offenses (six with Mike Shanahan ties) ran 37% of the league's outside zone runs in 2019: 1.69 times their share of teams (7 of 32).",
+   "value": 1.69,
+   "unit": "ratio",
+   "validFor": "2019",
+   "sources": [
+    {
+     "citation": "PFF, Seth Galina, \"The new NFL offense: 49ers, Titans, Packers and the Mike Shanahan offense\" (2020-05-19)",
+     "locator": "pff.com/news/nfl-new-nfl-offense-49ers-titans-packers-mike-shanahan-offense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff-galina",
+     "primary": false,
+     "quote": "those seven teams accounted for 37% of the outside zone runs in the NFL in 2019."
+    },
+    {
+     "citation": "SumerSports, Shawn Syed, \"Shanahan schemes\" (2023-07-05)",
+     "locator": "sumersports.com/the-zone/shanahan-schemes/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "home base is still the outside zone play"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Ratio is the project's arithmetic (0.37 / (7/32)). League outside zone share 22.7% of runs (PFF 2019, Monson). SumerSports supports the base play, not the size.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0004",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "The most inside-zone-heavy offenses ran it on 46% of rushes against a league 28.2% (pro, 2019): a team's favourite run is called 1.63 times as often as the league calls it.",
+   "value": 1.63,
+   "unit": "ratio",
+   "validFor": "2019",
+   "sources": [
+    {
+     "citation": "PFF, Sam Monson, \"2020 NFL season preview: popular concepts in 2019\" (2020-07-27), pff.com/news/nfl-preview-2020-nfl-season-popular-concepts-2019",
+     "locator": "run concepts section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "28.2% of all runs were categorized in our broadest bucket of inside zone."
+    },
+    {
+     "citation": "PFF, \"Top NFL offenses by run concept from 2017\" (2018-07-03)",
+     "locator": "pff.com/news/pro-top-nfl-offenses-by-run-concept",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "inside zone 28.4% of rush attempts"
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Four teams (HOU, CIN, SEA, NYG) tied at 46%. Both pages are PFF charting, so one group. Used for the inside-zone lean of gap and pro-style books and for the pet-play multiplier on offense.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0005",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "A gap-run offense calls outside zone far less than the league: the 2019 Giants ran it on 6% of rushes against 22.7% (0.26 times).",
+   "value": 0.26,
+   "unit": "ratio",
+   "validFor": "2019",
+   "sources": [
+    {
+     "citation": "PFF, Sam Monson, \"2020 NFL season preview: popular concepts in 2019\" (2020-07-27), pff.com/news/nfl-preview-2020-nfl-season-popular-concepts-2019",
+     "locator": "run concepts section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "just 6% of the Giants' rushes were outside zone calls"
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "One team, one season.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0006",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "RPO-heavy offenses (IND, PHI, KC, GB) call RPOs on 0.084 of plays, 1.82 times the league 0.046 (pro, 2022-2024).",
+   "value": 1.82,
+   "unit": "ratio",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files) (IND 0.093, PHI 0.084, KC 0.080, GB 0.079; league 0.046)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 1.82
+    },
+    {
+     "citation": "PFF, Daire Carragher, \"How the NFL is evolving: five schematic trends that have shaped the 2025 season\" (2026-01-04), pff.com/news/nfl-is-evolving-five-schematic-trends-that-have-shaped-the-2025-season",
+     "locator": "RPO section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "RPOs accounted for just 8.1% of offensive plays this season"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "PFF tags more RPOs (8.1% of plays in 2025; the Chiefs called 199, about 2.3 times a 32-team average) than FTN (4.6%); both show the leaders near or above twice the league.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0007",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "A wide zone play-action offense barely uses RPOs: the 49ers called them on 0.022 of plays against the league 0.046 (0.48 times; pro, 2022-2024).",
+   "value": 0.48,
+   "unit": "ratio",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 0.48
+    },
+    {
+     "citation": "PFF, Daire Carragher, \"How the NFL is evolving: five schematic trends that have shaped the 2025 season\" (2026-01-04), pff.com/news/nfl-is-evolving-five-schematic-trends-that-have-shaped-the-2025-season",
+     "locator": "RPO section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "The San Francisco 49ers called just 11 RPOs all season."
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "PFF 2025: 11 RPOs against a league 8.1% of plays (about 85 a team), roughly 0.13 times; FTN gives 0.48. Both well under half.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0008",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "A West Coast pro-passing offense (Kansas City, Andy Reid) throws screens on 0.125 of passes against the league 0.092 (1.36 times) and uses play action on 0.180 against 0.213 (0.85 times; pro, 2022-2024).",
+   "value": 1.36,
+   "unit": "ratio",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 1.36
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "One exemplar team; second source still owed.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0009",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Air Raid offenses throw on 0.64 to 0.74 of plays: Washington State 2018 0.707 (677 passes, 281 rushes), Mississippi State 2020 0.732, Texas Tech 2008 0.645.",
+   "value": 0.707,
+   "unit": "share",
+   "validFor": "2008-2020",
+   "sources": [
+    {
+     "citation": "cfbstats.com team statistics pages (NCAA data; ESPN team stats pages show the same counts, so counted once)",
+     "locator": "cfbstats.com/2018/team/747/index.html (WSU 2018 677 pass, 281 rush); MSU 2020 557/204",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ncaa-feed",
+     "primary": false,
+     "value": 0.707
+    },
+    {
+     "citation": "Sports-Reference College Football team pages (aws.sports-reference.com/cfb/schools/<school>/<year>.html), team totals",
+     "locator": "washington-state/2018 (677/268 = 0.716); mississippi-state/2020 (557/196); texas-tech/2008 (662/316)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sports-reference",
+     "primary": false
+    },
+    {
+     "citation": "Texas Tech athletics, 2008 season team statistics",
+     "locator": "texastech.com 2008 team stats: rushing attempts 348, passing 633-447-9",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "texastech",
+     "primary": false
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "NCAA rush attempts before 2020 include sacks, so pass share is slightly low. FBS dropback share 2022-2025 is 0.498 (F-measured-rate-0318), so the Air Raid throws about 1.43 times the FBS rate and runs 0.58 times.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29 by the research agent; counts agree across publishers."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0010",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Flexbone triple-option offenses throw on about 0.17 of plays: 2016 Navy 0.176, Army 0.135, Air Force 0.154, Georgia Tech 0.208.",
+   "value": 0.168,
+   "unit": "share",
+   "validFor": "2016",
+   "sources": [
+    {
+     "citation": "cfbstats.com team statistics pages (NCAA data; ESPN team stats pages show the same counts, so counted once)",
+     "locator": "2016 team pages: Navy 158/742, Army 123/790, Air Force 150/827, Georgia Tech 160/611",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ncaa-feed",
+     "primary": false,
+     "value": 0.168
+    },
+    {
+     "citation": "Sports-Reference College Football team pages (aws.sports-reference.com/cfb/schools/<school>/<year>.html), team totals",
+     "locator": "navy/2016 158/729, air-force/2016 150/806, georgia-tech/2016 159/607",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sports-reference",
+     "primary": false
+    },
+    {
+     "citation": "TeamRankings, College FB Team Rushing Play Percentage (teamrankings.com/college-football/stat/rushing-play-pct)",
+     "locator": "2016 run%: Navy 79.84, Army 85.95, Air Force 83.17, Georgia Tech 76.97",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "teamrankings",
+     "primary": false
+    },
+    {
+     "citation": "Triple Option Football (tripleoptionfootball.com), Dr. Lou Cella, \"Final Navy offensive analysis for 2018\"",
+     "locator": "tripleoptionfootball.com/2018/12/13/final-navy-offensive-analysis-for-2018/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "tof",
+     "primary": false,
+     "quote": "Navy ran the ball 83% of the time"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Mean of four team shares is the project's arithmetic. Against FBS 0.498 dropbacks (F-measured-rate-0318): passes 0.34 times, runs 1.66 times. Rivals (Army GBK) adds that no FBS team threw less per game than these four in 2016.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0011",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Chip Kelly's tempo spread-option offense at Oregon threw on 0.385 of plays in 2010 (394 passes, 630 rushes).",
+   "value": 0.385,
+   "unit": "share",
+   "validFor": "2010",
+   "sources": [
+    {
+     "citation": "cfbstats.com team statistics pages (NCAA data; ESPN team stats pages show the same counts, so counted once)",
+     "locator": "cfbstats 2010 Oregon 394/630; ESPN 395/629",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ncaa-feed",
+     "primary": false,
+     "value": 0.385
+    },
+    {
+     "citation": "Sports-Reference College Football team pages (aws.sports-reference.com/cfb/schools/<school>/<year>.html), team totals",
+     "locator": "oregon/2010 per game 30.4 pass, 48.4 rush (0.386)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sports-reference",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Against FBS 0.498: runs 1.23 times, passes 0.77 times. TeamRankings page for 2010 returned no value.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0012",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Gus Malzahn's power spread at Auburn threw on 0.281 of plays in 2013 (285 passes, 729 rushes).",
+   "value": 0.281,
+   "unit": "share",
+   "validFor": "2013",
+   "sources": [
+    {
+     "citation": "cfbstats.com team statistics pages (NCAA data; ESPN team stats pages show the same counts, so counted once)",
+     "locator": "cfbstats 2013 Auburn 285/729 (ESPN same)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ncaa-feed",
+     "primary": false,
+     "value": 0.281
+    },
+    {
+     "citation": "Sports-Reference College Football team pages (aws.sports-reference.com/cfb/schools/<school>/<year>.html), team totals",
+     "locator": "auburn/2013: 285 passes, 52.0 rushes a game over 14 games",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sports-reference",
+     "primary": false
+    },
+    {
+     "citation": "TeamRankings, College FB Team Rushing Play Percentage (teamrankings.com/college-football/stat/rushing-play-pct)",
+     "locator": "2013 run% Auburn 70.87",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "teamrankings",
+     "primary": false
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Against FBS 0.498: runs 1.43 times, passes 0.56 times.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0013",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Navy 2018: eight plays made 78% of its 799 snaps through 12 games; the top four (triple option, zone/speed option, triple pass, zone dive) about 55%, run 37 times a game.",
+   "value": 8,
+   "unit": "plays",
+   "validFor": "2018",
+   "sources": [
+    {
+     "citation": "Triple Option Football (tripleoptionfootball.com), Dr. Lou Cella, \"78% of Navy's offense is the following (through first 12 games of 2018)\" (2018-12-06)",
+     "locator": "tripleoptionfootball.com/2018/12/06/78-of-navys-offense-is-the-following-through-first-12-games-of-2018/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "tof",
+     "primary": false,
+     "quote": "Navy averages Triple Option, Zone/Speed Option, Triple Pass, and Zone Dive 37 times/game."
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Same publisher counts Army, Navy and Georgia Tech together: top three plays 46% of 2,425 plays in 2018. One charting source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0014",
+   "level": "both",
+   "domain": "coaching-convention",
+   "statement": "A weekly game plan is built around about 30 core plays (pro and college).",
+   "value": 30,
+   "unit": "plays",
+   "validFor": "current",
+   "sources": [
+    {
+     "citation": "Pat Kirwan, NFL.com excerpt of \"Take Your Eye Off the Ball\"",
+     "locator": "nfl.com/news/producing-a-game-plan-takes-into-account-months-of-work",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "kirwan",
+     "primary": false,
+     "quote": "about 30 or 35 plays that make up any given week's game plan"
+    },
+    {
+     "citation": "Robert Mays, The Ringer, \"The misunderstood art of play-calling\" (2017-08-24), on Bruce Arians",
+     "locator": "theringer.com/nfl/2017/8/24/16193394/play-calling-strategy-bruce-arians-sean-mcvay",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ringer",
+     "primary": false,
+     "quote": "whittle it down to 30"
+    },
+    {
+     "citation": "Bryan Fischer, FOX Sports, \"Football coaches call game-planning a science, but really it's an art\" (2022-10-26), Missouri staff",
+     "locator": "foxsports.com/stories/college-football/football-coaches-call-game-planning-a-science-but-really-its-an-art",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fox",
+     "primary": false,
+     "quote": "12 best run designs and eight best pass plays"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Missouri: 12 runs and 8 passes on base downs plus 4 runs and 6 passes for second and long (30). Arians: 15 runs and 15 passes. Larger counts (Kellen Moore 70 to 100 plus, Tom Brady about 120) include every situational package and alternate; the core is what this row measures.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0015",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "An Air Raid offense carries 15 to 25 plays (20 practised).",
+   "value": 20,
+   "unit": "plays",
+   "validFor": "current",
+   "sources": [
+    {
+     "citation": "Dan Thompson, Spokesman-Review (2019-08-29), quoting former WSU quarterback Alex Brink",
+     "locator": "spokesman.com/stories/2019/aug/29/since-mike-leachs-arrival-on-the-palouse-washingto",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "spokesman",
+     "primary": false,
+     "quote": "You literally learn 15, 20, 25 plays max"
+    },
+    {
+     "citation": "Ben Portnoy, The Commercial Dispatch, with Graham Harrell",
+     "locator": "cdispatch.com/sports/article.asp?aid=83653",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "dispatch",
+     "primary": false,
+     "quote": "the air raid is based on a collection of anywhere from 15-25 plays"
+    },
+    {
+     "citation": "FootballScoop, \"For every play Mike Leach adds to his playbook, he takes one away\"",
+     "locator": "footballscoop.com/news/for-every-play-mike-leach-adds-to-his-playbook-he-takes-one-away",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "Better having too small of a package than too big of one."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "FootballScoop supports a small, fixed package, not the count; counted as a source for the claim that the book is kept small.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0016",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Offensive plays per team per game: 62.4 to 63.3 (pro, 2022-2024; team averages 57.6 to 70.4).",
+   "value": 63.0,
+   "unit": "plays",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources (plays per team-game, pass, run, kneel, spike)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 63.0
+    },
+    {
+     "citation": "TeamRankings, NFL plays per game",
+     "locator": "teamrankings.com/nfl/stat/plays-per-game",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "teamrankings",
+     "primary": false
+    },
+    {
+     "citation": "Pat Kirwan, NFL.com",
+     "locator": "nfl.com/news/producing-a-game-plan-takes-into-account-months-of-work",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "kirwan",
+     "primary": false,
+     "quote": "The 60 to 65 plays a team is likely to run on Sunday will come from that game plan."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "TeamRankings 2025 team range 55.8 to 66.4. With a 30-play core this means each core play is called about twice a game.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0017",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Coaches differ: across NFL offenses and defenses the relative spread (SD over mean) of concept rates is 0.15 to 0.42, median 0.21 (play action 0.151, screens 0.147, RPO 0.418, five-plus rushers 0.227, blitz 0.211; 2022-2024).",
+   "value": 0.21,
+   "unit": "ratio",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files); research/playbook-sources/ftn_def.py and ftn_def_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 0.21
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Used as the spread of a coach's own weight on each play. One dataset.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0018",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Cover 3 one-high defenses play it on about half their coverage snaps (2016: Seattle 54.0%, Atlanta 51.5%, Jacksonville 46.4%) while the league's top coverage that year was Cover 1 at 28.5%: at least 1.78 times the league Cover 3 rate.",
+   "value": 1.78,
+   "unit": "ratio",
+   "validFor": "2016",
+   "sources": [
+    {
+     "citation": "PFF, \"Taking a closer look: examining the NFL's coverage scheme tendencies\" (2017-07-20, 2016 season), pff.com/news/pro-taking-a-closer-look-examining-the-nfls-coverage-scheme-tendencies",
+     "locator": "team leaders",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "The most commonly used coverage shell in 2016 was Cover-1"
+    },
+    {
+     "citation": "PFF, Sam Monson, \"2020 NFL season preview: popular concepts in 2019\" (2020-07-27), pff.com/news/nfl-preview-2020-nfl-season-popular-concepts-2019",
+     "locator": "coverage section: Chargers 74.7% Cover 3 against a league 31.0%",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times. Both PFF.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0019",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Two-high quarters defenses play Cover 4 and Cover 6 about 1.7 to 2.2 times the league (Falcons 2025 Cover 4 28.5% vs 17.2%; Eagles 2025 Cover 6 over 20% vs 9.2%; Raiders 2016 Cover 4 or 6 34.4% vs 18.7%). Median 1.84.",
+   "value": 1.84,
+   "unit": "ratio",
+   "validFor": "2016-2025",
+   "sources": [
+    {
+     "citation": "NFL Next Gen Stats, James Reber, \"The coverage that turned the Seahawks into Super Bowl winners\" (2025 season), nfl.com/news/the-coverage-that-turned-the-seahawks-into-super-bowl-winners-and-is-taking-the-nfl-by-storm",
+     "locator": "Falcons and league Cover 4 and Cover 6 rates",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ngs",
+     "primary": false,
+     "quote": "Atlanta played Cover 4 at the second-highest rate in the NFL (28.5%)"
+    },
+    {
+     "citation": "PFF, Daire Carragher, \"How the NFL is evolving: five schematic trends that have shaped the 2025 season\" (2026-01-04), pff.com/news/nfl-is-evolving-five-schematic-trends-that-have-shaped-the-2025-season",
+     "locator": "Cover 6 section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "where Cover-6 alone is used on more than 20% of passing snaps"
+    },
+    {
+     "citation": "PFF, \"Taking a closer look: examining the NFL's coverage scheme tendencies\" (2017-07-20, 2016 season), pff.com/news/pro-taking-a-closer-look-examining-the-nfls-coverage-scheme-tendencies",
+     "locator": "Cover 4 or 6 leaders",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Ratios are the project's arithmetic. PFF pages share one group.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0020",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Man-heavy defenses play man about twice the league: Cleveland 2025 45.1% vs 22.6% (2.0 times); 2016 Cover 1 leaders (HOU, ARI, KC) 42.1% vs 28.5% (1.48 times).",
+   "value": 2.0,
+   "unit": "ratio",
+   "validFor": "2016-2025",
+   "sources": [
+    {
+     "citation": "PFF, Daire Carragher, \"How the NFL is evolving: five schematic trends that have shaped the 2025 season\" (2026-01-04), pff.com/news/nfl-is-evolving-five-schematic-trends-that-have-shaped-the-2025-season",
+     "locator": "man coverage",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "In 2025, that figure dropped to just 22.6%.",
+     "value": 2.0
+    },
+    {
+     "citation": "Sharp Football Analysis, NFL coverage schemes table",
+     "locator": "sharpfootballanalysis.com/stats-nfl/nfl-coverage-schemes/ (Browns man 44.4%)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sharp",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Sharp lists Cleveland at 44.4% man; its league mean is a team mean on another definition.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0021",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Pressure-heavy defenses send five or more rushers 1.5 to 2.2 times the league: NYG 0.399 and MIN 0.361 vs 0.244 (2022-2024); Minnesota 2026 five-man rate 49.5% vs 22.4%.",
+   "value": 1.64,
+   "unit": "ratio",
+   "validFor": "2022-2026",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
+     "locator": "research/playbook-sources/ftn_def.py and ftn_def_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-ftn",
+     "primary": false,
+     "value": 1.64
+    },
+    {
+     "citation": "Opta Analyst, Matt Becker, NFL blitz rate (2026-11-11)",
+     "locator": "theanalyst.com/articles/nfl-blitz-rate-minnesota-vikings-brian-flores",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "opta",
+     "primary": false,
+     "quote": "Teams are blitzing with five rushers 22.4% of the time in 2026"
+    },
+    {
+     "citation": "Sharp Football Analysis, NFL defensive tendencies table",
+     "locator": "sharpfootballanalysis.com/stats-nfl/nfl-defensive-tendencies/ (Vikings 69.6% blitz, league team mean 29.5%)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sharp",
+     "primary": false
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Minnesota under Brian Flores is the zone-pressure exemplar (Sharp: lowest man rate 4.9%, highest zone 86.7%): its five-man rate is 2.21 times the league (Opta). Used for zone-pressure (odd front) and man-pressure books.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed and read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0022",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Coaching trees carry the system: six of the seven most outside-zone-heavy offenses in 2019 had Mike Shanahan connections (0.86).",
+   "value": 0.857,
+   "unit": "share",
+   "validFor": "2019",
+   "sources": [
+    {
+     "citation": "PFF, Seth Galina (2020-05-19)",
+     "locator": "pff.com/news/nfl-new-nfl-offense-49ers-titans-packers-mike-shanahan-offense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff-galina",
+     "primary": false,
+     "quote": "six of the top seven teams in terms of outside- or wide-zone percentage in 2019 have connections to Mike Shanahan."
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Read as the chance a mentor's play stays in a protege's book. One source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0023",
+   "level": "both",
+   "domain": "coaching-convention",
+   "statement": "A call sheet keeps at least two calls for each situation.",
+   "value": 2,
+   "unit": "calls",
+   "validFor": "current",
+   "sources": [
+    {
+     "citation": "Coach Kou, \"Defensive game planning\" (Substack, 2023-10-30)",
+     "locator": "coachkoufootball.substack.com/p/coaching-football-effective-defensive",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coachkou",
+     "primary": false,
+     "quote": "2 calls for each situation"
+    },
+    {
+     "citation": "Bryan Fischer, FOX Sports (2022-10-26), Missouri staff",
+     "locator": "foxsports.com/stories/college-football/football-coaches-call-game-planning-a-science-but-really-its-an-art",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fox",
+     "primary": false,
+     "quote": "four run plays and six pass plays"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Missouri carries four runs and six passes for second and long, more than two; the floor is two.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  }
+ ]
+}
