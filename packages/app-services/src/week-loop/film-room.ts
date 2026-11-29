@@ -263,7 +263,8 @@ export class SeatFilmRoom {
   /**
    * The staff's film work on one game: a sheet for every club player who took a snap, a responsibility line on
    * every failed play, and the ranked correction list. The graders are the average stand-in position coach,
-   * accuracy at the middle of the N1.3.2 band (Assumption, like the other average staff stand-ins).
+   * accuracy at the middle of the N1.3.2 band, 0.825 (the band's ends are sourced from video-coding agreement studies,
+   * F-film-0001/0002; their middle, F-film-0003, is 0.85: no study measures who caused a failed play directly).
    */
   private staffReview(gameId: number, filed: readonly { src: FilmSource; rec: FilmRecord }[]): void {
     const coach: Grader = { personId: 0, accuracy: (filmParam('staff.accuracyMin') + filmParam('staff.accuracyMax')) / 2, favourites: [], favouriteLean: 0 };

@@ -30,8 +30,8 @@ export const PARAMS: ParamFile = {
     // N1.2.3 notes
     row('note.softLimitChars', 280, 20, 5000, 'count', 'bible', 'N1.2.3', 'test film/annotations: soft note limit on the film screen'),
     // N1.3.2 staff attribution
-    row('staff.accuracyMin', 0.7, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: lowest staff attribution accuracy'),
-    row('staff.accuracyMax', 0.95, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: highest staff attribution accuracy'),
+    row('staff.accuracyMin', 0.7, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: lowest staff attribution accuracy; F-film-0001 (judgement-heavy video coding agreement ~0.70, analogue studies)'),
+    row('staff.accuracyMax', 0.95, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: highest staff attribution accuracy; F-film-0002 (inter-coder kappa 0.81-0.97, analogue studies)'),
     // N1.4.1 grade formula and loaf patterns
     row('grade.plusPlus', 1, -4, 4, 'ratio', 'bible', 'N1.4.1', 'test film/grading: snap score, correct with plus technique'),
     row('grade.zero', 0, -4, 4, 'ratio', 'bible', 'N1.4.1', 'test film/grading: snap score, correct with zero technique'),
