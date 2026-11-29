@@ -54,6 +54,8 @@ export interface WeekToday {
     readonly blockId: string; readonly label: string; readonly startMinute: number; readonly minutes: number;
     /** The user leads it (H1.4.2): it is his unless he hands it to staff. */
     readonly mine: boolean; readonly done: boolean;
+    /** Role that leads the block (H1.4.2), shown as "run by" when it is not the user's. */
+    readonly leader?: string;
   }[];
   /** Minutes of blocks the user leads that are still to come this week. */
   readonly minutesLeftThisWeek: number;

@@ -38,6 +38,14 @@ describe('Today from the season', () => {
     expect(h.advance.map((a) => a.target)).toEqual(['game_day']);
     expect(h.advance[0]!.to?.date.dayIndex).toBe(7);
   });
+  it('a block the staff lead says who runs it (full app test: "run by" was blank)', () => {
+    const week = { dayIndex: 0, minutesLeftThisWeek: 60, runsWithout: [], blocks: [
+      { blockId: 'a', label: 'Film study', startMinute: 360, minutes: 60, mine: true, done: false, leader: 'head_coach' },
+      { blockId: 'b', label: 'Treatment and recovery', startMinute: 480, minutes: 60, mine: false, done: false, leader: 'head_athletic_trainer' },
+    ] };
+    const h = homeFromSeason(base, 0, week);
+    expect(h.today.blocks.map((b) => b.delegateName)).toEqual([null, 'head athletic trainer']);
+  });
   it('on game day the mode is game_day and there is nothing to advance to', () => {
     const h = homeFromSeason({ ...base, nextGame: { ...base.nextGame!, daysToGame: 0 } });
     expect(h.today.mode).toBe('game_day');

@@ -130,7 +130,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     return {
       dayIndex: Math.max(0, now.day - year0),
       blocks: (day?.blocks ?? []).filter((b) => b.type !== 'game' && b.start.day === now.day)
-        .map((b) => ({ blockId: b.id, label: label(b.type), startMinute: b.start.minute, minutes: b.minutes, mine: mine(b), done: done.has(b.id) })),
+        .map((b) => ({ blockId: b.id, label: label(b.type), startMinute: b.start.minute, minutes: b.minutes, mine: mine(b), done: done.has(b.id), leader: String(b.leader) })),
       minutesLeftThisWeek: all.filter((b) => mine(b) && !done.has(b.id)).reduce((n, b) => n + b.minutes, 0),
       runsWithout: all.filter((b) => preview.has(b.id)).map((b) => ({ blockId: b.id, label: label(b.type), dayIndex: Math.max(0, b.start.day - year0) })),
     };
