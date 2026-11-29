@@ -35,6 +35,8 @@ export interface CareerYearOptions {
   readonly games?: loop.GamePort;
   /** World content binding (tests pass a trimmed one). Default: the app's content. */
   readonly worldContent?: AppWorldContent;
+  /** Play resolver of the seat's season games. Default: the season session's (the tick engine); tests pass `reference`. */
+  readonly resolver?: seasons.RealResolver;
 }
 
 export interface CareerYearSave {
@@ -79,6 +81,7 @@ export class CareerYear {
   readonly seatCompetitionId: number;
   season: SeasonPlay;
   private readonly content: seasons.LeagueContent;
+  private readonly resolver: seasons.RealResolver | undefined;
   private readonly bound: BoundSystems;
   private readonly injected = new Set<number>();
   /** Season-session team id to world team id, for the seat's competition. Rebuilt with each season. */
@@ -95,6 +98,7 @@ export class CareerYear {
   private constructor(o: CareerYearOptions, season: SeasonPlay | null) {
     this.world = o.world;
     this.content = o.content;
+    this.resolver = o.resolver;
     this.seatTeamId = o.seatTeamId;
     const comp = o.world.competitions.find((c) => c.teamIds.includes(o.seatTeamId));
     if (!comp) throw new Error(`career year: team ${o.seatTeamId} is in no competition`);
@@ -148,14 +152,20 @@ export class CareerYear {
 
   private newSeason(): SeasonPlay {
     const year = this.world.date.seasonYear;
-    return SeasonPlay.fromWorld(this.content, this.world, { ruleSetId: this.ruleSetId, seasonYear: year, seedHex: seasonSeedHex(this.world, year), seatTeamId: this.seatTeamId });
+    return SeasonPlay.fromWorld(this.content, this.world, { ruleSetId: this.ruleSetId, seasonYear: year, seedHex: seasonSeedHex(this.world, year), seatTeamId: this.seatTeamId, ...(this.resolver ? { resolver: this.resolver } : {}) });
   }
 
   private mapTeams(): void {
+    // Every world team, not only the seat's competition: a college season has guests from lower levels
+    // (playtest results.not_carried), and their games with the seat's league are results too.
     const comp = this.world.competitions.find((c) => c.id === this.seatCompetitionId)!;
+    const inSeat = new Set(comp.teamIds);
+    const ids = [...comp.teamIds, ...this.world.teams.map((t) => t.id).filter((id) => !inSeat.has(id))];
     const byKey = new Map<string, number>();
-    for (const id of comp.teamIds) {
-      try { byKey.set(contentKeyOfWorldTeam(this.content, this.world, id), id); } catch { /* a team with no content row plays no season-session game */ }
+    for (const id of ids) {
+      let key: string;
+      try { key = contentKeyOfWorldTeam(this.content, this.world, id); } catch { continue; /* a team with no content row plays no season-session game */ }
+      if (!byKey.has(key)) byKey.set(key, id);
     }
     this.teamMap = new Map();
     for (const t of this.season.built.spec.teams) {
@@ -243,7 +253,7 @@ export class CareerYear {
     if (this.season.stage !== 'final') throw new Error('career year: the season is not over');
     for (const id of this.inject()) this.scouting.observeGame(this.world, this.seatTeamId, id);
     while (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
-    const summary = loop.runSeasonPoint(this.world, this.systems);
+    const summary = loop.runSeasonPoint(this.world, this.systems, { weeksInSeason: this.schedule.weeksInSeason(this.world) });
     this.injected.clear();
     this.practice.newSeason();
     this.season = this.newSeason();

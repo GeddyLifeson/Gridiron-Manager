@@ -101,12 +101,18 @@ export class EventLog {
   constructor(opts: EventLogOptions) { this.#opts = opts; }
 
   /** Rebuild a log from saved rows, re-running every check and recomputing the season hashes. */
-  static fromRows(rows: readonly WorldEvent[], opts: EventLogOptions): EventLog {
+  static fromRows(rows: readonly (WorldEvent | string)[], opts: EventLogOptions, packBeforeYear?: number): EventLog {
     const log = new EventLog(opts);
-    for (const r of rows) {
+    let n = 0;
+    for (const r0 of rows) {
+      // Storage only: with `packBeforeYear`, rows older than it go back to text as the log refills.
+      if (packBeforeYear !== undefined && ++n % 10000 === 0) log.packBefore(packBeforeYear);
+      // A row saved as its JSON text (`rawRows` of a packed log) is parsed one at a time.
+      const r = typeof r0 === 'string' ? (JSON.parse(r0) as WorldEvent) : r0;
       const res = log.#append(r, true);
       if (!res.ok) throw new Error(`saved event ${r.id} refused: ${res.reason}`);
     }
+    if (packBeforeYear !== undefined) log.packBefore(packBeforeYear);
     return log;
   }
 
@@ -223,6 +229,9 @@ export class EventLog {
     const i = this.#index.get(id);
     return i === undefined ? undefined : this.#at(i);
   }
+
+  /** Rows as stored: a packed row is its JSON text (for checkpoints; `fromRows` reads either). */
+  rawRows(): (WorldEvent | string)[] { return [...this.#rows]; }
 
   /** All rows in append order. The array is a copy; rows are frozen. */
   rows(): WorldEvent[] { return this.#rows.map((_, i) => this.#at(i)); }

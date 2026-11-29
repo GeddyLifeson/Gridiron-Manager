@@ -26,6 +26,16 @@ export class PeopleTable extends Map<number, PersonRecord> {
   /** True when the person is held as JSON text. */
   isFrozen(id: number): boolean { return (super.get(id) as Slot | undefined) instanceof Cold; }
 
+  /** Entries as stored: a cold person as his JSON text (checkpoints keep him cold). */
+  *rawEntries(): IterableIterator<[number, PersonRecord | string]> {
+    for (const [k, v] of super.entries() as IterableIterator<[number, Slot]>) yield [k, v instanceof Cold ? v.json : v];
+  }
+
+  /** Store an entry from `rawEntries`: a string goes back cold. */
+  setRaw(id: number, v: PersonRecord | string): void {
+    super.set(id, (typeof v === 'string' ? new Cold(v) : v) as PersonRecord);
+  }
+
   override get(id: number): PersonRecord | undefined { return thaw(super.get(id) as Slot | undefined); }
 
   override forEach(fn: (value: PersonRecord, key: number, map: Map<number, PersonRecord>) => void, thisArg?: unknown): void {
