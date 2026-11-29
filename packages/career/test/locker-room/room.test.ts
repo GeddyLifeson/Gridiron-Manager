@@ -138,6 +138,8 @@ describe('captains (L2.2.1)', () => {
     expect(a.winners).toEqual([2, 4, 7]); // the tie pulls player 3's vote to 2
     expect(captainVote(players, ties(), seats).winners).toEqual([1, 4, 7]);
     expect(defaultSeats().offense + defaultSeats().defense + defaultSeats().special_teams).toBe(6);
+    expect(defaultSeats()).toEqual({ offense: 3, defense: 2, special_teams: 1 }); // real unit shares 45.5 / 41 / 13.5 percent
+    expect(defaultSeats(8)).toEqual({ offense: 4, defense: 3, special_teams: 1 });
   });
   it('appointment and veto costs apply once; low-trust voted captains resist', () => {
     const voted = captainVote(players, ties(), seats).winners;
