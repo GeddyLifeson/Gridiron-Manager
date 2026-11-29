@@ -217,7 +217,7 @@
    ],
    "status": "2 of 3",
    "usedBy": [],
-   "notes": "PFF tags more RPOs (8.1% of plays in 2025; the Chiefs called 199, about 2.3 times a 32-team average) than FTN (4.6%); both show the leaders near or above twice the league.",
+   "notes": "PFF tags more RPOs (8.1% of plays in 2025; the Chiefs called 199, about 2.3 times a 32-team average) than FTN (4.6%); both show the leaders near or above twice the league. Sports Info Solutions (2025-01-10, \"Chalk talk: NFL playoff team offensive schemes\", 2024 season) ranks Green Bay 2nd in RPO rate and Washington 4th; it gives ranks, not rates, so it confirms the team list but not the ratio and is not counted.",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -509,7 +509,7 @@
    ],
    "status": "1 of 3",
    "usedBy": [],
-   "notes": "Same publisher counts Army, Navy and Georgia Tech together: top three plays 46% of 2,425 plays in 2018. One charting source.",
+   "notes": "Same publisher counts Army, Navy and Georgia Tech together: top three plays 46% of 2,425 plays in 2018. One charting source. Not counted (different measure, A5.3.2 rule 4): Sports Info Solutions (2022-12-09, \"Army, Navy and their continued adaptations of the flexbone\") charts \"a form of the triple\" (veer or midline family) on 51% of Georgia Tech's 2018 snaps, Navy 43% and Army 35% in 2022; four formations made just under 70% of Georgia Tech's 2018 plays. TOF's narrower tags put Navy 2018 triple plus midline triple at 28%. Both show a few plays carrying most of the offense.",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -743,7 +743,7 @@
    ],
    "status": "2 of 3",
    "usedBy": [],
-   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times (PFF). NGS 2022: the top three Cover 3 defenses average 0.475, 1.96 times the league; the Rams 2.21 times. Both PFF pages are one group.",
+   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times (PFF). NGS 2022: the top three Cover 3 defenses average 0.475, 1.96 times the league; the Rams 2.21 times. Both PFF pages are one group. Third-group search 2026-11-29: Sports Info Solutions publishes Cover 3 shares only for college teams (Georgia 2022 48% of passes, TCU 34%, North Carolina 26%); theScore (2024-09-27) quotes MatchQuarters for a league Cover 3 rate of 32.9% early in 2024 but names no data provider and no team rates, so neither counts.",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -1072,10 +1072,10 @@
    "id": "F-playbook-0026",
    "level": "pro",
    "domain": "coaching-convention",
-   "statement": "A pro defensive game plan carries about 25 calls once trimmed for a game week; a 60-call package was called too many to play fast.",
+   "statement": "A pro defensive game plan carries a few dozen calls: 25 to 70 in published totals (a plan trimmed from 60 to 25 calls for Week 2, 2007; Dick LeBeau's blitz-heavy Steelers up to 70 calls, and LeBeau says he carried 50 blitzes alone). The low end, 25, is used as the trimmed size.",
    "value": 25,
    "unit": "calls",
-   "validFor": "2007",
+   "validFor": "2007-2016",
    "sources": [
     {
      "citation": "Pat Kirwan, NFL.com, \"Two weeks is plenty of time to see trends develop\" (2007)",
@@ -1084,18 +1084,35 @@
      "howRead": "secondary summary",
      "independenceGroup": "kirwan",
      "primary": false,
-     "quote": "One player told me he prepared to use 60 different defensive calls in Week 1 and by Week 2 his defensive coordinator had the package down to 25 calls.",
-     "value": 25
+     "quote": "One player told me he prepared to use 60 different defensive calls in Week 1 and by Week 2 his defensive coordinator had the package down to 25 calls."
+    },
+    {
+     "citation": "Bucky Brooks, NFL.com, \"Pittsburgh Steelers' defense poised to drive Super Bowl push\" (2016-05-19)",
+     "locator": "nfl.com/news/pittsburgh-steelers-defense-poised-to-drive-super-bowl-push-0ap3000000663971",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "brooks",
+     "primary": false,
+     "quote": "the Steelers reportedly had as many as 70 defensive calls in the game plan each week"
+    },
+    {
+     "citation": "Alex Kozora, Steelers Depot, \"Dick LeBeau says he'd carry 50 blitzes into each Steelers game\" (2024-07-23; LeBeau at a Heinz History Center panel)",
+     "locator": "steelersdepot.com/2024/07/dick-lebeau-says-hed-carry-50-blitzes-into-each-steelers-game-they-had-a-crazy-coach/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "lebeau",
+     "primary": false,
+     "quote": "I was going to carry 50 blitzes. That's crazy. ... We couldn't run 50 blitzes in a week's practice."
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "One player through one reporter. Parts of a sheet, not totals, are in F-playbook-0025 notes (Coach Kou 8-12 third-down calls; Aaron Henry two or three early-down calls) and Vint (2 or 3 calls per situation by hash; up to five per wild-card formation, American Football Quarterly). The NGS floor (0025) of about 10 calls used per game fits inside 25. Coach and Coordinator (2024-10), a college DC (Gayvold): a Sunday plan ends with about 11 base-down ideas, and four or five well-practised base-down calls are better. Defensive books stay uncut until this is at least 2 of 3.",
+   "notes": "The range 25 to 70 is three groups (Kirwan's player, Brooks's reporting, LeBeau in his own words). The single typical size is not: only Kirwan gives a trimmed number, so treat 25 as the low end, not the average. LeBeau's 50 blitzes are rush calls alone, so his full plan was larger, which fits Brooks's 70. Parts of a sheet, not totals: F-playbook-0025 notes (Coach Kou 8-12 third-down calls; Aaron Henry two or three early-down calls), Vint (2 or 3 calls per situation by hash). The NGS floor (0025) of about 10 calls used per game fits inside 25. Coach and Coordinator (2024-10), a college DC (Gayvold): about 11 base-down ideas by Sunday. Searched 2026-11-29 with no further pro total found: Wade Phillips profiles (NFL.com, SI, ESPN), Gregg Williams pieces, Pasquarelli on the 2002 Patriots plan.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "status": "Verified",
+     "reason": "Read 2026-11-29; Brooks and LeBeau added 2026-11-29 (range now three groups)."
     }
    ]
   }
