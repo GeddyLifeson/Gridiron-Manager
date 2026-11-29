@@ -98,6 +98,8 @@ export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): Peopl
         try { line = req ? play.talkOutcomeText(year.talkTo(req)) : 'That answer is not one you can give.'; } catch (e) { line = refusal(e); }
       } else if (i.kind === 'answerDemotion' && year) {
         try { year.answerDemotion(i.playerId, i.choice); line = `Done: ${play.roomText(`demotion.${i.choice}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }
+      } else if (i.kind === 'raiseInMeeting' && year) {
+        try { year.raiseInRosterMeeting(i.personId, i.predicted as never); line = `Raised in the roster meeting as ${play.roomText(`roster.role.${i.predicted}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }
       } else return;
       onChange?.();
     },

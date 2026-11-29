@@ -493,12 +493,12 @@ export class SeasonPlay {
     return r;
   }
 
-  private noteParticipation(f: { readonly gameId: number; readonly home: number; readonly away: number }, input: GameInput, records: readonly PlayRecord[]): void {
+  private noteParticipation(f: { readonly gameId: number; readonly home: number; readonly away: number; readonly phase?: 'regular' | 'postseason' }, input: GameInput, records: readonly PlayRecord[]): void {
     const side = f.home === this.seatTeamId ? 0 : f.away === this.seatTeamId ? 1 : null;
     if (side === null || !this.worldSidesOf.get(input)?.[side]) return;
     const pos = new Map(input.teams[side].players.map((p) => [p.playerId, SLOT_OF_POSITION[p.position] ?? null] as const));
     const r = sideParticipation(records, side, (rec) => this.statsModule.credits(rec), (id) => pos.get(id) ?? null);
-    this.pendingParticipation.push({ gameId: f.gameId, seasonTeamId: this.seatTeamId, teamSnaps: r.teamSnaps, players: r.players });
+    this.pendingParticipation.push({ gameId: f.gameId, seasonTeamId: this.seatTeamId, teamSnaps: r.teamSnaps, players: r.players, ...(f.phase === 'postseason' ? { postseason: true as const } : {}) });
   }
 
   private noteInjuries(f: { readonly home: number; readonly away: number }, input: GameInput, records: readonly PlayRecord[]): void {

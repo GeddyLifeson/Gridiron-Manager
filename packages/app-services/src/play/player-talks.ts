@@ -21,9 +21,22 @@
 // Usage promises (part 8): snap share, touches and targets per game over N games, and a position (lines up there on
 // at least half his scrimmage snaps, promise.positionShare) over N games, judged on the career's participation
 // record (participation.ts; definitions sourced there) once his team has played the N games after the promise.
-// Not wired yet (stated, not guessed): the half-strength broken-promise memory for witnesses with ties, delegated talks (no position coach lookup by room),
-// the compete, speak-to-GM and redshirt promises (their facts are not kept in careers),
-// and the "hear it from me first" promise (role changes are not posted anywhere before the weekly pass).
+// The rest of the L1.3.1 starting set (part 9; definitions and sources in research/promise-remaining-definitions-2026-11-29.md):
+// - compete: first-team reps (first unit, depth index 0, outside walkthrough periods) in at least
+//   promise.competePractices practices, counted over the practice blocks of the first practice week after the promise
+//   (the window is an Assumption; L1.3.1 names no window). Judged once that week's practices have run.
+// - speak_to_gm (pro): the user raises him in the weekly roster meeting (L5.2.3, roster-meeting.ts) by the next
+//   meeting, a week on (L5.2.3: the meeting is weekly).
+// - redshirt / no_redshirt (college, seasons model only): his regular-season appearances this season against the
+//   redshirt line (rule key eligibility.redshirt_max_games, Verified; postseason games do not count). Refused for a
+//   player the age model alone governs (no redshirt line, T5.2.1) or one past the line already.
+// - hear_first: his next role drop (the demotion prompt, L1.2.3) must be answered "tell him now" by the user himself;
+//   answered through the position coach or not at all, or still unanswered at the next weekly pass (the depth chart
+//   posted), it is broken.
+// Injury voids only the promises about playing (start, usage, compete, redshirt types): it does not stop the user
+// speaking to the general manager or telling a player first (L1.3.1 rule 4 reads "when injury makes it impossible").
+// Not wired yet (stated, not guessed): the half-strength broken-promise memory for witnesses with ties, delegated talks
+// (no position coach lookup by room).
 import { stream } from '@gm/engine-core';
 import { players } from '@gm/career';
 import type { WorldDate } from '@gm/schema';
@@ -31,14 +44,31 @@ import { health, type loop } from '@gm/world';
 import { RELATIONSHIPS_KEY, relationshipStore, type RelationshipStore } from '../relationships/index.ts';
 import type { MeetingInputs, MeetingSubject } from '../read-models/meeting/model.ts';
 import type { PlayerStanding } from './captains.ts';
-import { playerGamesSince, positionShare } from './participation.ts';
+import { playerGamesSince, positionShare, regularAppearances } from './participation.ts';
+import type { PracticeRecord } from './practice-desk.ts';
+import { raisedSince } from './roster-meeting.ts';
 
 type LiveWorld = loop.LiveWorld;
 
 export const PLAYER_TALKS_KEY = 'career.playerTalks';
 const STREAM_TALKS = 'career.talks';
 /** Promise types the career can judge from its own facts (see the header). */
-export const CAREER_PROMISE_TYPES: readonly players.PromiseType[] = ['start', 'snap_share', 'touches', 'targets', 'position'];
+export const CAREER_PROMISE_TYPES: readonly players.PromiseType[] = ['start', 'snap_share', 'touches', 'targets', 'position', 'compete', 'speak_to_gm', 'redshirt', 'no_redshirt', 'hear_first'];
+/** Promise types only one level judges: the roster meeting is a pro meeting (L5.2.3); redshirts are college (T5.2.1). */
+export const PROMISE_LEVEL: Readonly<Partial<Record<players.PromiseType, 'pro' | 'college'>>> = { speak_to_gm: 'pro', redshirt: 'college', no_redshirt: 'college' };
+/** Promise types injury does not void: nothing about playing (see the header). */
+const NOT_VOIDED_BY_INJURY: readonly players.PromiseType[] = ['speak_to_gm', 'hear_first'];
+/** Days to the next weekly roster meeting (L5.2.3: weekly). */
+const DAYS_TO_ROSTER_MEETING = 7;
+
+/** What the career year hands the promise tests beyond the world: practice history, rules, the season's stage. */
+export interface PromiseContext {
+  readonly practices?: readonly PracticeRecord[];
+  /** Rule lookup at the seat's level (numeric keys). */
+  readonly rule?: (key: string) => number | undefined;
+  /** The current season's regular season is over (redshirt promises settle). */
+  readonly regularSeasonOver?: boolean;
+}
 /** Promise types measured over a number of the team's games (participation.ts). */
 export const USAGE_PROMISE_TYPES: readonly players.PromiseType[] = ['snap_share', 'touches', 'targets', 'position'];
 /** Scrimmage position slots a position promise may name (captains.ts slots without the specialists). */
@@ -150,7 +180,7 @@ export interface TalkOutcome {
 }
 
 /** Hold one conversation with a player (L1.2.1), optionally with a promise (L1.3.1). */
-export function talkTo(world: LiveWorld, teamId: number, level: 'pro' | 'college', standings: readonly PlayerStanding[], req: TalkRequest): TalkOutcome {
+export function talkTo(world: LiveWorld, teamId: number, level: 'pro' | 'college', standings: readonly PlayerStanding[], req: TalkRequest, ctx: PromiseContext = {}): TalkOutcome {
   const coachId = world.userPersonId;
   if (coachId === null) throw new Error('player talks: no user in this world');
   const me = standings.find((p) => p.id === req.playerId);
@@ -159,6 +189,7 @@ export function talkTo(world: LiveWorld, teamId: number, level: 'pro' | 'college
   if (!players.typesOffered(seat.rung, playerContracts(level)).includes(req.typeId)) throw new Error(`player talks: a ${seat.rung} does not hold a ${req.typeId} talk (L1.5.2)`);
   if (seat.rung === 'coordinator' && seat.side !== null && !sideHas(seat.side, me.unit)) throw new Error(`player talks: ${req.playerId} is not on the coordinator's side (L1.5.2)`);
   if (req.promise && !CAREER_PROMISE_TYPES.includes(req.promise.type)) throw new Error(`player talks: a ${req.promise.type} promise is not judged in careers yet`);
+  if (req.promise) promiseAllowed(world, teamId, level, req.playerId, req.promise.type, ctx);
   const measure = req.promise ? promiseMeasure(req.promise.type, req.promise.measure) : {};
   const s = playerTalksState(world);
   const store = { ...relationshipStore(world).records };
@@ -182,7 +213,7 @@ export function talkTo(world: LiveWorld, teamId: number, level: 'pro' | 'college
       promise = {
         id: s.nextPromiseId++, fromPersonId: coachId, toPersonId: req.playerId, type: req.promise.type, measure,
         // A usage promise is due once its games are played (the facts run short until then); `start` at the next game.
-        madeOn: world.date, due: USAGE_PROMISE_TYPES.includes(req.promise.type) ? world.date : addDays(world.date, DAYS_TO_NEXT_GAME), status: 'open', room: me.slot, onBehalfOf: null,
+        madeOn: world.date, due: dueOf(req.promise.type, world.date), status: 'open', room: me.slot, onBehalfOf: null,
         rung: seat.rung, beyondAuthority: !players.mayPromise(seat.rung), fromRecruiting: false, pathBack: false,
       };
       s.promises.push(promise);
@@ -193,6 +224,62 @@ export function talkTo(world: LiveWorld, teamId: number, level: 'pro' | 'college
 }
 /** "Start" is tested at the next game: one week of the weekly calendar. */
 const DAYS_TO_NEXT_GAME = 7;
+
+/** When a promise's test may first run. Fact-driven types are due at once and wait for their facts. */
+function dueOf(type: players.PromiseType, d: WorldDate): WorldDate {
+  if (type === 'start') return addDays(d, DAYS_TO_NEXT_GAME);
+  if (type === 'speak_to_gm') return addDays(d, DAYS_TO_ROSTER_MEETING);
+  return d;
+}
+
+/** Refuses a promise the career cannot hold the user to for this player (level, redshirt line, model). */
+export function promiseAllowed(world: LiveWorld, teamId: number, level: 'pro' | 'college', playerId: number, type: players.PromiseType, ctx: PromiseContext): void {
+  const only = PROMISE_LEVEL[type];
+  if (only && only !== level) throw new Error(`player talks: a ${type} promise is a ${only} promise`);
+  // A role drop already waiting for his answer: the change is in, so "first" can no longer be promised (answer it first).
+  if (type === 'hear_first' && playerTalksState(world).demotions.some((d) => d.playerId === playerId)) throw new Error(`player talks: a role change for ${playerId} is already waiting for your word`);
+  if (type !== 'redshirt' && type !== 'no_redshirt') return;
+  const max = ctx.rule?.('eligibility.redshirt_max_games');
+  if (max === undefined) throw new Error('player talks: no redshirt line in this rule set (eligibility.redshirt_max_games)');
+  const e = world.people.get(playerId)?.playing?.eligibility.college;
+  const ageFrom = ctx.rule?.('eligibility.age_model_first_entry_year');
+  if (ageFrom !== undefined && e?.clockStartYear != null && e.clockStartYear >= ageFrom) throw new Error(`player talks: ${playerId} is under the age model, which has no redshirt line (T5.2.1)`);
+  if (type === 'redshirt' && e?.redshirtUsed) throw new Error(`player talks: ${playerId} has used his redshirt season`);
+  if (regularAppearances(world, teamId, playerId, world.date.seasonYear) > max) throw new Error(`player talks: ${playerId} is past the redshirt line this season`);
+}
+
+/** Facts for compete, speak_to_gm and the redshirt types (see the header); empty when not yet known. */
+function otherFacts(world: LiveWorld, teamId: number, p: players.LedgerPromise, ctx: PromiseContext): Partial<players.PromiseFacts> {
+  switch (p.type) {
+    case 'compete': {
+      const id = String(p.toPersonId);
+      const after = (ctx.practices ?? []).filter((r) => r.dayIndex !== undefined && r.firstTeam !== undefined
+        && (r.seasonYear > p.madeOn.seasonYear || (r.seasonYear === p.madeOn.seasonYear && r.dayIndex >= p.madeOn.dayIndex)));
+      if (!after.length) return {};
+      const first = after[0]!;
+      const week = after.filter((r) => r.seasonYear === first.seasonYear && r.week === first.week);
+      return { firstTeamPracticeReps: week.filter((r) => (r.firstTeam?.[id] ?? 0) > 0).length };
+    }
+    case 'speak_to_gm': return { raisedInRosterMeeting: raisedSince(world, p.toPersonId, p.madeOn) };
+    case 'redshirt': case 'no_redshirt': {
+      const max = ctx.rule?.('eligibility.redshirt_max_games');
+      if (max === undefined) return {};
+      const n = regularAppearances(world, teamId, p.toPersonId, p.madeOn.seasonYear);
+      if (n > max) return { redshirted: false };
+      const over = world.date.seasonYear > p.madeOn.seasonYear || ctx.regularSeasonOver === true;
+      return over ? { redshirted: true } : {};
+    }
+    default: return {};
+  }
+}
+
+/** Writes a judged promise's memory and coach_word change (L1.3.1, L1.3.2) into the store. */
+function writeOutcome(world: LiveWorld, s: PlayerTalksState, coachId: number, p: players.LedgerPromise, o: players.PromiseOutcome, store: Record<string, players.RelationshipRecord>): void {
+  if (o.memoryKind === null) return;
+  const rec = recordOf(world, p.toPersonId, coachId, store);
+  store[`${p.toPersonId}:${coachId}`] = players.applyEvent(rec, { kind: o.memoryKind, date: world.date }, facetsOf(world, p.toPersonId)).record;
+  if (o.outcome === 'kept' || o.outcome === 'broken') s.word = players.applyWordEvent(wordOf(s, coachId), { kind: o.outcome === 'kept' ? 'promise_kept' : 'promise_broken', sourceEventId: p.id });
+}
 
 function sideHas(side: string, unit: string): boolean {
   if (side === 'offense') return unit === 'offense';
@@ -229,11 +316,13 @@ export interface TalksWeek {
  * The weekly pass (from the career year's world pass): judge open promises that are due against the week's
  * facts, write kept and broken memories and coach_word changes, and raise one demotion prompt per role drop.
  */
-export function playerTalksWeek(world: LiveWorld, teamId: number, standings: readonly PlayerStanding[]): TalksWeek {
+export function playerTalksWeek(world: LiveWorld, teamId: number, standings: readonly PlayerStanding[], ctx: PromiseContext = {}): TalksWeek {
   const s = playerTalksState(world);
   const coachId = world.userPersonId;
   const roleNow = new Map(standings.map((p) => [p.id, roleOf(p)] as const));
   const judged: { promiseId: number; outcome: 'kept' | 'broken' | 'void' | 'left' }[] = [];
+  // Demotion prompts still unanswered from an earlier pass: the depth chart has posted without his hearing it first.
+  const unanswered = new Set(s.demotions.map((d) => d.playerId));
   if (coachId !== null) {
     let store: Record<string, players.RelationshipRecord> | null = null;
     s.promises = s.promises.map((p) => {
@@ -241,16 +330,16 @@ export function playerTalksWeek(world: LiveWorld, teamId: number, standings: rea
       const role = roleNow.get(p.toPersonId);
       // He left the roster: L1.3.1 names no outcome for that, so the promise closes as "left" with no memory.
       if (role === undefined) { judged.push({ promiseId: p.id, outcome: 'left' }); return { ...p, status: 'left' as const }; }
-      const facts: players.PromiseFacts = { startedOpeningSnap: role === 'starter', injured: health.isOut(world, p.toPersonId), ...usageFacts(world, teamId, p) };
+      const injured = !NOT_VOIDED_BY_INJURY.includes(p.type) && health.isOut(world, p.toPersonId);
+      const facts: players.PromiseFacts = {
+        startedOpeningSnap: role === 'starter', injured, ...usageFacts(world, teamId, p), ...otherFacts(world, teamId, p, ctx),
+        ...(p.type === 'hear_first' && unanswered.has(p.toPersonId) ? { roleChangePostedBeforeTalk: true } : {}),
+      };
       const o = players.judgePromise(p, facts, world.date);
       if (o.outcome === 'pending') return p;
       judged.push({ promiseId: p.id, outcome: o.outcome });
-      if (o.memoryKind !== null) {
-        store ??= { ...relationshipStore(world).records };
-        const rec = recordOf(world, p.toPersonId, coachId, store);
-        store[`${p.toPersonId}:${coachId}`] = players.applyEvent(rec, { kind: o.memoryKind, date: world.date }, facetsOf(world, p.toPersonId)).record;
-        if (o.outcome === 'kept' || o.outcome === 'broken') s.word = players.applyWordEvent(wordOf(s, coachId), { kind: o.outcome === 'kept' ? 'promise_kept' : 'promise_broken', sourceEventId: p.id });
-      }
+      store ??= { ...relationshipStore(world).records };
+      writeOutcome(world, s, coachId, p, o, store);
       return o.promise;
     });
     if (store) world.systemState.set(RELATIONSHIPS_KEY, { records: store } satisfies RelationshipStore);
@@ -275,6 +364,13 @@ export function answerDemotion(world: LiveWorld, playerId: number, choice: playe
   const store = { ...relationshipStore(world).records };
   const rec = recordOf(world, playerId, coachId, store);
   store[`${playerId}:${coachId}`] = players.applyEvent(rec, { kind: m.kind, date: world.date, ...(m.strength !== undefined ? { strength: m.strength } : {}) }, facetsOf(world, playerId)).record;
+  // "You will hear it from me first" (L1.3.1): kept only when the user tells him himself before the chart posts.
+  s.promises = s.promises.map((p) => {
+    if (p.status !== 'open' || p.type !== 'hear_first' || p.toPersonId !== playerId) return p;
+    const o = players.judgePromise(p, { roleChangePostedBeforeTalk: choice !== 'tell_now' }, world.date);
+    writeOutcome(world, s, coachId, p, o, store);
+    return o.promise;
+  });
   world.systemState.set(RELATIONSHIPS_KEY, { records: store } satisfies RelationshipStore);
   s.demotions.splice(i, 1);
 }
