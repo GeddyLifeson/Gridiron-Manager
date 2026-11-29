@@ -21,3 +21,7 @@ export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
 } from './pipeline.ts';
+export {
+  STREAM_BOOKS, STREAM_FAMILY, BOOK_MENTORS, bookLevelOf, familiesOf, mentorsOf, personBook, systemBook, callersOf, sideBookOf, teamBookOf, teamBook,
+  type BookLevel, type CallSide, type TeamCallers,
+} from './books.ts';
