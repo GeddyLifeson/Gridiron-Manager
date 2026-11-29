@@ -4,7 +4,7 @@
 // runs the offseason into the next season, and reloads the save to check it round-trips.
 //
 // Run:  npx tsx scripts/ui/click-through.ts [--url http://localhost:5173/] [--starts college-origin,pro-preset]
-//       [--weeks 30] [--out test-results/click-through] [--no-buttons]
+//       [--weeks 30] [--out test-results/click-through] [--no-buttons] [--no-season]
 // Needs the dev server (npm run dev) or any served build at --url. Writes report.md and report.json to --out.
 // Nothing here ships; it is test tooling (Q1.5.3 route crawl, extended to controls and flows).
 import { chromium, type Browser, type Page } from 'playwright';
@@ -23,6 +23,7 @@ const OUT = opt('out', 'test-results/click-through');
 const STARTS = opt('starts', 'college-origin,pro-preset').split(',');
 const WEEKS = Number(opt('weeks', '40'));
 const BUTTONS = !args.includes('--no-buttons');
+const SEASON = !args.includes('--no-season');
 const MAX_CONTROLS = Number(opt('max-controls', '60'));
 
 // Controls that move the career (tested in the season flow, not during the screen crawl), or leave it.
@@ -45,6 +46,17 @@ async function settle(p: Page, ms = 300_000): Promise<void> {
     const busy = await p.evaluate(() => /Working…|Opening .*season|games done|starting the week/i.test(document.body.innerText) || !!document.querySelector('[data-week-progress]'));
     if (!busy) return;
     await sleep(500);
+  }
+}
+
+/** Waits until the main region stops changing (screens render their models after the first paint). */
+async function stable(p: Page, ms = 4000): Promise<void> {
+  let last = ''; const t0 = Date.now();
+  for (;;) {
+    await sleep(200);
+    const now = await p.innerText('main').catch(() => '');
+    if (now === last && now.split('\n').length > 1 || Date.now() - t0 > ms) return;
+    last = now;
   }
 }
 
@@ -130,7 +142,7 @@ async function goScreen(p: Page, hub: string, id: string): Promise<boolean> {
   const b = p.locator(`.gm-screens [data-screen="${id}"]`);
   if (!(await b.count())) return false;
   await b.click();
-  await sleep(250);
+  await stable(p);
   return (await p.getAttribute('.gm-shell', 'data-screen')) === id;
 }
 
@@ -141,7 +153,8 @@ async function classify(p: Page): Promise<{ verdict: Verdict; note: string; char
   if (/Its package has not been merged yet/.test(body)) return { verdict: 'fail', note: 'placeholder: no route source', chars: body.length };
   if (/This screen needs /.test(body)) return { verdict: 'warn', note: body.match(/This screen needs [^.]*/)![0], chars: body.length };
   if (missing.length) return { verdict: 'fail', note: `binding missing: ${missing.join(', ')}`, chars: body.length };
-  if (/error|could not|failed|undefined|NaN/i.test(body)) return { verdict: 'warn', note: `text: ${(body.match(/.{0,60}(error|could not|failed|undefined|NaN).{0,60}/i) ?? [''])[0]}`, chars: body.length };
+  const bad = /\b(undefined|NaN|null|\[object Object\]|could not|failed|threw)\b|Error:/;
+  if (bad.test(body)) return { verdict: 'warn', note: `text: ${(body.match(new RegExp(`.{0,60}(${bad.source}).{0,60}`)) ?? [''])[0]}`, chars: body.length };
   if (body.length < 40) return { verdict: 'warn', note: `nearly empty: "${body.replace(/\n/g, ' / ')}"`, chars: body.length };
   return { verdict: 'pass', note: 'renders', chars: body.length };
 }
@@ -233,6 +246,8 @@ async function playYear(p: Page, start: string, errors: string[], flows: FlowRes
     }
     await settle(p);
     const after = await snapshot(p);
+    const s1 = await seasonPanel(p);
+    process.stdout.write(`${start} season step ${w}: ${s1.stage} ${s1.record} ${s1.last}\n`);
     if (after === before) { stuck++; if (stuck > 3) { flows.push({ start, flow: 'season.advance', verdict: 'fail', note: `stuck at ${s.stage}, record ${s.record}` }); break; } } else stuck = 0;
   }
   const end = await seasonPanel(p);
@@ -316,7 +331,7 @@ async function main(): Promise<void> {
         process.stdout.write(`${start} ${s.id} ${verdict} ${controls.length} controls\n`);
       }
       errors.splice(0);
-      await playYear(p, start, errors, flows);
+      if (SEASON) await playYear(p, start, errors, flows);
       await saveRoundTrip(p, start, flows);
       flows.push({ start, flow: 'run.time', verdict: 'pass', note: `${Math.round((Date.now() - t0) / 1000)} s` });
     } catch (e) {
