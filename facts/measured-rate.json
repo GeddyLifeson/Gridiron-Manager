@@ -11286,15 +11286,28 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.6847
+    },
+    {
+     "citation": "ESPN play-by-play (sportsdataverse espn_nfl_pbp release), regular seasons 2022 to 2024 (815 games), same band computed by the project: 0.6827 against the stored 0.6847, within the 0.01 tolerance so counted as agreeing",
+     "locator": "research/tuning/conversion-curve/espn_conversion_by_distance.py and espn_conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-pbp",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Second collection (ESPN play-by-play) gives 0.6827, within 0.01 (the tolerance PR 277 uses for these rows)."
     }
    ],
    "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
@@ -11327,7 +11340,7 @@
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
    ],
-   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source. ESPN play-by-play gives 0.5718 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0492",
@@ -11357,7 +11370,7 @@
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
    ],
-   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source. ESPN play-by-play gives 0.5415 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0493",
@@ -11387,7 +11400,7 @@
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
    ],
-   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source. ESPN play-by-play gives 0.4984 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0494",
@@ -11406,15 +11419,28 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.381
+    },
+    {
+     "citation": "ESPN play-by-play (sportsdataverse espn_nfl_pbp release), regular seasons 2022 to 2024 (815 games), same band computed by the project: 0.3885 against the stored 0.381, within the 0.01 tolerance so counted as agreeing",
+     "locator": "research/tuning/conversion-curve/espn_conversion_by_distance.py and espn_conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-pbp",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Second collection (ESPN play-by-play) gives 0.3885, within 0.01 (the tolerance PR 277 uses for these rows)."
     }
    ],
    "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
@@ -11447,7 +11473,7 @@
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
    ],
-   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source. ESPN play-by-play gives 0.3065 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0496",
@@ -11477,7 +11503,7 @@
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
    ],
-   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source. ESPN play-by-play gives 0.1693 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0497",
@@ -11496,15 +11522,28 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.6888
+    },
+    {
+     "citation": "ESPN play-by-play (sportsdataverse espn_nfl_pbp release), regular seasons 2022 to 2024 (815 games), same band computed by the project: 0.6811 against the stored 0.6888, within the 0.01 tolerance so counted as agreeing",
+     "locator": "research/tuning/conversion-curve/espn_conversion_by_distance.py and espn_conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-pbp",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Second collection (ESPN play-by-play) gives 0.6811, within 0.01 (the tolerance PR 277 uses for these rows)."
     }
    ]
   },
@@ -11525,15 +11564,28 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.5694
+    },
+    {
+     "citation": "ESPN play-by-play (sportsdataverse espn_nfl_pbp release), regular seasons 2022 to 2024 (815 games), same band computed by the project: 0.5664 against the stored 0.5694, within the 0.01 tolerance so counted as agreeing",
+     "locator": "research/tuning/conversion-curve/espn_conversion_by_distance.py and espn_conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-pbp",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Second collection (ESPN play-by-play) gives 0.5664, within 0.01 (the tolerance PR 277 uses for these rows)."
     }
    ]
   },
@@ -11554,15 +11606,28 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.4889
+    },
+    {
+     "citation": "ESPN play-by-play (sportsdataverse espn_nfl_pbp release), regular seasons 2022 to 2024 (815 games), same band computed by the project: 0.4972 against the stored 0.4889, within the 0.01 tolerance so counted as agreeing",
+     "locator": "research/tuning/conversion-curve/espn_conversion_by_distance.py and espn_conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-pbp",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Second collection (ESPN play-by-play) gives 0.4972, within 0.01 (the tolerance PR 277 uses for these rows)."
     }
    ]
   },
@@ -11593,7 +11658,8 @@
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
-   ]
+   ],
+   "notes": "ESPN play-by-play gives 0.4693 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0501",
@@ -11622,7 +11688,8 @@
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
-   ]
+   ],
+   "notes": "ESPN play-by-play gives 0.4034 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0502",
@@ -11651,7 +11718,8 @@
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
-   ]
+   ],
+   "notes": "ESPN play-by-play gives 0.3242 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0503",
@@ -11680,7 +11748,8 @@
      "status": "1 of 3",
      "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
     }
-   ]
+   ],
+   "notes": "ESPN play-by-play gives 0.1708 for the same band (2026-11-29); outside the 0.01 tolerance, likely the two feeds' different distance and penalty handling, so it is not counted and the row stays 1 of 3."
   },
   {
    "id": "F-measured-rate-0504",
