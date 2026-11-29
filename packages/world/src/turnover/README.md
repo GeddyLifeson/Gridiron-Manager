@@ -210,7 +210,12 @@ position as the league's best. Nothing here is tuned to hit the targets.
 - OS-01 (C8.1.1 rule 4, CBA Art. 9 s.3). After the AI tenders post, each AI-tendered restricted player may draw one offer sheet: every other AI club (not the user's) offers his market line, above the tender, and signs when its walk-away number tops the offer by `aiKeep.offerSheetMargin` plus `aiKeep.offerSheetPickMargin` divided by the compensation round, and the offer fits under its cap. The best ratio wins (one sheet at a time, Art. 9 s.3(d)). A club that no longer holds its pick in that round of this year's draft cannot sign (s.3(c)).
 - OS-02 (Art. 9 s.3). The prior club matches when the offer is within its own walk-away number: he stays at the offer's terms (`player_terms_agreed` kind `offer_sheet_matched`, replacing the tender). Otherwise he joins the new club (`player_signed` and `player_terms_agreed` kind `offer_sheet`) and the new club's pick in the compensation round of this year's draft goes to the prior club (systemState `draft_picks`). Real rate: offer sheets are rare (2006 two, 2010-13 one, Emmanuel Sanders, matched), research file plans/research/ai-keep-offer-sheets-2026-11-29.md; target 0 to 1 a league year (1 of 3).
 - AK-05 (CBA Art. 9 s.2(b)(iv), read on overthecap.com 2026-11-29, primary text). From 2023 the qualifying-offer amounts rise each year by the cap's percentage increase, so a world year with no tender table takes the last sourced table (2026) times the world cap ratio (league `marketRules` `capRatio`). Before this, every year after 2026 had no table and no AI club could tender a restricted player. Measure 2027-31 (before the fix, tender table missing): tags 0, 0, 0, 12, 27, so `aiKeep.tagMarketShare` 0.9 tags too many once unrestricted players exist (real 2 to 15); recalibration open.
-- OS-03. The user's tendered players draw no AI offer sheets yet: that needs a match prompt on the free agent market screen.
+- OS-03 (Art. 9 s.3). AI clubs bid on the user's tendered restricted players too. When the user's market opens the
+  league year, `offerSheetPreview` reads the sheet each other club would sign (the same `offerSheet` rule as on AI
+  clubs' players; read only, nothing logged) and the free agency screen asks him to match (he stays at the sheet's
+  terms, which must fit under the cap) or let him go (he joins the new club; the user's club takes the tender's pick).
+  His answers ride in `UserBoards.offerSheets` and settle in the moves step after his kept players' terms post. A sheet
+  left unanswered is not matched: the right of first refusal lapses (Art. 9 s.3).
 - OS-04. A bidder offers at least one dollar above what it reads the prior club would pay the player (the prior club's
   general manager profile and team needs applied to the bidder's own grade), since a matched sheet only ties up its cap
   room for the five-day match window (Art. 9 s.3). The first measure without this read gave 27 sheets in one league year,
@@ -228,6 +233,13 @@ position as the league's best. Nothing here is tuned to hit the targets.
   year keep an unrestricted player worth his tag, so `aiKeep.tagMarketShare` is 0 and the world tags 1 to 4 players a
   year (mean 1.8) against 7.7 (2020-26, F-dmkt-0014; 2025 2, 2026 4). The gap is a missing mechanism, not a threshold:
   real clubs tag when long-term talks fail, and world clubs re-sign every kept player at his market line. Flagged.
+- AK-10 (F-dmkt-0018: CBA Art. 10 s.2 plus PFN, SI, Fox Business). Clubs tag when long-term talks fail. A player whose
+  market line tops his club's walk-away number over the line's years has failed talks; `letWalk` keeps him back when
+  the club will tag him instead, and `keepTerms` tags him. The tag is one year, so the club weighs it against its
+  one-year walk-away number, at `aiKeep.tagOneYearShare` of the tag. Probe 2030-33 (seeds c0ffee02, c0ffee03): at
+  share 1.0 2.9 tags a year (up from 1.8 before failed talks counted), 0.8 6.5, 0.77 7.6 (range 0 to 12) against 7.7
+  (range 2 to 15). The share below 1 is a calibration value (no source for the premium a club pays over its own read
+  rather than lose a player for nothing). letWalk and keepTerms read one plan per club and cycle (`keepPlan`).
 - AK-06. `gmPolicy({ probe })` reports each AI club's best tag ratio and each tendered player's best offer-sheet ratio,
   so one measure counts tags and sheets for any threshold. Calibration only; play never reads it.
 - TM-01 (C11.6.2, L8.2.5, FM-05). Other clubs' players the user's club reached before the window ride in `UserBoards.earlyContacts`; when the market opens the moves step commits each as the user's own act (`early_contact_player`, source user) into the compliance pipeline, so detection, cases and penalties are the league ladder's, as for AI general managers. The act is committed, never decided, and its gain is 0 wins.

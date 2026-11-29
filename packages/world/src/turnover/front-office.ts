@@ -404,7 +404,8 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
   // AK-01 to AK-03, AK-10 (C6.4.3, C8.1.1, Art. 10): an AI club's expiring players and its one franchise tag.
   // A player re-signs long term when the club's walk-away number over his market line's years covers the line;
   // when it does not, long-term talks have failed and he walks, unless the club tags him: the tag is one year, so
-  // the club weighs it against its one-year walk-away number. A player whose talks succeed is tagged only when his
+  // the club weighs it against its one-year walk-away number (`aiKeep.tagOneYearShare` of the tag, calibrated to
+  // F-dmkt-0014). A player whose talks succeed is tagged only when his
   // line stands at least `aiKeep.tagMarketShare` of the tag (the tag is then the cheaper way to keep him).
   const keepPlan = (pc: PolicyContext, teamId: number): KeepPlan => {
     const cyc = cycleOf(pc);
@@ -436,7 +437,8 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       cands.push({ id, walk, walk1, scale: m.scaleCents, tag, cls, x });
     }
     const share = param('aiKeep.tagMarketShare');
-    const eligible = cands.filter((k) => k.cls === 'unrestricted' && k.walk1 >= k.tag && (k.walk < k.scale || k.scale >= k.tag * share));
+    const oneYear = param('aiKeep.tagOneYearShare');
+    const eligible = cands.filter((k) => k.cls === 'unrestricted' && k.walk1 >= k.tag * oneYear && (k.walk < k.scale || k.scale >= k.tag * share));
     if (opts.probe) {
       const best = cands.filter((k) => k.cls === 'unrestricted' && Number.isFinite(k.tag)).sort((a, b) => b.walk1 / b.tag - a.walk1 / a.tag || a.id - b.id)[0];
       if (best) {

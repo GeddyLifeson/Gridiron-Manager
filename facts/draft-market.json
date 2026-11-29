@@ -663,6 +663,63 @@
           "reason": "First load: league-wide counts from news reports"
         }
       ]
+    },
+    {
+      "id": "F-dmkt-0018",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Clubs use the franchise tag on a pending unrestricted free agent when they have not reached a long-term contract with him before the tag window closes; a tagged player may still sign a multiyear deal until July 15, or plays the year on the tag.",
+      "value": 1,
+      "unit": "rule",
+      "validFor": "2020-2026",
+      "sources": [
+        {
+          "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text)",
+          "locator": "Article 10 Section 2 (text copy cba_2020.txt, lines 3297 and 3418)",
+          "dateRead": "2026-11-29",
+          "howRead": "primary text",
+          "independenceGroup": "nfl-nflpa-cba-2020",
+          "primary": true,
+          "quote": "July 15 of the League Year"
+        },
+        {
+          "citation": "Pro Football Network, What Is the NFL Franchise Tag, and How Does It Work? (https://www.profootballnetwork.com/nfl-franchise-tag-how-it-works/), 2025-02-17",
+          "locator": "How Does the NFL Franchise Tag Work?",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "pro-football-network",
+          "primary": false,
+          "quote": "The franchise tender is often used when a club cannot finalize a long-term contract extension"
+        },
+        {
+          "citation": "Sports Illustrated, Explaining the franchise tag and how it works (https://www.si.com/nfl/explaining-franchise-tag-how-it-works), 2025-03-11",
+          "locator": "Body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sports-illustrated",
+          "primary": false,
+          "quote": "If reaching an agreement isn't so easy, however, teams can opt to use the franchise tag in order to keep the player."
+        },
+        {
+          "citation": "Fox Business, What is the NFL's franchise tag? (https://www.foxbusiness.com/sports/nfl-franchise-transition-tag-explained), 2020-07-07",
+          "locator": "Dak Prescott example",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "fox-business",
+          "primary": false,
+          "quote": "after talks on a long-term extension failed to yield an agreement"
+        }
+      ],
+      "usedBy": [],
+      "notes": "The mechanism behind AK-10 (world turnover keepTerms): an AI club tags a player whose long-term talks failed (his market line tops the club's multi-year walk-away number) when its one-year walk-away number covers the tag. A Colts.com explainer (2024-02-20) read the same session states only the July 15 extension deadline, not the fallback. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "Verified",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "First load: CBA primary text plus three secondary groups"
+        }
+      ]
     }
   ]
 }
