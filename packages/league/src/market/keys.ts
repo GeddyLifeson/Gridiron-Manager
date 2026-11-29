@@ -65,7 +65,7 @@ export interface MarketRules {
 
 const TENDER_LEVELS = ['rofr', 'original_round', 'second_round', 'first_round', 'first_round_waived'] as const;
 
-const TENDER_KEY = /^fa\.rfa_tender_(\d{4})_rofr$/;
+const TENDER_KEY = /^fa\.rfa_tender_(\d+)_rofr$/;
 
 /**
  * C8.1.1, CBA Art. 9 s.2(b)(iv): from the 2023 League Year the qualifying-offer amounts rise each year by the
