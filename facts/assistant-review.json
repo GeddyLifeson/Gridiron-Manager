@@ -638,12 +638,54 @@
     }
    ],
    "usedBy": [],
-   "notes": "Shows F-assistant-review-0012 (4.3%) is low for all retained-coach staffs: its 12 teams were picked for a head coach who lasted four seasons. One offseason only; count 2022->23 and 2023->24 for these teams before refitting the boss floor.",
+   "notes": "Shows F-assistant-review-0012 (4.3%) is low for all retained-coach staffs: its 12 teams were picked for a head coach who lasted four seasons. The same teams' other two offseasons: 8.5% (2022->23) and 12.0% (2023->24); see F-assistant-review-0020.",
    "status": "1 of 3",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
+     "reason": "First load."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0020",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL assistant coaches let go in the offseason by head coaches who stayed, all retained-coach teams, 2022->23 to 2024->25: 123 of 1,677 staff slots (7.3 percent a year; 6.4, 8.3 and 7.4 percent by offseason). The 12 stable teams of the first tally let go 38 of 790 (4.8 percent), the other teams 85 of 887 (9.6 percent).",
+   "value": 0.073,
+   "unit": "ratio",
+   "validFor": "2023-2025 offseasons",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, research/assistant-departures/other-teams-2025/README.md (Wikipedia staff boxes of every retained-coach team not in the first tally, one news source per departure)",
+     "locator": "Two more offseasons, table, All",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-other-teams-2025",
+     "primary": false,
+     "quote": "All | 85 / 887 = 9.6% | 38 / 790 = 4.8% | 123 / 1677 = 7.3%",
+     "value": 0.073
+    },
+    {
+     "citation": "Gridiron Manager research, research/assistant-departures/tally.csv and unknowns-repass.csv (12 teams whose head coach lasted 2022-2025)",
+     "locator": "fired_not_retained rows, 34 plus 4 from the re-pass",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-staff-tally",
+     "primary": false,
+     "quote": "34 / 790 = 0.043 ... re-pass found 4 more firings (38 of 790 = 4.8%)"
+    }
+   ],
+   "usedBy": [
+    "coach-ai boss floor_base"
+   ],
+   "notes": "Two team sets counted by different passes; the 12-team set is a lower bound (54 departures still unknown) and chosen for stable head coaches, the other set has reasons for 85 percent of departures. The league trackers (F-assistant-review-0015) miss most position coaches and give only a floor (2.7-3.0 percent). Upper bound with parted ways 9.7 percent.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
      "reason": "First load."
     }
    ]
