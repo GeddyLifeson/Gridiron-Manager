@@ -36,3 +36,18 @@ Chosen: floor 64 at standards 50, so `floor_base` 49 (`floor_slope` 0.3 kept; un
 - One seed, one small world, three to six seasons. The two-season rule is untested by data (no sample team had two
   losing seasons in a row) and 6 of the 34 tally firings came after one season in the window.
 - Target is 1 of 3: a second, independent count (team sites, local papers, college) is owed.
+
+## Verification run with floor_base 49 (real turnover digest, same seed, 4 seasons) — CALIBRATION DOES NOT HOLD
+| season reviewed | kept | role reduced | not renewed | share not renewed |
+|---|---|---|---|---|
+| 1 | 1041 | 129 | 0 | 0% (no second strike possible) |
+| 2 | 1014 | 12 | 109 | 9.6% |
+| 3 | 1028 | 18 | 6 | 0.6% |
+| 4 | 1019 | 15 | 10 | 1.0% |
+
+The offline sweep averaged a one-time purge. In play, almost everyone low in season 1 is low again in season 2
+(grades follow a fixed accuracy trait), is let go, and is replaced by someone graded higher; after that the rate
+falls to about 1%, far under 4.3%. Real firings are much less predictable (24 of 34 in the tally came after a
+winning year, 6 after one season on the box). Next: the decision needs season-to-season change that the grades
+lack (or a chance-based decision around the floor), then recalibrate on seasons 3+ only. floor_base 49 stays as
+an interim value (better than the old floor that let nobody go) and is NOT calibrated.
