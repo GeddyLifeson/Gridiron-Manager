@@ -69,9 +69,18 @@ async function gateMode(platform: Platform): Promise<boolean> {
  * The sound stack (engine, crowd, cadence, ambience, menu music, captions) from the user's settings,
  * kept in step with every later change. Silent, never fatal, where there is no Web Audio.
  */
-async function startSound(): Promise<sound.SoundStage | null> {
+async function openSettings(): Promise<settings.SettingsStore | null> {
   try {
-    const { store } = await settings.SettingsStore.open(settings.keyValueSettingsBackend(window.localStorage));
+    return (await settings.SettingsStore.open(settings.keyValueSettingsBackend(window.localStorage))).store;
+  } catch (e) {
+    console.warn('settings not opened:', e);
+    return null;
+  }
+}
+
+async function startSound(store: settings.SettingsStore | null): Promise<sound.SoundStage | null> {
+  if (!store) return null;
+  try {
     const stage = sound.createBrowserSoundStage(sound.settingsGetter(store.all()));
     if (!stage) return null;
     store.onChange(() => stage.applySettings(sound.settingsGetter(store.all())));
@@ -108,8 +117,10 @@ async function main() {
   const savesOnly = query.get('saves') === '1';
   const devTools = query.get('dev') === '1';
   const leagueContent = { proLeague, college, proLeagueRules, collegeLeagueRules };
+  // One settings store for the sound stage and the settings screen, so a change on the screen reaches both.
+  const settingsStore = await openSettings();
   createRoot(document.getElementById('root')!).render(
-    <App platform={platform} golden={golden as GoldenReport} soundStage={await startSound()} {...(savesOnly ? {} : { newGame })} leagueContent={leagueContent}
+    <App platform={platform} golden={golden as GoldenReport} soundStage={await startSound(settingsStore)} settingsStore={settingsStore} {...(savesOnly ? {} : { newGame })} leagueContent={leagueContent}
       quickCareer={quick === 'pro' || quick === 'college' ? quick : null} devTools={devTools} weekPool={weekPool} />,
   );
 }

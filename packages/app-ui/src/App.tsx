@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   WorldService, runGolden, compareGolden, goldenInputs, VERSIONS,
-  type Platform, type WorldSummaryModel, type GoldenReport, newgame, type play,
+  type Platform, type WorldSummaryModel, type GoldenReport, newgame, type play, settings,
 } from '@gm/app-services';
 import { NewGameFlow } from './screens/new-game/index.ts';
 import { SoundStageCaptions, type SoundStage } from './audio/stage/index.ts';
@@ -27,6 +27,8 @@ export interface AppProps {
   devTools?: boolean;
   /** Where the season's other games are played: the shell's Web Worker pool (P2.1.2). Absent plays them in place. */
   weekPool?: play.WeekPool;
+  /** The user's settings store, opened by the shell host (the browser: local storage). Absent keeps settings for this run only. */
+  settingsStore?: settings.SettingsStore | null;
   /**
    * The new-game flow (coach, history length, the past played, review, rerun, start). Absent keeps the
    * phase 0 new-career box. `onStart` belongs to the career root; without one the phase 0 world opens.
@@ -63,7 +65,16 @@ function randomSeedHex(): string {
   return a.toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
 
-export function App({ platform, golden, soundStage = null, newGame, leagueContent, consoleConfig, quickCareer = null, devTools = false, weekPool }: AppProps) {
+export function App({ platform, golden, soundStage = null, newGame, leagueContent, consoleConfig, quickCareer = null, devTools = false, weekPool, settingsStore: hostSettings = null }: AppProps) {
+  // The settings store (O5.3): the host's, else one kept in memory for this run. The career root's settings screen
+  // and the shell's display read it.
+  const [settingsStore, setSettingsStore] = useState<settings.SettingsStore | null>(hostSettings);
+  useEffect(() => {
+    if (hostSettings) { setSettingsStore(hostSettings); return; }
+    let live = true;
+    void settings.SettingsStore.open(settings.memorySettingsBackend()).then((r) => { if (live) setSettingsStore(r.store); });
+    return () => { live = false; };
+  }, [hostSettings]);
   // A host without the new-game flow is the phase 0 build itself: its panels stay.
   const devPanels = devTools || !newGame;
   const [career, setCareer] = useState<CareerPort | null>(null);
@@ -187,7 +198,7 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
   const s = summary?.data;
   if (career) return (<>
     {saveError && <p role="alert" style={{ ...box, margin: 8, borderColor: 'var(--accent)' }}>{saveError}</p>}
-    <CareerRoot port={career} soundStage={soundStage} />
+    <CareerRoot port={career} soundStage={soundStage} settings={settingsStore} />
   </>);
   return (
     <main style={{ maxWidth: 860, margin: '0 auto', padding: '16px' }}>
