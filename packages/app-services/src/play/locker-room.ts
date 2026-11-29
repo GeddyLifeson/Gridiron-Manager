@@ -230,8 +230,10 @@ function crisisContext(world: LiveWorld, teamId: number, level: string): crisis.
     stream: (scope) => stream(world.seed, STREAM_CRISIS, scope),
     sink: {
       append(d) {
+        // A world made without the crisis types (older test worlds) or a team below the type's tier keeps the
+        // crisis in the engine's state only: nothing is written and a later event carries no cause (MA-66).
         const def = world.logOptions.registry.get(d.type);
-        if (def && d.tier > def.minTier) return 0;
+        if (!def || d.tier > def.minTier) return 0;
         const r = world.log.emit({
           type: d.type, date: d.when.date, period: d.when.period, clockTenths: d.when.clockTenths, competitionId: d.competitionId,
           teamId: d.where.teamId, venueId: d.where.venueId, actors: d.actors, subjects: d.subjects, payload: d.payload,

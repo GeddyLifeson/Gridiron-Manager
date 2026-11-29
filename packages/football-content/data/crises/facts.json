@@ -37,12 +37,11 @@
     },
     {
      "citation": "Leal, Gertz and Piquero 2015, Journal of Criminal Justice 43(5) 397-403 (via Sports Illustrated 2015-08-25 and the RePEc abstract; research/locker-room-talk-sources-2026-11-29.md (project research file, 2026-11-29))",
-     "locator": "NFL arrest rate 3,740 per 100,000 in 2013 against 4,889 for the general population; NFL data 'derived from public records and online databases'",
+     "locator": "NFL arrest rate 3,740 per 100,000 in 2013 against 4,889 for the general population; NFL data 'derived from public records and online databases'; one year (2013), so no value is compared with the 2000 to 2014 rate",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
      "independenceGroup": "sdut-database",
-     "primary": false,
-     "value": 0.0374
+     "primary": false
     }
    ],
    "status": "2 of 3",
