@@ -26,7 +26,7 @@ const SEED = '3a5c7e9b1d2f4608';
 
 type Status = 'pass' | 'break';
 const SCREENS = 'fix thread: feed the unrouted team screens (audit item 7)';
-const NO_THREAD = 'NO FIX THREAD: the app root never builds play.CareerYear';
+const NO_THREAD = 'PR 432 (run the full career year in the app); this probe starts a quick-start port with no world, so point it at the career-year port once 432 lands';
 /** Expected status of every probe; a break names who owns its fix. Flip a row to pass when the fix lands. */
 const EXPECTED: Readonly<Record<string, { status: Status; owner?: string }>> = {
   'app.call-sheet': { status: 'pass' },
