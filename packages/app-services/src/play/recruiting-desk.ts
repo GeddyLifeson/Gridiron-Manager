@@ -39,6 +39,11 @@ const USER_LOOK_SKILL = 0.5;
 export class RecruitingDesk {
   private queue: QueuedAct[] = [];
   private readonly log: ActRecord[] = [];
+  /**
+   * The world's last recruiting day for the user's program (its context and class), for the board screen
+   * (RB-01). Not saved: after a load the board waits for the next recruiting Wednesday of the world's pass.
+   */
+  private last: { readonly ctx: rec.RecruitingContext; readonly hook: rec.ComplianceHook; readonly classYear: number; readonly day: number; readonly programs: readonly rec.ProgramInfo[] } | null = null;
 
   static restore(save: RecruitingDeskSave): RecruitingDesk {
     if (save.version !== 1) throw new Error(`recruiting desk: save version ${String(save.version)} is not supported`);
@@ -52,6 +57,8 @@ export class RecruitingDesk {
   queueAct(a: QueuedAct): void { this.queue.push(a); }
   get queued(): readonly QueuedAct[] { return this.queue; }
   get record(): readonly ActRecord[] { return this.log; }
+  /** The world's last recruiting day for the user's program, or null before the first one since the start or a load. */
+  get lastDay(): { readonly ctx: rec.RecruitingContext; readonly hook: rec.ComplianceHook; readonly classYear: number; readonly day: number; readonly programs: readonly rec.ProgramInfo[] } | null { return this.last; }
 
   /** The world binding for the user's program: `teamId` is left out of the AI programs and acts through this desk. */
   binding(teamId: number): wrec.UserRecruiting {
@@ -59,6 +66,8 @@ export class RecruitingDesk {
   }
 
   private takeDay(teamId: number, d: wrec.UserRecruitingDay): void {
+    // The newest class open on the day is the one the board shows (two overlap from January to signing day).
+    if (!this.last || d.day > this.last.day || d.classYear >= this.last.classYear) this.last = { ctx: d.ctx, hook: d.hook, classYear: d.classYear, day: d.day, programs: d.programs };
     const prog = d.programs.find((p) => p.teamId === teamId);
     if (!prog) return;
     // The head coach names his off-campus recruiters as every program does each week (T4.2.2).

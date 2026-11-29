@@ -4,7 +4,7 @@
 // role report after the game shows the user's entries beside what the film shows. No football logic here: the
 // view shapes are declared structurally because app-ui may import only the public entry of app-services, which
 // gains these models when the integrator adds them (CR-G79-1).
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import TEXT from './text.json';
 
 const STRINGS: Record<string, string> = (TEXT as { strings: Record<string, string> }).strings;
@@ -38,6 +38,12 @@ export interface SeatPanelView {
   line: readonly { id: number; kind: string; fromSeat: number; text: string }[];
   queued: readonly { id: number; channel: ChannelName; ageS: number }[];
   simulated: boolean;
+  /** The charter's open row (S5.3.2); absent or null when no snap is open to chart. */
+  chart?: { playId: number; fields: Readonly<Record<string, readonly string[]>>; filled: Readonly<Record<string, string | null>> } | null;
+  /** The open decision card (S5.3.3); absent or null when no decision is open. */
+  decision?: { momentId: number; kind: string; options: readonly string[]; secondsLeft: number; sent: string | null } | null;
+  /** The open substitution (S5.2.1); absent or null when his group needs no change. */
+  sub?: { callId: number; unit: 'offense' | 'defense'; personnel: string; onField: readonly number[]; group: readonly number[]; secondsLeft: number; sent: boolean } | null;
 }
 
 export interface RoleReportPanelView {
@@ -79,6 +85,70 @@ function PickLists({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatComm
   );
 }
 
+/** The charter's row for the last snap (S5.3.2): one tap per field, sent as he goes; graded at the next snap. */
+function ChartForm({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
+  const c = v.chart ?? null;
+  return (
+    <section aria-label={st('seat.chart.title')} data-panel="charting_form">
+      <h3>{st('seat.chart.title')}</h3>
+      {c === null ? <p>{st('seat.chart.none')}</p> : Object.entries(c.fields).map(([field, opts]) => (
+        <div key={field} role="group" aria-label={st(`seat.chart.f.${field}`)} data-chart-field={field}>
+          <span>{st(`seat.chart.f.${field}`)}</span>
+          {opts.map((o) => (
+            <button key={o} type="button" disabled={readOnly} aria-pressed={c.filled[field] === o}
+              onClick={() => send({ type: 'seat.chart_row', playId: c.playId, row: { [field]: o } })}>{words(o)}</button>
+          ))}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** The game-management decision card (S5.3.3): one tap sends the advice up the head coach's channel before the timer ends. */
+function DecisionCard({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
+  const d = v.decision ?? null;
+  return (
+    <section aria-label={st('seat.advice.title')} data-panel="decision_card">
+      <h3>{st('seat.advice.title')}</h3>
+      {d === null ? <p>{st('seat.advice.none')}</p> : (
+        <div role="group" aria-label={st(`seat.advice.k.${d.kind}`)} data-moment={d.momentId}>
+          <p>{st(`seat.advice.k.${d.kind}`)} · {st('seat.advice.left', { s: Math.ceil(d.secondsLeft) })}</p>
+          {d.options.map((o) => (
+            <button key={o} type="button" disabled={readOnly || d.sent !== null || d.secondsLeft <= 0} aria-pressed={d.sent === o}
+              onClick={() => send({ type: 'seat.advise', momentId: d.momentId, choice: o, reason: '' })}>{st(`seat.advice.o.${o}`)}</button>
+          ))}
+          {d.sent !== null ? <p>{st('seat.advice.sent')}</p> : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The substitution counter (S5.2.1): pick who of his group is on the field for the call heard, then send them in. */
+function SubCounter({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
+  const u = v.sub ?? null;
+  const [picked, setPicked] = useState<{ callId: number; ids: number[] } | null>(null);
+  const ids = u === null ? [] : picked?.callId === u.callId ? picked.ids : [...u.onField];
+  const toggle = (p: number) => { if (u) setPicked({ callId: u.callId, ids: ids.includes(p) ? ids.filter((x) => x !== p) : [...ids, p] }); };
+  return (
+    <section aria-label={st('seat.sub.title')} data-panel="substitution_counter">
+      <h3>{st('seat.sub.title')}</h3>
+      {v.onField !== null ? <p>{st('seat.onField', { n: v.onField })}</p> : null}
+      {u === null ? <p>{st('seat.sub.none')}</p> : (
+        <div role="group" aria-label={st('seat.sub.call', { p: u.personnel })} data-sub={u.callId}>
+          <p>{st('seat.sub.call', { p: u.personnel })} · {st('seat.advice.left', { s: Math.ceil(u.secondsLeft) })}</p>
+          {u.group.map((p) => (
+            <button key={p} type="button" disabled={readOnly || u.sent} aria-pressed={ids.includes(p)} onClick={() => toggle(p)}>{`#${p}`}</button>
+          ))}
+          <button type="button" disabled={readOnly || u.sent || u.secondsLeft <= 0}
+            onClick={() => send({ type: 'seat.substitute', sendIn: ids.filter((p) => !u.onField.includes(p)), takeOut: u.onField.filter((p) => !ids.includes(p)) })}>{st('seat.sub.send')}</button>
+          {u.sent ? <p>{st('seat.sub.sent')}</p> : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Corrections({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
   return (
     <section aria-label={st('seat.corr.title', { left: v.correctionsLeft })} data-panel="position_group">
@@ -101,11 +171,11 @@ function Corrections({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCo
 function LowerPanel({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
   switch (v.panel) {
     case 'pick_lists': return <PickLists v={v} send={send} readOnly={readOnly} />;
-    case 'position_group': return <Corrections v={v} send={send} readOnly={readOnly} />;
-    case 'decision_card': return <section data-panel="decision_card"><h3>{st('seat.advice.title')}</h3></section>;
-    case 'charting_form': return <section data-panel="charting_form"><h3>{st('seat.chart.title')}</h3></section>;
+    case 'position_group': return <>{v.sub ? <SubCounter v={v} send={send} readOnly={readOnly} /> : null}<Corrections v={v} send={send} readOnly={readOnly} /></>;
+    case 'decision_card': return <DecisionCard v={v} send={send} readOnly={readOnly} />;
+    case 'charting_form': return <ChartForm v={v} send={send} readOnly={readOnly} />;
     case 'signal_card': return <section data-panel="signal_card"><h3>{st('seat.signal.title')}</h3></section>;
-    case 'substitution_counter': return <section data-panel="substitution_counter"><h3>{st('seat.sub.title')}</h3>{v.onField !== null ? <p>{st('seat.onField', { n: v.onField })}</p> : null}</section>;
+    case 'substitution_counter': return <SubCounter v={v} send={send} readOnly={readOnly} />;
     default: return <section data-panel={v.panel}><h3>{st('seat.sheet.title')}</h3></section>;
   }
 }
@@ -146,12 +216,19 @@ export function SeatPanel({ view: v, send, readOnly = false, callSheet }: SeatPa
 }
 
 /** The role report after the game (S5.5.1): measures, then each graded event beside what the film shows. */
-export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null }): ReactNode {
+/** The season line in the seat (S5.5.1): the same measures over the season's games, shown from the third game in the role. */
+export function SeasonLinePanel({ view }: { view: RoleReportPanelView | null }): ReactNode {
+  if (!view) return <p data-season-line="not_yet">{st('rr.seasonNotYet')}</p>;
+  return <RoleReportPanel view={view} title={st('rr.seasonTitle')} season />;
+}
+
+export function RoleReportPanel({ view: r, title, season = false }: { view: RoleReportPanelView | null; title?: string; season?: boolean }): ReactNode {
   if (!r) return <p>{st('seat.none')}</p>;
   const d = (x: string | number | null) => (x === null ? st('rr.dash') : String(x));
+  const head = title ?? st('rr.title');
   return (
-    <section aria-label={st('rr.title')} data-role-report>
-      <h2>{st('rr.title')}</h2>
+    <section aria-label={head} {...(season ? { 'data-season-line': 'shown' } : { 'data-role-report': true })}>
+      <h2>{head}</h2>
       {r.estimated ? <p>{st('rr.estimated')}</p> : null}
       <p>{st('rr.games', { n: r.games })}</p>
       <p>{st('rr.accuracy', { pct: r.accuracyPct === null ? st('rr.notEnough') : r.accuracyPct })}</p>
@@ -164,7 +241,7 @@ export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null 
       <p>{st('rr.advice', { matched: pctText(r.adviceMatchedPct), worked: pctText(r.adviceWorkedPct) })}</p>
       <p>{st('rr.corrections', { given: r.correctionsGiven, worked: r.correctionsWorked })}</p>
       <p>{st('rr.signals', { errors: d(r.signalErrorsPerGame), late: d(r.lateRelaysPerGame) })}</p>
-      <table>
+      {season ? null : <table>
         <caption>{st('rr.events')}</caption>
         <thead><tr><th>{st('rr.col.play')}</th><th>{st('rr.col.kind')}</th><th>{st('rr.col.yours')}</th><th>{st('rr.col.film')}</th><th>{st('rr.col.sec')}</th></tr></thead>
         <tbody>
@@ -172,7 +249,7 @@ export function RoleReportPanel({ view: r }: { view: RoleReportPanelView | null 
             <tr key={i}><td>{d(e.playId)}</td><td>{words(e.kind)}</td><td>{e.yours === null ? st('rr.dash') : words(e.yours)}</td><td>{e.film === null ? st('rr.dash') : words(e.film)}</td><td>{d(e.seconds)}</td></tr>
           ))}
         </tbody>
-      </table>
+      </table>}
     </section>
   );
 }
