@@ -30,13 +30,16 @@ export const RULE_KEYS: RuleKeyManifest = [
   k('work.joint_practice_days_per_week_max', 'number', 'days', 'Joint practice days in one preseason week (NEW: M6.2.4 rule 1, 2, 1 of 3).', 'M6.2.4'),
   k('work.joint_practice_days_season_max', 'number', 'days', 'Joint practice days in a season with the short preseason (NEW: M6.2.4 rule 1, 4, 1 of 3).', 'M6.2.4'),
   k('work.preseason_practices_max', 'number', 'count', 'Preseason practice opportunities where the level counts them (NEW: M6.1.1 edge case, college 29, 2 of 3).', 'M6.1.1'),
-  k('work.live_contact_days_max', 'number', 'days', 'Live-contact days allowed in any window after acclimation where the level limits them (NEW: M6.1.1 edge case, college 3, 1 of 3).', 'M6.1.1'),
+  k('work.live_contact_days_max', 'number', 'days', 'Full-pad (live-contact) days allowed in the window, counted from the first day full pads are allowed (NEW: M6.1.1 edge case; college 9 across the preseason, F-camp-0019, Verified).', 'M6.1.1'),
+  k('work.acclimation_full_pads_day', 'number', 'days', 'Day of the acclimation period from which full pads are allowed, where the level allows them before acclimation ends (NEW: M6.1.1 edge case; college day 6 of 7, F-camp-0021, NCAA Proposal 2021-5).', 'M6.1.1'),
   k('work.live_contact_window_days', 'number', 'days', 'The window for the live-contact limit (NEW: M6.1.1 edge case, college 7, 1 of 3).', 'M6.1.1'),
 ];
 
 export interface CampRules {
   readonly padded: { readonly max: number; readonly streakMax: number; readonly runsMax: number; readonly runGapDays: number } | null;
   readonly acclimationDays: number | null;
+  /** 1-based acclimation day from which full pads are allowed (college 6); null where pads wait for acclimation to end. */
+  readonly fullPadsFromDay: number | null;
   readonly dayOffAfterAcclimation: boolean;
   readonly daysOff: { readonly min: number; readonly minShortPreseason: number; readonly shortPreseasonGames: number; readonly afterLastGame: number; readonly finalRun: number } | null;
   readonly dayOffEveryDays: number | null;
@@ -61,6 +64,7 @@ export function campRules(rs: RuleSet): CampRules {
       runsMax: num('work.camp_padded_runs_max'), runGapDays: num('work.camp_padded_run_gap_days'),
     } : null,
     acclimationDays: has('work.camp_acclimation_days') ? num('work.camp_acclimation_days') : null,
+    fullPadsFromDay: has('work.acclimation_full_pads_day') ? num('work.acclimation_full_pads_day') : null,
     dayOffAfterAcclimation: has('work.camp_day_off_after_acclimation') ? bool('work.camp_day_off_after_acclimation') : false,
     daysOff: has('work.camp_days_off_min') ? {
       min: num('work.camp_days_off_min'), minShortPreseason: num('work.camp_days_off_min_short_preseason'), shortPreseasonGames: num('work.camp_short_preseason_games'),

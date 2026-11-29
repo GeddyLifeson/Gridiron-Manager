@@ -26,6 +26,8 @@ import { gamePlanRoute, callSheetRoute, PLAN_SCREEN_ID, SHEET_SCREEN_ID } from '
 import { capRoute, SCREEN_ID as CAP_SCREEN_ID } from './screens/cap/index.ts';
 import { depthChartRoute, SCREEN_ID as DEPTH_CHART_SCREEN_ID } from './screens/depth-chart/index.ts';
 import { draftRoomRoute, DRAFT_ROOM_SCREEN_ID } from './screens/draft-room/index.ts';
+import { cutdownRoute, CUTDOWN_SCREEN_ID } from './screens/cutdown/index.ts';
+import { draftCircuitRoute, DRAFT_CIRCUIT_SCREEN_ID } from './screens/draft-circuit/index.ts';
 import { freeAgencyRoute, FREE_AGENCY_SCREEN_ID } from './screens/free-agency/index.ts';
 import { leagueRoutes } from './screens/league/index.ts';
 import { recruitingRoute, SCREEN_ID as RECRUITING_SCREEN_ID } from './screens/recruiting/index.ts';
@@ -35,6 +37,7 @@ import { printRoute, SCREEN_ID as PRINT_SCREEN_ID } from './screens/print/index.
 import { decisionLogRoutes } from './screens/decision-log/index.ts';
 import { glossaryRoutes } from './screens/glossary/index.ts';
 import { notebookRoutes } from './screens/notebook/index.ts';
+import { staffWorkRoute, STAFF_WORK_SCREEN_ID } from './screens/staff-work/index.ts';
 import { interviewRoutes } from './screens/interviews/index.ts';
 import { gameManagementRoute, GAME_MANAGEMENT_SCREEN_ID } from './screens/game-management/index.ts';
 
@@ -78,6 +81,10 @@ export interface RouteSources {
   readonly depthChart?: Args<typeof depthChartRoute>[0];
   /** Draft room (C7, M4). */
   readonly draftRoom?: Args<typeof draftRoomRoute>[0];
+  /** M6.4 cutdown orders on the user's club (career year). */
+  readonly cutdown?: Args<typeof cutdownRoute>[0];
+  /** Pro staff draft circuit: pro days, workouts, visits (M4, C7). */
+  readonly draftCircuit?: Args<typeof draftCircuitRoute>[0];
   /** Free agency (C8, M5). */
   readonly freeAgency?: Args<typeof freeAgencyRoute>[0];
   /** Week meetings, travel and documents (H4, H8, H9); press conference (H7). */
@@ -101,6 +108,8 @@ export interface RouteSources {
   readonly glossary?: Args<typeof glossaryRoutes>[0];
   /** E11 coach's notebook. */
   readonly notebook?: Args<typeof notebookRoutes>[0];
+  /** S3.1.1 staff work below head coach (O7.3.1). */
+  readonly staffWork?: { readonly getModel: Args<typeof staffWorkRoute>[0]; readonly form: Args<typeof staffWorkRoute>[1]; readonly onCommand: Args<typeof staffWorkRoute>[2] };
   /** S6.4.1 interviews: the user sits one (coach.interview) and hires his staff (people.hiring). */
   readonly interviews?: Args<typeof interviewRoutes>[0];
   /**
@@ -147,6 +156,8 @@ export function buildRoutes(s: RouteSources): RouteTable {
   if (s.cap) put(CAP_SCREEN_ID, capRoute(s.cap));
   if (s.depthChart) put(DEPTH_CHART_SCREEN_ID, depthChartRoute(s.depthChart));
   if (s.draftRoom) put(DRAFT_ROOM_SCREEN_ID, draftRoomRoute(s.draftRoom));
+  if (s.cutdown) put(CUTDOWN_SCREEN_ID, cutdownRoute(s.cutdown));
+  if (s.draftCircuit) put(DRAFT_CIRCUIT_SCREEN_ID, draftCircuitRoute(s.draftCircuit));
   if (s.freeAgency) put(FREE_AGENCY_SCREEN_ID, freeAgencyRoute(s.freeAgency));
   if (s.meetings) put(WEEK_SCREEN_IDS.meetings, meetingsRoute(s.meetings.getModel, s.meetings.onCommand));
   if (s.travel) put(WEEK_SCREEN_IDS.travel, travelRoute(s.travel.getModel, s.travel.onChoose));
@@ -161,6 +172,7 @@ export function buildRoutes(s: RouteSources): RouteTable {
   if (s.decisionLog) putAll(decisionLogRoutes(s.decisionLog));
   if (s.glossary) putAll(glossaryRoutes(s.glossary));
   if (s.notebook) putAll(notebookRoutes(s.notebook));
+  if (s.staffWork) put(STAFF_WORK_SCREEN_ID, staffWorkRoute(s.staffWork.getModel, s.staffWork.form, s.staffWork.onCommand));
   if (s.interviews) putAll(interviewRoutes(s.interviews));
   if (s.gameplan) { put(PLAN_SCREEN_ID, gamePlanRoute(s.gameplan)); put(SHEET_SCREEN_ID, callSheetRoute(s.gameplan)); }
   if (s.gameManagement && !s.gameCalling) put(GAME_MANAGEMENT_SCREEN_ID, gameManagementRoute(s.gameManagement.load, s.gameManagement.keyOf, s.gameManagement.pick));

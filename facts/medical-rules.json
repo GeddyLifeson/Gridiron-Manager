@@ -511,6 +511,68 @@
      "reason": "First load (thread Run health, camp and cutdown in careers). Status as the fact register computes it from the sources."
     }
    ]
+  },
+  {
+   "id": "F-medrule-0009",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "An NCAA student-athlete with a concussion returns through a supervised six-step return-to-sport progression; steps 1 to 3 are symptom-limited and step 4 begins only after signs and symptoms resolve.",
+   "value": "graduated_six_stage",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "NCAA Sport Science Institute, Concussion Safety Protocol Checklist ('Updated June 2026'; footer NCAA/07/01/2026) (https://ncaaorg.s3.amazonaws.com/ssi/concussion/SSI_ConcussionSafetyProtocolChecklist.pdf)",
+     "locator": "p. 10, Return-to-Sport, Steps 1-6",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "ncaa-documents",
+     "primary": true,
+     "quote": "Proceed to Step 4 only after resolution of signs and symptoms related to the current concussion, including with and after physical exertion. ... Step 6: Unrestricted return-to-sport.",
+     "value": "graduated_six_stage"
+    },
+    {
+     "citation": "College of the Holy Cross, Policy on Management of Sports Related Concussion, Appendix H Graduated Return-to-Sport Protocol (https://holycross.edu/document/policy-on-management-of-sports-related-concussion)",
+     "locator": "Appendix H table, Stages 1-6",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "school-policy-holy-cross",
+     "primary": false,
+     "quote": "Stage 5-Full-contact practice ... Stage 6-Return to Sport",
+     "value": "graduated_six_stage"
+    },
+    {
+     "citation": "CDC HEADS UP, Returning to Sports, '6-Step Return to Play Progression' (reviewed Sept. 15, 2025; cites the Amsterdam 2022 consensus) (https://www.cdc.gov/heads-up/guidelines/returning-to-sports.html)",
+     "locator": "Steps 1-6",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "cdc",
+     "primary": false,
+     "quote": "Step 5: Practice & full contact ... Step 6: Competition",
+     "value": "graduated_six_stage"
+    },
+    {
+     "citation": "Patricios JS, Schneider KJ, et al. Consensus statement on concussion in sport: the 6th International Conference on Concussion in Sport, Amsterdam, October 2022. Br J Sports Med 2023;57(11):695-711. doi:10.1136/bjsports-2023-106898",
+     "locator": "return-to-sport strategy table",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bjsm-amsterdam-2022",
+     "primary": false,
+     "quote": "Athletes may begin Step 1 (ie, symptom-limited activity) within 24 hours of injury.",
+     "value": "graduated_six_stage"
+    }
+   ],
+   "usedBy": [
+    
+   ],
+   "notes": "The NCAA checklist is the binding Division I autonomy concussion protocol document; Holy Cross is one school's adopted version and CDC is the public-health version of the same Amsterdam 2022 strategy. Older NCAA Interassociation paper (2016) listed five stages after rest; the 2026 checklist supersedes it. Differs from the NFL's five phases: an unrestricted-practice stage precedes return to sport, and stages 1-3 may be done while mildly symptomatic.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load (thread Finish health, camp and cutdown). Status as the fact register computes it from the sources."
+    }
+   ]
   }
  ]
 }

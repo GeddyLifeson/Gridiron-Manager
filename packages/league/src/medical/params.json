@@ -1084,14 +1084,14 @@
   },
   {
    "name": "league.medical.clinic.yieldBase",
-   "value": 0.6,
+   "value": 0.475,
    "min": 0,
    "max": 1,
    "unit": "probability",
    "belongsTo": "league.medical",
    "basis": "assumption",
    "leaf": "D11.3.3",
-   "constrainedBy": "Chance a person with no independence gives way when leaned on; scales with 1 - independence. Test \"clinicians\"",
+   "constrainedBy": "Calibrated to F-medcal-0013 (2 of 3: about 19% of collegiate athletic trainers report a coach played an athlete deemed medically out): a person of middle independence (0.6) gives way on 0.475 x 0.4 = 0.19 of presses. Proxy, not a per-press measure; no third group found 2026-11-29 (no peer-reviewed paper of the NATA 2019 survey). Test \"clinicians\"",
    "status": "starting"
   },
   {

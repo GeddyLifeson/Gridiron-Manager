@@ -120,6 +120,19 @@ export function makeHomeRegionSource(raw: RawContent): (s: RandomStream) => stri
   return (s) => regions[s.pick(weights)]!;
 }
 
+/**
+ * State a newcomer grew up in, weighted by where college players come from (G-18 hometowns: each state's
+ * players counted on 2010-2026 college rosters). Returns the postal code, the same code recruiting area
+ * pieces use. Players from outside the states (international, about 1.2% of known homes) are not drawn: a
+ * world person needs a state for recruiting areas and ties to read.
+ */
+export function makeHomeStateSource(raw: RawContent): (s: RandomStream) => string {
+  const table = raw.hometowns.states as Record<string, { players: number }>;
+  const states = Object.keys(table).filter((k) => table[k]!.players > 0).sort();
+  const weights = states.map((k) => table[k]!.players);
+  return (s) => states[s.pick(weights)]!;
+}
+
 export interface DefaultContentInput {
   readonly pro: Pick<LevelSpec, 'rosterLimit' | 'seasonGames' | 'staffLimits'>;
   readonly college: Pick<LevelSpec, 'rosterLimit' | 'seasonGames' | 'staffLimits'>;
