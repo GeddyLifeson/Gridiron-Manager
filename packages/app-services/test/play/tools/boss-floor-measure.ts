@@ -68,8 +68,8 @@ function normals(seed: number): () => number {
 
 /**
  * Steady-state replay with the boss's season read (coach-ai boss `season_read_sd`, SR-7): each review's overall is
- * the mark against the job's standard plus a normal read error. Every review from the third season on whose
- * previous review was under the same boss counts, whether or not an earlier replayed decision let him go, so a
+ * the mark against the job's standard plus a normal read error. Every review from the third season on counts
+ * (a second low season under the same boss lets him go), whether or not an earlier replayed decision let him go, so a
  * one-time purge of the first seasons does not hide the long-run rate. Also the let-go rate after losing and
  * after winning seasons (the tally: 10 of 34 firings after the 6 losing team-years of 36).
  */
@@ -94,8 +94,8 @@ function steady(rows: readonly Row[], floor: number, sd: number, reps: number): 
     for (const r of rows) {
       if (r.season < first + Number(arg('from', '2'))) continue;
       const p = prevOf.get(`${r.personId}:${r.season - 1}`);
-      if (!p || p.bossId !== r.bossId) continue;
-      const out = read.get(r)! < floor && read.get(p)! < floor ? 1 : 0;
+      // Every review counts in the share; only a second low season under the same boss lets him go.
+      const out = p && p.bossId === r.bossId && read.get(r)! < floor && read.get(p)! < floor ? 1 : 0;
       n++; k += out;
       if (r.losing) { nL++; kL += out; } else { nW++; kW += out; }
       const g = rung[r.rung ?? -1] ??= [0, 0]; g[0] += out; g[1]++;
@@ -204,6 +204,6 @@ for (let n = 1; n <= SEASONS; n++) {
   y.runOffseason();
   y.delegateWeek(); // the next season's first pass runs the coach offseason (reviews of the season just played)
   const d = caught[caught.length - 1] ?? {};
-  const pick = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith('staff_review_')));
+  const pick = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith('staff_review_') || k === 'coordinator_fired'));
   console.log(JSON.stringify({ season: n, ms: Math.round(performance.now() - t), rowsRecorded: rows.length, digest: pick }));
 }
