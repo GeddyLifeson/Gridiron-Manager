@@ -16,6 +16,8 @@ export interface CareerSeasonStart {
   readonly seedHex: string;
   /** The seat: a content key, or a team of the generated world (the picker's LiveWorld). */
   readonly seat: { readonly key: string } | { readonly world: play.WorldTeams; readonly teamId: number };
+  /** A season saved earlier (the career save): the season continues from it instead of starting fresh. */
+  readonly restore?: play.SeasonPlaySave;
   /** The picker's whole world and the user's person id, for the team screens (absent on a quick start). */
   readonly live?: { readonly world: newgame.StartedWorld; readonly userPersonId: number | null };
 }
@@ -25,11 +27,13 @@ export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleC
   readonly consoleConfig?: SeasonPortHost['consoleConfig'];
   /** Key bindings for the desk's console setup (sheet key hints skip the console's own keys). */
   readonly bindings?: readonly { readonly context: string; readonly keys: readonly string[] }[];
+  /** Called with the season's save after every step the career takes (game day reached, game recorded, game delegated). */
+  readonly onSeasonChange?: (save: play.SeasonPlaySave) => void;
 };
 
 export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, host: CareerHost): CareerPort {
   const base = { ruleSetId: s.ruleSetId, seasonYear: s.seasonYear, seedHex: s.seedHex };
-  const sp = 'key' in s.seat
+  const sp = s.restore ? play.SeasonPlay.restore(content, s.restore) : 'key' in s.seat
     ? play.SeasonPlay.start(content, { ...base, seatTeamKey: s.seat.key })
     : play.SeasonPlay.fromWorld(content, s.seat.world, { ...base, seatTeamId: s.seat.teamId });
   // Team strips from the content (club and school primary and secondary colours).
@@ -47,12 +51,15 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // The port gets no bindings, so the console takes this setup rather than the week loop's own staff sheets: an edit
   // on the call sheet is the sheet called on game day.
   const football = new play.FootballDesk({ teamId: sp.seatTeamId, ruleSetId: s.ruleSetId, level: s.level });
-  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, ...rest } = host;
-  const port = careerPortFromSeason(sp, {
+  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, ...rest } = host;
+  const base0 = careerPortFromSeason(sp, {
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
   });
+  // Every step that moves the season hands its save to the host (the career save writes it).
+  const saved = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); onSeasonChange?.(sp.save()); };
+  const port: CareerPort = onSeasonChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
   // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
   const redraws = new Set<() => void>();
   const changed = () => { for (const f of redraws) f(); };
