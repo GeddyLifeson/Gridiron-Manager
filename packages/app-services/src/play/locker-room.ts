@@ -22,6 +22,7 @@ import { stream } from '@gm/engine-core';
 import { crisis, gameday, lockerRoom as locker, players } from '@gm/career';
 import { world as worldContent } from '@gm/football-content';
 import type { WorldDate, WorldTier } from '@gm/schema';
+import { league as leagueRules } from '@gm/rules-data';
 import type { loop } from '@gm/world';
 import { relationshipStore } from '../relationships/index.ts';
 
@@ -46,6 +47,8 @@ export interface TalkRecord {
   readonly date: WorldDate;
   readonly pregame: gameday.PregameTheme | 'none';
   readonly pregameFocusZ: number;
+  /** I8.2.2: the halftime talk's theme and its focus z, when one was given on the console. */
+  readonly halftime?: { readonly theme: gameday.PregameTheme; readonly focusZ: number };
   readonly postgame: gameday.PostgameTone | 'none';
   readonly situation: gameday.Situation;
   readonly fit: gameday.FitBand | null;
@@ -55,6 +58,10 @@ export interface TalkRecord {
 
 export interface LockerRoomState {
   readonly v: 1;
+  /** L3.3.1 consistency (hidden truth), stepped each week. Absent in saves from before it was kept: the start value. */
+  consistency?: locker.ConsistencyState;
+  /** L3.1.1 the team rule list the head coach published; null until he publishes one (strictness 0). */
+  rules?: locker.TeamRuleList | null;
   queued: QueuedTalks;
   lastTheme: gameday.PregameTheme | null;
   themeStreak: number;
@@ -69,6 +76,10 @@ export interface LockerRoomState {
   /** Week indices (league year) on which the room flag set or cleared, for the record. */
   roomEvents: { week: number; event: 'set' | 'cleared' }[];
   crisis: crisis.CrisisState;
+  /** I8.2.2: the halftime talk given in the seat game now on the console, recorded with that game's talks. */
+  halftime?: { theme: gameday.PregameTheme; focusZ: number } | null;
+  lastHalftime?: gameday.PregameTheme | null;
+  halftimeStreak?: number;
   /** Orders the crisis engine handed to their owning systems, kept until those systems take them. */
   orders: crisis.Order[];
 }
@@ -195,6 +206,7 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
     s.morale = null;
     rec = { gameId, date: world.date, pregame: theme, pregameFocusZ: pre.focusZ, postgame: 'none', situation: gameday.situationOf(game), fit: null, moraleZ: 0, credibility: cred };
   }
+  if (s.halftime) { rec = { ...rec, halftime: { theme: s.halftime.theme, focusZ: s.halftime.focusZ } }; s.halftime = null; }
   s.talks.push(rec);
   s.queued = NO_TALKS;
   return rec;
@@ -204,6 +216,74 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
 export function talkMoraleNow(world: LiveWorld): number {
   const m = lockerRoomState(world).morale;
   return m ? gameday.postgameMoraleAt(m.z, world.date.dayIndex - m.day) : 0;
+}
+
+// ------------------------------------------------------------------------------------------- the seat's game
+
+/** The league's club discipline model (league rule `club_discipline.model`, L3.1 and L3.5.1). */
+export type DisciplineModel = locker.TeamRuleList['model'];
+
+/** The model of a level's 2026 league rules (`club_discipline.model`). */
+export function disciplineModelOf(level: 'pro' | 'college'): DisciplineModel {
+  return leagueRules.resolveLeagueRules(level === 'pro' ? 'pro_league_2026' : 'college_league_2026').opt('club_discipline.model') as DisciplineModel;
+}
+
+/** What the seat team brings to its game from the room (season-session `SeatGameMods`). */
+export interface RoomGameMods {
+  /** L3.4.1, in the engine's names (schema SimTeam `teamDiscipline`). */
+  readonly teamDiscipline: { readonly offPresnap: number; readonly defPresnap: number; readonly defCoverage: number; readonly postPlay: number };
+  /** I1.6.1: the queued pregame talk's focus, falling to 0 by the end of the first quarter. Empty without a talk. */
+  readonly talkFocus: readonly { readonly z: number; readonly fromGameMin: number; readonly untilGameMin: number }[];
+}
+
+/**
+ * L3.4.1 inputs on the user's team: culture strength (the world culture's tradition strength, 0 to 100, the value the
+ * room-lost step reads), the kept consistency and the published rule list's strictness, and the room flag.
+ */
+export function teamDisciplineNow(world: LiveWorld, teamId: number, model: DisciplineModel): locker.TeamDiscipline {
+  const s = lockerRoomState(world);
+  return locker.teamDiscipline({
+    culture: world.cultures.get(teamId)?.traditionStrength ?? 0,
+    consistency: (s.consistency ?? locker.newConsistency()).value,
+    strictness: s.rules ? locker.strictness(s.rules) : 0,
+    roomLost: s.room.flag,
+  }, { model });
+}
+
+/**
+ * The room's part of the next seat game (L3.4.1, I1.6.1): the team discipline multipliers and the queued pregame
+ * talk's opening focus. The same talk is scored again after the game by `giveTalks` with the same inputs, so the
+ * record and what the game played agree.
+ */
+export function roomGameMods(world: LiveWorld, teamId: number, model: DisciplineModel, postseason: boolean): RoomGameMods {
+  const s = lockerRoomState(world);
+  const d = teamDisciplineNow(world, teamId, model);
+  const theme = s.queued.pregame ?? 'none';
+  const talkFocus: RoomGameMods['talkFocus'][number][] = [];
+  if (theme !== 'none') {
+    const pre = gameday.pregameTalk({
+      theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId),
+      sameThemeStreak: theme === s.lastTheme ? s.themeStreak : 0, keys: [],
+    });
+    if (pre.focusZ !== 0) talkFocus.push({ z: pre.focusZ, fromGameMin: 0, untilGameMin: gameday.pregameDecayGameMin() });
+  }
+  return { teamDiscipline: { offPresnap: d.off_presnap, defPresnap: d.def_presnap, defCoverage: d.def_coverage, postPlay: d.post_play }, talkFocus };
+}
+
+/**
+ * I8.2.2: the halftime talk, by the I1.6.1 rules (fit to the stakes and the room, shrunk by repeating the same halftime
+ * theme game after game). Its focus starts at the second half's kickoff and is gone by the end of the third quarter
+ * (the I1.6.1 decay, one quarter). Returns the talk to put on the console session.
+ */
+export function halftimeTalk(world: LiveWorld, teamId: number, theme: gameday.PregameTheme, postseason: boolean, periodLengthS: number): { readonly z: number; readonly untilGameMin: number } {
+  if (!gameday.PREGAME_THEMES.includes(theme)) throw new Error(`locker room: no halftime theme ${theme}`);
+  const s = lockerRoomState(world);
+  const streak = theme === s.lastHalftime ? (s.halftimeStreak ?? 0) : 0;
+  const pre = gameday.pregameTalk({ theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId), sameThemeStreak: streak, keys: [] });
+  s.halftimeStreak = streak + 1;
+  s.lastHalftime = theme;
+  s.halftime = { theme, focusZ: pre.focusZ };
+  return { z: pre.focusZ, untilGameMin: 2 * periodLengthS / 60 + gameday.pregameDecayGameMin() };
 }
 
 // ------------------------------------------------------------------------------------------- weekly
@@ -287,6 +367,8 @@ export function lockerRoomWeek(world: LiveWorld, teamId: number, level: string):
     room = step.event;
     if (room) s.roomEvents.push({ week: world.week, event: room });
   }
+  // L3.3.1: no case is decided in a career yet (the discipline desk is not wired), so each week is a quiet week.
+  s.consistency = locker.consistencyWeek(s.consistency ?? locker.newConsistency(), false, false);
   const ctx = crisisContext(world, teamId, level);
   const triggers = crisis.drawOutsideTriggers(CRISIS_CATALOGUE, teamId, teamPeople(world, teamId), world.date, ctx.stream);
   crisis.proposeTriggers(s.crisis, triggers, ctx);

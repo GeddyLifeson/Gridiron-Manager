@@ -497,6 +497,22 @@ describe('J5.7 pre-snap fouls', () => {
     const lineFalseStarts = (venue: 'home' | 'road') => SEEDS(300).map((seed) => planPresnap(world({ seed, params: tableWith({ 'presnap.foul.baseFalseStartLine': 0.03, 'presnap.foul.baseDefOffside': 0 }) }), input({ venue })).fouls.filter((f) => f.foulId === 'false_start').length);
     expect(lineFalseStarts('road')).toEqual(lineFalseStarts('home'));
   });
+  it('L3.4.1 team layer: a side carrying a multiplier draws more or fewer pre-snap fouls on the same draws, clipped to its bounds', () => {
+    const big = tableWith({ 'presnap.foul.baseFalseStartLine': 0.03, 'presnap.foul.baseFalseStartOther': 0.01, 'presnap.foul.baseDefOffside': 0.03 });
+    const DEF = new Set(['offside', 'neutral_zone_infraction', 'encroachment']);
+    const count = (o: number | undefined, d: number | undefined, test: (id: string) => boolean) => SEEDS(1500).reduce((t, seed) => t + planPresnap(world({ seed, params: big }), input({
+      offense: offenseInput(o === undefined ? {} : { foulTeamMult: o }), defense: defenseInput(d === undefined ? {} : { foulTeamMult: d }),
+    })).fouls.filter((f) => f.slot !== null && test(f.foulId)).length, 0);
+    const fs = (id: string) => id === 'false_start';
+    const off = (id: string) => DEF.has(id);
+    expect(count(1.05, undefined, fs)).toBeGreaterThan(count(undefined, undefined, fs));
+    expect(count(0.95, undefined, fs)).toBeLessThan(count(undefined, undefined, fs));
+    // 1 is the same as carrying none; a value past the bound plays as the bound.
+    expect(count(1, 1, fs)).toBe(count(undefined, undefined, fs));
+    expect(count(2, undefined, fs)).toBe(count(1.05, undefined, fs));
+    expect(count(undefined, 1.15, off)).toBeGreaterThan(count(undefined, 0.85, off));
+    expect(count(undefined, 3, off)).toBe(count(undefined, 1.15, off));
+  });
   it('a dead-ball pre-snap foul ends the play before the snap: flag, dead ball, no snap', () => {
     const r = run(input(), { params: tableWith({ 'presnap.foul.baseFalseStartLine': 1 }) });
     const f = ofType(r.w, 'foul_committed');

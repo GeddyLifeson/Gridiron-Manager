@@ -6,8 +6,10 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { crisis, gameday } from '@gm/career';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
-import { CareerYear, lockerRoomState, lockerRoomWeek, CRISIS_CATALOGUE, LOCKER_ROOM_KEY } from '../../src/play/index.ts';
+import { CareerYear, lockerRoomState, lockerRoomWeek, roomGameMods, CRISIS_CATALOGUE, LOCKER_ROOM_KEY } from '../../src/play/index.ts';
+import { lockerRoom as locker } from '@gm/career';
 import { appWorldContent } from '../../src/newgame/content.ts';
+import { resolve, testConsoleConfig } from '../game-calling/fixtures.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
@@ -83,6 +85,62 @@ describe('career locker room', () => {
     expect(back.lockerRoom()).toEqual(y.lockerRoom());
     y.delegateWeek(); back.delegateWeek();
     expect(back.view().worldHash).toBe(y.view().worldHash);
+  }, 600_000);
+
+  it('brings the room to the seat game: team discipline and the queued pregame talk ride on the seat team only', () => {
+    const world = freshWorld();
+    const seat = teamAt(world, 'pro');
+    world.userPersonId = seatUser(world, seat);
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference' });
+    for (let i = 0; i < 8 && y.season.benchSetup() === null; i++) y.delegateWeek();
+    const bench = y.season.benchSetup()!;
+    expect(bench).not.toBeNull();
+    const other = bench.side === 0 ? 1 : 0;
+    // Nothing queued: discipline from the room (inside the L3.4.1 bounds), no talk.
+    const mine0 = bench.input.teams[bench.side];
+    expect(mine0.talkFocus).toBeUndefined();
+    const td = mine0.teamDiscipline;
+    expect(td.offPresnap!).toBeGreaterThanOrEqual(0.95); expect(td.offPresnap!).toBeLessThanOrEqual(1.05);
+    expect(td.defPresnap!).toBeGreaterThanOrEqual(0.85); expect(td.defPresnap!).toBeLessThanOrEqual(1.15);
+    expect(td.defCoverage).toBeGreaterThanOrEqual(0.9); expect(td.defCoverage).toBeLessThanOrEqual(1.1);
+    expect(bench.input.teams[other].teamDiscipline).toEqual({ defCoverage: 1, postPlay: 1 });
+    expect(bench.input.teams[other].talkFocus).toBeUndefined();
+    // A queued talk reaches the game as the I1.6.1 focus, gone by the end of the first quarter; the same value is recorded after it.
+    y.queueTalks({ pregame: 'challenge_unit' });
+    const mods = roomGameMods(world, seat, 'labour_agreement', false);
+    const mine = y.season.benchSetup()!.input.teams[bench.side];
+    if (mods.talkFocus.length === 0) expect(mine.talkFocus).toBeUndefined();
+    else {
+      expect(mine.talkFocus).toEqual(mods.talkFocus);
+      expect(mine.talkFocus![0]!.untilGameMin).toBe(15);
+      expect(Math.abs(mine.talkFocus![0]!.z)).toBeLessThanOrEqual(0.1);
+    }
+    // A lost room puts every multiplier at its worst bound (L2.5.2, L3.4.1).
+    lockerRoomState(world).room = { ...lockerRoomState(world).room, flag: true };
+    const lost = y.season.benchSetup()!.input.teams[bench.side].teamDiscipline;
+    expect(lost).toEqual({ defCoverage: 1.1, postPlay: 1.075, offPresnap: 1.05, defPresnap: 1.15 });
+    const n = y.lockerRoom().talks.length;
+    for (let i = 0; i < 8 && y.lockerRoom().talks.length === n; i++) y.delegateWeek();
+    expect(y.lockerRoom().talks.at(-1)!.pregameFocusZ).toBe(mods.talkFocus[0]?.z ?? 0);
+    expect(locker.NEUTRAL_DISCIPLINE.off_presnap).toBe(1);
+  }, 600_000);
+
+  it('I8.2.2: the halftime talk on the console is scored by the pregame rules and recorded with the game', () => {
+    const world = freshWorld();
+    const seat = teamAt(world, 'pro');
+    world.userPersonId = seatUser(world, seat);
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference' });
+    for (let i = 0; i < 8 && y.season.nextSeatGame() === null; i++) y.delegateWeek();
+    expect(() => y.halftimeTalk('emotional')).toThrow(/no game/);
+    const session = y.season.openGame({ console: testConsoleConfig(), resolve, keyIntervalMs: 250, startMs: 0, liveMs: () => 6000, keep: [], watch: null, halftimeStop: true });
+    expect(session.halftime).toBe(true);
+    const t = y.halftimeTalk('emotional');
+    expect(Math.abs(t.z)).toBeLessThanOrEqual(0.1);
+    expect(t.untilGameMin).toBe(45);
+    expect(session.halftimeTalkGiven?.z).toBe(t.z);
+    for (let i = 0; i < 60_000 && !session.final; i++) { session.wait(5000); session.resumeWatch(); }
+    y.finishGame();
+    expect(y.lockerRoom().talks.at(-1)!.halftime).toEqual({ theme: 'emotional', focusZ: t.z });
   }, 600_000);
 
   it('opens a queued crisis on the user team and writes it to the history log', () => {

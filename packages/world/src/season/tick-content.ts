@@ -17,7 +17,7 @@
 // Pure: a function of the calls, the situation and the rule set; no clock, no platform random.
 import {
   SLOT_COUNT, SLOTS_PER_TEAM,
-  type Assignment, type CoverageFamily, type KickCall, type PlayCalls, type PlayInput, type ReturnCall, type RuleSet,
+  type Assignment, type CoverageFamily, type KickCall, type PlayCalls, type PlayInput, type ReturnCall, type RuleSet, type SimTeam,
 } from '@gm/schema';
 import { perception as perceptionModule, playerAi as playerAiModule, presnap as presnapModule, qb as qbModule, tickResolver } from '@gm/engine-core';
 import { full, starter } from '@gm/football-content';
@@ -557,6 +557,25 @@ export interface StarterContentOptions {
   readonly extraPlays?: (id: string) => starter.PlayDef | undefined;
 }
 
+/** Game minutes from kickoff at a regulation period and clock (overtime continues past the fourth period). */
+export function gameMinuteOf(period: number, clockTenths: number, periodLengthS: number): number {
+  return ((period - 1) * periodLengthS + (periodLengthS - clockTenths / 10)) / 60;
+}
+
+/**
+ * I1.6.1 and I8.2.2: the talks' focus z at a game minute. Each talk holds `z` at `fromGameMin` and falls linearly to
+ * 0 by `untilGameMin`; before its start it adds nothing. Several talks add.
+ */
+export function talkFocusAt(talks: SimTeam['talkFocus'], gameMin: number): number {
+  if (!talks) return 0;
+  let z = 0;
+  for (const t of talks) {
+    if (gameMin < t.fromGameMin || gameMin >= t.untilGameMin) continue;
+    z += t.z * (1 - (gameMin - t.fromGameMin) / (t.untilGameMin - t.fromGameMin));
+  }
+  return z;
+}
+
 export function createStarterContentPort(opts: StarterContentOptions = {}): StarterContentPort {
   const site: environment.Site = opts.site ?? 'home';
   const offense = new Map<string, OffensePlay>();
@@ -716,7 +735,17 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       });
       // The crowd on this play (J12.6.1, J12.8.1): noise each unit hears, the J5.7.1 venue, the road silent count,
       // the D9.4.1 noise factor and the residual familiarity term, all from the snapshot and the scoreboard.
-      const crowd = environment.crowdForPlay(input.environment, { offense: sit.offense, down: sit.down, score: sit.score }, site, input.rules, input.params);
+      const crowdRaw = environment.crowdForPlay(input.environment, { offense: sit.offense, down: sit.down, score: sit.score }, site, input.rules, input.params);
+      // I1.6.1 and I8.2.2: the head coach's talks add to the same focus channel (composure and communication) as the
+      // venue familiarity, on the team that heard them; no talk (every AI team, every history game) adds nothing.
+      const defSide: 0 | 1 = sit.offense === 0 ? 1 : 0;
+      const gameMin = gameMinuteOf(sit.period, sit.clockTenths, input.rules.num('clock.period_length_s'));
+      const teamO = input.teams?.[sit.offense], teamD = input.teams?.[defSide];
+      const talkO = talkFocusAt(teamO?.talkFocus, gameMin), talkD = talkFocusAt(teamD?.talkFocus, gameMin);
+      const crowd = talkO === 0 && talkD === 0 ? crowdRaw
+        : { ...crowdRaw, familiarityZ: [crowdRaw.familiarityZ[0] + talkO, crowdRaw.familiarityZ[1] + talkD] as [number, number] };
+      // L3.4.1: the team's pre-snap discipline multipliers (absent: 1), offense for false starts, defense for offside.
+      const offPresnap = teamO?.teamDiscipline.offPresnap ?? 1, defPresnap = teamD?.teamDiscipline.defPresnap ?? 1;
       const P = (name: string): number => input.params.num(name);
       // I2.1.1 stages 1 to 3 for a play called from the sideline: spotting, the caller's decision, and the relay by
       // helmet radio into a huddle (2 s plus the spoken call) or by signal without one (I2.4.1). They run on the play
@@ -735,8 +764,8 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         presnap: {
           tempo, playClockStartTenths: input.rules.num('clock.play_clock_s') * 10, relay, callWords: CALL_WORDS, hardCount: false, silentCount: s.unit === 'offense' && crowd.silentCount, longCount: false,
           snapsOnSameCount: 0, shotgun, venue: crowd.venue, snapFoulPhase: phase,
-          offense: { assignments: O, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: qbSlot >= 0 ? qbSlot : 0, noise: crowd.unitNoise[0], familiarityZ: crowd.familiarityZ[0], shift: null, motion: null, audibles: [], canRedirect: true, prepared: 0.5, protection },
-          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: s.unit === 'offense' && o.unit === 'defense' && simulatedIds.has(o.callContentId ?? ''), aggressiveGetOff: false },
+          offense: { assignments: O, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: qbSlot >= 0 ? qbSlot : 0, noise: crowd.unitNoise[0], familiarityZ: crowd.familiarityZ[0], ...(offPresnap === 1 ? {} : { foulTeamMult: offPresnap }), shift: null, motion: null, audibles: [], canRedirect: true, prepared: 0.5, protection },
+          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], ...(defPresnap === 1 ? {} : { foulTeamMult: defPresnap }), coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: s.unit === 'offense' && o.unit === 'defense' && simulatedIds.has(o.callContentId ?? ''), aggressiveGetOff: false },
         },
         slots,
         context: {

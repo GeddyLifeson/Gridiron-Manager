@@ -31,7 +31,7 @@ import { postseason, standings } from '@gm/league';
 import { field, seedFromHex, stream } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
 import { ep } from '@gm/models';
-import type { DriveRecord, GameDeps, GameInput, PersonRecord, PlayRecord, SimPlayer } from '@gm/schema';
+import type { DriveRecord, GameDeps, GameInput, PersonRecord, PlayRecord, SimPlayer, SimTeam } from '@gm/schema';
 import {
   DEFAULT_KEEP, GameCallingSession, SEAT_UNITS, chartCallerStaff, placeholderStaffChart,
   type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
@@ -62,7 +62,7 @@ export interface SeasonPlayOptions {
 
 /** What the host supplies to put the seat's game on the console: the console setup and the key map. */
 export type GameHost = Pick<GameSessionOptions, 'console' | 'resolve'>
-  & Partial<Pick<GameSessionOptions, 'keyIntervalMs' | 'startMs' | 'liveMs' | 'bookLine' | 'flowOptions' | 'firstPersonnel'>>
+  & Partial<Pick<GameSessionOptions, 'keyIntervalMs' | 'startMs' | 'liveMs' | 'bookLine' | 'flowOptions' | 'firstPersonnel' | 'halftimeStop'>>
   & {
     /** Wraps the game's resolver (presentation live `liveTap`, so the field gets each play's trajectory). */
     readonly tapResolver?: (resolver: GameDeps['resolver']) => GameDeps['resolver'];
@@ -199,6 +199,12 @@ export function contentKeyOfWorldTeam(content: seasons.LeagueContent, world: Wor
 
 interface OpenGame { readonly context: GameContext; readonly input: GameInput; readonly session: GameCallingSession }
 
+/** The room's part of the seat's game (schema SimTeam `teamDiscipline` and `talkFocus`). */
+export interface SeatGameMods {
+  readonly teamDiscipline?: Partial<SimTeam['teamDiscipline']>;
+  readonly talkFocus?: Readonly<NonNullable<SimTeam['talkFocus']>>;
+}
+
 export class SeasonPlay {
   readonly options: SeasonPlayOptions;
   readonly built: seasons.BuiltSeason;
@@ -334,7 +340,7 @@ export class SeasonPlay {
   stepJobs(o: { readonly seat?: boolean } = {}): OtherGameJob[] {
     const d = this.dryRun();
     // With a depth chart the seat's game is not the all-AI input, so it stays out of the pool (delegateGame plays it here).
-    const withSeat = o.seat && this.seatDepth === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
+    const withSeat = o.seat && this.seatDepth === null && this.seatMods === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
     const ctxs = withSeat && d.game ? [...d.others, d.game.context] : d.others;
     return ctxs.filter((c) => !this.ready.has(c.fixture.gameId)).map((c) => this.jobOf(c));
   }
@@ -460,9 +466,29 @@ export class SeasonPlay {
     return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture)), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
   }
 
+  /**
+   * What the head coach's room brings to the seat's games (L3.4.1 team discipline, I1.6.1 and I8.2.2 talks): read
+   * when the seat's game is built, for the seat team only. Null: the neutral team every AI team plays as.
+   */
+  seatMods: ((game: { readonly gameId: number; readonly postseason: boolean }) => SeatGameMods | null) | null = null;
+
+  /** The seat team with the room's modifiers applied (L3.4.1, I1.6.1). */
+  private withMods(team: SimTeam, game: { readonly gameId: number; readonly postseason: boolean }): SimTeam {
+    const m = this.seatMods?.(game) ?? null;
+    if (m === null) return team;
+    return {
+      ...team,
+      ...(m.teamDiscipline ? { teamDiscipline: { ...team.teamDiscipline, ...m.teamDiscipline } } : {}),
+      ...(m.talkFocus && m.talkFocus.length ? { talkFocus: [...(team.talkFocus ?? []), ...m.talkFocus] } : {}),
+    };
+  }
+
   /** The seat's game input for the coming step: the all-AI input, with the seat team from the depth chart when one is set. */
   private seatInput(seat: SeatGame): { input: GameInput; lineup: LineupFor } {
-    const input = seasons.fixtureInput(this.port.game, seat.context.fixture, seat.context.seedHex);
+    const raw = seasons.fixtureInput(this.port.game, seat.context.fixture, seat.context.seedHex);
+    const modded = this.withMods(raw.teams[seat.side], { gameId: seat.context.fixture.gameId, postseason: seat.context.fixture.phase === 'postseason' });
+    const input: GameInput = modded === raw.teams[seat.side] ? raw
+      : { ...raw, teams: (seat.side === 0 ? [modded, raw.teams[1]] : [raw.teams[0], modded]) as unknown as GameInput['teams'] };
     if (this.seatDepth === null) {
       const roster = seasons.chart.depthRoster(input.teams[seat.side].depth);
       return { input, lineup: (unit, personnel) => roster(unit, personnel) };
@@ -525,7 +551,7 @@ export class SeasonPlay {
     // Without a depth chart or call sheets the staff play the all-AI input (filmed through the pool). With either, the
     // seat's own coordinators run the game through the staff session: each calls his unit, every unit handed over,
     // and with the sheets they call from the head coach's call sheet, drawn plays included.
-    if (this.seatDepth === null && this.seatConsole === null) outcome = this.playFilmed(seat.context);
+    if (this.seatDepth === null && this.seatConsole === null && this.seatMods === null) outcome = this.playFilmed(seat.context);
     else {
       const { input, lineup } = this.seatInput(seat);
       const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
