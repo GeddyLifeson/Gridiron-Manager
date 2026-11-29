@@ -7,7 +7,8 @@ import { LivePlay, type LivePlayLike } from '../presentation/live/LivePlay.tsx';
 import { Shell, type RouteTable, type ShellContext } from '../shell/Shell.tsx';
 import { DEFAULT_KEYMAP, type Binding } from '../shell/keymap.ts';
 import { buildRoutes } from '../routes.ts';
-import { GameConsole, type ConsoleViewModel } from '../screens/game-calling/GameConsole.tsx';
+import { CallSheet, GameConsole, type ConsoleViewModel } from '../screens/game-calling/GameConsole.tsx';
+import { RoleReportPanel, SeasonLinePanel, SeatPanel, type RoleReportPanelView, type SeatCommandOut, type SeatPanelView } from '../screens/seats/SeatPanel.tsx';
 import { gameCalling, type settings as appSettings } from '@gm/app-services';
 import { homeFromSeason, recordText } from './today.ts';
 import { FinalPanel, PlayLog, StaffStrip, keyForIn, useLiveSession } from './ConsoleHost.tsx';
@@ -72,7 +73,10 @@ interface LiveConsoleProps { readonly port: CareerPort; readonly session: GameSe
 
 /** The console route while a game is open: the live session drawn through the G-60 console. */
 function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveConsoleProps): ReactNode {
-  useLiveSession(session, { bindings, keysActive: true, ...(now ? { now } : {}) });
+  // The user's seat below head coach, if he has one (G-79): he works his panel; only the head coach moves units.
+  const seat = useMemo(() => port.liveSeat?.(session) ?? null, [port, session]);
+  useLiveSession(session, { bindings, keysActive: true, mayMoveUnits: seat === null, ...(now ? { now } : {}) });
+  const [, redraw] = useReducer((n: number) => n + 1, 0);
   // The playbook desk (search and sideline drawing) opens from its key or button; the clock keeps running.
   const [desk, setDesk] = useState(false);
   const seen = useRef(session.driver.commands.length);
@@ -96,16 +100,25 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
       {log}
     </div>
   ) : log;
+  const nowS = session.driver.nowMs / 1000;
+  if (seat) seat.hear(session);
+  const send = (c: SeatCommandOut) => { if (seat) { seat.apply(c, session.driver.nowMs / 1000); redraw(); } };
+  const lower = seat ? createElement(SeatPanel, {
+    view: seat.view(nowS) as unknown as SeatPanelView, send, readOnly: session.final,
+    ...(seat.calls ? { callSheet: createElement(CallSheet, { v: view }) } : {}),
+  }) : undefined;
   return (
-    <div data-live-console data-step={session.final ? 'final' : session.driver.state.step} data-unit={session.driver.state.open?.unit ?? ''} style={{ height: '100%', position: 'relative' }}>
+    <div data-live-console data-seat-role={seat?.role ?? 'head_coach'} data-step={session.final ? 'final' : session.driver.state.step} data-unit={session.driver.state.open?.unit ?? ''} style={{ height: '100%', position: 'relative' }}>
       {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} />}
+      {session.final && seat ? createElement(RoleReportPanel, { view: seat.report(session) as unknown as RoleReportPanelView }) : null}
+      {session.final && seat ? createElement(SeasonLinePanel, { view: (port.seatSeasonLine?.(session) ?? null) as unknown as RoleReportPanelView | null }) : null}
       {!session.final ? (
         <div data-desk-layer style={{ position: 'absolute', right: 8, top: 8, zIndex: 5, maxWidth: 440, maxHeight: '70%', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
           <button type="button" data-open-desk aria-expanded={desk} onClick={() => setDesk((d) => !d)}>{ct('console.playbook')}</button>
           {desk ? <div style={{ background: v('surface.panel'), overflow: 'auto' }}>{createElement(InGameDesk, { search: (t: string) => deskSearch(session, t), onAdd: (id, d) => deskAdd(session, id, d), onClose: () => setDesk(false) })}</div> : null}
         </div>
       ) : null}
-      {createElement(GameConsole, { view, field })}
+      {createElement(GameConsole, { view, field, ...(lower ? { lower } : {}) })}
     </div>
   );
 }

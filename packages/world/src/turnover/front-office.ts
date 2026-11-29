@@ -569,6 +569,12 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
     return v && v.order.length > 0 ? v : null;
   };
 
+  /** The coaching staff's graded draft order when `teamId` is the user's club (UserBoards.staffDraft), else null. */
+  const staffVoice = (pc: PolicyContext, teamId: number): UserVoice | null => {
+    const u = opts.user?.(pc.world);
+    return u && u.teamId === teamId && u.staffDraft && u.staffDraft.order.length > 0 ? u.staffDraft : null;
+  };
+
   // CBA Art. 13 s.2 (F-cap-0084, Verified): no club may sign a player whose salary puts it over the
   // cap. This league year's room after the roster as it stands, against his C8.3.1 market price (a drafted or
   // undrafted rookie at his minimum). Without contracts bound there is no cap to break.
@@ -607,7 +613,9 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       if (phase.kind === 'draft') {
         const prospects = pool.map(prospectOf);
         const board = gm.buildBoard(t.profile, prospects, needs, t.ctx, phase.round ?? 1, phase.rounds ?? 1, rookieYears(pc, level, phase.round ?? 1)).map((r) => r.personId);
-        return heard(board)[0] ?? null;
+        const staff = staffVoice(pc, teamId);
+        const staffed = staff ? blendCoachRank(board, staff.order, staff.mode === 'decide' ? 1 : t.profile.coachVoiceWeight) : board;
+        return heard(staffed)[0] ?? null;
       }
       if (phase.kind === 'undrafted') return heard(gm.undraftedBoard(t.profile, pool, needs, t.ctx))[0] ?? null;
       // K7.4.2: he targets only players worth more than replacement, and (rule 1) offers no more than his

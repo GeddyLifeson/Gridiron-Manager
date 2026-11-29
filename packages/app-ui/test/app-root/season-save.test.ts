@@ -94,4 +94,18 @@ describe('the career save keeps the season', () => {
     expect({ ...view, editor: { ...view.editor, canUndo: true } }).toEqual(before);
     expect(view.editor.canUndo).toBe(false);
   }, 300_000);
+  it('the bench refuses a blank draft with the engine\'s reason instead of failing, and charges no hours', () => {
+    const key = CONTENT.proLeague.league.clubs[0].id as string;
+    const port = startCareerSeason(CONTENT, { level: 'pro', ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seat: { key } }, { resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings });
+    port.today();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const designer = (port.sources!() as any).playDesigner as { view: () => any; send: (p: unknown, cmd: unknown) => void };
+    designer.send(null, { type: 'bench_form', patch: { runs: 2, defenseIds: [designer.view().bench.defenses[0].id] } });
+    expect(() => designer.send(null, { type: 'bench_run' })).not.toThrow();
+    const r = designer.view().bench.report;
+    expect(r.refusedBecause).toBe('cannot_run');
+    expect(r.problems).toContain('a pass needs at least one read');
+    expect(r.runsDone).toBe(0);
+    expect(designer.view().hours.usedThisWeekH).toBe(0);
+  }, 300_000);
 });

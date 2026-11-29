@@ -135,6 +135,18 @@ export const WORKED: Readonly<Record<PositionFamily, readonly AttributeId[]>> = 
   LS: [...PHYSICAL, 'assignment_discipline', ...SNAP, 'tackling', 'coverage_lane_discipline'],
 };
 
+/**
+ * Attributes a family's position coach teaches (D7.3.1): what the position works, less the body
+ * (play strength, explosiveness and stamina belong to the strength staff, D7 intro). Technique,
+ * recognition and the mental skills are taught in his individual periods and meeting room
+ * (Assumption: the author's reading of D7.3.1 "technique knowledge by skill group" and H4).
+ */
+export const COACHED: Readonly<Record<PositionFamily, readonly AttributeId[]>> = (() => {
+  const out = {} as Record<PositionFamily, readonly AttributeId[]>;
+  for (const f of POSITION_FAMILIES) out[f] = WORKED[f].filter((a) => !PHYSICAL.includes(a));
+  return out;
+})();
+
 /** D8.2.1 curve group of a family (tables.json `curves.groups`): one per measured target row (facts/aging.json); long snappers age with punters (Assumption). */
 export const CURVE_GROUP: Readonly<Record<PositionFamily, string>> = {
   QB: 'QB', RB: 'RB', WR: 'WR', TE: 'TE', OL: 'OL', DL: 'DL', EDGE: 'EDGE', LB: 'LB', CB: 'DB', S: 'DB', K: 'K', P: 'P', LS: 'P',

@@ -2,7 +2,7 @@
 // season session from app-services, adapted to the career root's port.
 import { play, weekLoop, type newgame } from '@gm/app-services';
 import { careerPortFromSeason, type SeasonPortHost } from './season-port.ts';
-import type { CareerPort, SeatWorld } from './port.ts';
+import type { CareerPort, GameSession, LiveSeat, SeatWorld } from './port.ts';
 import { DEFAULT_KEYMAP } from '../shell/keymap.ts';
 import { hubSources } from './sources/index.ts';
 
@@ -74,7 +74,11 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const football = new play.FootballDesk({ teamId: sp.seatTeamId, ruleSetId: s.ruleSetId, level: s.level });
   if (s.restoreDesk) football.restore(s.restoreDesk.football);
   const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, onOffseason, ...rest } = host;
+  // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
+  const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
+  const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
   const base0 = careerPortFromSeason(sp, {
+    seatRole,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
@@ -143,7 +147,28 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   if (s.year) s.year.userPersonId = live.userPersonId;
   // The seat's games are played from the user's depth chart (the staff's opening chart until he edits it).
   sp.setDepthChart(play.seatDepthOf(seat.world, seat.teamId));
-  return { ...hub, seatWorld: () => seat };
+  // One live seat per open game, built at kickoff from the sheet and the game's rule set (headset cap).
+  let seatOf: { session: GameSession; seat: LiveSeat | null } | null = null;
+  const liveSeat = (session: GameSession): LiveSeat | null => {
+    if (seatOf?.session === session) return seatOf.seat;
+    const rules = play.seatRulesOf(session.rules);
+    const day = seatRole() === null || seatRole() === 'head_coach' ? null : play.seatDayOf(live.world, seat.teamId, live.userPersonId, rules);
+    seatOf = { session, seat: day ? new play.LiveSeat(day, session.situation().gameId, { rules }) : null };
+    return seatOf.seat;
+  };
+  // The seat game's graded records go into the career when the game is finished (S5.5.1, `career.seat.records`),
+  // before the season moves, so the season line and the career report read them after a reload.
+  const keepSeat = (session: GameSession): void => {
+    const ls = liveSeat(session);
+    if (!ls || !session.final) return;
+    play.appendSeatGame(live.world, { gameId: session.situation().gameId, seasonYear: s.seasonYear, role: ls.role, records: ls.finish(session) });
+  };
+  const seatSeasonLine = (session: GameSession) => {
+    const ls = liveSeat(session);
+    return ls ? play.seatSeasonLine(live.world, s.seasonYear, ls.role, ls.finish(session)) : null;
+  };
+  const finishGame: CareerPort['finishGame'] = (session, p) => { keepSeat(session); return hub.finishGame(session, p); };
+  return { ...hub, finishGame, seatWorld: () => seat, liveSeat, seatSeasonLine };
 }
 
 /** The new-game picker's seat world is the whole generated world; a bare team list is not. */

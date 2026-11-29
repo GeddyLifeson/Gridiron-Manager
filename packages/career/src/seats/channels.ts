@@ -17,9 +17,15 @@ export interface ChannelMessage {
 
 export const arrivalS = (m: ChannelMessage): number => m.sentAtS + m.delayS;
 
+/**
+ * Every headset channel (S5.1.1). This is the game's one headset model: the game-management sideline feed (G-61)
+ * uses these channels too.
+ */
+export const CHANNELS: readonly Channel[] = ['offense', 'defense', 'special_teams', 'analyst', 'head_coach'];
+
 /** Channels a role may listen to. Only the head coach may pick (O7.4.2 edge case). */
 export function listenable(role: GamedayRole): readonly Channel[] {
-  if (role.role === 'head_coach') return ['offense', 'defense', 'special_teams', 'analyst', 'head_coach'];
+  if (role.role === 'head_coach') return CHANNELS;
   return [role.channel];
 }
 
