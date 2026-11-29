@@ -3,7 +3,8 @@
 // sandbox world, never certified), so a running career shows the designer closed with that rule unless it was
 // started as a sandbox world (the new-game switch sets `career.sandbox_world`). A committed player
 // (possible only where access opens) is filed into the world's people with the next person id and the world is
-// marked edited (D13.1.1 output).
+// marked edited (D13.1.1 output). The new-game flow opens the same host on the new world before it starts
+// (`beforeStart`), where the designer is open in any world.
 import { DMATH, deriveSeed, seedToHex, stream } from '@gm/engine-core';
 import type { designer, generator } from '@gm/people';
 import type { PersonRecord } from '@gm/schema';
@@ -22,13 +23,18 @@ export interface SeatDesignerOptions {
   readonly sandboxWorld?: boolean;
   /** Grade scale (settings `grades.scale`). */
   readonly scaleId?: string;
+  /**
+   * The world has not started yet: the new-game flow's designer step, after the world is made and before the first
+   * season (D13.1.1: "before a world starts"). The designer is open; a filed player still marks the world edited.
+   */
+  readonly beforeStart?: boolean;
 }
 
 export function seatDesignerHost(w: LiveWorld, userPersonId: number | null, o: SeatDesignerOptions = {}): PlayerDesignerHost {
   const rnd: generator.GeneratorRandom = {
     open: (n, s) => stream(w.seed, `designer.${n}`, s), seedHex: (n, s) => seedToHex(deriveSeed(w.seed, `designer.${n}`, s)), math: DMATH,
   };
-  const world = (): designer.DesignerWorld => ({ kind: 'career', started: true, sandboxWorld: o.sandboxWorld ?? isSandboxWorld(w), certified: o.certified ?? false });
+  const world = (): designer.DesignerWorld => ({ kind: 'career', started: !(o.beforeStart ?? false), sandboxWorld: o.sandboxWorld ?? isSandboxWorld(w), certified: o.certified ?? false });
   return playerDesignerHost({
     world,
     seasonYear: () => w.date.seasonYear,

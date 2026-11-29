@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { stream } from '@gm/engine-core';
 import { medical } from '@gm/league';
 import { generation, health, loop } from '@gm/world';
-import { HEALTH_PRESSURE_KEY, SCHOOL_KEY, healthViewerOf, lessonOpens, openSeatLesson, pressSeatCase, seatDesignerHost, seatHealthView, seatSchoolView, decideSeatSurgery,
+import { HEALTH_PRESSURE_KEY, SCHOOL_KEY, healthViewerOf, lessonOpens, openSeatLesson, pressSeatCase, seatDesignerHost, WORLD_EDITED_KEY, seatHealthView, seatSchoolView, decideSeatSurgery,
   answerSeatKneel, seatKneelProblem, seatTeachingRules, schoolStoreOf } from '../../src/play/index.ts';
 import { kneelOut } from '../../src/teaching/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
@@ -132,6 +132,21 @@ describe('player designer in a running career (D13.1.1)', () => {
     host.dispatch({ kind: 'start_blank' });
     expect(JSON.stringify(host.view())).not.toMatch(/D13\.1\.1/);
     expect(host.view()).not.toBeNull();
+  });
+
+  it('before the world starts (new-game designer step) the designer is open and a filed player marks the world edited', () => {
+    const w = world();
+    const before = w.people.size;
+    const host = seatDesignerHost(w, null, { beforeStart: true });
+    host.open();
+    host.dispatch({ kind: 'start_archetype', position: 'DT', archetypeId: 'dt_three_technique' });
+    host.dispatch({ kind: 'set_sandbox', on: true });
+    host.dispatch({ kind: 'commit' });
+    const v = host.view() as { result?: { ok: boolean } | null } | null;
+    if (v?.result?.ok !== true) throw new Error(JSON.stringify(v?.result));
+    expect(host.filed()).toHaveLength(1);
+    expect(w.people.size).toBe(before + 1);
+    expect(w.systemState.get(WORLD_EDITED_KEY)).toBe(1);
   });
 });
 

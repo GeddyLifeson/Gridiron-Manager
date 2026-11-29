@@ -1,7 +1,7 @@
 {
   "$comment": "New game flow text (Marlon 2026-11-26; X10.1, X10.3, E1.7). Screen-local until the shell text table takes screen keys.",
   "title": "New game",
-  "step.coach": "Your coach", "step.world": "The world's past", "step.running": "Playing the past", "step.review": "Look it over", "step.confirm": "Start",
+  "step.coach": "Your coach", "step.world": "The world's past", "step.running": "Playing the past", "step.review": "Look it over", "step.confirm": "Start", "step.design": "Design players",
   "coach.lead": "Who you are before the first day. Background only: no points, no traits, no ratings.",
   "coach.first": "First name", "coach.last": "Last name", "coach.level": "Level", "coach.level.college": "College", "coach.level.pro": "Pro",
   "coach.way": "How you start", "coach.way.origin": "From nothing (an origin card)", "coach.way.preset": "Further up the ladder (a preset)",
@@ -29,6 +29,7 @@
   "confirm.lead": "Your coach, checked against this world.", "confirm.team": "Team", "confirm.team.none": "Choose a team",
   "confirm.team.vacant": "{name} (open job)", "confirm.openOnly": "Open jobs only", "confirm.sandbox": "Sandbox world",
   "confirm.sandbox.note": "The player designer stays open after the world starts. A sandbox career can never be certified.", "confirm.problems": "Fix before starting:",
-  "confirm.notices": "Changed to fit the rules:", "confirm.back": "Back to the past", "confirm.start": "Start the career in {year}",
+  "confirm.notices": "Changed to fit the rules:", "confirm.back": "Back to the past", "confirm.start": "Start the career in {year}", "confirm.design": "Design players first",
+  "design.lead": "Your world is made and has not started. Players you design now go into it before the first season. A world with designed players is marked edited on its record.", "design.made": "Players designed: {n}", "design.begin": "Begin the career in {year}",
   "busy": "Working…", "error": "Something went wrong: {message}"
 }

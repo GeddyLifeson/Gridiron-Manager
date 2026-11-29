@@ -4,12 +4,13 @@
 // the career started in the modern day. The screen holds no football logic: every answer comes from the
 // app-services new-game client, which runs the history in a worker.
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { newgame } from '@gm/app-services';
+import { newgame, play as plays } from '@gm/app-services';
+import { PlayerDesignerScreen, type PlayerDesignerUi } from '../player-designer/index.ts';
 import { LegendsScreen, type LegendsData, type LegendsTab, type Link } from '../legends/index.ts';
 import { duration, nt, words } from './text.ts';
 
 type Size = 'small' | 'standard' | 'full';
-type Step = 'coach' | 'world' | 'running' | 'review' | 'confirm';
+type Step = 'coach' | 'world' | 'running' | 'review' | 'confirm' | 'design';
 
 export interface NewGameFlowProps {
   client: newgame.NewGameClient;
@@ -28,7 +29,7 @@ export interface NewGameFlowProps {
 
 const box: React.CSSProperties = { border: '1px solid var(--line)', borderRadius: 8, padding: 16, margin: '12px 0', background: 'var(--panel)' };
 const row: React.CSSProperties = { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' };
-const STEPS: Step[] = ['coach', 'world', 'running', 'review', 'confirm'];
+const STEPS: Step[] = ['coach', 'world', 'running', 'review', 'confirm', 'design'];
 
 function Steps({ at }: { at: Step }) {
   return (
@@ -41,6 +42,9 @@ function Steps({ at }: { at: Step }) {
 export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, now = () => 0, benchmarkRatio = 1, initialSaveName = 'career-1' }: NewGameFlowProps): ReactNode {
   const [step, setStep] = useState<Step>('coach');
   const [sandbox, setSandbox] = useState(false);
+  // The designer step (D13.1.1 "before a world starts"): the made world, held until the user begins the career.
+  const [made, setMade] = useState<{ start: newgame.CareerStart; world: newgame.StartedWorld; host: ReturnType<typeof plays.seatDesignerHost> } | null>(null);
+  const [, setDesignTick] = useState(0);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -136,15 +140,20 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
     return () => { live = false; };
   }, [client, step, choicesKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const start = async () => {
+  const start = async (design = false) => {
     setError(''); setBusy(true);
     try {
       const r = await client.start(coachChoices(), saveName, { sandbox });
       if (!r.ok) { setValidation((v) => (v ? { ...v, problems: r.problems, notices: r.notices } : v)); setBusy(false); return; }
       setBusy(false);
-      onStart(r.start, r.world);
+      if (!design) { onStart(r.start, r.world); return; }
+      const host = plays.seatDesignerHost(r.world, null, { beforeStart: true });
+      host.open();
+      setMade({ start: r.start, world: r.world, host });
+      setStep('design');
     } catch (e) { fail(e); }
   };
+  const designedCount = (w: newgame.StartedWorld): number => [...w.people.values()].filter((p) => (p as { origin?: string }).origin === 'designed').length;
 
   const lengthLabel = (c: newgame.HistoryChoice) => (c.seasons === 0 ? nt('world.length.none', { year: careerStartYear })
     : c.full ? nt('world.length.full', { n: c.seasons, from: c.firstSeasonYear }) : nt('world.length.seasons', { n: c.seasons, from: c.firstSeasonYear }));
@@ -299,7 +308,19 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
           )}
           <div style={row}>
             <button onClick={() => setStep('review')}>{nt('confirm.back')}</button>
+            <button onClick={() => void start(true)} disabled={busy || !validation || validation.problems.length > 0} data-testid="ng-design">{nt('confirm.design')}</button>
             <button onClick={() => void start()} disabled={busy || !validation || validation.problems.length > 0} data-testid="ng-start">{nt('confirm.start', { year: careerStartYear })}</button>
+          </div>
+        </div>
+      )}
+
+      {step === 'design' && made && (
+        <div data-testid="ng-designer">
+          <p>{nt('design.lead')}</p>
+          <p data-testid="ng-designed">{nt('design.made', { n: designedCount(made.world) })}</p>
+          <PlayerDesignerScreen view={made.host.view() as unknown as PlayerDesignerUi | null} readOnly={false} onIntent={(i) => { made.host.dispatch(i as never); setDesignTick((t) => t + 1); }} />
+          <div style={row}>
+            <button onClick={() => onStart(made.start, made.world)} data-testid="ng-begin">{nt('design.begin', { year: careerStartYear })}</button>
           </div>
         </div>
       )}
