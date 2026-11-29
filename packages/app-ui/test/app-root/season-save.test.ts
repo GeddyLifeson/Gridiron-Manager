@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { play } from '@gm/app-services';
-import { startCareerSeason } from '../../src/app-root/index.ts';
+import { startCareerSeason, type CareerDeskSave, type footballSources } from '../../src/app-root/index.ts';
 import { resolverFor } from '../../src/app-root/ConsoleHost.tsx';
 import { DEFAULT_KEYMAP } from '../../src/shell/keymap.ts';
 
@@ -41,5 +41,28 @@ describe('the career save keeps the season', () => {
     expect(writes[0]!.seatOutcomes.length).toBe(saved.seatOutcomes.length + 1);
     const back = port.today().record;
     expect(back.w + back.l + back.t).toBe(2);
+  }, 300_000);
+
+  it('keeps the call sheet edits: a desk edit is handed to the host, and a loaded career opens with it', () => {
+    const key = CONTENT.proLeague.league.clubs[0].id as string;
+    const desks: CareerDeskSave[] = [];
+    const host = { resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings, onDeskChange: (d: CareerDeskSave) => desks.push(d) };
+    const start = { level: 'pro' as const, ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seat: { key } };
+    const port = startCareerSeason(CONTENT, start, host);
+    port.today();
+    const OPTS = { situation: null, paper: 'letter' as const, keyHints: true };
+    const src = port.sources!() as ReturnType<typeof footballSources>;
+    const sheet = src.gameplan.view('offense', OPTS)!.sheet;
+    const box = sheet.boxes.find((b) => b.entries.length > 1)!;
+    const gone = box.entries[0]!.id;
+    src.gameplan.dispatch('offense', { kind: 'remove_entry', boxId: box.id, entryId: gone });
+    expect(desks.length).toBeGreaterThan(0);
+    const saved = JSON.parse(JSON.stringify(desks.at(-1))) as CareerDeskSave;
+
+    const back = startCareerSeason(CONTENT, { ...start, restoreDesk: saved }, { resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings });
+    back.today();
+    const backSheet = (back.sources!() as ReturnType<typeof footballSources>).gameplan.view('offense', OPTS)!.sheet;
+    expect(backSheet.boxes.find((b) => b.id === box.id)!.entries.some((e) => e.id === gone)).toBe(false);
+    expect(backSheet).toEqual(src.gameplan.view('offense', OPTS)!.sheet);
   }, 300_000);
 });
