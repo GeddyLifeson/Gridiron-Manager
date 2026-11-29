@@ -88,6 +88,67 @@ describe('career locker room', () => {
     expect(back.view().worldHash).toBe(y.view().worldHash);
   }, 600_000);
 
+  it('L2.2.1: the players elect six captains (3 offense, 2 defense, 1 special teams) at the first pass; one change a season at a trust cost', () => {
+    const world = freshWorld();
+    const seat = teamAt(world, 'pro');
+    world.userPersonId = seatUser(world, seat);
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference' });
+    expect(y.captains().captains).toHaveLength(0);
+    y.delegateWeek();
+    const c = y.captains();
+    expect(c.method).toBe('vote');
+    expect(c.captains).toHaveLength(6);
+    const units = c.captains.map((x) => x.unit);
+    expect(units.filter((u) => u === 'offense')).toHaveLength(3);
+    expect(units.filter((u) => u === 'defense')).toHaveLength(2);
+    expect(units.filter((u) => u === 'special_teams')).toHaveLength(1);
+    // 26 of 27 real season-long captain groups include a quarterback; the vote here should too.
+    const pos = (id: number): string | undefined => world.people.get(id)?.playing?.position;
+    expect(c.captains.some((x) => pos(x.id) === 'QB')).toBe(true);
+    const ids = c.captains.map((x) => x.id);
+    expect(new Set(ids).size).toBe(6);
+    // Elected once: the next week keeps the same captains.
+    y.delegateWeek();
+    expect(y.captains().captains.map((x) => x.id)).toEqual(ids);
+    // A veto: the vetoed captain is replaced and the whole room pays trust (L2.2.1: -6 team-wide).
+    const coach = world.userPersonId!;
+    const trustOf = (id: number): number => relationshipStore(world).records[`${id}:${coach}`]?.trust ?? NaN;
+    const other = (world.rosters.get(seat) ?? []).find((id) => !ids.includes(id))!;
+    const bystander = (world.rosters.get(seat) ?? []).find((id) => id !== other && !ids.includes(id))!;
+    const before = trustOf(bystander);
+    const after = y.changeCaptains({ method: 'vote_with_veto', out: ids[0]!, in: other });
+    expect(after.captains.map((x) => x.id)).toContain(other);
+    expect(after.captains.map((x) => x.id)).not.toContain(ids[0]);
+    expect(after.mayChange).toBe(false);
+    if (Number.isFinite(before)) expect(trustOf(bystander)).toBeCloseTo(Math.max(0, before - 6), 6);
+    else expect(trustOf(bystander)).toBeLessThan(100);
+    expect(() => y.changeCaptains({ method: 'appoint', ids })).toThrow();
+    // Saved with the world.
+    const back = CareerYear.restore({ content: CONTENT, games: doubleGames, resolver: 'reference' }, JSON.parse(JSON.stringify(y.save())));
+    expect(back.captains()).toEqual(y.captains());
+    expect(back.view().worldHash).toBe(y.view().worldHash);
+  }, 600_000);
+
+  it('L2.5.1: a players-only meeting is held at most once per losing streak', () => {
+    const world = freshWorld();
+    const seat = teamAt(world, 'pro');
+    world.userPersonId = seatUser(world, seat);
+    const opp = world.teams.find((t) => t.id !== seat && turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    lockerRoomWeek(world, seat, 'pro');
+    const s = lockerRoomState(world);
+    // Make the captains the room's leaders (influence above 70 is the bible's line): set their leadership high.
+    for (const id of s.captains!.ids) { const p = world.people.get(id)!; (p.traitBlock.facets as Record<string, number>)['leadership'] = 100; }
+    const loss = (gameId: number): loop.GameResult => ({ ...world.results[0], gameId, seasonYear: world.date.seasonYear, homeTeamId: opp, awayTeamId: seat, homePoints: 10, awayPoints: 3 } as loop.GameResult);
+    world.results.push(loss(9_000_001), loss(9_000_002));
+    lockerRoomWeek(world, seat, 'pro');
+    lockerRoomWeek(world, seat, 'pro');
+    world.results.push(loss(9_000_003));
+    lockerRoomWeek(world, seat, 'pro');
+    const held = s.meetings ?? [];
+    expect(held).toHaveLength(1);
+    expect(held[0]!.streak).toBe(2);
+  }, 600_000);
+
   it('brings the room to the seat game: team discipline and the queued pregame talk ride on the seat team only', () => {
     const world = freshWorld();
     const seat = teamAt(world, 'pro');

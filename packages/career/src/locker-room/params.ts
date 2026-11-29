@@ -16,7 +16,10 @@ type Row = readonly [name: string, value: number, min: number, max: number, unit
 
 const ROWS: readonly Row[] = [
   // L2.2.1 captains
-  ['captains.countDefault', 6, 1, 12, 'count', 'bible', 'L2.2.1 (5 to 6)'],
+  ['captains.countDefault', 6, 1, 12, 'count', 'bible', 'L2.2.1 (5 to 6)', 'bible 5 to 6; tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): per team mean 5.78, median 6, range 2 to 8'],
+  ['captains.share.offense', 0.455, 0, 1, 'ratio', 'bible', 'L2.2.1 (units named, split not given)', 'tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): offense 71 of 156'],
+  ['captains.share.defense', 0.41, 0, 1, 'ratio', 'bible', 'L2.2.1 (units named, split not given)', 'tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): defense 64 of 156'],
+  ['captains.share.specialTeams', 0.135, 0, 1, 'ratio', 'bible', 'L2.2.1 (units named, split not given)', 'tally of 27 NFL teams with season-long captains (24 in 2024, 3 in 2025), 156 captains, each list from the club announcement, cross-checked against the Fox Sports 2025 and CBS 2023 all-team lists (research/nfl-captains-tally-2026-11-29.md): special teams 21 of 156 (K, P, LS and named special-teams players)'],
   ['captains.appointTeamTrust', -3, -20, 0, 'trust', 'bible', 'L2.2.1'],
   ['captains.appointPassedOverTrust', -8, -30, 0, 'trust', 'bible', 'L2.2.1'],
   ['captains.vetoTeamTrust', -6, -20, 0, 'trust', 'bible', 'L2.2.1'],
