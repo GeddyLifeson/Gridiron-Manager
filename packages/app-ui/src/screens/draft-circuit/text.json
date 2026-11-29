@@ -5,6 +5,7 @@
     "dc.title": "The {season} draft circuit",
     "dc.window": "Pro days run from {first} to {last} days before the draft. Facility visits end {deadline} days before it. Private workouts run after the last pro day.",
     "dc.visits": "Facility visits used: {used} of {max}",
+    "dc.p.local": "(local: visit does not count)",
     "dc.busy": "Days you are already booked: {days}",
     "dc.busy.none": "You have no days booked yet.",
     "dc.proDays": "Pro days",
