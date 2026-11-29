@@ -28,7 +28,10 @@ import { decodePlain, encodePlain } from './plain.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
-import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
+import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks, rosterStandings } from './locker-room.ts';
+import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+import { buildMeeting, type MeetingView } from '../read-models/meeting/model.ts';
+import type { players as careerPlayers } from '@gm/career';
 
 export interface CareerYearOptions {
   /** The world after the history run (newgame `startCareer`). It is kept and changed in place. */
@@ -104,6 +107,7 @@ export class CareerYear {
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
   /** Practices and seat games folded into the scouting desk by the last pass. */
+  private lastTalks: TalksWeek | null = null;
   private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number; locker: LockerWeek | null } = { practices: [], gamesSeen: 0, locker: null };
 
   private constructor(o: CareerYearOptions, season: SeasonPlay | null) {
@@ -163,6 +167,8 @@ export class CareerYear {
   /** Practice rule lookup at the seat's level (league rules, week and practice key rows). */
   practiceRules(): (key: string) => number | undefined { return practiceRules((k) => this.bound.binding.rule(this.level, k), this.level); }
   /** What the last weekly pass fed the staff's eye: practices run and seat games seen. */
+  /** The promises judged and demotion prompts raised by the last weekly pass (L1.3.1, L1.2.3). */
+  get lastTalksWeek(): TalksWeek | null { return this.lastTalks; }
   get lastWeek(): { readonly practices: readonly PracticeRecord[]; readonly gamesSeen: number; readonly locker: LockerWeek | null } { return this.lastPass; }
   /** Queue the pregame theme and postgame tone for the next seat game (I1.6.1, I10.2.1). */
   queueTalks(q: Partial<QueuedTalks>): QueuedTalks { return queueTalks(this.world, q); }
@@ -287,6 +293,8 @@ export class CareerYear {
     const coachId = this.world.userPersonId;
     if (coachId !== null) for (const id of seen) giveTalks(this.world, this.seatTeamId, coachId, id);
     const locker = lockerRoomWeek(this.world, this.seatTeamId, this.level);
+    // One-on-one talks and promises (L1.2, L1.3): due promises are judged on this week's roles.
+    this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId));
     this.lastPass = { practices, gamesSeen: seen.length, locker };
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
   }
@@ -314,6 +322,14 @@ export class CareerYear {
     session.halftimeTalk(t.z, t.untilGameMin);
     return t;
   }
+
+  /** Hold a one-on-one talk with a player, optionally with a promise (L1.2.1, L1.3.1). */
+  talkTo(req: TalkRequest): TalkOutcome { return talkTo(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), req); }
+  /** The meeting screen (O4.4.2) about one player, or the promise tracker alone. */
+  meeting(subjectId: number | null = null): MeetingView { return buildMeeting(meetingInputs(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), subjectId)); }
+  /** Demotion prompts waiting for an answer (L1.2.3). */
+  demotions(): readonly careerPlayers.DemotionPrompt[] { return playerTalksState(this.world).demotions; }
+  answerDemotion(playerId: number, choice: careerPlayers.DemotionChoice): void { answerDemotion(this.world, playerId, choice); }
 
   /** The acts each open crisis on the user's team offers him (L9.3.1). */
   crisisOptions(): ReturnType<typeof crisisOptions> { return crisisOptions(this.world, this.seatTeamId, this.level); }
