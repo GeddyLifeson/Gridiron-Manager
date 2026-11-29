@@ -16,6 +16,7 @@
 // year. Job security (E4, CY-17/CY-18): the coaching market can fire him or hire him away. While he holds no
 // job on the seat team its games are the staff's (delegated) and he calls none; at the next season the seat
 // follows the team where he holds his highest chair, or stays where it was when he holds none (a year out).
+import type { SimTeam } from '@gm/schema';
 import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
@@ -180,17 +181,25 @@ export class CareerYear {
    * Games of the coming world week already played in a worker pool, by `season:gameId:seed`. Only the default
    * port (the real game) is played ahead: a test's own port plays in place.
    */
-  private readonly ahead = new Map<string, loop.GamePlayed>();
+  private readonly ahead = new Map<string, { readonly played: loop.GamePlayed; readonly sig: string }>();
+  /**
+   * The world's own games field each club's people and report their injuries (D11), like the seat's games
+   * (world/season/gameday). One feed for the games step and for games played ahead, so both build the same teams.
+   */
+  private readonly worldTeams = seasons.gameday.worldTeamsOf();
   private canPlayAhead = false;
 
   private gamePort(own: loop.GamePort | undefined): loop.GamePort {
     if (own) return own;
     this.canPlayAhead = true;
-    const real = seasons.historyGamePort();
+    const real = seasons.historyGamePort({ teamsOf: this.worldTeams });
     return (req) => {
       const key = `${req.seasonYear}:${req.game.gameId}:${req.seedHex}`;
       const hit = this.ahead.get(key);
-      if (hit) { this.ahead.delete(key); return hit; }
+      this.ahead.delete(key);
+      // A game played ahead stands only if the clubs would field the same men now (a step before the games step
+      // may have moved someone); otherwise it is played again in place.
+      if (hit && hit.sig === teamSig(this.worldTeams(req))) return hit.played;
       return real(req);
     };
   }
@@ -206,17 +215,20 @@ export class CareerYear {
     if (w.week >= this.schedule.weeksInSeason(w)) return 0;
     const jobs: WorldGameJob[] = [];
     const keys: string[] = [];
+    const sigs: string[] = [];
     for (const g of [...this.schedule.gamesOn(w, w.week)].sort((a, b) => a.gameId - b.gameId)) {
       const comp = w.competitions.find((c) => c.id === g.competitionId);
       if (!comp) continue;
       const seedHex = seedToHex(deriveSeed(w.seed, 'game', [w.date.seasonYear, g.gameId]));
       const key = `${w.date.seasonYear}:${g.gameId}:${seedHex}`;
       if (this.ahead.has(key)) continue;
-      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex });
+      const teams = this.worldTeams({ game: g, seasonYear: w.date.seasonYear, week: w.week, seedHex, ruleSetId: comp.ruleSetId, tier: 1, world: w } as loop.GameRequest);
+      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const } : {}) });
       keys.push(key);
+      sigs.push(teamSig(teams));
     }
     const played = await pool.runWorld(jobs, onProgress);
-    played.forEach((p, i) => this.ahead.set(keys[i]!, p));
+    played.forEach((p, i) => this.ahead.set(keys[i]!, { played: p, sig: sigs[i]! }));
     return played.length;
   }
 
@@ -412,7 +424,25 @@ export class CareerYear {
       });
       if (home === this.seatTeamId || away === this.seatTeamId) seat.push(g.fixture.gameId);
     }
+    this.reportInjuries();
     return seat;
+  }
+
+  /**
+   * The season session's injuries of world people go to the world's health step (D11) as this week's game reports,
+   * ahead of the scheduled games' (the games step adds its own to the same week's list).
+   */
+  private reportInjuries(): void {
+    const taken = this.season.takeInjuries();
+    const inj = taken.injuries.filter((i) => i.teamId >= 0 && this.world.people.has(i.personId));
+    if (taken.games === 0) return;
+    const key = loop.GAME_INJURIES_KEY;
+    const w = this.world;
+    const prev = w.systemState.get(key) as loop.WeekInjuries | undefined;
+    const same = prev && prev.seasonYear === w.date.seasonYear && prev.week === w.week ? prev : null;
+    // Game ids of the season session are its own numbering; the health step reads only person, team and the injury.
+    const rows = inj.map((i) => ({ ...i, gameId: -1 }));
+    w.systemState.set(key, { seasonYear: w.date.seasonYear, week: w.week, reportedGames: (same?.reportedGames ?? 0) + taken.games, injuries: [...(same?.injuries ?? []), ...rows] } satisfies loop.WeekInjuries);
   }
 
   private over(): boolean { return this.season.stage === 'final'; }
@@ -539,4 +569,9 @@ export class CareerYear {
       ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
     };
   }
+}
+
+/** Who stands where for both clubs of a world game (null: placeholder rosters), to check a game played ahead. */
+function teamSig(teams: readonly [SimTeam, SimTeam] | null): string {
+  return teams ? JSON.stringify(teams.map((t) => [t.depth, t.players.map((p) => [p.playerId, p.attributes, p.gameDay])])) : 'placeholder';
 }
