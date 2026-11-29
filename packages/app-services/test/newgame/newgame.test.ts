@@ -111,9 +111,12 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(opts.teams.find((t) => t.id === started.start.seatTeamId)?.level).toBe('college');
     expect(started.start.seatTeamName).toBe(opts.teams.find((t) => t.id === started.start.seatTeamId)?.name);
 
-    // The save's recipe rebuilds the same start in a fresh client (a loaded career save).
+    // The save's recipe rebuilds the same start in a fresh client (a loaded career save). The app runs the
+    // new game and the load through one client setup, so the fresh client gets the same game port: the world
+    // is a pure function of seed and game port, and the tick engine plays a different past than the reference.
     const recipe = JSON.parse(JSON.stringify(started.start.recipe)) as newgame.CareerRecipe;
-    const fresh = newgame.inlineClient({ binding: { content: CONTENT } });
+    expect(recipe.worldHash).toBe(started.start.worldHash);
+    const fresh = newgame.inlineClient({ binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
     await fresh.run(recipe.choice, recipe.rerun, () => {});
     const again = await fresh.start(recipe.choices, 'career-1');
     expect(again.ok).toBe(true);
@@ -121,12 +124,58 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(again.start.worldHash).toBe(started.start.worldHash);
     expect(again.start.seatTeamId).toBe(started.start.seatTeamId);
     expect(again.start.coach.personId).toBe(started.start.coach.personId);
+    expect(newgame.rebuildMismatch(recipe, again.start)).toBeNull();
   });
 
   it('the same choice and rerun give the same world (the history is a pure function of its seed)', () => {
     const one = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
     const two = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
     expect(loop.worldHash(two.built.world)).toBe(loop.worldHash(one.built.world));
+  });
+});
+
+describe('rebuilding a career world in one process', { timeout: 300_000 }, () => {
+  const reference = () => season.historyGamePort({ resolver: 'reference' });
+  const coach: career.coach.CreationChoices = { ...career.coach.choicesFromOrigin('college_player_staying_on', 'college', 7), name: { first: 'Pat', last: 'Doe' } };
+  const startHash = async (c: newgame.NewGameClient) => {
+    const s = await c.start(coach, 'career-1');
+    if (!s.ok) throw new Error('start refused');
+    return s.start;
+  };
+
+  it('gives the same world whatever the process did before (no state leaks between runs)', async () => {
+    // A: a fresh client that only rebuilds rerun 1.
+    const a = newgame.inlineClient({ binding: { content: CONTENT, games: reference() } });
+    await a.run(CHOICE, 1, () => {});
+    const first = await startHash(a);
+    // B: another client that first does what the new-game screen does (choices, estimate, a draft, the
+    // legends browser, the coach cards, a different seed), then rebuilds rerun 1.
+    const b = newgame.inlineClient({ binding: { content: CONTENT, games: reference() } });
+    await b.choices(2026);
+    newgame.estimate(newgame.FALLBACK_BAKED, CHOICE);
+    await b.run({ ...CHOICE, seedHex: '00000000000b0b00' }, 0, () => {});
+    await b.legends({ search: '' });
+    await b.coachOptions();
+    await b.run(CHOICE, 0, () => {});
+    await b.run(CHOICE, 1, () => {});
+    const second = await startHash(b);
+    // C: the pure draft, after all of that.
+    const c = newgame.runDraft(CHOICE, 1, { binding: { content: CONTENT, games: reference() } });
+    expect(second.worldHash).toBe(first.worldHash);
+    expect(loop.worldHash(c.built.world)).toBe(first.worldHash);
+    expect(second.seatTeamId).toBe(first.seatTeamId);
+    expect(second.coach.personId).toBe(first.coach.personId);
+    expect(newgame.rebuildMismatch(first.recipe, second)).toBeNull();
+  });
+
+  it('refuses a rebuild that lands on another world, and lets old saves without a hash through', async () => {
+    const a = newgame.inlineClient({ binding: { content: CONTENT, games: reference() } });
+    await a.run({ ...CHOICE, historySeasons: 1 }, 0, () => {});
+    const s = await startHash(a);
+    expect(newgame.rebuildMismatch(s.recipe, s)).toBeNull();
+    expect(newgame.rebuildMismatch({ ...s.recipe, worldHash: '0000000000000000' }, s)).toMatch(/not the one this career started in/);
+    const { worldHash: _drop, ...old } = s.recipe;
+    expect(newgame.rebuildMismatch(old, s)).toBeNull();
   });
 });
 

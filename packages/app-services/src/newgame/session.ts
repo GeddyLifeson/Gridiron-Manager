@@ -290,6 +290,21 @@ export interface CareerRecipe {
   readonly choice: WorldChoice;
   readonly rerun: number;
   readonly choices: career.coach.CreationChoices;
+  /**
+   * The world hash the start had. A rebuild that lands on another world is refused (`rebuildMismatch`)
+   * instead of opening a different career. Missing in saves made before it was recorded.
+   */
+  readonly worldHash?: string;
+}
+
+/**
+ * Null when a rebuilt start is the career the recipe was saved from, else why not. The history is a pure
+ * function of its seed and its game port, so a mismatch means the rebuild ran under a different game port
+ * (resolver) or a different build of the game than the one that started the career.
+ */
+export function rebuildMismatch(recipe: CareerRecipe, rebuilt: CareerStart): string | null {
+  if (recipe.worldHash === undefined || recipe.worldHash === rebuilt.worldHash) return null;
+  return `the rebuilt world (${rebuilt.worldHash}) is not the one this career started in (${recipe.worldHash}); it was made by a different build or game engine setting`;
 }
 
 /**
@@ -316,14 +331,15 @@ export function startCareer(d: Draft, choices: career.coach.CreationChoices, sav
   const named = r.coach.firstJob?.teamId ?? choices.firstTeamId;
   const seatTeamId = named ?? entrySeatTeamId(w, r.coach.level, d.choice.careerStartYear, d.seedHex, choices.seed);
   if (seatTeamId === null) throw new Error(`no active ${r.coach.level} team for an entry seat`);
+  const worldHash = loop.worldHash(w);
   return {
     ok: true, world: w,
     start: {
       setup: d.setup, baseSeedHex: d.choice.seedHex, rerun: d.rerun, seedHex: d.seedHex, seedStep: d.built.seedStep, worldCode: d.worldCode,
-      worldHash: loop.worldHash(w), careerStartYear: d.choice.careerStartYear,
+      worldHash, careerStartYear: d.choice.careerStartYear,
       level: r.coach.level, ruleSetId: RULE_SET_OF_LEVEL[r.coach.level],
       seatTeamId, seatTeamName: teamName(w, seatTeamId), seatKind: named === null ? 'entry' : 'team',
-      saveName, coach: r.coach, recipe: { choice: d.choice, rerun: d.rerun, choices },
+      saveName, coach: r.coach, recipe: { choice: d.choice, rerun: d.rerun, choices, worldHash },
     },
   };
 }
