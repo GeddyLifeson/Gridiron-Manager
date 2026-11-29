@@ -277,6 +277,8 @@ export interface PlayResult {
   readonly trajectory: unknown | null;
   /** J4.6.2 explain record, present only when detail is 'full'. */
   readonly explain: unknown | null;
+  /** The defensive shell shown at the snap (J5.4.1); the tick resolver on scrimmage plays only. Copied to the PlayRecord. */
+  readonly shownShell?: 'zero' | 'one_high' | 'two_high';
 }
 
 /**

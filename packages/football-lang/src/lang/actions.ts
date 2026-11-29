@@ -451,6 +451,15 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // A man already locked up with a rusher stays on him: he does not leave him for another, or give ground away from him.
       const held = c.view.lockedWith ? c.view.lockedWith() : -1, mine = held >= 0 ? c.view.entity(held) : null;
       const k = c.k, e = mine ?? (c.man === null ? null : c.man(c)) ?? rusher(c);
+      if (type === 'kick') {
+        // F12 field goal and try protection: jab down with the inside foot, keep the outside foot planted and give no
+        // ground; the inside gap is his. A rusher who wins the contest pushes him back; he never drops on his own.
+        const toBall = c.startPy > 0 ? -1 : c.startPy < 0 ? 1 : 0;
+        aim(c, c.startPx - k.passSetKickStep, c.startPy + toBall * k.passSetKickStep);
+        c.intent.arrival = 'arrive'; c.intent.moveMode = 'shuffle';
+        if (e !== null) face(c, e.px, e.py);
+        return false;
+      }
       const px = c.startPx - k.passSetDepth;
       c.intent.arrival = 'arrive'; c.intent.moveMode = 'shuffle';
       if (e === null) { aim(c, px, c.startPy); return false; }

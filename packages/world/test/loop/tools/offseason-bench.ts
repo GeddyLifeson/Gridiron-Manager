@@ -6,6 +6,7 @@
 // --workers=N runs the development years on N worker threads plus this one (the headless pool); the hashes
 // must not change.
 // --recruiting=1 adds the off-screen T4 recruiting weeks (and its signed letters) to the moves step.
+// --portal=1 wraps the roster cycle in the T6 transfer portal (movesWithPortal), timed as 'portal'.
 // --sizes=1 adds the entry count of each part of the recruiting state per season (to see what grows).
 // --hash=0 skips the deep hash (timings only). If the hash cannot be built, the line names the parts of the
 // world that are largest instead, so the cause shows.
@@ -13,6 +14,7 @@ import { COLLEGE_LOOKUP, CONTENT, NAMES, PRO_LOOKUP, generation, loop, setup, te
 import { calendar } from '@gm/league';
 import * as turnover from '../../../src/turnover/index.ts';
 import * as rec from '../../../src/recruiting/index.ts';
+import * as portal from '../../../src/portal/index.ts';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 const SEASONS = Number(arg('seasons', '3'));
@@ -22,6 +24,7 @@ const RECRUITING = arg('recruiting', '0') === '1';
 const WORKERS = Number(arg('workers', '0'));
 const HASH = arg('hash', '1') === '1';
 const SIZES = arg('sizes', '0') === '1';
+const PORTAL = arg('portal', '0') === '1';
 
 // The pool lives in @gm/headless, which the world may not import: loaded by path, as master-history.ts does.
 type Pool = { run(jobs: readonly unknown[]): unknown[]; close(): Promise<void> };
@@ -40,9 +43,9 @@ const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEG
 const t0 = performance.now();
 const w = loop.createWorld({
   setup: setup({ seedHex: SEED, size: SIZE, firstSeasonYear: 2026 - SEASONS, historySeasons: SEASONS }),
-  content, names: NAMES, eventTypes: [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES], foundingCurves: generation.defaultFoundingCurves(),
+  content, names: NAMES, eventTypes: [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...(PORTAL ? portal.PORTAL_EVENT_TYPES : [])], foundingCurves: generation.defaultFoundingCurves(),
 });
-console.log(JSON.stringify({ size: SIZE, seed: SEED, recruiting: RECRUITING, workers: WORKERS, teams: w.teams.length, people: w.people.size, buildMs: Math.round(performance.now() - t0) }));
+console.log(JSON.stringify({ size: SIZE, seed: SEED, recruiting: RECRUITING, portal: PORTAL, workers: WORKERS, teams: w.teams.length, people: w.people.size, buildMs: Math.round(performance.now() - t0) }));
 
 const base: turnover.TurnoverBinding = { content, rule };
 const binding: turnover.TurnoverBinding = { content, rule, policy: RECRUITING ? rec.lettersPolicy(turnover.gmPolicy()) : turnover.gmPolicy(), ...(developBatch ? { developBatch } : {}) };
@@ -50,6 +53,21 @@ const recruiting: rec.RecruitingBinding = { turnover: base, calendarFiles: calen
 const timing: Record<string, number> = {};
 const timed = (name: string, h: loop.StepHandler): loop.StepHandler => (ctx) => {
   const t = performance.now(); const r = h(ctx); timing[name] = (timing[name] ?? 0) + performance.now() - t; return r;
+};
+/** The portal around the roster cycle, its own two halves timed as 'portal' (the inner cycle keeps its own timer). */
+const withPortal = (inner: loop.StepHandler): loop.StepHandler => {
+  if (!PORTAL) return inner;
+  const pb: portal.PortalBinding = { turnover: base, calendarFiles: calendar.CALENDAR_FILES };
+  return (ctx) => {
+    let t = performance.now();
+    const d0 = portal.closePortal(ctx, pb);
+    timing['portal'] = (timing['portal'] ?? 0) + performance.now() - t;
+    const d1 = inner(ctx) ?? {};
+    t = performance.now();
+    const d2 = portal.runPortal(ctx, pb);
+    timing['portal'] = (timing['portal'] ?? 0) + performance.now() - t;
+    return { ...d1, ...d0, ...d2 };
+  };
 };
 const systems = loop.systemsFrom({
   lifecycle: timed('lifecycle', loop.lifecycleStep({ content, names: NAMES, built: w })),
@@ -65,9 +83,9 @@ const systems = loop.systemsFrom({
     ...(RECRUITING ? { recruitLeadYears: rec.param('cohort.leadYears') } : {}),
   })),
   development: timed('development', turnover.developmentStep(binding)),
-  moves: timed('moves', turnover.movesStep(binding, RECRUITING
+  moves: timed('moves', turnover.movesStep(binding, withPortal(RECRUITING
     ? rec.movesWithRecruiting(recruiting, timed('rosterMoves', turnover.rosterMovesStep(binding)))
-    : timed('rosterMoves', turnover.rosterMovesStep(binding)))),
+    : timed('rosterMoves', turnover.rosterMovesStep(binding))))),
 }, 'offseason bench: not bound');
 
 /** The deep hash, or the sizes of the world's largest parts when the canonical text is too long to build. */

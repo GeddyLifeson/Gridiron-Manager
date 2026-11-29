@@ -423,6 +423,7 @@ function buildRecord(
     gameId: before.gameId, index: situation.playNumber, fidelityTier: r.input.fidelityTier, situation, calls,
     truth: result.truth, deltas: [...result.deltas], called, chosenOptionId: option.optionId, final, seriesAfter,
     clockAfter: off.clock.afterPlay(final, result.liveDurationTenths, ctx), scoreAfter, decisions: [...r.decisions], stateHash: '',
+    ...(result.shownShell ? { shownShell: result.shownShell } : {}),
   };
   // The hash is of the state this record leads to, from the state as it stands now (the choices around the play are in it).
   const resolved = resolvePlay(r.deps, r.state, draft);

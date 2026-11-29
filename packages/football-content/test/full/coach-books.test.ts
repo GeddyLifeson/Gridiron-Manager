@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { RandomStream } from '@gm/schema';
+import { computeStatus, type RandomStream } from '@gm/schema';
 import { full } from '@gm/football-content';
 
 const PLAY_IDS = new Set(full.FULL_PLAYS.map((p) => p.id));
@@ -22,12 +22,45 @@ const book = (personId: number, off: string, def: string, mentors?: full.CoachBo
 
 describe('family leans', () => {
   for (const [family, l] of Object.entries(full.FAMILY_LEAN)) {
-    it(`${family}: every core and rare id is authored content`, () => {
+    it(`${family}: every core and lean id is authored content and every size cites a fact row`, () => {
       const ids = family.startsWith('family.off.') ? PLAY_IDS : CALL_IDS;
-      for (const id of [...l.core, ...l.rare]) expect(ids.has(id), id).toBe(true);
-      expect(l.core.some((id) => l.rare.includes(id))).toBe(false);
+      for (const id of [...l.core, ...l.leans.flatMap((g) => g.ids)]) expect(ids.has(id), id).toBe(true);
+      for (const g of [...l.leans, ...Object.values(l.kinds), ...(l.bookSize ? [l.bookSize] : [])]) {
+        expect(() => full.coachBookFact(g.fact), g.fact).not.toThrow();
+        expect(g.x).toBeGreaterThan(0);
+      }
     });
   }
+});
+
+describe('fact rows', () => {
+  it('every row parses, and its stored status is the one computed from its sources', () => {
+    expect(full.COACH_BOOK_FACTS.length).toBeGreaterThan(0);
+    for (const r of full.COACH_BOOK_FACTS) expect(r.status, r.id).toBe(computeStatus(r));
+  });
+});
+
+const distinctAny = (b: full.CoachBook): number =>
+  new Set([...Object.values(b.offense), b.runMiddle].flatMap((m) => (m ?? []).filter((e) => (e.when ?? 'any') === 'any').map((e) => e.id))).size;
+
+describe('sourced shape', () => {
+  it('pass shares show in the call-kind weights: an Air Raid picks passes more, a flexbone far less', () => {
+    const air = book(1, 'family.off.air-raid', 'family.def.odd-front');
+    const opt = book(2, 'family.off.triple-option', 'family.def.odd-front');
+    expect(air.kindWeights.dropback_pass!).toBeGreaterThan(1.3);
+    expect(air.kindWeights.run!).toBeLessThan(0.7);
+    expect(opt.kindWeights.dropback_pass!).toBeLessThan(0.4);
+    expect(opt.kindWeights.run!).toBeGreaterThan(1.5);
+  });
+
+  it('book sizes follow the sourced counts: a pro-style book is no larger than 30 core plays, an Air Raid book smaller', () => {
+    for (let id = 1; id <= 20; id++) {
+      const pro = book(id, 'family.off.pro-style', 'family.def.two-high-split-field');
+      const air = book(id, 'family.off.air-raid', 'family.def.two-high-split-field');
+      expect(distinctAny(pro)).toBeLessThanOrEqual(30);
+      expect(distinctAny(air)).toBeLessThan(distinctAny(pro));
+    }
+  });
 });
 
 describe('coach books', () => {
@@ -86,5 +119,17 @@ describe('coach books', () => {
     const b = book(3, 'family.off.air-raid', 'family.def.pressure-man');
     for (const id of full.bookIds(b)) expect(full.bookHas(b, id)).toBe(true);
     expect(full.bookHas(b, 'not_a_play')).toBe(false);
+  });
+});
+
+describe('defensive book size (F-playbook-0026)', () => {
+  it('leaves defensive books uncut because the starter menus already sit inside the published 25 to 70 calls', () => {
+    const f = full.coachBookFact('F-playbook-0026');
+    expect(computeStatus(f)).toBe('Verified');
+    for (const level of ['pro', 'college_top', 'college_second']) {
+      const calls = new Set(Object.values(full.starterBookFor(level).defense).flat().map((e) => e.id));
+      expect(calls.size).toBeGreaterThanOrEqual(25);
+      expect(calls.size).toBeLessThanOrEqual(70);
+    }
   });
 });

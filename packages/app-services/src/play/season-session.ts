@@ -25,13 +25,15 @@
 // The seat's week (H1): the week loop (week-loop/week-loop.ts) runs the seat's days before the game and hands
 // its record in with `setSeatWeek`; the next step passes it to the runner's `seatWeek` port.
 //
-// Not here yet: AI preparation (K3) and generated rosters. The teams are the real game's neutral placeholder rosters.
-import { season as seasons } from '@gm/world';
+// Not here yet: AI preparation (K3). The seat's games field the world's own people when a world team source is set
+// (`useWorldRosters`: both clubs' rosters and the staff's depth order, world/season/gameday); every other game, and a
+// season with no world, plays the real game's neutral placeholder rosters.
+import { season as seasons, turnover, loop } from '@gm/world';
 import { postseason, standings } from '@gm/league';
 import { field, seedFromHex, stream } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
 import { ep } from '@gm/models';
-import type { DriveRecord, GameDeps, GameInput, PersonRecord, PlayRecord, SimPlayer } from '@gm/schema';
+import type { DriveRecord, GameDeps, GameInput, PersonRecord, PlayRecord, Side, SimPlayer, SimTeam } from '@gm/schema';
 import {
   DEFAULT_KEEP, GameCallingSession, SEAT_UNITS, chartCallerStaff, placeholderStaffChart,
   type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
@@ -334,14 +336,36 @@ export class SeasonPlay {
   stepJobs(o: { readonly seat?: boolean } = {}): OtherGameJob[] {
     const d = this.dryRun();
     // With a depth chart the seat's game is not the all-AI input, so it stays out of the pool (delegateGame plays it here).
-    const withSeat = o.seat && this.seatDepth === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
+    const withSeat = o.seat && this.seatDepth === null && this.teamSource === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
     const ctxs = withSeat && d.game ? [...d.others, d.game.context] : d.others;
     return ctxs.filter((c) => !this.ready.has(c.fixture.gameId)).map((c) => this.jobOf(c));
   }
 
   /** A game of the season as a pool job, with the season's play resolver. */
   private jobOf(ctx: GameContext): OtherGameJob {
-    return jobOfContext(ctx, this.options.resolver);
+    const f = ctx.fixture;
+    const world = this.teamSource && this.worldTeamOf
+      ? { teams: [this.teamSource(f.home, 0), this.teamSource(f.away, 1)] as const, worldTeamIds: [this.worldTeamOf(f.home) ?? -1, this.worldTeamOf(f.away) ?? -1] as const }
+      : undefined;
+    return jobOfContext(ctx, this.options.resolver, this.booksOf(f), world);
+  }
+
+  /** Each season team's staff book (world turnover `teamBook`), set by the career; null: every staff calls from the level starter book. */
+  private teamBooks: ((seasonTeamId: number) => seasons.GameBooks[number]) | null = null;
+
+  /**
+   * Gives every team its own staff's book (F14.1.1, K2.1.2): the career reads it from the world's play callers at
+   * the season's start and keeps it for the season, so a game replays the same. Set it before any game is played.
+   */
+  setBooks(bookOf: ((seasonTeamId: number) => seasons.GameBooks[number]) | null): void {
+    this.teamBooks = bookOf;
+    this.dry = null;
+  }
+
+  /** The two staffs' books for a fixture, home first, or undefined when no books are set. */
+  booksOf(f: { readonly home: number; readonly away: number }): seasons.GameBooks | undefined {
+    const b = this.teamBooks;
+    return b ? [b(f.home), b(f.away)] : undefined;
   }
 
   /**
@@ -411,6 +435,55 @@ export class SeasonPlay {
   }
 
   /**
+   * Game-day teams of the seat's games from the world (`useWorldRosters`): a season team's dressed side, or null when
+   * the world cannot field it (the placeholder roster then stands in for that side). Null: placeholder rosters.
+   */
+  private teamSource: ((seasonTeamId: number, side: Side) => SimTeam | null) | null = null;
+  /** Inputs whose sides are world people, so the outcome's lines keep person ids. */
+  private readonly worldSidesOf = new WeakMap<GameInput, readonly [boolean, boolean]>();
+  /** World team of a season team, for the world-roster games (`useWorldRosters`). */
+  private worldTeamOf: ((seasonTeamId: number) => number | null) | null = null;
+  /** Injuries of world people in games played since the last `takeInjuries`, with world team ids (D11 inputs). */
+  private pendingInjuries: loop.GameInjury[] = [];
+  /** Games with a world side played since the last `takeInjuries` (each reports its injuries, none included). */
+  private reportedGames = 0;
+
+  /** True when the seat's games field world people (`useWorldRosters`). */
+  get worldRosters(): boolean { return this.teamSource !== null; }
+
+  /**
+   * The seat's games from the next one on field both clubs' world rosters: who is on the roster, active and not
+   * out (D11), each player at his own ratings, in the order the club's staff grades them (K9: observed grades,
+   * never the truth). The user's depth chart (`setDepthChart`) still decides the seat's own units. `worldTeamOf`
+   * maps a season team to its world team (CareerYear `worldTeamOf`). Not saved: the career sets it again on restore.
+   */
+  useWorldRosters(world: loop.LiveWorld, worldTeamOf: (seasonTeamId: number) => number | null): void {
+    this.teamSource = worldTeamSource(world, worldTeamOf);
+    this.worldTeamOf = worldTeamOf;
+  }
+
+  /**
+   * Injuries of world people in the season's games played since the last call (every game of the season with a
+   * world side: the seat's and the rest of its league), with world team ids. The career hands them to the world's
+   * health step (D11). Taking them clears the list.
+   */
+  takeInjuries(): { readonly games: number; readonly injuries: loop.GameInjury[] } {
+    const r = { games: this.reportedGames, injuries: this.pendingInjuries };
+    this.pendingInjuries = [];
+    this.reportedGames = 0;
+    return r;
+  }
+
+  /** Notes the world sides' injuries of a game played here. */
+  private noteInjuries(f: { readonly home: number; readonly away: number }, input: GameInput, records: readonly PlayRecord[]): void {
+    const sides = this.worldSidesOf.get(input);
+    if (!sides || (!sides[0] && !sides[1]) || !this.worldTeamOf) return;
+    const ids = [this.worldTeamOf(f.home) ?? -1, this.worldTeamOf(f.away) ?? -1] as const;
+    this.reportedGames++;
+    this.pendingInjuries.push(...seasons.gameday.gameInjuries(records, [input.teams[0].players, input.teams[1].players], ids, sides));
+  }
+
+  /**
    * The user's depth chart (the depth chart screen's chart, unit definitions, roster and actives). From the next
    * game on it decides who plays for the seat, on the console and when the staff plays the game; null puts the
    * placeholder eleven back. Not saved with the season: the world keeps the chart.
@@ -448,12 +521,13 @@ export class SeasonPlay {
     const { input, lineup } = this.seatInput(seat);
     const other = seat.side === 0 ? 1 : 0;
     const roster = seasons.chart.depthRoster(input.teams[other].depth);
-    return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
+    return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture)), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
   }
 
   /** The seat's game input for the coming step: the all-AI input, with the seat team from the depth chart when one is set. */
   private seatInput(seat: SeatGame): { input: GameInput; lineup: LineupFor } {
-    const input = seasons.fixtureInput(this.port.game, seat.context.fixture, seat.context.seedHex);
+    const base = seasons.fixtureInput(this.port.game, seat.context.fixture, seat.context.seedHex);
+    const input = this.withWorldTeams(base, seat.context.fixture);
     if (this.seatDepth === null) {
       const roster = seasons.chart.depthRoster(input.teams[seat.side].depth);
       return { input, lineup: (unit, personnel) => roster(unit, personnel) };
@@ -462,9 +536,25 @@ export class SeasonPlay {
     const other = input.teams[seat.side === 0 ? 1 : 0];
     const theirs = new Set(other.players.map((p) => p.playerId));
     const clash = own.team.players.filter((p) => theirs.has(p.playerId)).map((p) => p.playerId);
-    if (clash.length) throw new Error(`season session: depth chart ids ${clash.slice(0, 5).join(', ')} are also opponent placeholder ids`);
+    if (clash.length) throw new Error(`season session: depth chart ids ${clash.slice(0, 5).join(', ')} are also opponent ids`);
     const teams = (seat.side === 0 ? [own.team, other] : [other, own.team]) as unknown as GameInput['teams'];
-    return { input: { ...input, teams }, lineup: own.lineup };
+    const out = { ...input, teams };
+    // The chart's players are world people when the chart reads the world (`playerOf`); the opponent keeps its own kind.
+    const sides = this.worldSidesOf.get(input) ?? [false, false];
+    const chartSide = this.seatDepth.playerOf !== undefined;
+    this.worldSidesOf.set(out, seat.side === 0 ? [chartSide, sides[1]] : [sides[0], chartSide]);
+    return { input: out, lineup: own.lineup };
+  }
+
+  /** The input with each side's world team in place of the placeholder roster, where the world fields one. */
+  private withWorldTeams(input: GameInput, f: { readonly home: number; readonly away: number }): GameInput {
+    if (!this.teamSource) return input;
+    const home = this.teamSource(f.home, 0), away = this.teamSource(f.away, 1);
+    if (!home && !away) return input;
+    const teams = [home ?? input.teams[0], away ?? input.teams[1]] as unknown as GameInput['teams'];
+    const out = { ...input, teams };
+    this.worldSidesOf.set(out, [home !== null, away !== null]);
+    return out;
   }
 
   /** Puts the seat's game of the coming step on the console. The opponent is the chart caller. */
@@ -477,7 +567,7 @@ export class SeasonPlay {
     const { tapResolver, ...sessionHost } = host;
     // Plays the seat drew in the play designer run in the tick engine by their playbook id, including plays
     // published while this game is on (the lookup is read at each snap).
-    const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
+    const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
     const deps = tapResolver ? { ...base, resolver: tapResolver(base.resolver) } : base;
     const { keep, watch, ...rest } = sessionHost;
     // With the seat's call sheets set, the coordinators call from the sheet the console holds now (a play drawn during
@@ -516,10 +606,12 @@ export class SeasonPlay {
     // Without a depth chart or call sheets the staff play the all-AI input (filmed through the pool). With either, the
     // seat's own coordinators run the game through the staff session: each calls his unit, every unit handed over,
     // and with the sheets they call from the head coach's call sheet, drawn plays included.
-    if (this.seatDepth === null && this.seatConsole === null) outcome = this.playFilmed(seat.context);
-    else {
+    if (this.seatDepth === null && this.seatConsole === null) {
+      // World rosters: the all-AI game on the world teams, played here (the pool plays placeholder jobs).
+      outcome = this.teamSource ? this.playFilmed(seat.context, this.seatInput(seat).input) : this.playFilmed(seat.context);
+    } else {
       const { input, lineup } = this.seatInput(seat);
-      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
+      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
       const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
       const session = new GameCallingSession({
         input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
@@ -583,7 +675,8 @@ export class SeasonPlay {
       else if (e.type === 'drive_ended') drives.push(e.drive);
     }
     this.fileFilm(context, records);
-    return seasons.outcomeOf(this.port.game, context.fixture, input, { final: session.game, events: session.events, records, drives }, this.statsModule);
+    this.noteInjuries(context.fixture, input, records);
+    return seasons.outcomeOf(this.port.game, context.fixture, input, { final: session.game, events: session.events, records, drives }, this.statsModule, this.worldSidesOf.get(input));
   }
 
   /** The season's ports: the recorded seat outcome for the seat's game, the real game for every other. */
@@ -603,12 +696,14 @@ export class SeasonPlay {
   private playFilmed(ctx: GameContext, given?: GameInput): GameOutcome {
     if (given) {
       // The seat's own team from the depth chart: played here, never in a pool (the pool plays the all-AI input).
-      const res = this.port.game.simulate(given);
+      const res = this.port.game.simulate(given, this.booksOf(ctx.fixture));
       this.fileFilm(ctx, res.records);
-      return seasons.outcomeOf(this.port.game, ctx.fixture, given, res, this.statsModule);
+      this.noteInjuries(ctx.fixture, given, res.records);
+      return seasons.outcomeOf(this.port.game, ctx.fixture, given, res, this.statsModule, this.worldSidesOf.get(given));
     }
     const r = this.ready.get(ctx.fixture.gameId) ?? playWithKit(this.kit, this.jobOf(ctx));
     this.ready.delete(ctx.fixture.gameId);
+    if (r.injuries) { this.reportedGames++; this.pendingInjuries.push(...r.injuries); }
     if (!this.film.has(ctx.fixture.gameId)) this.film.put(r.film);
     return r.outcome;
   }
@@ -628,7 +723,7 @@ export class SeasonPlay {
     if (!played) throw new Error(`season session: game ${gameId} has not been played`);
     if (played.fixture.home === this.seatTeamId || played.fixture.away === this.seatTeamId) throw new Error(`season session: game ${gameId} was called by the seat; its film is the film room's`);
     const input = seasons.fixtureInput(this.port.game, played.fixture, played.seedHex);
-    const res = this.port.game.simulate(input);
+    const res = this.port.game.simulate(input, this.booksOf(played.fixture));
     const hash = res.records.length ? res.records[res.records.length - 1]!.stateHash : '';
     if (hash !== played.outcome.stateHash) throw new Error(`season session: rebuilt film of game ${gameId} ends at ${hash}, the season has ${played.outcome.stateHash}`);
     return { records: res.records, drives: res.drives, input };
@@ -789,4 +884,21 @@ export class SeasonPlay {
       film: this.film.save(),
     };
   }
+}
+
+/**
+ * A season team's game-day side from the world (world/season/gameday `worldTeam`): the club's active people not
+ * out with a known D11 case, ordered by its staff's observed grades. Grades and the out list are made once per
+ * world week pass (no game of the week changes them). Pure reads of the world: nothing is written.
+ */
+export function worldTeamSource(world: loop.LiveWorld, worldTeamOf: (seasonTeamId: number) => number | null): (seasonTeamId: number, side: Side) => SimTeam | null {
+  let key = '', grades: turnover.GradeContext | null = null, out = new Set<number>();
+  return (seasonTeamId, side) => {
+    const teamId = worldTeamOf(seasonTeamId);
+    if (teamId === null) return null;
+    const k = `${world.date.seasonYear}|${world.week}|${world.passes}`;
+    if (k !== key || !grades) { key = k; grades = turnover.gradeContext(world, turnover.rosteredSet(world)); out = seasons.gameday.outThisWeek(world); }
+    const g = grades, wk = out;
+    return seasons.gameday.worldTeam(world, teamId, side, { gradeOf: (t, p) => g.grade(t, p), isOut: (id) => wk.has(id) });
+  };
 }

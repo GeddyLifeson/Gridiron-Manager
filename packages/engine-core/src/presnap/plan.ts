@@ -231,6 +231,8 @@ export interface PresnapPlan {
   readonly checks: readonly CheckResult[];
   readonly audible: string | null;
   readonly disguiseQuality: number;
+  /** The shell the defense showed at the snap (disguised spots), as an onlooker reads it. */
+  readonly shownShell: Shell;
   /** J5.6.1 movement start per slot, seconds after the snap. */
   readonly startS: Float64Array;
   /** Slot that follows the motion man (man lock or bluff), or -1. */
@@ -726,7 +728,7 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
 
   return {
     firstTick: startTick, playClockStartTenths: clockStartTenths, playClockAtSnapTenths: clockStartTenths - N,
-    snapS, targets, received, log, fouls, qb, protection, checks, audible, disguiseQuality, startS,
+    snapS, targets, received, log, fouls, qb, protection, checks, audible, disguiseQuality, shownShell, startS,
     follower, motionSlot, motionStartTick: motionStartS >= 0 ? tickAt(motionStartS) : 1, missing, mentalErrors,
     offenseSetS: readyS, relayS: relay.totalS, relayRepeats: relay.repeats, setClockLeftS: Math.max(0, clockStartS - readyS), draws: [dO, dD],
   };

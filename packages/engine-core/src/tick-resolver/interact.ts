@@ -31,20 +31,42 @@ import { NOT_IN_PROTECTION, type ProtectionBinding } from '../protection/bind.ts
 
 const DOWN = MOVE_MODES.indexOf('down');
 const code = (b: Behavior): number => BEHAVIORS.indexOf(b);
-const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick')]);
+// The snapper of a kicking unit protects after the snap (F12; vocabulary `snapper`: "Snap, then protect or cover").
+const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick'), code('snapper')]);
 const RUSHERS = new Set([code('passRush'), code('blitz')]);
 const RUN_BLOCKERS = new Set([code('runBlock'), code('pull'), code('returnBlock'), code('kickReturnBlock')]);
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);
 
 // D3 grades behind each side of a block (J6.2.1, J6.3.1 inputs). Equal weights until the technique matrix exists.
-const PASS_BLOCK_ATTRS = ['pass_set', 'anchor', 'mirror', 'hand_use_in_protection'] as const;
-const PASS_RUSH_ATTRS = ['get_off', 'power_rush', 'hand_moves', 'speed_rush_and_bend'] as const;
+// Each side is a list of technique mixes, one per kind of player the D3 lists feed into that contest, and a man plays
+// the block with the best of them (techniqueZ): a lineman's pass set, a back's pass protection (D3.3.1), a tight
+// end's (D3.4.2); a lineman's rush, a backer's or a defensive back's blitz technique (D3.7.1, D3.8.1); a tackle's
+// two-gap or one-gap play, an end's edge setting (D3.6.2), a backer's taking on blocks, a corner's run support.
+// Before this every man read the lineman's mix, so a generated back blocked a blitz with pass-set grades drawn about
+// 20 and a generated tackle took on blocks with a linebacker grade drawn about 20 (scripts/world-team-probe.ts).
+// A man at one level everywhere (the placeholder roster) gives exactly the old value.
 // Pad level is the leverage term of a run block (D3 universal attribute, J6.1.1 mLeverage: "the low man wins"). It
 // enters as an equal-weight attribute of the mix, so a player strong everywhere answers exactly as before and pad
 // level alone moves a run block a quarter of the way a whole run-block skill does. The weight is an Assumption:
 // no public source grades pad level per player (research/tuning/dead-skills.md).
-export const RUN_BLOCK_ATTRS = ['zone_run_blocking', 'gap_run_blocking', 'play_strength', 'pad_level'] as const;
-export const RUN_DEFENSE_ATTRS = ['block_shedding', 'taking_on_blocks', 'play_strength', 'pad_level'] as const;
+export type TechniqueMixes = readonly (readonly string[])[];
+const PASS_BLOCK_ATTRS: TechniqueMixes = [['pass_set', 'anchor', 'mirror', 'hand_use_in_protection'], ['pass_protection_technique'], ['tight_end_pass_protection']];
+const PASS_RUSH_ATTRS: TechniqueMixes = [['get_off', 'power_rush', 'hand_moves', 'speed_rush_and_bend'], ['blitz_technique']];
+export const RUN_BLOCK_ATTRS: TechniqueMixes = [
+  ['zone_run_blocking', 'gap_run_blocking', 'play_strength', 'pad_level'], ['inline_run_blocking', 'combination_blocks', 'play_strength', 'pad_level'],
+  ['lead_blocking', 'play_strength'], ['stalk_blocking', 'play_strength'],
+];
+export const RUN_DEFENSE_ATTRS: TechniqueMixes = [
+  ['block_shedding', 'taking_on_blocks', 'play_strength', 'pad_level'], ['block_shedding', 'two_gap_control', 'play_strength', 'pad_level'],
+  ['block_shedding', 'one_gap_penetration', 'play_strength', 'pad_level'], ['block_shedding', 'edge_setting', 'play_strength', 'pad_level'],
+  ['block_shedding', 'run_support', 'play_strength', 'pad_level'],
+];
+/** The best of a man's technique mixes, each the mean z of its grades (`zOf` reads one grade). */
+export function techniqueZ(mixes: TechniqueMixes, zOf: (attr: string) => number): number {
+  let best = -Infinity;
+  for (const m of mixes) { let sum = 0; for (const a of m) sum += zOf(a); const z = sum / m.length; if (z > best) best = z; }
+  return best;
+}
 const COUNTER_ATTR = 'inside_counter';
 
 export interface Interact {
@@ -57,7 +79,7 @@ export interface Interact {
    * Call before the loop's `begin`. `startAdvantage(blockerSlot, defenderSlot)` gives the J5.6.1
    * get-off term for the first contest of a defender; null when the play has no snap count.
    */
-  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null): void;
+  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null, puntShield?: boolean): void;
   /** True while contest `index` of `world.contests` is still being fought. */
   isOpen(index: number): boolean;
   /**
@@ -82,16 +104,16 @@ export function createInteract(): Interact {
   const freeNoted = new Uint8Array(SLOT_COUNT);
   /** `beaten[blocker * SLOT_COUNT + coverMan]`: this blocker's hold-up of this cover man is over for the play. */
   const beaten = new Uint8Array(SLOT_COUNT * SLOT_COUNT);
+  /** The play is a punt: the shield's protectors can whiff on their man (J9.4.3 protection breakdown). */
+  let puntShield = false;
 
   const isDown = (w: TickWorld, s: number): boolean => w.players.moveMode[s] === DOWN || w.tick < w.players.onGroundUntilTick[s]!;
-  const meanZ = (w: TickWorld, s: number, attrs: readonly string[]): number => {
+  const meanZ = (w: TickWorld, s: number, mixes: TechniqueMixes): number => {
     const a = w.slots[s]!.player.attributes;
-    let sum = 0;
-    for (let i = 0; i < attrs.length; i++) sum += issToZ(a[attrs[i]!] ?? 50);
-    return sum / attrs.length;
+    return techniqueZ(mixes, (k) => issToZ(a[k] ?? 50));
   };
   /** J6.1.1 effective z. The fatigue penalty is refreshed here so every reader of `dFatigueZ` sees this tick's value. */
-  const zEff = (w: TickWorld, s: number, attrs: readonly string[]): number => {
+  const zEff = (w: TickWorld, s: number, attrs: TechniqueMixes): number => {
     const c = contests!, pl = w.players;
     pl.dFatigueZ[s] = c.fatiguePenaltyZ(pl.fatigueNow[s]!);
     return c.math.effectiveZ({ zAttr: meanZ(w, s, attrs), dFatigue: pl.dFatigueZ[s]!, dInjury: pl.dInjuryZ[s]!, dKnowledge: pl.dKnowledgeZ[s]!, mTechnique: 0, mLeverage: 0 });
@@ -314,6 +336,21 @@ export function createInteract(): Interact {
     }
     if (best < 0) return;
     const existing = pl.engagement[best]!;
+    // J9.4.3 punt protection breakdown: the first time a shield protector meets a given rusher before the kick, he
+    // can miss him (wrong man, late step, lunge), and that rusher is past him for the play. Its own keyed draw, once
+    // per pair, so no other stream moves. Rate fitted to blocks by rush count (research/tuning/kick-blocks).
+    if (puntShield && pass && existing < 0 && beaten[b * SLOT_COUNT + best] === 0 && w.ball.kind === 'held') {
+      const ib = w.slots[b]!.playerId, id = w.slots[best]!.playerId, sit = w.situation;
+      const u = w.streams('contest', [sit.gameId, sit.playNumber, ib < id ? ib : id, ib < id ? id : ib, 'puntWhiff']).uniform();
+      if (u < q['interact.puntWhiffRate']!) {
+        beaten[b * SLOT_COUNT + best] = 1;
+        // Past him as after a shed: he slips by the protector's body and no one can pick him up again at once.
+        freeUntil[best] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S);
+        w.emit({ type: 'detail', t: roundSimS((w.tick + 1) * TICK_S), code: 'protection.punt_whiff', playerIds: [ib, id], spot: null, value: null });
+        return;
+      }
+      beaten[b * SLOT_COUNT + best] = 2;
+    }
     if (existing >= 0) { w.contests[existing]!.helperSlots.push(b); pl.engagement[b] = existing; return; }
     const type: ContestType = pass ? 'passBlock' : 'runBlock';
     const idB = w.slots[b]!.playerId, idD = w.slots[best]!.playerId, sit = w.situation;
@@ -377,7 +414,7 @@ export function createInteract(): Interact {
   return {
     stage, limit,
     slipping: (w, slot) => w.tick >= 0 && w.tick < freeUntil[slot]!,
-    setPlay(c, start) { contests = c; startAdvantage = start; binding = null; passer = null; },
+    setPlay(c, start, punt = false) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; },
     setProtection(b, who) { binding = b; passer = who; },
     blockTarget: (w, slot) => { const t = assigned(w, slot, p ?? (p = tickResolverParams(w.params))); return t === NOT_IN_PROTECTION ? -1 : t; },
     isOpen: (index) => open[index] === true,
