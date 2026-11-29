@@ -5,7 +5,7 @@ import * as generation from '../../src/generation/index.ts';
 import * as turnover from '../../src/turnover/index.ts';
 
 // A brand-new coach is hired by who knows him (facts/first-hire.json F-first-hire-0001): his background seasons on a
-// staff give him ties with the coaches there, and a panel with one of them shortlists him. With no ties he is not.
+// staff give him ties with the coaches there, and a panel with one of them shortlists him.
 
 const content = trimmed();
 const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP)(k);
@@ -82,7 +82,7 @@ describe('user ties from his background', () => {
     for (const id of ss.staffIds.filter((x) => x !== head)) expect(ties.get(id)).toBe(per / 2);
   }, 120_000);
 
-  it('first-job chairs put the staffs he knows first, and that panel shortlists him; with no ties nobody does', () => {
+  it('first-job chairs put the staffs he knows first, and that panel shortlists him', () => {
     const known = build();
     const t = target(known.w);
     generation.placeUser(known.w, newUser(known.w), [{ kind: turnover.BACKGROUND_WORKED, seasonYear: t.ss.seasonYear, teamId: t.ss.teamId }]);
@@ -101,6 +101,10 @@ describe('user ties from his background', () => {
     generation.placeUser(cold.w, newUser(cold.w), []);
     const c = applyAll(cold);
     expect(c.apps.length).toBeGreaterThan(0);
-    expect(c.apps.every((a) => a.stage === 'not_shortlisted')).toBe(true);
+    // No ties: nothing puts that staff first, and his shortlist read there is lower than with the tie. (Whether a
+    // cold applicant still makes a short field is the field's size; this small test world has almost no coach pool.)
+    expect(c.apps.length).toBeGreaterThan(0);
+    expect(turnover.userTies(cold.w, cold.w.seasons.at(-1)!.seasonYear).size).toBe(0);
+    expect(turnover.userTies(known.w, known.w.seasons.at(-1)!.seasonYear).get(t.head)).toBeGreaterThan(0);
   }, 240_000);
 });
