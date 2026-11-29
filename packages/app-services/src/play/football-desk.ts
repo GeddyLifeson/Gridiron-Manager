@@ -26,7 +26,9 @@ import type { InstallView } from '../read-models/install/types.ts';
 import { buildPlaybookView, type PlaybookInput } from '../read-models/playbook/model.ts';
 import type { PlaybookFilter, PlaybookView } from '../read-models/playbook/types.ts';
 import { defenseDesignerView, type DefenseDesignerCore, type DefenseDesignerView, type RunFamilyId } from '../read-models/defense-designer/index.ts';
-import { consoleConfigFor, staffDraft, type DraftUnit } from '../sheet-bridge/index.ts';
+import { consoleConfigFor, staffDraft, toConsoleSheet, type DraftUnit } from '../sheet-bridge/index.ts';
+import type { SheetEntry } from '../commands/game-calling/sheet.ts';
+import { designedPlayDef, type DesignedPlayDef } from './designed-play.ts';
 
 export type DeskSide = pb.Book;
 export type InstallMode = InstallView['mode'];
@@ -139,6 +141,8 @@ export class FootballDesk {
   /** Last game's sheets as exported text, per unit. */
   private readonly lastWeek: Partial<Record<DraftUnit, string>> = {};
   private seq = 0;
+  /** Plays published in the play designer, in the content's form, by playbook id (`design:<draft id>`). */
+  private readonly designed = new Map<string, DesignedPlayDef>();
   /** Bumps on every change, so a host can redraw. */
   version = 0;
   /** The last command's result, for the screen's message line. */
@@ -167,7 +171,7 @@ export class FootballDesk {
   /** The staff's draft of a side's sheet for a game, from the week's plan (Marlon's ruling 2026-11-26 07:06 UTC). */
   private draft(unit: DraftUnit, gameId: string, menu: readonly gp.MenuEntry[]): gp.Sheet {
     return staffDraft({
-      unit, gameId, menu, preparationZ: this.options.staffPreparationZ ?? 0, level: this.options.level, book: bookContent(this.book.book),
+      unit, gameId, menu, preparationZ: this.options.staffPreparationZ ?? 0, level: this.options.level, book: bookContent(this.book.book, this.contentBook()),
     }).sheet;
   }
 
@@ -271,6 +275,7 @@ export class FootballDesk {
       rules: this.rules, gameId, bindings, sheets: this.sheets(), level: this.options.level,
       staffPreparationZ: { offense: this.options.staffPreparationZ ?? 0, defense: this.options.staffPreparationZ ?? 0 },
       special: { personnelOf: () => PLACEHOLDER_SPECIAL_PERSONNEL },
+      inputs: { book: this.contentBook() },
     }).config;
   }
 
@@ -279,8 +284,8 @@ export class FootballDesk {
   /**
    * A play published in the play designer goes into the book (G3.1.1: the designer is where plays are made).
    * Its parts are the book's own where the draft names one (personnel by its code, formation by its part id);
-   * a republished draft replaces its earlier version. It has no content play yet, so the staff do not draft it
-   * onto a sheet until the content side can run a drawn play (football-lang to-engine).
+   * a republished draft replaces its earlier version. Its content play (designed-play.ts) goes in the desk's
+   * content book, so it can go on a call sheet, be called from the console and run in the tick engine.
    */
   addDesigned(play: designer.PlayDraft, version: number): pb.PlayEntry {
     const parts: Partial<Record<pb.CallSlot, string>> = {};
@@ -297,8 +302,38 @@ export class FootballDesk {
     };
     const had = this.book.book.plays.has(entry.id);
     this.book = { ...this.book, book: had ? pb.replacePlay(this.book.book, entry) : pb.addPlay(this.book.book, entry) };
+    this.designed.set(entry.id, designedPlayDef(play, entry.id, version));
     this.version++;
     return entry;
+  }
+
+  /**
+   * A designed play in the content's form by its playbook id, or by the versioned id a call carries
+   * (`design:<draft id>@v<n>`): the latest published version. The tick engine's lookup for drawn plays.
+   */
+  designedPlay(id: string): DesignedPlayDef | undefined {
+    const at = id.lastIndexOf('@v');
+    return this.designed.get(at > 0 ? id.slice(0, at) : id);
+  }
+
+  /** The content set and the plays drawn in the designer: what the sheet bridge and the staff read. */
+  contentBook(): ContentBook {
+    const all = contentBook();
+    if (this.designed.size === 0) return all;
+    return { plays: new Map([...all.plays, ...this.designed]), defense: all.defense };
+  }
+
+  /**
+   * A console entry for a book play, built through the sheet bridge like every sheet call (labels, tags, keys).
+   * Null when the book cannot run it. A play drawn during a game was never repped as a whole: it is "shaky" (G5.4.1).
+   */
+  consoleEntry(playId: string, entryId: string, shaky: boolean): SheetEntry | null {
+    const sheet = this.week.plans.offense.sheet;
+    const box = sheet.boxes[0];
+    if (!box) return null;
+    const holder: gp.Sheet = { ...sheet, boxes: [{ ...box, id: 'one', entries: [{ id: entryId, call: { playId, tags: [] } }] }], wristband: [] };
+    const e = toConsoleSheet(holder, { book: this.contentBook() }).sheet.boxes[0]?.entries[0];
+    return e ? { ...e, id: entryId, ...(shaky ? { readiness: 'shaky' as const, onBand: false, signal: false } : {}) } : null;
   }
 
   playbookSource(side: DeskSide): Omit<PlaybookInput, 'teamId' | 'side' | 'filter'> {

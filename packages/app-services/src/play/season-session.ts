@@ -379,6 +379,29 @@ export class SeasonPlay {
     this.seatDepth = d === null || d.playerOf || !this.playerOf ? d : { ...d, playerOf: this.playerOf };
   }
 
+  /**
+   * The seat's drawn plays (the football desk's `designedPlay`): content ids the shipped content does not hold are
+   * looked up here when the seat's game is on the console. Null: shipped content only.
+   */
+  seatPlays: seasons.StarterContentOptions['extraPlays'] | null = null;
+
+  /** The seat's game on the console, or null between games. */
+  get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
+
+  /**
+   * What the play test bench runs on (O3.1.4): the next seat game's teams, environment, field, rules and
+   * parameters, and the resolver for a designed play. Null when the seat has no game in the coming step.
+   * The season's rosters are placeholders (G-17), so no player's true values reach the bench.
+   */
+  benchSetup(): { readonly input: GameInput; readonly deps: GameDeps; readonly side: 0 | 1; readonly lineup: LineupFor; readonly opponentLineup: LineupFor } | null {
+    const seat = this.nextSeatGame();
+    if (!seat) return null;
+    const { input, lineup } = this.seatInput(seat);
+    const other = seat.side === 0 ? 1 : 0;
+    const roster = seasons.chart.depthRoster(input.teams[other].depth);
+    return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
+  }
+
   /** The seat's game input for the coming step: the all-AI input, with the seat team from the depth chart when one is set. */
   private seatInput(seat: SeatGame): { input: GameInput; lineup: LineupFor } {
     const input = seasons.fixtureInput(this.port.game, seat.context.fixture, seat.context.seedHex);
@@ -403,7 +426,9 @@ export class SeasonPlay {
     if (this.seatOutcomes.has(seat.context.fixture.gameId)) throw new Error(`season session: game ${seat.context.fixture.gameId} is already played`);
     const { input, lineup } = this.seatInput(seat);
     const { tapResolver, ...sessionHost } = host;
-    const base = this.port.game.deps(input);
+    // Plays the seat drew in the play designer run in the tick engine by their playbook id, including plays
+    // published while this game is on (the lookup is read at each snap).
+    const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
     const deps = tapResolver ? { ...base, resolver: tapResolver(base.resolver) } : base;
     const session = new GameCallingSession({ ...sessionHost, input, deps, userSide: seat.side, lineup });
     session.start();

@@ -17,7 +17,7 @@ import { resolver } from '@gm/resolver-reference';
 import { full } from '@gm/football-content';
 import { resolveRuleSet } from '@gm/rules-data';
 import * as chart from './chart/index.ts';
-import { UNIT_JERSEYS, createStarterContentPort } from './tick-content.ts';
+import { UNIT_JERSEYS, createStarterContentPort, type StarterContentOptions } from './tick-content.ts';
 import type { SeasonPorts, StatLine } from './types.ts';
 
 /** Every parameter file of the modules a phase 1 game runs. A name defined twice is an error. */
@@ -99,13 +99,18 @@ export interface RealGameCore {
   readonly params: ParamTable;
   readonly resolverId: RealResolver;
   input(gameIndex: number, seedHex: string): GameInput;
-  deps(input: GameInput): GameDeps;
+  /** The game's dependencies; `seat.extraPlays` lets the tick engine run plays the seat drew (G-90). */
+  deps(input: GameInput, seat?: SeatPlays): GameDeps;
   simulate(input: GameInput): ReturnType<typeof flow.simulateGame>;
 }
 
+/** Plays the seat drew in the play designer, by content id (tick-content `StarterContentOptions.extraPlays`). */
+export interface SeatPlays { readonly extraPlays?: StarterContentOptions['extraPlays'] }
+
 /** The tick resolver on all three real modules (no stand-ins) over the starter content port. */
-export function createRealTickResolver(site: environment.Site = 'home'): ReturnType<typeof tickResolver.createTickResolver> {
-  return tickResolver.createTickResolver({ content: createStarterContentPort({ site }), plugs: tickResolver.availablePlugs() });
+export function createRealTickResolver(site: environment.Site = 'home', seat: SeatPlays = {}): ReturnType<typeof tickResolver.createTickResolver> {
+  const content = createStarterContentPort(seat.extraPlays ? { site, extraPlays: seat.extraPlays } : { site });
+  return tickResolver.createTickResolver({ content, plugs: tickResolver.availablePlugs() });
 }
 
 /** Which play resolver a real game runs: the tick engine (J1, the default) or the reference resolver (WP-08). */
@@ -206,9 +211,9 @@ export function createRealGameCore(ruleSetId: string, opts: RealGameOptions = {}
       crew: officiating.crew.neutralCrew(1), environment: gameEnvironment, seedHex, fidelityTier: 'B',
     };
   };
-  const deps = (inp: GameInput): GameDeps => ({
+  const deps = (inp: GameInput, seat?: SeatPlays): GameDeps => ({
     rules, params, geometry, streams: streamSource(seedFromHex(inp.seedHex)), math: DMATH,
-    resolver: tick ? createRealTickResolver(site) : resolver.REFERENCE_RESOLVER, officiating: off,
+    resolver: tick ? createRealTickResolver(site, seat) : resolver.REFERENCE_RESOLVER, officiating: off,
     deciders: [
       chart.createChartCaller({ side: 0, geometry, roster: chart.depthRoster(inp.teams[0].depth), regulationPeriods, overrides, book }),
       chart.createChartCaller({ side: 1, geometry, roster: chart.depthRoster(inp.teams[1].depth), regulationPeriods, overrides, book }),

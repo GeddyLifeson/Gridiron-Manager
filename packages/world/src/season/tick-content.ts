@@ -521,6 +521,13 @@ const SCRIMMAGE_UNITS: readonly playerAiModule.CommUnit[] = [
 export interface StarterContentOptions {
   /** Where the game is played (J12.8.1): at side 0's venue (the default) or at a neutral site. */
   readonly site?: environment.Site;
+  /**
+   * Plays drawn in the play designer (G-90), looked up by content id when the id is not one of the shipped
+   * plays. Absent: only shipped content resolves, exactly as before. The host converts each published draft into
+   * the content's own play form, so the port runs it through the same steps as a shipped play. The returned
+   * play's own id must differ between published versions (the port caches a play's assignments by its id).
+   */
+  readonly extraPlays?: (id: string) => starter.PlayDef | undefined;
 }
 
 export function createStarterContentPort(opts: StarterContentOptions = {}): StarterContentPort {
@@ -554,6 +561,8 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
     const c = calls.snapping;
     if (c.unit !== 'offense') return null;
     if (c.playContentId !== null && playById.has(c.playContentId)) return playById.get(c.playContentId)!;
+    const drawn = c.playContentId !== null ? opts.extraPlays?.(c.playContentId) : undefined;
+    if (drawn !== undefined) return drawn;
     if (c.kind === 'run' && c.runDirection === 'middle') return playById.get('draw_rb')!;
     const id = PLAY_FOR_KIND[c.kind];
     return (id !== undefined ? playById.get(id) : undefined) ?? playByKind.get(c.kind) ?? null;
