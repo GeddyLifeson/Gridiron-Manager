@@ -1122,13 +1122,8 @@ function userHeadTeam(c: Cycle): number | null {
   return c.ix.heldBy(u).find((j) => j.positionId === HEAD)?.teamId ?? null;
 }
 
-/**
- * Passes a chair he leads the panel for (as a coordinator on an AI head coach's staff) waits for his
- * recommendation before the head coach goes ahead without it. Assumption: no source gives how long a
- * head coach waits on a coordinator's pick; two weekly passes (Marlon 2026-11-26 14:27: the head coach need
- * not sit in on every hire, so the lead's read is asked for, not required).
- */
-export const USER_PANEL_PASSES = 2;
+/** Passes a chair he leads the panel for waits for his pick before the head coach goes ahead (`user.panelPasses`; F-user-reach-0003 Assumption; Marlon 2026-11-26 14:27). */
+export const USER_PANEL_PASSES = param('user.panelPasses');
 
 /** The team where the user holds a staff chair under an AI head coach, or null. */
 function userPanelTeam(c: Cycle): number | null {
@@ -1247,18 +1242,13 @@ function userStaffPass(c: Cycle): void {
 // did not apply for fills as usual once the hold ends. All of it is user-only: a world with no user, or a
 // user who never applies, runs as before apart from the held chairs' later fill.
 
+/** Weekly passes a reachable chair waits for his application (`user.holdPasses`; F-user-reach-0002 Verified, assistants F-user-reach-0004 Assumption). */
+export const USER_HOLD_PASSES = param('user.holdPasses');
 /**
- * Weekly passes a reachable chair waits for his application. Research 2026-11-29 (research/coach-hiring-reach-hold-2026-11-29.md):
- * NFL head searches after the January 2026 vacancies took 8 to 27 days, median 16; college about 17 days. Not yet a
- * fact row (sources read through a summarizer; re-check quotes first). Assistant chairs: no source.
+ * Rungs above his own he may apply for (`user.reach`; F-user-reach-0001 Verified). Head chairs use the K8.4.2
+ * long-list rule instead (holdHeadsForUser).
  */
-export const USER_HOLD_PASSES = 3;
-/**
- * Rungs above his own he may apply for. Research 2026-11-29 (same file): coordinators mostly come from position
- * coaches and head coaches mostly from coordinators; position coach straight to head coach is rare. Not yet a fact row.
- * Head chairs use the K8.4.2 long-list rule instead (holdHeadsForUser).
- */
-export const USER_REACH = 2;
+export const USER_REACH = param('user.reach');
 /** `LiveWorld.systemState` key of his applications and the held chairs. */
 export const USER_JOBS_KEY = 'world.turnover.userJobs';
 const STREAM_USER_JOBS = 'world.turnover.userJobs';
