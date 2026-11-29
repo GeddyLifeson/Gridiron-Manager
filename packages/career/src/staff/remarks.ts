@@ -1,4 +1,4 @@
-// The weight of his word (plans/head-coach-nuance.md item 6; proposed leaf E7.3.3, bible amendment MA-82).
+// The weight of his word (plans/head-coach-nuance.md item 6; proposed leaf E7.3.3, bible amendment MA-84).
 //
 // Brian Billick: "If you suggest something to someone, all of a sudden, you look up and it's done."
 // "Everyone wants to please the head coach, so you really have to be careful about what you're asking for."
