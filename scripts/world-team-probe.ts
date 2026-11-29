@@ -12,6 +12,8 @@ import { fileURLToPath } from 'node:url';
 import { seedFromHex, stream } from '@gm/engine-core';
 import { generator } from '@gm/people';
 import { season } from '@gm/world';
+import { field } from '@gm/engine-core';
+import { stats } from '@gm/engine-game';
 import { CONTENT, NAMES, generation, setup } from '../packages/world/test/fixtures.ts';
 
 const opt: Record<string, string> = {};
@@ -81,6 +83,9 @@ function rosterOf(c: Club, side: 0 | 1): any {
     (team.__used ??= {})[unit] = [...used];
   }
   delete team.__used;
+  // reset=<unit>:<i>,... [resetAttr=<regex>] puts those slots (those grades) back to the placeholder's 50 everywhere (which unit's generated grades matter).
+  if (opt.reset) for (const x of opt.reset.split(',')) { const [u, k] = x.split(':'); const pid = team.depth[u!][Number(k)];
+    const sp = team.players.find((p: any) => p.playerId === pid); const only = opt.resetAttr ? new RegExp(opt.resetAttr) : null; for (const a of Object.keys(sp.attributes)) if (!only || only.test(a)) sp.attributes[a] = 50; }
   return team;
 }
 
@@ -101,7 +106,19 @@ const pairing = (i: number): [number, number] => {
   let a = Math.floor(r.uniform() * (clubData.length - 1)); if (a >= h) a++;
   return [h, a];
 };
-type Game = { i: number; h: number; a: number; sh: number; sa: number };
+type Game = { i: number; h: number; a: number; sh: number; sa: number; st?: Record<string, number> };
+const sm = stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params });
+// League totals of one game (both offenses), for the level check against the placeholder gate.
+function totals(res: any): Record<string, number> {
+  const x: Record<string, number> = {}; const add = (k: string, v = 1) => { x[k] = (x[k] ?? 0) + v; };
+  res.records.forEach((rec: any, k: number) => { const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null);
+    for (const f of r.penalties) add('pen');
+    if (r.noPlay || r.playKind !== 'scrimmage' || r.kickKind) return;
+    if (r.dropback) { add('db'); if (r.sack) add('sack'); else if (r.scramble) add('scr'); else { add('att'); add('passYd', r.yardsGained ?? 0); if (r.airYd !== null) add('air', r.airYd); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) add('cmp'); if (r.yardsAfterCatch !== null) add('yac', r.yardsAfterCatch); if (r.interception) add('int'); } }
+    else if (r.offenseKind) { add('rush'); add('rushYd', r.yardsGained ?? 0); }
+    if (r.fumbleLost) add('fumL'); if (r.touchdown) add('td'); });
+  return x;
+}
 const child = process.env.WORLD_PROBE_CHILD;
 let games: Game[] = [];
 if (process.env.GAMES_FROM) {
@@ -128,7 +145,7 @@ if (process.env.GAMES_FROM) {
     const inp = { ...core.input(i, gseed), teams: [rosterOf(clubData[h]!, 0), rosterOf(clubData[a]!, 1)] } as any;
     const res: any = core.simulate(inp);
     const sc = res.final.score;
-    games.push({ i, h, a, sh: sc[0], sa: sc[1] });
+    games.push({ i, h, a, sh: sc[0], sa: sc[1], st: totals(res) });
   }
   if (child) { process.stdout.write(JSON.stringify(games)); process.exit(0); }
 }
@@ -161,6 +178,8 @@ const msd = Math.sqrt(margins.reduce((a2, b2) => a2 + (b2 - mm) ** 2, 0) / games
 const pts = games.reduce((a2, g) => a2 + g.sh + g.sa, 0) / (2 * games.length);
 const mabs = margins.reduce((a2, b2) => a2 + Math.abs(b2), 0) / games.length;
 console.log(`${levelId} world ${seedHex}: ${T} clubs, ${games.length} games (${(2 * games.length / T).toFixed(1)} a club), points ${pts.toFixed(2)}, home margin ${mm.toFixed(2)} sd ${msd.toFixed(2)}, mean |margin| ${mabs.toFixed(2)}`);
+{ const t: Record<string, number> = {}; for (const g of games) for (const [k, v] of Object.entries(g.st ?? {})) t[k] = (t[k] ?? 0) + v; const G = 2 * games.length;
+  if (t.att) console.log(`  per team-game: cmp% ${(100 * t.cmp! / t.att).toFixed(1)} y/a ${(t.passYd! / t.att).toFixed(2)} air ${(t.air! / t.att).toFixed(1)} yac/cmp ${(t.yac! / t.cmp!).toFixed(2)} sack% ${(100 * (t.sack ?? 0) / t.db!).toFixed(1)} int% ${(100 * (t.int ?? 0) / t.att).toFixed(2)} db ${(t.db! / G).toFixed(1)} rush ${(t.rush! / G).toFixed(1)} ypc ${(t.rushYd! / t.rush!).toFixed(2)} fumL ${((t.fumL ?? 0) / G).toFixed(2)} td ${((t.td ?? 0) / G).toFixed(2)} pen ${((t.pen ?? 0) / G).toFixed(1)}`); }
 console.log(`  home edge ${beta[0]!.toFixed(2)}; one-game noise ${Math.sqrt(sigma2).toFixed(2)}; rating sd raw ${Math.sqrt(varR).toFixed(2)}, sampling ${Math.sqrt(seVar).toFixed(2)}, TRUE team sd ${trueSd.toFixed(2)} (real pro 4.0 to 4.7)`);
 if (process.env.PROBE_CLUBS) for (let k = 0; k < T; k++) appendFileSync(process.env.PROBE_CLUBS, JSON.stringify({ k, rating: r[k], iss: clubData[k]!.starterIss, unit: clubData[k]!.unit }) + '\n');
 console.log(`  starter primary technique: mean ${im.toFixed(2)} sd ${issSd.toFixed(2)}; rating per ISS ${(cov / (issSd * issSd)).toFixed(2)}, correlation ${(cov / (issSd * Math.sqrt(varR))).toFixed(2)}`);

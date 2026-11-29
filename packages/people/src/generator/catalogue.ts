@@ -109,12 +109,19 @@ export const POSITION_RELEVANCE: Readonly<Record<ProfilePosition, Readonly<Recor
  *   founded world's rushers lost to its blockers and its clubs scored about 30 a game (scripts/world-team-probe.ts).
  * - Corners and safeties use ball skills (D3.8.1 list). The attribute sits in the linebacker group, which left
  *   corners 35 below a linebacker starter at catching interceptions.
+ * - The on-field callers own their call grades (D4 table: protection calls "C, QB"; front and coverage checks "LB or
+ *   S signal caller"). The signal-caller group is off-position for linemen and secondary for backers and safeties,
+ *   so a generated center made the line's calls at about 18 and a generated middle linebacker the front's at about 36
+ *   (tick-content communicators: C, MIKE, FS). Guards share the center's profile and take the grade too; only the
+ *   center makes the calls.
  * Assumption, like the table above.
  */
 export const ATTRIBUTE_RELEVANCE: Readonly<Partial<Record<ProfilePosition, Readonly<Partial<Record<AttributeId, Rel>>>>>> = {
   EDGE: { get_off: 'p', power_rush: 'p', hand_moves: 'p', stunt_execution: 'p' },
   CB: { ball_skills: 'p' },
-  S: { ball_skills: 'p' },
+  S: { ball_skills: 'p', front_and_coverage_checks: 'p' },
+  IOL: { protection_calls: 'p' },
+  LB: { front_and_coverage_checks: 'p' },
 };
 
 /** Every attribute belongs to exactly one group or to PHYSICAL (checked by the catalogue test). */
