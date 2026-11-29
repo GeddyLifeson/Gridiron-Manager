@@ -131,6 +131,21 @@ export interface CreationWorld {
   readonly staffSeasons: readonly StaffSeason[];
   /** Teams left vacant by the generated prior season (E1.6.2 open-jobs mode). */
   readonly vacantTeamIds: readonly number[];
+  /**
+   * The world's first recorded season (X10 dating rule): written years before it are plain facts with
+   * no edges, so no mentor can be placed there. Left out, it is the earliest season the stints and staff
+   * rows hold (the career year when they hold none).
+   */
+  readonly firstRecordedSeason?: number;
+}
+
+/** The first season the world records people for (see CreationWorld.firstRecordedSeason). */
+export function firstRecordedSeason(world: CreationWorld): number {
+  if (world.firstRecordedSeason !== undefined) return world.firstRecordedSeason;
+  let first = world.year;
+  for (const h of world.headStints) first = Math.min(first, h.firstSeason);
+  for (const s of world.staffSeasons) first = Math.min(first, s.seasonYear);
+  return first;
 }
 
 /** The random source the caller supplies (a J13 stream named for creation and seeded by `seed`). */
@@ -270,7 +285,12 @@ export function validateCreation(input: CreationChoices, world: CreationWorld, r
         kept.push(p);
         notices.push({ check: 5, key: 'coach.create.mentor_added', params: { mentor: p } });
       }
-      if (kept.length < bounds.min) fail(5, 'coach.create.no_eligible_mentor', { needed: bounds.min, found: kept.length });
+      // X10 dating rule: written years before the world's first season name no one in the world, so a span
+      // that reaches before the records may carry fewer mentors than the table's minimum (none at length 0).
+      if (kept.length < bounds.min) {
+        if (from < firstRecordedSeason(world)) notices.push({ check: 5, key: 'coach.create.mentors_before_records', params: { needed: bounds.min, found: kept.length, firstSeason: firstRecordedSeason(world) } });
+        else fail(5, 'coach.create.no_eligible_mentor', { needed: bounds.min, found: kept.length });
+      }
     }
     c = { ...c, mentors: kept };
   }
@@ -529,6 +549,7 @@ export function createCoach(input: CreationChoices, world: CreationWorld, rules:
   // Mentor blocks: each mentor 2 to 6 seasons on his staff, inside his stints, earliest mentor first.
   const levelOf = new Map(world.teams.map((t) => [t.id, t.level] as const));
   const taken = new Map<number, { teamId: number; mentorId: number }>();
+  const dropped: number[] = [];
   for (const m of c.mentors) {
     const seasons: { year: number; teamId: number }[] = [];
     for (let y = firstYear; y < world.year; y++) {
@@ -548,10 +569,14 @@ export function createCoach(input: CreationChoices, world: CreationWorld, rules:
     }
     const want = drawInt(rng, param('seatSeasonsPerMentorMin'), param('seatSeasonsPerMentorMax'));
     const n = Math.min(want, best.length);
-    if (n < param('seatSeasonsPerMentorMin')) continue;
+    // No room on his staff (his head seasons fall in the coach's own head years, or before the records):
+    // the mentor is dropped with a note rather than kept with too few seats (E1.7.1 check 5).
+    if (n < param('seatSeasonsPerMentorMin')) { dropped.push(m); continue; }
     const startAt = drawInt(rng, 0, best.length - n);
     for (const s of best.slice(startAt, startAt + n)) taken.set(s.year, { teamId: s.teamId, mentorId: m });
   }
+
+  const keptMentors = c.mentors.filter((m) => !dropped.includes(m));
 
   // GA eligibility: a bachelor's degree, and the first GA season inside the degree window, which starts
   // at the later of the degree and the end of college eligibility (S3.3.4 rule 1). College ends at ageBase.
@@ -669,10 +694,10 @@ export function createCoach(input: CreationChoices, world: CreationWorld, rules:
     level: c.level, start: c.start, experienced: c.experienced, origin: c.origin,
     playing: c.playing, education: c.education, coaching,
     callsOwnSide: c.identity.intendsToCall,
-    seats, mentors: c.mentors, edges, household: c.household,
+    seats, mentors: keptMentors, edges, household: c.household,
     playerOpinionEdge: playerOpinionEdge(c.playing.level),
     playerOpinionDecaySeasons: param('playerRepEdgeDecaySeasons'),
-    firstReads: firstReads(c, seats),
+    firstReads: firstReads({ ...c, mentors: keptMentors }, seats),
     firstJob,
     traitBlock: { facets: {}, values: {}, goals: [], schemaVersion: 1, source: 'user' },
     seed: c.seed,
