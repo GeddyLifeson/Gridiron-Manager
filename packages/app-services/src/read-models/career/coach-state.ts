@@ -31,9 +31,6 @@ import { currentSeatPay, monthOfDate, paymentsThrough, settleExit, type ExitMone
 type LiveWorld = loop.LiveWorld;
 
 /** Save key of the coach's own career file. */
-/** Application stages a panel still owes him an answer on, or that wait on his own answer. */
-const HUNTING: ReadonlySet<turnover.ApplicationStage> = new Set(['applied', 'interview', 'submitted', 'offered', 'accepted']);
-
 export const COACH_KEY = 'career.coach';
 const STREAM_CONTRACT = 'career.coach.contract';
 
@@ -260,7 +257,6 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
         // E4.4.1 signs from the world's record of his seat (own: news; his head coach's, heard on staff, E4.7.1).
         signs: turnover.userSecurityOf(world).signs.map((x) => ({ sign: x.sign, date: { seasonYear: x.season, dayIndex: x.dayIndex }, source: x.about === 'own' ? 'news' as const : 'staff' as const })),
         applications, interviews: [], offers: [], today, dateText,
-        hunting: !job && (jobs.held.length > 0 || jobs.applications.some((a) => HUNTING.has(a.stage))),
       };
     },
     finance: (rights) => {

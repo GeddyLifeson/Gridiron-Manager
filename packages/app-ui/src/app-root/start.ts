@@ -133,7 +133,10 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   deskKey = `${football.version}:${designer.saveVersion}`;
   // His first-job hunt (S2, S6): one turn of the hiring winter per "wait"; a job taken before kickoff moves the season.
   const year = s.year;
-  const jobHunt = year ? { wait: () => { if (year.jobHuntPass().seatMoved) onSeatMoved?.(); else changed(); } } : undefined;
+  const jobHunt = year ? {
+    wait: () => { if (year.jobHuntPass().seatMoved) onSeatMoved?.(); else changed(); },
+    hunting: () => { const h = year.huntState(); return !h.hired && (h.held > 0 || h.live > 0); },
+  } : undefined;
   const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.(), ...(jobHunt ? { jobHunt } : {}) });
   // The offseason: only once the season is final, and only for a career year (a bare season has no world to run on).
   const offseason = s.year && onOffseason ? {

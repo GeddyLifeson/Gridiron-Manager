@@ -20,12 +20,13 @@ export function screenPath(screenId: string): string | null {
  * screens here only read, so it is kept for the commands the career core adds later (CR-CS-2).
  * The assignment list mounts only while the coach holds a ladder seat (O7.2.1).
  */
-export function careerSources(host: careerScreens.CareerHost, _redraw?: () => void, onIntent?: NonNullable<RouteSources['career']>['onIntent']): Pick<RouteSources, 'career' | 'assignments'> {
+export function careerSources(host: careerScreens.CareerHost, _redraw?: () => void, onIntent?: NonNullable<RouteSources['career']>['onIntent'], hunting?: () => boolean): Pick<RouteSources, 'career' | 'assignments'> {
   if (host.personId === null) return {};
   const out: { -readonly [K in 'career' | 'assignments']?: RouteSources[K] } = {
     career: {
       career: () => host.career(),
-      jobMarket: () => host.jobMarket(),
+      // His first-job hunt (S2, S6) adds the wait-for-answers line; the read model itself is unchanged.
+      jobMarket: () => (hunting?.() ? { ...host.jobMarket(), hunting: true } : host.jobMarket()),
       contract: () => host.contract(),
       record: () => host.record(),
       finance: () => host.finance(),
