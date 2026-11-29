@@ -431,6 +431,10 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
   const q = O[qbSlot]!, action = q.behavior.params['action'];
   const backSlot = O.findIndex((a) => a.role === 'R');
   const routes = O.map((a, s) => ({ a, s })).filter((x) => x.a.behavior.type === ROUTE && x.s !== qbSlot);
+  // F5 check release: a back who checks for a rusher and, when none comes, releases to his drawn landmark. He is the
+  // quarterback's checkdown once released; while he blocks the quarterback does not count him (qb stage).
+  const back0 = backSlot >= 0 ? O[backSlot]! : null;
+  const checkRelease = back0 !== null && back0.behavior.type === 'passSet' && back0.behavior.params['job'] === 'checkRelease' && back0.behavior.path.length > 0;
   // Read order: the receivers the quarterback's keys name, in that order (a bound key is `slot:n`), then the rest
   // from the shortest route to the deepest and, at one depth, from the inside out. The starter plays name only the
   // first read, and slot order alone made the outside clear-out the second read of every quick-game play.
@@ -443,7 +447,11 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
   });
   // A play whose quarterback reads only the back (the screen) has one read. With the clear-out routes behind it as
   // later reads he held the ball for a better throw than a screen ever looks like, and took the sack.
-  const only = q.behavior.params['read'] === 'back' ? ordered.filter((x) => x.s === backSlot) : [];
+  // The other screens are designed throws too (F7: the screen is the answer, not a progression): he reads only the
+  // receiver his keys name. With the clear-outs and the check route behind it he waited out the screen and threw late,
+  // past the line, or to the check route.
+  const only = q.behavior.params['read'] === 'back' ? ordered.filter((x) => x.s === backSlot)
+    : def.kind === 'screen' && keyed.length > 0 ? ordered.filter((x) => keyed.includes(x.s)) : [];
   const reads: QbRead[] = (only.length > 0 ? only : ordered).map((x, i) => ({ kind: 'receiver', target: tickResolver.qbTargetOf(x.s, x.a), priorValue: Math.max(0.1, 0.6 - 0.1 * i) }));
   const eligible = routes.map((x) => x.s);
   const base = qbModule.basePlay(qbSlot, dropOf(q.behavior.params['drop'], def.shotgun), reads);
@@ -478,7 +486,7 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
     }
     default: {
       const back = O[backSlot];
-      const checkdown = back && back.behavior.type === ROUTE && !reads.some((r) => r.target.slot === backSlot) ? tickResolver.qbTargetOf(backSlot, back) : null;
+      const checkdown = back && (back.behavior.type === ROUTE || checkRelease) && !reads.some((r) => r.target.slot === backSlot) ? tickResolver.qbTargetOf(backSlot, back) : null;
       return { ...base, checkdown, eligible, pocket };
     }
   }

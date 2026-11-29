@@ -381,7 +381,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
       if (d < 0) continue;
       const gap = dist(w, d, rec);
       if (gap < nearest) nearest = gap;
-      if (gap > q['dpi.contactYd'] || intentDone[d] === 1) continue;
+      if (gap > q['dpi.contactYd'] || intentDone[d] === 1 || px(w, d) <= q['dpi.beyondLineYd']) continue;
       const located = options.landingEstimate ? options.landingEstimate(w, d, buf) : true;
       const sx = e.spot.x, sy = e.spot.y;
       const dd = dSqrt((w.players.posX[d]! - sx) * (w.players.posX[d]! - sx) + (w.players.posY[d]! - sy) * (w.players.posY[d]! - sy));
@@ -393,7 +393,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
       hazard(w, 'dpi', d, chance, trailing / q['dpi.contactYd'] + (located ? 0 : q['severity.gain']), e.t);
     }
     // J10.3.2 push-off: an optional act at a contested catch point by a receiver with little separation.
-    if (e.contested && nearest <= q['dpi.contactYd']) hazard(w, 'opi', rec, pushOffChance(nearest, zt(w, rec, 'foul_discipline'), q), 1 - nearest / q['dpi.contactYd'], e.t);
+    if (e.contested && nearest <= q['dpi.contactYd'] && px(w, rec) > q['dpi.beyondLineYd']) hazard(w, 'opi', rec, pushOffChance(nearest, zt(w, rec, 'foul_discipline'), q), 1 - nearest / q['dpi.contactYd'], e.t);
   };
 
   const onTackle = (w: TickWorld, e: TruthEventOf<'tackle_attempt'>): void => {
@@ -541,6 +541,8 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
       if (dist(w, s, f.targetSlot) > reach) continue;
       const id = f.foulId as LiveFoulId;
       if (!ex!.on[id]) continue;
+      // Interference only beyond the line (8-5-1): nearer the line the grab is not this foul, and he does not commit it.
+      if (id === 'dpi' && px(w, s) <= q['dpi.beyondLineYd']) continue;
       intentDone[s] = 1;
       if (id === 'offensive_holding') { holdDone[s] = 1; holdUntil[s] = w.tick + Math.round(q['hold.effectS'] / TICK_S); holdDef[s] = f.targetSlot; }
       commit(w, id, s, t, q['dpi.deliberateSeverity'], 'live');

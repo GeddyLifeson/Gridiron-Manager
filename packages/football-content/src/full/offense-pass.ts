@@ -1,10 +1,9 @@
 // Dropback and quick-game passes of the full set (F6, G1). All drawn to the right (G1.4.2). Route depths come from
 // the sources in research/scheme-sources/pass-concepts-and-reads.md; where sources disagree the basis says Conflict.
 import type { PlayDef, Slot } from '../starter/types.ts';
-import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, ROUTE_DEPTH, act, clause, cut, protect, route, settle, slot, test, through, type Basis } from './kit.ts';
+import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, ROUTE_DEPTH, act, clause, cut, protect, route, settle, slot, test, through, type Basis, checkRelease } from './kit.ts';
 
 const lineProtect = (F: string, c: string): Slot[] => OL.map((r) => slot(F, r, protect(c)));
-const backPickup = (F: string, c: string): Slot => slot(F, 'R', { behavior: 'passSet', params: { type: 'back', job: 'blitzPickup' }, concept: c, rules: [clause('Block the first rusher who shows outside the tackles', test('rushersVsBlockers', { side: 'mine' }), [act('block', { target: 'nearestRusher', type: 'base' })])] });
 const qb = (F: string, c: string, drop: string, read: string, keys: string[], extra: Record<string, string | number | boolean> = {}, load = 1.5): Slot =>
   slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop, read, ...extra }, concept: c, load, keys, gaze: 'key' });
 const PICK_SIDE: Basis = { claim: 'The quarterback picks the side by leverage, numbers and the shell', status: 'Verified', sources: ['klatt-quickgame', 'drinkall', 'stein-spacing', 'kuchar-rpo'] };
@@ -24,7 +23,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(G2, 'Y', route('slantFlat', [through(0, 10), settle(0.5, 14)], { params: { route: 'flat' } })),
     slot(G2, 'X', route('slantFlat', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
     slot(G2, 'H', route('slantFlat', [through(5, -7.5), settle(6, -7)], { params: { route: 'check' } })),
-    backPickup(G2, 'slantFlat'),
+    checkRelease(G2, 'slantFlat'),
   ], ['Read the flat defender: if he widens with the flat route throw the slant; if he sits or chases inside throw the flat.', 'Strong against Cover 2, where the corner holds the flat.'], [
     { claim: 'Slant-flat: read the flat defender; he widens, throw the slant; he sits or chases inside, throw the flat', status: 'Verified', sources: ['bowen-slantflat', 'dunn-slantflat', 'hewitt-reads'] },
     { claim: 'Slant-flat is a strong answer to Cover 2 and the quarterback reads high to low on the flat defender', status: '2 of 3', sources: ['bowen-slantflat', 'dunn-slantflat'] },
@@ -37,7 +36,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(G2, 'Y', route('curlFlat', [through(0, 10), settle(0.5, 14)], { params: { route: 'flat' } })),
     slot(G2, 'X', route('curlFlat', [through(13, -17), settle(11, -17)], { params: { route: 'curl' } })),
     slot(G2, 'H', route('curlFlat', [through(0, -10), settle(0.5, -14)], { params: { route: 'flat' } })),
-    backPickup(G2, 'curlFlat'),
+    checkRelease(G2, 'curlFlat'),
   ], ['Read the curl-flat defender from high to low: if he takes the flat, throw the curl; if he sits on the curl, throw the flat.', 'Strong against three-deep, four-under zone.'], [
     { claim: 'Curl-flat reads the curl-flat defender from high to low', status: 'Verified', sources: ['bowen-curlflat', 'dunn-slantflat', 'hewitt-reads'] },
     { claim: 'Curl-flat is strong against three-deep, four-under coverage', status: '2 of 3', sources: ['bowen-curlflat', 'dunn-slantflat'] },
@@ -51,7 +50,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(TR, 'H', route('snag', [through(6, 11), settle(6, 11.5)], { params: { route: 'snag' } })),
     slot(TR, 'Y', route('snag', [through(1, 9), settle(1, 13)], { params: { route: 'flat' } })),
     slot(TR, 'X', route('snag', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
-    backPickup(TR, 'snag'),
+    checkRelease(TR, 'snag'),
   ], ['Corner, snag and flat form a triangle on the flat defender and the corner.', 'Read the flat defender first, then the snag, with the corner as the alert.'], [
     { claim: 'Snag (spot): corner, snag and flat; stress on the flat defender and the corner', status: 'Verified', sources: ['kuchar-snag', 'weeklyspiral-snag', 'steelersdepot-sail', 'bowen-curlflat'] },
     { claim: 'Read order is the flat defender first, then the snag, with the corner as the alert; with the middle open high-low the flat defender, with the middle closed high-low the corner', status: '2 of 3', sources: ['weeklyspiral-snag', 'kuchar-snag'] },
@@ -64,7 +63,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(G2, 'Y', route('smash', [through(9, 8.5), cut(13, 14)], { params: { route: 'corner' } })),
     slot(G2, 'X', route('smash', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
     slot(G2, 'H', route('smash', [through(5, -7.5), settle(6, -7)], { params: { route: 'check' } })),
-    backPickup(G2, 'smash'),
+    checkRelease(G2, 'smash'),
   ], ['The outside hitch and the inside corner put a high-low on the corner (two-deep) or the flat defender.', 'Throw the corner when the corner sits on the hitch; throw the hitch when he bails.'], [
     { claim: 'Smash: outside hitch, inside corner, high-low on the corner or flat defender in two-deep', status: 'Verified', sources: ['campbell-smash', 'weeklyspiral-smash', 'glazier-smash', 'wilhite-smash'] },
     { claim: 'Hitch depth: 5 yd (Campbell) or 6 yd (Weekly Spiral); corner at 10 to 12 yd', status: 'Conflict', sources: ['campbell-smash', 'weeklyspiral-smash'] },
@@ -107,7 +106,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(G2, 'Y', route('shallowCross', [through(11, 8), cut(11, -4), through(11, -12)], { params: { route: 'dig' } })),
     slot(G2, 'Z', route('shallowCross', [through(10, 17), cut(22, 10)], { params: { route: 'post' } })),
     slot(G2, 'X', route('shallowCross', [through(12, -17), through(25, -17)], { params: { route: 'clear' } })),
-    backPickup(G2, 'shallowCross'),
+    checkRelease(G2, 'shallowCross'),
   ], ['One shallow crosser near the line and a dig behind from the other side; too deep a shallow lets the Will or nickel cover both.', 'A post from the far side holds the safety.'], [
     { claim: 'Shallow cross: one shallow and a dig behind from the other side', status: 'Verified', sources: ['campbell-shallow', 'fox-mesh', 'wilhite-smash', 'streelman-shallow'] },
     { claim: 'The shallow is at 1 to 3 yd (Fox) or 2 yd on the linemen\'s heels (Streelman); the dig at 10 to 12 yd', status: '2 of 3', sources: ['fox-mesh', 'streelman-shallow'] },
@@ -122,7 +121,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(G2, 'Z', route('dagger', [through(15, 17), cut(16, 5), through(16, -4)], { params: { route: 'dig' } })),
     slot(G2, 'X', route('dagger', [through(2, -17), through(2.5, -6), through(3, 2)], { params: { route: 'drag' } })),
     slot(G2, 'H', route('dagger', [through(5, -7.5), settle(6, -7)], { params: { route: 'check' } })),
-    backPickup(G2, 'dagger'),
+    checkRelease(G2, 'dagger'),
   ], ['The inside vertical clears the safety; the outside dig breaks behind him at 15 to 18 yd.', 'The vertical bends inside against two-high and stays on the seam against one-high.'], [
     { claim: 'Dagger: inside clear-out vertical with an outside dig behind it', status: 'Verified', sources: ['ita-dagger', 'weeklyspiral-dagger', 'kou-dagger'] },
     { claim: 'The dig breaks at 15 yd (Scouting Academy) or 16 to 18 yd (Weekly Spiral); the drag is at 2 to 3 yd', status: '2 of 3', sources: ['ita-dagger', 'weeklyspiral-dagger'] },
@@ -136,7 +135,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(UC, 'Y', route('yankee', [through(8, 3), cut(19, -3), through(20, -12)], { params: { route: 'deepOver' } })),
     slot(UC, 'Z', route('yankee', [through(0, 18), settle(2, 21)], { params: { route: 'flat' } })),
     slot(UC, 'H', route('yankee', [through(5, -7.5), settle(6, -7)], { params: { route: 'check' } })),
-    backPickup(UC, 'yankee'),
+    checkRelease(UC, 'yankee'),
   ], ['A deep over from one side and a deep post from the other bind a single-high safety: he cannot protect the post and drive on the cross.', 'Against two-high, go underneath.'], [
     { claim: 'Yankee: a deep over on one side, a deep post on the other, a flat for control; binds the single-high safety', status: 'Verified', sources: ['campbell-yankee', 'kolste-yankee', 'ita-yankee'] },
     { claim: 'Read order: post, over, flat; the safety cannot protect the post and drive on the over', status: '1 of 3', sources: ['kolste-yankee'] },
@@ -150,7 +149,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(TR, 'H', route('postWheel', [through(0, 13), through(3, 19), through(25, 20)], { params: { route: 'wheel' } })),
     slot(TR, 'Y', route('postWheel', [through(2, 8), settle(5, 9)], { params: { route: 'check' } })),
     slot(TR, 'X', route('postWheel', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
-    backPickup(TR, 'postWheel'),
+    checkRelease(TR, 'postWheel'),
   ], ['The outside receiver\'s post clears the corner; the inside receiver wheels up the sideline.', 'Four-load post-wheel attacks Cover 3 into the boundary; the nickel must carry the wheel.'], [
     { claim: 'Post-wheel: the post clears and the wheel runs the sideline; the pair cross at about 5 yd', status: 'Verified', sources: ['ita-wheel', 'kou-postwheel', 'alexander-wheel'] },
     { claim: 'The four-load double post-wheel attacks Cover 3 into the boundary; the nickel carries the wheel with a squat or trail technique', status: '2 of 3', sources: ['alexander-wheel', 'kou-postwheel'] },
@@ -163,7 +162,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     slot(G2, 'X', route('mills', [through(10, -17), cut(20, -8)], { params: { route: 'post' } })),
     slot(G2, 'Z', route('mills', [through(10, 17), through(30, 17)], { params: { route: 'go' } })),
     slot(G2, 'Y', route('mills', [through(5, 7.5), settle(6, 8)], { params: { route: 'check' } })),
-    backPickup(G2, 'mills'),
+    checkRelease(G2, 'mills'),
   ], ['The dig pulls the safety down and the post goes over him.', 'It works best against Cover 4 and quarters.'], [
     { claim: 'Mills: the dig pulls the safety down and the post goes over him', status: 'Verified', sources: ['ita-mills', 'weeklyspiral-mills', 'coyote-switch'] },
     { claim: 'Mills works best against Cover 4 and quarters', status: 'Verified', sources: ['ita-mills', 'weeklyspiral-mills', 'coyote-switch'] },

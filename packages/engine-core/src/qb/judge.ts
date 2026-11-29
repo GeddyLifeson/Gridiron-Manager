@@ -408,7 +408,9 @@ export function judgeTarget(view: PerceivedView, target: QbTarget, ctx: JudgeCon
   shoot('firm', best);
   let trajectory: Trajectory = 'firm';
   // J7.6.1 candidates by rule, each judged whole against the firm throw.
-  if (best.blocked > 0 && best.dist - best.laneAlong >= p['throw.touchRoomYd']) {
+  // A touch throw goes over an underneath defender to a man past him downfield. A throw caught behind the line (a
+  // screen, a swing) has nobody to go over: lobbed, a bubble hung 1.4 s and was aimed 8 yd downfield.
+  if (best.blocked > 0 && best.ax > 0 && best.dist - best.laneAlong >= p['throw.touchRoomYd']) {
     shoot('touch', shotB);
     if (shotB.v > best.v) { best = shotB; trajectory = 'touch'; }
   } else if (best.nearest >= 0 && best.defAlong > best.dist + p['judge.positionTolYd'] && best.sepEst < p['throw.driveSepYd']) {

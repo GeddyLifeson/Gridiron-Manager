@@ -95,6 +95,9 @@ const ROWS = [
   // Both players located the ball: J10.3.1 edge case "near zero".
   ['dpi.gBothLocated', -4, -8, -1, 'logit', 'assumption', 'J10.3.1', 'J10.3.1 acceptance'],
   ['dpi.contactYd', 1.2, 0.5, 2, 'yd', 'assumption', 'J10.3.1', STRUCT],
+  // Pro 8-5-1: pass interference is an act by a player more than one yard beyond the line; behind that it can be holding,
+  // never interference (2026 rule book text, Rulebook only). Screens caught behind the line drew interference flags without it.
+  ['dpi.beyondLineYd', 1, 0, 3, 'yd', 'bible', 'B8.1.2', 'NFL 2026 Rule 8-5-1 (primary text, Rulebook only)'],
   ['dpi.earlyS', 0.3, 0.1, 0.6, 's', 'assumption', 'J10.3.1', DPI],
   ['dpi.deliberateSeverity', 0.85, 0.6, 1, 'ratio', 'assumption', 'J10.3.1', 'B13.5.1, K1.3.3'],
   ['dpi.catchCut', 0.5, 0, 1, 'ratio', 'assumption', 'J10.3.1', DPI],
