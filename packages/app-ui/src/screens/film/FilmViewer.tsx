@@ -43,6 +43,9 @@ export interface FilmViewerProps {
   readonly titleCards?: boolean;
 }
 
+/** The N1.3.2 cause words a bust can carry (the tagging screen's fixed list). */
+const BUST_CAUSES = ['physical', 'technique', 'mental', 'communication', 'alignment', 'effort', 'scheme', 'freelance', 'adjustment'] as const;
+
 const MS_PER_S = 1000, MAX_STEP_S = 0.25, OVERLAY_FONT_PX = 13, COUNTER_FONT_PX = 12, CARD_FONT_PX = 18;
 
 export function FilmViewer(props: FilmViewerProps) {
@@ -58,12 +61,21 @@ export function FilmViewer(props: FilmViewerProps) {
   const [spotlight, setSpotlight] = useState(false);
   const [status, setStatus] = useState('');
   const holds = useMemo(() => new FreezeHolds(), [playId]);
+  const [bustCause, setBustCause] = useState<string>('technique');
+  const [noteDraft, setNoteDraft] = useState('');
+  /** One film command from the record panel; the room keeps it with the play (N1.2.3, N1.3.2). */
+  const act = (type: string, payload: unknown, done: string) => {
+    try { source.send(type, payload); setAnnVersion((n) => n + 1); setStatus(done); } catch (err) { setStatus(`Not saved: ${(err as Error).message}`); }
+  };
   const card = useMemo(() => new TitleCardTimer(), []);
   const tele = useMemo(() => new Telestrator(), []);
   // The record is read once per clip, so a saved drawing never resets the film; the annotation is re-read
   // after each telestrator command.
   const data: FilmPlayDataLike = useMemo(() => source.play(playId), [source, playId]);
-  const annotation = useMemo(() => (annVersion === 0 ? data.annotation : source.play(playId).annotation), [data, source, playId, annVersion]);
+  const fresh = useMemo(() => (annVersion === 0 ? data : source.play(playId)), [data, source, playId, annVersion]);
+  const annotation = fresh.annotation;
+  const responsibility = fresh.responsibility;
+  useEffect(() => { setNoteDraft(data.annotation.note); }, [data]);
   const play = useMemo(() => toFilmPlay(data.record), [data]);
   const theme = props.theme ?? 'light', vision = props.colourVision ?? 'none';
   const palette = useMemo(() => fieldPalette(theme, vision), [theme, vision]);
@@ -194,7 +206,7 @@ export function FilmViewer(props: FilmViewerProps) {
         <p>Coverage {r.coaching.values.coverage ?? 'not charted'} ({sourceWord(r.coaching.sources.coverage)}), front {r.coaching.values.front ?? 'not charted'}</p>
         {own && data.breakdown && data.breakdown.call && <p>Staff on the call: {data.breakdown.call}</p>}
         {data.breakdown && data.breakdown.outcome.visibleLuck.length > 0 && <p>Seen on film: {data.breakdown.outcome.visibleLuck.join(', ').replace(/_/g, ' ')}</p>}
-        {data.responsibility && <p>Bust: {jerseyOf(r, data.responsibility.personId)}, {data.responsibility.cause} ({data.responsibility.by === 'user' ? 'your call' : 'position coach'})</p>}
+        {responsibility && <p data-bust>Bust: {jerseyOf(r, responsibility.personId)}, {responsibility.cause} ({responsibility.by === 'user' ? 'your call' : 'position coach'})</p>}
         {annotation.note && <p>Note: {annotation.note}</p>}
         {(annotation.tags.length > 0 || annotation.causeTags.length > 0) && <p>Tags: {[...annotation.causeTags, ...annotation.tags].join(', ')}</p>}
         <label>Player <select value={selected ?? ''} onChange={(e) => setSelected(e.target.value === '' ? null : Number(e.target.value))}>
@@ -202,6 +214,16 @@ export function FilmViewer(props: FilmViewerProps) {
           {r.slots.map((s) => <option key={s.slot} value={s.slot}>#{s.jersey} {s.role}</option>)}
         </select></label>
         {selected !== null && <p>{r.assignments.find((a) => a.slot === selected)?.words ?? (own ? 'No drawn assignment for this player' : 'Opponent: assignment not known from film')}</p>}
+        {own && selected !== null && r.slots.find((x) => x.slot === selected)?.side === r.viewerSide && (
+          <p>
+            <label>Cause <select data-bust-cause value={bustCause} onChange={(e) => setBustCause(e.target.value)}>{BUST_CAUSES.map((c) => <option key={c} value={c}>{c}</option>)}</select></label>{' '}
+            <button data-assign-bust onClick={() => act('FilmAssignBust', { playId, personId: r.slots.find((x) => x.slot === selected)!.personId, cause: bustCause }, 'Bust put on this player')}>Put the bust on him</button>
+          </p>
+        )}
+        <p>
+          <label>Note <input data-film-note value={noteDraft} onChange={(e) => setNoteDraft(e.target.value)} /></label>{' '}
+          <button data-save-note disabled={noteDraft === annotation.note} onClick={() => act('FilmSetNote', { playId, note: noteDraft }, 'Note saved')}>Save note</button>
+        </p>
         <ul aria-label="Overlay legend">
           {OVERLAY_LAYERS.map((l) => <li key={l} style={{ opacity: layers.has(l) ? 1 : 0.5 }}>{LEGEND[l]}</li>)}
         </ul>

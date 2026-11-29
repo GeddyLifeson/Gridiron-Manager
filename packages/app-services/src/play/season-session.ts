@@ -201,6 +201,13 @@ export function contentKeyOfWorldTeam(content: seasons.LeagueContent, world: Wor
 
 interface OpenGame { readonly context: GameContext; readonly input: GameInput; readonly session: GameCallingSession }
 
+/** A tap on a staff-run seat game's resolver and the finished game it filmed (`SeasonPlay.staffGameTap`). */
+export interface StaffGameTap {
+  wrap(resolver: GameDeps['resolver']): GameDeps['resolver'];
+  /** `teams`: the season team ids of the two sides, home first (the input numbers placeholder sides 1 and 2). */
+  done(game: { readonly records: readonly PlayRecord[]; readonly geometry: GameCallingSession['geometry']; readonly params: GameCallingSession['params']; readonly input: GameInput; readonly teams: readonly [number, number] }): void;
+}
+
 export class SeasonPlay {
   readonly options: SeasonPlayOptions;
   readonly built: seasons.BuiltSeason;
@@ -507,6 +514,13 @@ export class SeasonPlay {
    */
   seatConsole: ((gameId: string) => GameSessionOptions['console']) | null = null;
 
+  /**
+   * Films a staff-run seat game for the seat's film room: `wrap` taps the game's resolver (presentation live
+   * `liveTap`, which only records each play's path), `done` gets the finished game. Called once per staff-run
+   * game played here; null: staff-run games are filmed as charting rows only (the season's archive).
+   */
+  staffGameTap: (() => StaffGameTap | null) | null = null;
+
   /** The seat's game on the console, or null between games. */
   get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
 
@@ -611,7 +625,10 @@ export class SeasonPlay {
       outcome = this.teamSource ? this.playFilmed(seat.context, this.seatInput(seat).input) : this.playFilmed(seat.context);
     } else {
       const { input, lineup } = this.seatInput(seat);
-      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
+      const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
+      // The film room's tap (N1): the resolver draws each play's path for the seat's film, as on the console.
+      const tap = this.staffGameTap?.() ?? null;
+      const deps = tap ? { ...base, resolver: tap.wrap(base.resolver) } : base;
       const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
       const session = new GameCallingSession({
         input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
@@ -621,6 +638,7 @@ export class SeasonPlay {
       if (!session.final) throw new Error('season session: the staff-run game stopped before the end');
       outcome = this.outcomeOfSession(seat.context, input, session);
       this.noteRecord(seat.context.fixture.gameId, input, session);
+      if (tap) tap.done({ records: session.events.flatMap((e) => (e.type === 'play_resolved' ? [e.record] : [])), geometry: session.geometry, params: session.params, input, teams: [seat.context.fixture.home, seat.context.fixture.away] });
     }
     this.seatOutcomes.set(seat.context.fixture.gameId, outcome);
     this.advance();

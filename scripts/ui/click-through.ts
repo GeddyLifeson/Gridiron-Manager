@@ -253,6 +253,7 @@ async function playYear(p: Page, start: string, errors: string[], flows: FlowRes
   const end = await seasonPanel(p);
   flows.push({ start, flow: 'season.play', verdict: end.over ? 'pass' : 'fail', note: `${games} games handed to staff, ${advances} advances; ${firstRecord} -> ${end.record}; ${end.stage}; ${end.last}` });
   flows.push({ start, flow: 'season.standings-move', verdict: /\b[1-9]\d*\b/.test(end.standings.replace(/Team.*\n/, '')) ? 'pass' : 'fail', note: end.standings.split('\n').slice(0, 3).join(' / ') });
+  await filmFlow(p, start, flows);
   if (!end.over) return;
   const off = p.locator('[data-offseason]');
   if (!(await off.count())) { flows.push({ start, flow: 'offseason.button', verdict: 'fail', note: 'season over but no offseason button' }); return; }
@@ -264,6 +265,66 @@ async function playYear(p: Page, start: string, errors: string[], flows: FlowRes
   const s2 = await seasonPanel(p);
   flows.push({ start, flow: 'offseason.next-season', verdict: year1 !== year0 && !s2.over ? 'pass' : 'fail', note: `${Math.round((Date.now() - t0) / 1000)} s; top bar "${year0.replace(/\n/g, ' ')}" -> "${year1.replace(/\n/g, ' ')}"; record ${s2.record}` });
   if (errors.length) flows.push({ start, flow: 'season.errors', verdict: 'fail', note: errors.splice(0).join(' | ').slice(0, 600) });
+}
+
+/**
+ * The film hub after the season's games (the staff ran them, so they are filed with drawn paths): each screen must
+ * show the club's games and each film button must change the room (a tag, a regrade, a correction, a reel, a bust).
+ */
+async function filmFlow(p: Page, start: string, flows: FlowResult[]): Promise<void> {
+  const step = async (flow: string, run: () => Promise<string | null>) => {
+    try { const fail = await run(); flows.push({ start, flow, verdict: fail ? 'fail' : 'pass', note: fail ?? 'changed the film room' }); }
+    catch (e) { flows.push({ start, flow, verdict: 'fail', note: (e as Error).message.split('\n')[0]! }); }
+  };
+  const main = () => p.innerText('main');
+  await step('film.viewer.games', async () => {
+    if (!(await goScreen(p, 'film', 'film.viewer'))) return 'could not open film.viewer';
+    const watch = p.locator('main [data-watch-game]');
+    if (!(await watch.count())) return `no game on film: ${(await main()).slice(0, 200)}`;
+    await watch.first().click(); await stable(p);
+    return (await p.locator('main [data-testid="film-canvas"]').count()) ? null : 'watch did not open the viewer';
+  });
+  await step('film.viewer.note', async () => {
+    const note = p.locator('main [data-film-note]');
+    if (!(await note.count())) return 'no note field';
+    await note.fill('ct note'); await p.click('main [data-save-note]'); await sleep(200);
+    return /Note saved/.test(await main()) ? null : 'note not saved';
+  });
+  await step('film.tagging.tag', async () => {
+    if (!(await goScreen(p, 'film', 'film.tagging'))) return 'could not open film.tagging';
+    await p.fill('main input[list="film-cause-tags"]', 'ct_tag');
+    await p.locator('main button', { hasText: 'Add tag' }).first().click(); await sleep(200);
+    if (!/ct_tag/.test(await main())) return 'tag not shown on the play';
+    await p.click('main [data-film-only-tag]'); await stable(p);
+    if (!/^1 plays/m.test(await main())) return `tag filter shows ${(await main()).match(/\d+ plays/)?.[0]}`;
+    await p.click('main [data-film-save-reel]'); await sleep(200);
+    return /saved to cut-ups/.test(await main()) ? null : 'reel not saved';
+  });
+  await step('film.cutups.build', async () => {
+    if (!(await goScreen(p, 'film', 'film.cutups'))) return 'could not open film.cutups';
+    await p.click('main [data-build-reel="early_downs"]'); await sleep(200);
+    const t = await main();
+    if (!/Built First and second down: [1-9]/.test(t)) return 'reel not built';
+    await p.locator('main button', { hasText: 'Send to meeting' }).first().click(); await sleep(200);
+    return /room meeting/.test(await main()) ? null : 'reel not sent';
+  });
+  await step('film.grades.regrade', async () => {
+    if (!(await goScreen(p, 'film', 'film.grades'))) return 'could not open film.grades';
+    if (!/Graded by the position coach/.test(await main())) return `no staff sheet: ${(await main()).slice(0, 200)}`;
+    await p.locator('main table button').first().click(); await sleep(200);
+    if (!/Graded by you/.test(await main())) return 'regrade did not take the sheet over';
+    const accept = p.locator('main li button', { hasText: 'Accept' });
+    if (!(await accept.count())) return 'no correction to accept';
+    await accept.first().click(); await sleep(200);
+    return /\[accepted\]/.test(await main()) ? null : 'correction not accepted';
+  });
+  await step('film.statistics.strength', async () => {
+    if (!(await goScreen(p, 'film', 'film.statistics'))) return 'could not open film.statistics';
+    const open = p.locator('main [data-view="strength"] button');
+    if (!(await open.count())) return `no strength table: ${(await main()).slice(0, 200)}`;
+    await open.first().click(); await stable(p);
+    return (await p.getAttribute('.gm-shell', 'data-screen')) === 'film.tagging' ? null : 'team games did not open in tagging';
+  });
 }
 
 async function saveRoundTrip(p: Page, start: string, flows: FlowResult[]): Promise<void> {

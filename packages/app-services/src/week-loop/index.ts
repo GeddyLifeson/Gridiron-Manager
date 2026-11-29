@@ -5,5 +5,6 @@ export * from './week-loop.ts';
 export { PARAMS as WEEK_LOOP_PARAMS } from './params.ts';
 export * from './desk.ts';
 export * from './film-room.ts';
+export { filmStatistics, type FilmStatisticsOptions } from './film-statistics.ts';
 export * from './trip.ts';
 export * from './press-corps.ts';
