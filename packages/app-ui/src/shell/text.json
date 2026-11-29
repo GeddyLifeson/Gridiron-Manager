@@ -16,6 +16,8 @@
   "shell.status": "Status",
   "shell.breadcrumbs": "You are here",
   "shell.sidePanel": "Side panel",
+  "shell.sidePanel.hide": "Hide panel",
+  "shell.sidePanel.show": "Show side panel",
   "shell.record": "Record {record}",
   "shell.hoursLeft": "{hours} hours left",
   "shell.saveState": "Save: {state}",

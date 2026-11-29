@@ -104,7 +104,7 @@ export interface InterviewScreenProps { source: SitSource; readOnly?: boolean; o
 
 export function InterviewScreen({ source, readOnly = false, onOpenTool }: InterviewScreenProps) {
   const view = source.view();
-  if (!view) return null;
+  if (!view) return <section data-screen="coach.interview" data-stage="none"><p className="gm-line">{it('iv.none')}</p></section>;
   const open = view.stage === 'open' && !readOnly;
   return (
     <section data-screen="coach.interview" data-stage={view.stage}>
