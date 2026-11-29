@@ -35,7 +35,7 @@
 //        them go. Every one of the 11 NFL offensive and defensive coordinators fired by head coaches who stayed
 //        after the 2024 and 2025 seasons had a unit that did worse than the year before (F-assistant-review-0016),
 //        while the work a boss grades them on (plan slice, coordinator public, staff management) sits at his
-//        neutral mark (SR-1). Special teams coordinators have no unit review and stay under the floor.
+//        neutral mark (SR-1). Special teams coordinators answer to the season the same way (coaches.ts TO-33).
 import { stream } from '@gm/engine-core';
 import { boss as bossAi, profile } from '@gm/coach-ai';
 import type { JobRecord } from '@gm/schema';
@@ -174,7 +174,7 @@ export function foundingLastOverall(standard: JobStandard, draws: bossAi.Draws):
 }
 
 /** SR-8: seats whose holder the unit review judges instead of the staff-work floor. */
-export const UNIT_JUDGED = new Set(['pos:offensive_coordinator', 'pos:defensive_coordinator']);
+export const UNIT_JUDGED = new Set(['pos:offensive_coordinator', 'pos:defensive_coordinator', 'pos:special_teams_coordinator']);
 
 export function reviewAssistant(b: bossAi.Boss, workerId: number, areasRaw: Readonly<Record<string, number>>, losingSeason: boolean, lastOverall: number | null, draws: bossAi.Draws, standard?: { readonly job: string; readonly of: JobStandard }): StaffReview {
   const trust = bossAi.B('trust_start_stranger');
