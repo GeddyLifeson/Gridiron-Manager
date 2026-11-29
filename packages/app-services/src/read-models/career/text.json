@@ -163,6 +163,8 @@
  "spend.fees": "fees",
  "date.day": "{season}, day {day}",
  "task.required": "Required staff hours",
+ "finance.owedPay": "pay still owed by {team}, after offset",
+ "finance.buyout": "buyout paid to {team}",
  "bill.load.light": "a light week",
  "bill.load.normal": "a normal week",
  "bill.load.heavy": "a heavy week",
@@ -192,5 +194,10 @@
  "bill.cost.none": "nothing yet",
  "bill.debt.room": "A room you did not meet in week {from} slips (due week {week})",
  "bill.debt.plan": "A plan nobody reviewed in week {from} has a hole (due week {week})",
- "bill.debt.people": "A talk you skipped in week {from} comes back (due week {week})"
+ "bill.debt.people": "A talk you skipped in week {from} comes back (due week {week})",
+ "reason.season_above": "A season better than people expected",
+ "reason.season_below": "A season worse than people expected",
+ "reason.postseason_win": "A postseason win",
+ "reason.championship": "A championship",
+ "reason.fired_for_results": "Let go after results fell short"
 }
