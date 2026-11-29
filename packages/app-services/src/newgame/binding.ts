@@ -132,7 +132,9 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   // The transfer portal (portal.movesWithPortal, T6) stays unbound: on a small world it costs about 100 s a
   // season of the week loop (living-world-timing tool, 2026-11-29), more than every other step together.
   // It is bound once it is fast enough for a played week.
-  const moves = contracts.contractsStep(cb, turnover.movesStep(binding, roster));
+  // Off-ladder staff (strength, clinicians, analytics, general managers, bosses) turn over in a living world only
+  // (OL-04): history drafts keep the master run's fixed behaviour.
+  const moves = contracts.contractsStep(cb, turnover.movesStep(binding, roster, opts.livingWorld ? { offLadder: { names } } : {}));
   const living = opts.livingWorld ? {
     health: health.healthStep(healthBinding(app)),
     statistics: records.statisticsStep({ schedule }),

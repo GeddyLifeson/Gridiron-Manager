@@ -24,6 +24,7 @@ import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
 import { noteExit, noteSigns } from './user-security.ts';
+import { offLadderStep, type OffLadderOptions } from './off-ladder.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -1663,13 +1664,16 @@ export function coachMovesStep(b: TurnoverBinding): StepHandler {
   };
 }
 
-/** The whole K7 `moves` step: coaching changes first, then the roster cycle (C4 order). */
-export function movesStep(b: TurnoverBinding, roster: StepHandler): StepHandler {
+/** The whole K7 `moves` step: coaching changes first, then off-ladder staff when bound, then the roster cycle (C4 order). */
+export function movesStep(b: TurnoverBinding, roster: StepHandler, opts: { readonly offLadder?: OffLadderOptions } = {}): StepHandler {
   const coaches = coachMovesStep(b);
+  // OL-04: off-ladder turnover only where bound (careers); the master history keeps its fixed behaviour.
+  const offLadder = opts.offLadder ? offLadderStep(opts.offLadder) : null;
   return (ctx) => {
     const a = coaches(ctx) ?? {};
+    const o = offLadder ? offLadder(ctx) ?? {} : {};
     const r = roster(ctx) ?? {};
-    return { ...a, ...r };
+    return { ...a, ...o, ...r };
   };
 }
 

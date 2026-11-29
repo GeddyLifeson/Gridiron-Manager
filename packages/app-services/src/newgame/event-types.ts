@@ -8,7 +8,7 @@ import { health, people, portal, records, turnover } from '@gm/world';
  * nothing until a bound step writes it. Kept apart from binding.ts so the main-thread client can read it
  * without the world content.
  */
-const BASE = [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...records.RECORDS_EVENT_TYPES, ...portal.PORTAL_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES];
+const BASE = [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...turnover.OFF_LADDER_EVENT_TYPES, ...records.RECORDS_EVENT_TYPES, ...portal.PORTAL_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES];
 /** BASE plus the staff work week's duty record (ladder, S3.1.1). */
 const LADDER = [...BASE, ...ladder.LADDER_EVENT_TYPES];
 export const WORLD_EVENT_TYPES = [...LADDER, ...people.peopleEventTypes(LADDER.map((t) => t.id))];

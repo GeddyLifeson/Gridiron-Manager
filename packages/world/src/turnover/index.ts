@@ -34,3 +34,7 @@ export {
   STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
   type RoomChecks, type UserTeachingState, type RoomTeaching,
 } from './teaching.ts';
+export {
+  OFF_LADDER_STATE, STREAM_OFF_LADDER, STAFF_POOL_PREFIX, OFF_LADDER_LEFT, OFF_LADDER_FILLED, OFF_LADDER_EVENT_TYPES, EXIT_PARAM,
+  offLadderState, offLadderStep, type OffLadderState, type OffLadderOptions,
+} from './off-ladder.ts';

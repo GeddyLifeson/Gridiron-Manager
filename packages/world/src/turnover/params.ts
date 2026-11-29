@@ -78,6 +78,21 @@ const ROWS: readonly Row[] = [
   ['user.panelPasses', 2, 1, 10, 'weekly passes', 'assumption', 'K7.6.1', 'A chair whose panel he leads as a coordinator waits this long for his pick before the head coach goes ahead (F-user-reach-0003, Assumption)'],
   // D7.3.1, K2.1.4: an AI coach's hidden teaching z maps onto the 0 to 100 term; this many sds reach the ends (clamped past them).
   ['teaching.zAtScaleEdge', 2.5, 0.5, 6, 'sd', 'assumption', 'D7.3.1', 'K2 behaviour values are z-scores; D7.3.1 needs a 0 to 100 term. At 2.5 about 1 in 80 coaches sits at either end of the 0.85 to 1.15 range. No quantitative source on coaching and development exists (D7.3.1, R33)'],
+  // Off-ladder turnover (off-ladder.ts, OL-01). Yearly leave rate of a holder for every reason but age (market.retireHazard)
+  // and a new head coach (followHead). Facts in facts/off-ladder-turnover.json; status per row there.
+  ['offLadder.exit.generalManager', 0.14, 0, 1, 'per season', 'assumption', 'L5', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.owner', 0.03, 0, 1, 'per season', 'assumption', 'L5', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.athleticDirector', 0.2, 0, 1, 'per season', 'assumption', 'T9', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.president', 0.17, 0, 1, 'per season', 'assumption', 'T9', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.strengthHead', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.strengthAssistant', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.gameManagement', 0.15, 0, 1, 'per season', 'assumption', 'S1.2.2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.headAthleticTrainer', 0.1, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.teamPhysician', 0.1, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.sportsScienceDirector', 0.15, 0, 1, 'per season', 'assumption', 'G33', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.analyticsDirector', 0.15, 0, 1, 'per season', 'assumption', 'N2', 'Placeholder until facts/off-ladder-turnover.json lands'],
+  ['offLadder.exit.default', 0.15, 0, 1, 'per season', 'assumption', 'S1.1.1', 'An off-ladder chair with no row of its own. No source read'],
+  ['offLadder.followHead', 0.5, 0, 1, 'chance', 'assumption', 'E2.3.4', 'A chair the head coach appoints changes holder when the head coach changes. Placeholder until facts/off-ladder-turnover.json lands'],
 ];
 
 export const PARAMS: ParamFile = {
