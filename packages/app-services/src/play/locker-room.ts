@@ -31,6 +31,8 @@ import { electCaptains, standings, rosterTies, type CaptainsRecord, type PlayerS
 type LiveWorld = loop.LiveWorld;
 
 export const LOCKER_ROOM_KEY = 'career.lockerRoom';
+/** systemState key of the user's game days (play/game-day.ts keeps them; the talks read the game as the players saw it). */
+export const GAMEDAY_KEY = 'career.gameday';
 const STREAM_CRISIS = 'career.crisis';
 
 /** The crisis catalogue (G-32 content rows with fact ids). */
@@ -73,6 +75,8 @@ export interface LockerRoomState {
   credibilityShift: number;
   /** The last postgame morale shift and the day it was given (decays by the next game, I10.2.1). */
   morale: { z: number; day: number } | null;
+  /** I10.5.2: the last day-after choice's morale gain (Victory Monday) and the game day; gone by the next game. */
+  dayAfter?: { z: number; day: number } | null;
   talks: TalkRecord[];
   room: locker.RoomLostState;
   /** Week indices (league year) on which the room flag set or cleared, for the record. */
@@ -202,6 +206,31 @@ function recordBefore(world: LiveWorld, teamId: number, gameId: number): number 
   return n === 0 ? null : w / n;
 }
 
+/** I10.2.1 expectation going in: the two teams' win shares this season before the game (no point spread is kept). */
+export function expectationOf(world: LiveWorld, teamId: number, oppId: number, gameId: number): gameday.GameSummary['expectation'] {
+  const a = recordBefore(world, teamId, gameId); const b = recordBefore(world, oppId, gameId);
+  return a === null || b === null || a === b ? 'even' : a > b ? 'favoured' : 'underdog';
+}
+
+/** The room's inputs to a seat game's talks, as `giveTalks` and `roomGameMods` read them (the frame shows the same). */
+export interface RoomTalkInputs {
+  readonly expectation: gameday.GameSummary['expectation'];
+  readonly youngShare: number;
+  readonly credibility: number;
+  readonly lastTheme: gameday.PregameTheme | null;
+  readonly themeStreak: number;
+  readonly lastTone: gameday.PostgameTone | null;
+  readonly toneStreak: number;
+}
+
+export function roomTalkInputs(world: LiveWorld, teamId: number, coachId: number, oppId: number, gameId: number): RoomTalkInputs {
+  const s = lockerRoomState(world);
+  return {
+    expectation: expectationOf(world, teamId, oppId, gameId), youngShare: youngShare(world, teamId), credibility: credibility(world, teamId, coachId),
+    lastTheme: s.lastTheme, themeStreak: s.themeStreak, lastTone: s.lastTone, toneStreak: s.toneStreak,
+  };
+}
+
 export type CaptainChange =
   | { readonly method: 'appoint'; readonly ids: readonly number[] }
   | { readonly method: 'vote_with_veto'; readonly out: number; readonly in: number };
@@ -280,8 +309,7 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
   const mine = r.homeTeamId === teamId ? r.homePoints : r.awayPoints;
   const theirs = r.homeTeamId === teamId ? r.awayPoints : r.homePoints;
   const oppId = r.homeTeamId === teamId ? r.awayTeamId : r.homeTeamId;
-  const a = recordBefore(world, teamId, gameId); const b = recordBefore(world, oppId, gameId);
-  const expectation = a === null || b === null || a === b ? 'even' : a > b ? 'favoured' : 'underdog';
+  const expectation = expectationOf(world, teamId, oppId, gameId);
   const q = s.queued;
 
   const theme = q.pregame ?? 'none';
@@ -289,7 +317,10 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
   const pre = gameday.pregameTalk({ theme, stakes: r.kind === 'postseason' ? 'high' : 'normal', youngShare: youngShare(world, teamId), sameThemeStreak: themeStreak, keys: [] });
   if (theme !== 'none') { s.themeStreak = theme === s.lastTheme ? s.themeStreak + 1 : 1; s.lastTheme = theme; }
 
-  const game: gameday.GameSummary = { won: mine > theirs, margin: Math.abs(mine - theirs), expectation, sloppy: false, lowEffort: false, supports: [] };
+  // The game as the players saw it: the game-day frame's box (sloppy, the points it supports) when the user's frame
+  // kept this game, otherwise result and margin only.
+  const seen = seenOnFrame(world, gameId);
+  const game: gameday.GameSummary = { won: mine > theirs, margin: Math.abs(mine - theirs), expectation, sloppy: seen?.sloppy ?? false, lowEffort: seen?.lowEffort ?? false, supports: seen?.supports ?? [] };
   const cred = credibility(world, teamId, coachId);
   let rec: TalkRecord;
   if (q.postgame) {
@@ -308,6 +339,34 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
   s.talks.push(rec);
   s.queued = NO_TALKS;
   return rec;
+}
+
+/** The N2 summary the game-day frame kept for a seat game (play/game-day.ts), or null when the frame did not keep it. */
+function seenOnFrame(world: LiveWorld, gameId: number): gameday.GameSummary | null {
+  const store = world.systemState.get(GAMEDAY_KEY) as { games?: readonly { gameId: string; summary?: gameday.GameSummary }[] } | undefined;
+  return store?.games?.find((g) => g.gameId === String(gameId))?.summary ?? null;
+}
+
+/**
+ * I10.5.2: the day-after choice reaches the room. A Victory Monday's morale gain is kept from the game day and fades
+ * to zero by the next game; a day off after a loss or a sloppy win costs credibility with the room, added to the
+ * same shift the poor-fit talks move (L2). A normal or shortened day carries neither. Call once per game.
+ */
+export function dayAfterToRoom(world: LiveWorld, effect: gameday.DayAfterEffect): void {
+  const s = lockerRoomState(world);
+  s.dayAfter = effect.moraleZ !== 0 ? { z: effect.moraleZ, day: world.date.dayIndex } : null;
+  s.credibilityShift += effect.credibilityDelta;
+}
+
+/** The day-after morale gain still held today (I10.5.2: zero by the next game). */
+export function dayAfterMoraleNow(world: LiveWorld): number {
+  const d = lockerRoomState(world).dayAfter;
+  return d ? gameday.dayAfterMoraleAt(d.z, world.date.dayIndex - d.day) : 0;
+}
+
+/** The team's morale shift today from the game just played: the postgame talk and the day after (I10.2.1, I10.5.2). */
+export function teamMoraleNow(world: LiveWorld): number {
+  return talkMoraleNow(world) + dayAfterMoraleNow(world);
 }
 
 /** The team morale shift from the last postgame talk today (I10.2.1 decay: half by mid-week, gone by the next game). */
@@ -596,6 +655,8 @@ export interface LockerRoomView {
   readonly openCrises: readonly { readonly id: number; readonly typeId: string; readonly stageId: string; readonly subjectIds: readonly number[]; readonly public: boolean }[];
   readonly history: readonly crisis.CrisisHistoryEntry[];
   readonly pendingOrders: number;
+  /** Team morale shift today in z from the last game's talk and day after (I10.2.1, I10.5.2). */
+  readonly moraleZ: number;
 }
 
 export function lockerRoomView(world: LiveWorld, teamId: number): LockerRoomView {
@@ -603,6 +664,6 @@ export function lockerRoomView(world: LiveWorld, teamId: number): LockerRoomView
   return {
     queued: s.queued, talks: s.talks,
     openCrises: crisis.openFor(s.crisis, teamId).map((c) => ({ id: c.id, typeId: c.typeId, stageId: c.stageId, subjectIds: c.subjectIds, public: c.public })),
-    history: s.crisis.history, pendingOrders: s.orders.length,
+    history: s.crisis.history, pendingOrders: s.orders.length, moraleZ: teamMoraleNow(world),
   };
 }
