@@ -3,8 +3,9 @@
 // leaving and death, the Hall of Fame, the yearly cohorts, development and roster moves. Steps whose
 // owning system is not built yet stay unbound and are listed on the review screen; nothing is faked.
 // Today's rules for the whole span (Marlon 2026-11-26: "the rules have always been the rules").
-import { contracts, generation, loop, recruiting, season, turnover } from '@gm/world';
-import { calendar } from '@gm/league';
+import { contracts, generation, health, loop, recruiting, season, turnover } from '@gm/world';
+import { calendar, medical } from '@gm/league';
+import { world as worldContent } from '@gm/football-content';
 import { appWorldContent, type AppWorldContent, type Level } from './content.ts';
 
 export interface DraftSetupInput {
@@ -60,6 +61,11 @@ export interface SystemsOptions {
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
+  /**
+   * D11 off-screen health (world/health): injuries the games report open cases, and cases heal by the day. On for
+   * careers; off for the new-game history, whose games report none (placeholder rosters) and whose hash stays put.
+   */
+  readonly health?: boolean;
 }
 
 export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding }
@@ -103,6 +109,20 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     }),
     development: turnover.developmentStep(binding),
     moves,
+    ...(opts.health ? { health: health.healthStep(healthBinding(lookup)) } : {}),
   }, opts.unboundReason ?? 'owning system not built yet');
   return { systems, schedule, binding };
+}
+
+/**
+ * The health step's binding from the app's league rules: the D11.2.1 catalogue, and the medical rules from the
+ * `medical.*` keys where the rules file has them (the G-33 fallback values otherwise, world/health `medicalRulesFrom`).
+ */
+export function healthBinding(lookup: Readonly<Record<Level, generation.RuleLookup>>): health.HealthBinding {
+  const rules = { pro: health.medicalRulesFrom('pro', (k) => lookup.pro(k)).rules, college: health.medicalRulesFrom('college', (k) => lookup.college(k)).rules };
+  return {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    catalogue: medical.catalogueFrom(worldContent.INJURY_CATALOGUE_ROWS as any),
+    rules: (lvl) => rules[lvl], levelOfTeam: (w, id) => turnover.levelOfTeam(w, id) as 'pro' | 'college',
+  };
 }

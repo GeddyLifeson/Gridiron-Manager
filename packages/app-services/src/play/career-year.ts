@@ -114,8 +114,10 @@ export class CareerYear {
     const seatComp = comp.id;
     this.practice = new PracticeDesk(() => this.level, () => this.practiceRules());
     this.bound = bindSystems(o.world, {
-      games: o.games ?? seasons.historyGamePort(),
+      // The world's own games field each club's people and report their injuries (D11), like the seat's games.
+      games: o.games ?? seasons.historyGamePort({ teamsOf: seasons.gameday.worldTeamsOf() }),
       recruiting: true,
+      health: true,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, o.seatTeamId) === 'college' ? this.recruiting.binding(o.seatTeamId) : undefined),
       ...(o.worldContent ? { content: o.worldContent } : {}),
@@ -235,7 +237,25 @@ export class CareerYear {
       });
       if (home === this.seatTeamId || away === this.seatTeamId) seat.push(g.fixture.gameId);
     }
+    this.reportInjuries();
     return seat;
+  }
+
+  /**
+   * The season session's injuries of world people go to the world's health step (D11) as this week's game reports,
+   * ahead of the scheduled games' (the games step adds its own to the same week's list).
+   */
+  private reportInjuries(): void {
+    const taken = this.season.takeInjuries();
+    const inj = taken.injuries.filter((i) => i.teamId >= 0 && this.world.people.has(i.personId));
+    if (taken.games === 0) return;
+    const key = loop.GAME_INJURIES_KEY;
+    const w = this.world;
+    const prev = w.systemState.get(key) as loop.WeekInjuries | undefined;
+    const same = prev && prev.seasonYear === w.date.seasonYear && prev.week === w.week ? prev : null;
+    // Game ids of the season session are its own numbering; the health step reads only person, team and the injury.
+    const rows = inj.map((i) => ({ ...i, gameId: -1 }));
+    w.systemState.set(key, { seasonYear: w.date.seasonYear, week: w.week, reportedGames: (same?.reportedGames ?? 0) + taken.games, injuries: [...(same?.injuries ?? []), ...rows] } satisfies loop.WeekInjuries);
   }
 
   private over(): boolean { return this.season.stage === 'final'; }

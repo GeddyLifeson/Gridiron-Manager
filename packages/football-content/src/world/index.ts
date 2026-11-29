@@ -12,6 +12,7 @@ import surnames from '../../data/names/surnames.json' with { type: 'json' };
 import guard from '../../data/names/real-name-guard.json' with { type: 'json' };
 import hometowns from '../../data/names/hometowns.json' with { type: 'json' };
 import * as namesLib from '../../data/names/lib.ts';
+import injuries from '../../data/injuries/catalogue.json' with { type: 'json' };
 
 export { namesLib };
 
@@ -19,3 +20,6 @@ export { namesLib };
 export const RAW_WORLD_CONTENT = {
   proLeague, college, locations, blocked, firstNames, surnames, guard, hometowns, lib: namesLib,
 } as const;
+
+/** The D11.2.1 injury catalogue rows (data/injuries/catalogue.json), for league `medical.catalogueFrom`. */
+export const INJURY_CATALOGUE_ROWS = injuries.rows;
