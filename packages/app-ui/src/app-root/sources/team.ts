@@ -17,8 +17,9 @@ import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
 import type { UiDelegation } from '../../screens/people/work-view.ts';
 import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
+import { reviewSources, type ReviewSources } from './review.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork'>;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -91,7 +92,7 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
   if (!s) {
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
-    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}) } : {};
+    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...reviewSources(seat) } : {};
     made.set(port, s);
   }
   return s;
