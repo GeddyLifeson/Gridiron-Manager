@@ -30,6 +30,13 @@ describe('seat panels', () => {
     const out = html({ ...base, role: 'position_bench', location: 'sideline', panel: 'position_group', view: 'sideline', corrections: [{ id: 'c:1', playerId: 72, kind: 'wide_set_late' }], correctionsLeft: 2, onField: 11 });
     for (const s of ['Corrections (2 left this series)', '#72 wide set late', 'Tell him', 'Show him', 'Walk him through it', '11 on the field']) expect(out).toContain(s);
   });
+  it('game management: the decision card offers each last-down choice with the time left, then locks once sent', () => {
+    const v = { ...base, role: 'game_management', panel: 'decision_card', decision: { momentId: 7, kind: 'fourth_down', options: ['go', 'punt', 'field_goal'], secondsLeft: 31.4, sent: null } };
+    const out = html(v);
+    for (const s of ['Your recommendation', 'Fourth down', '32 s left', 'Go for it', 'Punt', 'Field goal']) expect(out).toContain(s);
+    expect(html({ ...v, decision: { ...v.decision, sent: 'go' } })).toContain('Sent to the head coach.');
+    expect(html({ ...v, decision: null })).toContain('No decision open.');
+  });
   it('head coach picks a channel; a seat with no headset says so; a caller shows the call sheet passed in', () => {
     expect(html({ ...base, role: 'head_coach', canPickChannel: true, channels: ['offense', 'defense', 'analyst'] })).toContain('Listen to');
     expect(html({ ...base, noHeadset: true })).toContain('No headset');

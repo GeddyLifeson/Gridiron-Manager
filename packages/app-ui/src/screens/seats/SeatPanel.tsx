@@ -40,6 +40,8 @@ export interface SeatPanelView {
   simulated: boolean;
   /** The charter's open row (S5.3.2); absent or null when no snap is open to chart. */
   chart?: { playId: number; fields: Readonly<Record<string, readonly string[]>>; filled: Readonly<Record<string, string | null>> } | null;
+  /** The open decision card (S5.3.3); absent or null when no decision is open. */
+  decision?: { momentId: number; kind: string; options: readonly string[]; secondsLeft: number; sent: string | null } | null;
 }
 
 export interface RoleReportPanelView {
@@ -100,6 +102,26 @@ function ChartForm({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatComm
   );
 }
 
+/** The game-management decision card (S5.3.3): one tap sends the advice up the head coach's channel before the timer ends. */
+function DecisionCard({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
+  const d = v.decision ?? null;
+  return (
+    <section aria-label={st('seat.advice.title')} data-panel="decision_card">
+      <h3>{st('seat.advice.title')}</h3>
+      {d === null ? <p>{st('seat.advice.none')}</p> : (
+        <div role="group" aria-label={st(`seat.advice.k.${d.kind}`)} data-moment={d.momentId}>
+          <p>{st(`seat.advice.k.${d.kind}`)} · {st('seat.advice.left', { s: Math.ceil(d.secondsLeft) })}</p>
+          {d.options.map((o) => (
+            <button key={o} type="button" disabled={readOnly || d.sent !== null || d.secondsLeft <= 0} aria-pressed={d.sent === o}
+              onClick={() => send({ type: 'seat.advise', momentId: d.momentId, choice: o, reason: '' })}>{st(`seat.advice.o.${o}`)}</button>
+          ))}
+          {d.sent !== null ? <p>{st('seat.advice.sent')}</p> : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Corrections({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
   return (
     <section aria-label={st('seat.corr.title', { left: v.correctionsLeft })} data-panel="position_group">
@@ -123,7 +145,7 @@ function LowerPanel({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCom
   switch (v.panel) {
     case 'pick_lists': return <PickLists v={v} send={send} readOnly={readOnly} />;
     case 'position_group': return <Corrections v={v} send={send} readOnly={readOnly} />;
-    case 'decision_card': return <section data-panel="decision_card"><h3>{st('seat.advice.title')}</h3></section>;
+    case 'decision_card': return <DecisionCard v={v} send={send} readOnly={readOnly} />;
     case 'charting_form': return <ChartForm v={v} send={send} readOnly={readOnly} />;
     case 'signal_card': return <section data-panel="signal_card"><h3>{st('seat.signal.title')}</h3></section>;
     case 'substitution_counter': return <section data-panel="substitution_counter"><h3>{st('seat.sub.title')}</h3>{v.onField !== null ? <p>{st('seat.onField', { n: v.onField })}</p> : null}</section>;

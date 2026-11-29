@@ -255,3 +255,70 @@ describe('one headset model', () => {
     expect(gameManagement.CHANNELS).toEqual(['offense', 'defense', 'special_teams', 'analyst', 'head_coach']);
   });
 });
+
+describe('game-management advice live', () => {
+  const analystWorld = () => {
+    const w = world();
+    const a = { ...job('job:college.analyst', 4, 'whole_team', 'booth', 110), id: 50 };
+    w.jobs.set(a.id, a);
+    return w;
+  };
+  const note = (requestId: number, best: string | null) => ({ requestId, situation: { down: 4 } as never, truth: best === null ? null : { best } });
+  const rules = { num: (k: string) => (k === 'clock.play_clock_s' ? 40 : 0), keys: () => ['clock.play_clock_s'] };
+  const made = (requestId: number, call: unknown) =>
+    ({ type: 'decision_made', decision: { requestId, type: 'snapping_call', side: 0, optionId: null, snappingCall: call, opposingCall: null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 100 } } }) as unknown as GameEvent;
+  const drive = (result: string) => ({ type: 'drive_ended', drive: { side: 0, result } }) as unknown as GameEvent;
+
+  class AdviceScript extends Script {
+    lastDownNotes = new Map<number, ReturnType<typeof note>>();
+    rules = rules;
+  }
+
+  it('opens a card for each last down, grades the confirmed choice against the true best, and fills worked out from the game', () => {
+    const day = seatDayOf(analystWorld(), TEAM, 110, NO_CAP)!;
+    expect(day.line.role).toBe('game_management');
+    const seat = new LiveSeat(day, 1, { headCoach: { analyticsTrust: 1, userTrust: 1 } });
+    const s = new AdviceScript().at(100);
+    s.lastDownNotes.set(7, note(7, 'go'));
+    seat.hear(s);
+    const v = seat.view(100);
+    expect(v.decision).toEqual({ momentId: 7, kind: 'fourth_down', options: ['go', 'punt', 'field_goal'], secondsLeft: 32, sent: null });
+    expect(JSON.stringify(v)).not.toContain('"best"');
+    expect(seat.apply({ type: 'seat.advise', momentId: 7, choice: 'go', reason: 'short' }, 110)).toEqual({ ok: true });
+    expect(seat.view(110).decision?.sent).toBe('go');
+    // The head coach goes for it and the drive ends in a touchdown.
+    s.push(made(7, offenseCall('11')), drive('touchdown'));
+    s.at(140);
+    seat.hear(s);
+    expect(seat.view(140).decision).toBeNull(); // timer ran out: card closed and graded
+    const r = seat.roleRecords.find((x) => x.kind === 'advice')!;
+    expect([r.entry, r.truth, r.grade, r.seconds, r.timeAvailableS, r.workedOut]).toEqual(['go', 'go', 1, 10, 32, true]);
+    expect(seat.followed.get(7)).toBe(true); // full trust: always follows
+  });
+
+  it('a late or missing confirmation is not delivered; a different call leaves worked out unknown', () => {
+    const seat = new LiveSeat(seatDayOf(analystWorld(), TEAM, 110, NO_CAP)!, 1);
+    const s = new AdviceScript().at(0);
+    s.lastDownNotes.set(3, note(3, 'punt'));
+    seat.hear(s);
+    seat.apply({ type: 'seat.advise', momentId: 3, choice: 'punt', reason: '' }, 40); // after the 32 s timer
+    s.lastDownNotes.set(9, note(9, 'go'));
+    s.at(50);
+    seat.hear(s);
+    seat.apply({ type: 'seat.advise', momentId: 9, choice: 'field_goal', reason: '' }, 55);
+    s.push(made(9, offenseCall('11')), drive('downs'));
+    s.final = true;
+    seat.finish(s);
+    const adv = seat.roleRecords.filter((x) => x.kind === 'advice');
+    expect(adv.map((x) => [x.playId, x.entry, x.grade, x.workedOut])).toEqual([[3, null, 0, null], [9, 'field_goal', 0, null]]);
+    expect(seat.followed.size).toBe(0); // no head coach profile given: not drawn
+  });
+
+  it('a seat without the advise right never opens a card', () => {
+    const seat = new LiveSeat(seatDayOf(analystWorld(), TEAM, 104, NO_CAP)!, 1);
+    const s = new AdviceScript().at(0);
+    s.lastDownNotes.set(1, note(1, 'go'));
+    seat.hear(s);
+    expect(seat.view(0).decision).toBeNull();
+  });
+});

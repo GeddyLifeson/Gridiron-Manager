@@ -11,8 +11,16 @@
 // shows his entries beside what was played. A pre-snap coverage report is graded against the shell the defense
 // showed at the snap (`shownShell` on the record, J5.5.1 disguise) when the engine wrote one; otherwise against the
 // played look.
+//
+// Game-management advice (S5.3.3): each last down of his side the staff priced (session `lastDownNotes`) opens a
+// decision card with the prompt timer (`promptTimerS`, play clock from the rule set's `clock.play_clock_s`). His
+// confirmed choice is graded with `resolveAdvice` against the best choice by the true chances (the adviser's truth
+// price, never shown live), and `workedOut` is filled from the game once the head coach's own call plays out, only
+// when that call was the one he advised (otherwise nobody can say how his advice would have gone).
 import { seats } from '@gm/career';
-import { yardsFromOwnGoal, type FieldGeometry, type GameEvent, type JobRecord, type PlayRecord } from '@gm/schema';
+import { seedFromNumber, stream } from '@gm/engine-core';
+import { yardsFromOwnGoal, type FieldGeometry, type GameEvent, type GameSituation, type JobRecord, type PlayRecord } from '@gm/schema';
+import { choiceOf, resultAfter } from '../commands/game-calling/decision-record.ts';
 import { distanceBand, fieldZone } from '../read-models/film/index.ts';
 import type { SeatUnit } from '../commands/game-calling/staff-seat.ts';
 import { checkSeatCommand, type SeatCommand, type SeatRefusal } from '../commands/seats/index.ts';
@@ -183,6 +191,34 @@ export interface SeatSessionLike {
   readonly final: boolean;
   /** The game's field, for the chart's field zone (absent: the zone is not charted). */
   readonly geometry?: FieldGeometry;
+  /** Last downs of the user's side as the staff priced them (session `lastDownNotes`); `truth` is never shown live. */
+  readonly lastDownNotes?: ReadonlyMap<number, LastDownMoment>;
+  /** The game's rule set, for the play clock of the advice timer. */
+  readonly rules?: { num(key: string): number; keys?(): readonly string[] };
+}
+
+/** The fields of a session `LastDownNote` the seat reads. */
+export interface LastDownMoment {
+  readonly requestId: number;
+  readonly situation: GameSituation;
+  readonly truth: { readonly best: string } | null;
+}
+
+/** The last-down choices a decision card offers (coach-ai `LAST_DOWN_CHOICES`). */
+export const ADVICE_CHOICES = ['go', 'punt', 'field_goal'] as const;
+
+/** Options for one live seat. */
+export interface LiveSeatOptions {
+  /** The AI head coach's trust in analytics and in the user (S5.3.3); absent: whether he followed is not drawn. */
+  readonly headCoach?: { readonly analyticsTrust: number; readonly userTrust: number };
+  /** Seed of the seat's draws (engine-core stream `seat.advice`); default the game id. */
+  readonly seed?: number;
+}
+
+interface OpenMoment {
+  readonly moment: seats.DecisionMoment;
+  readonly best: string | null;
+  advice: seats.Advice | null;
 }
 
 interface PendingLook { readonly phase: 'pre' | 'post'; readonly look: string; readonly atS: number }
@@ -207,10 +243,18 @@ export class LiveSeat {
   private relay: { personnel: string; atS: number } | null = null;
   private chartOpen: { playId: number; snapS: number; truth: Record<string, string> } | null = null;
   private chartRow: { row: Readonly<Record<string, string | null>>; atS: number } | null = null;
+  private readonly opts: LiveSeatOptions;
+  private readonly momentsSeen = new Set<number>();
+  private moment: OpenMoment | null = null;
+  /** Advice records waiting for the head coach's call to play out: record index, request id, advised choice. */
+  private readonly awaiting: { at: number; requestId: number; choice: string }[] = [];
+  /** Whether the AI head coach followed each delivered advice, by request id (only with a head coach profile). */
+  readonly followed = new Map<number, boolean>();
 
-  constructor(day: SeatDay, gameId: number) {
+  constructor(day: SeatDay, gameId: number, opts: LiveSeatOptions = {}) {
     this.day = day;
     this.gameId = gameId;
+    this.opts = opts;
     this.listener = seats.startListening(day.line);
   }
 
@@ -226,6 +270,61 @@ export class LiveSeat {
       const e = s.events[this.seen]!;
       if (e.type === 'decision_made') this.onDecision(e.decision, s.userSide, nowS);
       else if (e.type === 'play_resolved') this.onPlay(e.record, s.userSide, nowS, s.geometry);
+    }
+    this.hearMoments(s, nowS);
+    this.settleAdvice(s);
+  }
+
+  // ---------- S5.3.3 game-management advice ----------
+
+  /** Opens a decision card for each new last down the staff priced; closes the open one when its timer runs out. */
+  private hearMoments(s: SeatSessionLike, nowS: number): void {
+    if (this.moment && nowS > this.deadline(this.moment)) this.closeMoment();
+    if (!this.day.line.rights.includes('advise') || !s.lastDownNotes) return;
+    for (const n of [...s.lastDownNotes.values()].sort((a, b) => a.requestId - b.requestId)) {
+      if (this.momentsSeen.has(n.requestId)) continue;
+      this.momentsSeen.add(n.requestId);
+      if (this.moment) this.closeMoment();
+      const has = s.rules?.keys ? s.rules.keys().includes('clock.play_clock_s') : s.rules !== undefined;
+      const playClockLeftS = has && s.rules ? s.rules.num('clock.play_clock_s') : 0;
+      this.moment = { moment: { id: n.requestId, kind: 'fourth_down', openedAtS: nowS, playClockLeftS }, best: n.truth?.best ?? null, advice: null };
+    }
+  }
+
+  private deadline(m: OpenMoment): number { return m.moment.openedAtS + seats.promptTimerS(m.moment); }
+
+  /** Grades the open card (S5.3.3): delivered only if confirmed before the timer; matched against the true best. */
+  private closeMoment(): void {
+    const m = this.moment;
+    this.moment = null;
+    if (!m || m.best === null) return;
+    const hc = this.opts.headCoach;
+    const st = stream(seedFromNumber(this.opts.seed ?? this.gameId), 'seat.advice', [m.moment.id]);
+    const draw = (): number => st.uniform();
+    const out = seats.resolveAdvice(m.moment, m.advice, m.best, hc ?? { analyticsTrust: 0, userTrust: 0 }, draw);
+    if (hc && out.followed !== null) this.followed.set(m.moment.id, out.followed);
+    const a = out.delivered ? m.advice : null;
+    const timer = seats.promptTimerS(m.moment);
+    this.note('advice', m.moment.id, a?.choice ?? null, m.best, out.matchedModel ? 1 : 0, a && a.confirmedAtS !== null ? a.confirmedAtS - m.moment.openedAtS : null, timer, m.moment.kind);
+    if (a) this.awaiting.push({ at: this.records.length - 1, requestId: m.moment.id, choice: a.choice });
+  }
+
+  /** Fills `workedOut` of advice records once the head coach's call has played out (decision-record `resultAfter`). */
+  private settleAdvice(s: SeatSessionLike): void {
+    for (let i = this.awaiting.length - 1; i >= 0; i--) {
+      const w = this.awaiting[i]!;
+      const at = s.events.findIndex((e) => e.type === 'decision_made' && e.decision.requestId === w.requestId && e.decision.side === s.userSide);
+      if (at < 0) { if (s.final) this.awaiting.splice(i, 1); continue; }
+      const chosen = choiceOf((s.events[at] as Extract<GameEvent, { type: 'decision_made' }>).decision);
+      let worked: boolean | null = null;
+      if (chosen !== null && chosen === w.choice) {
+        const r = resultAfter(s.events, at, chosen, s.userSide);
+        if (r === 'unclear' && chosen !== 'punt' && !s.final) continue;
+        worked = r === 'unclear' ? null : r === 'worked';
+      }
+      const rec = this.records[w.at]!;
+      this.records[w.at] = { ...rec, workedOut: worked };
+      this.awaiting.splice(i, 1);
     }
   }
 
@@ -322,7 +421,11 @@ export class LiveSeat {
         if (this.chartOpen) this.chartRow = { row: { ...(this.chartRow?.row ?? {}), ...cmd.row }, atS: nowS };
         break;
       case 'seat.flag': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'flag', { key: cmd.key })); break;
-      case 'seat.advise': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { choice: cmd.choice, reason: cmd.reason })); break;
+      case 'seat.advise':
+        if (this.moment && this.moment.moment.id === cmd.momentId && this.moment.advice === null && (ADVICE_CHOICES as readonly string[]).includes(cmd.choice)) {
+          this.moment.advice = { momentId: cmd.momentId, choice: cmd.choice, reason: cmd.reason, confirmedAtS: nowS };
+        }
+        this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { choice: cmd.choice, reason: cmd.reason })); break;
       case 'seat.warn': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { warning: cmd.text })); break;
       case 'seat.signal': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'line', { signal: cmd.signal })); break;
       case 'seat.report_line': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'line', { claim: cmd.claim })); break;
@@ -341,21 +444,32 @@ export class LiveSeat {
     return buildSeatView({
       role: this.day.line, layout: this.day.layout, selectedChannel: this.listener.selected, listenable: seats.listenable(this.day.line),
       line, open, pad: padFor(this.role), corrections: [], correctionsLeft: 0, onField: null, simulated: this.standing,
+      decision: this.moment ? {
+        momentId: this.moment.moment.id, kind: this.moment.moment.kind, options: ADVICE_CHOICES,
+        secondsLeft: Math.max(0, this.deadline(this.moment) - nowS), sent: this.moment.advice?.choice ?? null,
+      } : null,
       chart: this.chartOpen ? { playId: this.chartOpen.playId, fields: Object.fromEntries(Object.keys(this.chartOpen.truth).map((k) => [k, CHART_PAD[k] ?? []])), filled: this.chartRow?.row ?? {} } : null,
     });
   }
 
   /** The role report after the game (S5.5.1): measures, then each graded event beside what was played. */
   report(s?: SeatSessionLike): RoleReportView {
-    if (s) { this.hear(s); if (s.final) { this.closeLast(s.driver.nowMs / 1000); this.closeChart(); } }
+    if (s) { this.hear(s); if (s.final) this.closeAll(s); }
     return buildRoleReportView(seats.roleReport(this.records), this.events);
   }
 
   /** Closes the last open play once the game is final and hands back the game's graded records (kept in the career). */
   finish(s: SeatSessionLike): readonly seats.RoleRecord[] {
     this.hear(s);
-    if (s.final) { this.closeLast(s.driver.nowMs / 1000); this.closeChart(); }
+    if (s.final) this.closeAll(s);
     return this.records;
+  }
+
+  private closeAll(s: SeatSessionLike): void {
+    this.closeLast(s.driver.nowMs / 1000);
+    this.closeChart();
+    this.closeMoment();
+    this.settleAdvice(s);
   }
 
   /** Graded records so far (for the season line and the career record). */
