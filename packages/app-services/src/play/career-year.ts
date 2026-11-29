@@ -26,7 +26,7 @@ import { worldLogInput } from '../newgame/event-types.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
 import { decodePlain, encodePlain } from './plain.ts';
-import { runStaffWorkWeek, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
+import { runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
@@ -127,6 +127,8 @@ export class CareerYear {
       games: o.games ?? seasons.historyGamePort(),
       recruiting: true,
       livingWorld: true,
+      // Bosses review each assistant's graded staff work at the offseason (S4.3.2, S4.5.1; CY-19).
+      workRecord: (w, personId) => staffWorkState(w).record[String(personId)] ?? null,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
       ...(o.worldContent ? { content: o.worldContent } : {}),

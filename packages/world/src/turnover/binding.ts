@@ -7,6 +7,7 @@ import type { LevelSpec, WorldContent } from '../generation/content.ts';
 import { scaleMix } from '../generation/founding.ts';
 import type { LiveWorld, StepContext } from '../loop/types.ts';
 import { param } from './params.ts';
+import type { WorkRecordPort } from './staff-review.ts';
 
 const DEV = development.devNumbers();
 
@@ -79,6 +80,11 @@ export interface TurnoverBinding {
    * `developmentJobResult` gives for each job; the step applies them in person id order either way.
    */
   readonly developBatch?: DevelopmentBatchPort;
+  /**
+   * Optional: a person's running staff-work totals (the career staff work week, S3.1.1), for the S4.3.2 boss
+   * reviews of assistants. Absent: nobody is reviewed on his work (history runs, worlds with no career).
+   */
+  readonly workRecord?: WorkRecordPort;
 }
 
 /** One player's development year as plain data, so another thread can run it (D7, D8). */
