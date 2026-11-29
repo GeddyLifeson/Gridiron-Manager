@@ -1,0 +1,36 @@
+// AI clubs' tags and tenders in the world moves step (turnover keepTerms, AK-01 to AK-03), in the app's bound
+// world (contracts on). `AI_KEEP=1` prints tags and tenders per league year against F-dmkt-0014 (tags per year
+// 2020-26: 15, 10, 8, 6, 9, 2, 4) and the tender counts read 2026-11-29 (2015 34, 2019 34, 2020 33, 2021 26, 2023 13).
+import { describe, it, expect } from 'vitest';
+import { generation, loop, turnover } from '@gm/world';
+import { appWorldContent } from '../../src/newgame/content.ts';
+import { bindSystems } from '../../src/newgame/binding.ts';
+
+const doubleGames: loop.GamePort = () => ({ homePoints: 1, awayPoints: 0, passPlays: 0, runPlays: 0 });
+
+describe('AI tags and tenders (AK-01 to AK-03)', () => {
+  it('AI clubs tag at most one player each and tender restricted players, and the terms are public', { timeout: 900_000 }, () => {
+    const app = appWorldContent();
+    const setup = generation.createSetup({ seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026', eraProgression: false, firstSeasonYear: 2026 });
+    const world = loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
+    const seasons = process.env.AI_KEEP ? Number(process.env.AI_KEEP_SEASONS ?? 4) : 2;
+    const lines: string[] = [];
+    let anyTerms = 0;
+    for (let s = 0; s < seasons; s++) {
+      while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
+      loop.runSeasonPoint(world, pre.systems);
+      const from = world.log.rows().length;
+      loop.runWeek(world, pre.systems);
+      const terms = world.log.rows().slice(from).filter((e) => e.type === turnover.PLAYER_TERMS);
+      const by = (k: string) => terms.filter((e) => e.payload.kind === k);
+      const tags = by('franchise');
+      // One tag per club a year (C6.4.3 rule 1).
+      expect(new Set(tags.map((e) => e.payload.team)).size).toBe(tags.length);
+      anyTerms += terms.length;
+      lines.push(`${world.date.seasonYear}: tags ${tags.length}, rfa tenders ${by('rfa_tender').length}, erfa ${by('erfa_tender').length}`);
+    }
+    if (process.env.AI_KEEP) console.log(lines.join('\n'));
+    expect(anyTerms).toBeGreaterThan(0);
+  });
+});

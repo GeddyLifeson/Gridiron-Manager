@@ -161,8 +161,10 @@ export class OffseasonDesk {
     const traded = Object.keys(owners).length > 0 ? { pickOwners: owners } : {};
     // C8, L5.2.1: tags, tenders and agreements bind the club only when the user holds the contracts field.
     const fa = this.authority(w, teamId, userPersonId, 'final_say_contracts') === 'decide' ? this.market.boards(w.date.seasonYear) : {};
-    if (!d && !s && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0) return null;
-    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...ran, ...traded, ...fa };
+    // TM-01: contacts the user made before the window are his own acts, whatever his say on contracts.
+    const early = thisYear && this.market.earlyContacts.length > 0 ? { earlyContacts: [...this.market.earlyContacts].sort((a, b) => a - b) } : {};
+    if (!d && !s && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0 && Object.keys(early).length === 0) return null;
+    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...ran, ...traded, ...fa, ...early };
   }
 }
 

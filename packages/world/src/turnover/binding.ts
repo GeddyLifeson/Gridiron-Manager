@@ -35,6 +35,11 @@ export interface RosterPolicy {
    * re-sign at their price (more than his walk-away number). They go to free agency (TO-30). Null keeps everyone.
    */
   readonly letWalk?: (ctx: PolicyContext, teamId: number) => readonly number[] | null;
+  /**
+   * C8.1.1, CBA Art. 8 to 10 (AK-01): terms an AI club sets on expiring players it keeps (tags and tenders), read
+   * after `letWalk`. Players it keeps with no terms here re-sign at the market as before (TO-30).
+   */
+  readonly keepTerms?: (ctx: PolicyContext, teamId: number) => readonly KeptPlayer[];
   /** K7.5.1: a college program's offers to ready recruits, best first, for `openPlaces` places; null for the default signing order. */
   readonly recruitOffers?: (ctx: PolicyContext, teamId: number, candidates: readonly number[], openPlaces: number) => readonly number[] | null;
   /**
@@ -90,6 +95,11 @@ export interface UserBoards {
   readonly keep?: readonly KeptPlayer[];
   /** C8.2.1: free agents who agreed terms with the user's club in the window; they sign first when the market opens. */
   readonly agreements?: readonly (AgreedTerms & { readonly personId: number })[];
+  /**
+   * C11.6.2, FM-05: other clubs' players the user's club reached before the negotiating window (the market's
+   * early contacts). The moves step logs each as the user's own act through the L8.2.5 pipeline (TM-01).
+   */
+  readonly earlyContacts?: readonly number[];
 }
 
 /** Which choice a pick is (C7, C8, X11.1.1, T4). */

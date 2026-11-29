@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLLEGE_LOOKUP, NAMES, PRO_LOOKUP, loop, setup, testGamePort, testSchedule, trimmed } from '../fixtures.ts';
 import * as turnover from '../../src/turnover/index.ts';
+import * as compliance from '../../src/compliance/index.ts';
 
 const content = trimmed();
 const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP)(k);
@@ -90,6 +91,24 @@ describe('the user lists in the offseason moves (gmPolicy user)', () => {
     // Players who retired before the market opened (D8.4.1, same step) were never there to sign.
     const stillPlaying = list.filter((id) => g.w.status.get(id) === 'active' && !g.w.outOfFootballSince.has(id));
     expect(followsList(signed, seat, stillPlaying)).toBe(true);
+  });
+
+  it('logs the user\'s early contacts as his own acts in the L8.2.5 pipeline when the market opens (TM-01)', () => {
+    let boards: turnover.UserBoards | null = null;
+    const g = build(() => boards);
+    loop.runSeason(g.w, g.sys, testSchedule);
+    const seat = turnover.draftPreview(g.w, g.binding, 'pro')!.selections[0]!.ownerClubId;
+    const other = g.w.teams.find((t) => t.id !== seat && turnover.levelOfTeam(g.w, t.id) === 'pro')!.id;
+    const user = g.w.rosters.get(seat)![0]!;
+    const target = g.w.rosters.get(other)![0]!;
+    g.w.userPersonId = user;
+    boards = { teamId: seat, earlyContacts: [target] };
+    const before = (g.w.systemState.get(compliance.COMPLIANCE_KEY) as { log: readonly { actor: { personId: number }; classId: string; knew: readonly number[] }[] } | undefined)?.log.length ?? 0;
+    loop.runWeek(g.w, g.sys);
+    const log = (g.w.systemState.get(compliance.COMPLIANCE_KEY) as { log: readonly { actor: { personId: number }; classId: string; knew: readonly number[] }[] }).log;
+    const mine = log.slice(before).filter((r) => r.actor.personId === user);
+    expect(mine.length).toBe(1);
+    expect(mine[0]!.knew).toEqual([user, target]);
   });
 
   it('leaves the world as it was when the user has no lists (history and off-screen hashes hold)', () => {

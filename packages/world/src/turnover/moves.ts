@@ -5,7 +5,9 @@
 // team wanted for the X12.1.2 number of cycles leave football (D8.4.1 path 1). College programs then sign
 // recruits and walk-ons to their limit (T4). Every choice reads observed grades only (K9).
 import { stream } from '@gm/engine-core';
-import { development, draft } from '@gm/league';
+import { gm } from '@gm/front-office';
+import { compliance, development, draft } from '@gm/league';
+import { complianceOf, complianceRules, GENERAL_MANAGER, HEAD_COACH, holderOf, partyOf, setCompliance, sinkFor } from '../compliance/binding.ts';
 import { cohorts } from '@gm/people';
 import type { RuleSet } from '@gm/schema';
 import { applyForfeits } from '../compliance/penalties.ts';
@@ -320,6 +322,7 @@ function streetMarket(c: Cycle, order: readonly number[], cutBy: ReadonlyMap<num
 
 /** K7.7.1 early contact, in signing order: each team the policy says reached a free agent early signs him now. */
 function earlyContacts(c: Cycle, order: readonly number[], upTo: number): void {
+  userEarlyContacts(c, order);
   const hook = c.b.policy?.earlyContact;
   if (!hook) return;
   order.forEach((teamId, slot) => {
@@ -331,6 +334,31 @@ function earlyContacts(c: Cycle, order: readonly number[], upTo: number): void {
     sign(c, teamId, id, 'free_agent');
     bump(c, 'early_contact');
   });
+}
+
+/**
+ * TM-01 (C11.6.2, L8.2.5, FM-05): the user's club reached other clubs' players before the window. Each contact is
+ * the user's own act, committed (never decided) into the same pipeline the AI clubs' acts go through, so its
+ * detection and penalty follow the league's ladder. The gain is the K7.2.2 wins of no head start (0): the act
+ * itself, not its effect, is what the league punishes.
+ */
+function userEarlyContacts(c: Cycle, order: readonly number[]): void {
+  const u = c.b.policy?.userBoards?.(c.world);
+  const userId = c.world.userPersonId;
+  if (!u?.earlyContacts?.length || userId === null || !order.includes(u.teamId) || !c.world.people.get(userId)) return;
+  const level = levelOfTeam(c.world, u.teamId);
+  const team = c.world.teams.find((x) => x.id === u.teamId)!;
+  const rules = complianceRules(`world:${level}`, c.season, level, (k) => c.b.rule(level, k));
+  const role: compliance.PartyRef['role'] = holderOf(c.world, u.teamId, GENERAL_MANAGER) === userId ? 'general_manager' : holderOf(c.world, u.teamId, HEAD_COACH) === userId ? 'head_coach' : 'club_staff';
+  let state = complianceOf(c.world);
+  for (const personId of [...new Set(u.earlyContacts)].sort((a, b) => a - b)) {
+    if (!c.world.people.get(personId)) continue;
+    const act = gm.actFor({ kind: 'early_contact_player', gainWins: 0, actor: partyOf(c.world, userId, role, u.teamId), orderedBy: null, knew: [userId, personId], date: c.world.date, competitionId: team.competitionId, tier: c.ctx.tierOfTeam(u.teamId), source: 'user' });
+    const r = compliance.commitAct(state, act, rules, sinkFor(c.ctx));
+    state = r.state;
+    if (r.ok) bump(c, 'user_early_contact');
+  }
+  setCompliance(c.world, state);
 }
 
 /** C7: this year's draft over the pro entry pool, in the C7.2.1 selection order from last season's records. */
@@ -483,6 +511,18 @@ function proOffseason(c: Cycle, level: Level): void {
   for (const teamId of order) {
     const roster = new Set(c.world.rosters.get(teamId) ?? []);
     for (const id of c.b.policy?.letWalk?.(c, teamId) ?? []) if (roster.has(id)) release(c, teamId, id, 'contract_expired');
+  }
+  const u0 = c.b.policy?.userBoards?.(c.world);
+  // AK-01, C8.1.1, Art. 8 to 10: AI clubs tag and tender expiring players they keep; the contracts step opens
+  // those contracts at the tag or tender salary (one year).
+  for (const teamId of order) {
+    if (u0 && u0.teamId === teamId) continue;
+    const roster = new Set(c.world.rosters.get(teamId) ?? []);
+    for (const k of c.b.policy?.keepTerms?.(c, teamId) ?? []) {
+      if (!roster.has(k.personId)) continue;
+      c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(k.personId)], payload: { kind: k.how, team: teamId, ...termsPayload(k) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(teamId) });
+      bump(c, `ai_${k.how}`);
+    }
   }
   // C8.1.1, Art. 10: the user's club kept these expiring players at the terms it set (tag, tender, new deal); the
   // contracts step opens their new contracts at those terms.

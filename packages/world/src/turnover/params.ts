@@ -82,6 +82,8 @@ const ROWS: readonly Row[] = [
   ['draftTrade.chartFloorValue', 0.01, 0.0001, 1, 'grade points', 'assumption', 'C7.5.1', 'DT-05: every slot of the pool chart keeps a positive value so totals compare (LD-02 uses the same floor)'],
   ['draftTrade.goneBeforeFactor', 3, 0.1, 10, 'ratio', 'assumption', 'C7.2.3', 'DT-02: the buyer fears his man is gone before his own slot when the public board ranks him inside this many times the selections between the clock and that slot. Calibrated on F-dmkt-0002'],
   ['draftTrade.maxPicksInPackage', 4, 1, 10, 'picks', 'assumption', 'C7.2.3', 'DT-04: picks a buyer gives at most in one trade'],
+  // AI clubs' tags and tenders (front-office keepTerms, AK-01 to AK-03).
+  ['aiKeep.tagMarketShare', 0.9, 0, 3, 'ratio', 'assumption', 'C6.4.3', 'AK-03: an AI club tags an unrestricted player it keeps when his market line is at least this share of his franchise tag. Calibrated on F-dmkt-0014 (tags per year 2020-26: 15, 10, 8, 6, 9, 2, 4; Verified)'],
   // The user's own career moves (E2.3.3, S6.4.1). Facts in facts/user-reach.json.
   ['user.reach', 2, 0, 9, 'rungs', 'bible', 'E2.3.3', 'Rungs above his own chair he may apply for: coordinators come mostly from position coaches, head coaches mostly from coordinators (F-user-reach-0001, Verified; the rung mapping is ours)'],
   ['user.holdPasses', 3, 1, 10, 'weekly passes', 'bible', 'E2.3.3', 'A reachable chair waits this long for his application: head coach searches run about two to three weeks (F-user-reach-0002, Verified); assistant chairs use the same hold (F-user-reach-0004, Assumption)'],
