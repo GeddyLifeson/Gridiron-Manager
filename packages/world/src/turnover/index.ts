@@ -12,7 +12,8 @@ export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep } fro
 export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy } from './front-office.ts';
 export {
   COACH_STATE, STREAM_COACHES, STREAM_INTERVIEWS, coachViews, coachCraft, ENTRY_POOL, COACH_EVENT_TYPES, coachState, coachEntrants, coachOpenings, coachMovesStep, movesStep,
-  type CoachState,
+  USER_STAFF_KEY, userStaffOf, actOnStaffSeat,
+  type CoachState, type StaffAct, type StaffSearchSeat, type UserStaffState, type StaffActResult,
 } from './coaches.ts';
 export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
