@@ -22,3 +22,4 @@ export { DECISION_LOG_KEY, decisionLogOf, appendGameLog, gameLogOf, type Decisio
 export { encodeDeskValue, decodeDeskValue, DESK_SAVE_VERSION } from './desk-save.ts';
 export { seatRosterMovesView, seatRosterIntent, seatPowerInput, clubPower, headCoachOf, userHeadsClub, seatWeek, submittedList, GAME_DAY_LIST_KEY, STREAM_POWER, type SeatRosterArgs, type SeatRosterIntent, type SeatRosterOutcome } from './team-roster-moves.ts';
 export { seatRecruitingView, seatRecruitingIntent, recruitingRights, type SeatRecruitingArgs, type SeatRecruitingIntent, type BoardFilter } from './team-recruiting.ts';
+export { LiveSeat, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, type SeatDay, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
