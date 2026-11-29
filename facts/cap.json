@@ -2751,6 +2751,67 @@
      "reason": "G-10 seventh pass."
     }
    ]
+  },
+  {
+   "id": "F-cap-0084",
+   "level": "pro",
+   "domain": "league-rule",
+   "statement": "Hard cap: no club may have a team salary over the salary cap, so a signing that would put it over cannot be made.",
+   "value": 1,
+   "unit": "boolean",
+   "validFor": "2026",
+   "sources": [
+    {
+     "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text)",
+     "locator": "Article 13 Section 2 (text copy cba_2020.txt, line 5559)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "nfl-nflpa-cba-2020",
+     "primary": true,
+     "quote": "No Club may have a Team Salary that exceeds the Salary Cap.",
+     "value": 1
+    },
+    {
+     "citation": "Arizona Cardinals (azcardinals.com), Darren Urban, 'Some Misconceptions And Things To Know About The Salary Cap', 2021-03-24",
+     "locator": "https://www.azcardinals.com/news/some-misconceptions-and-things-to-know-about-the-salary-cap",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "azcardinals-2021",
+     "primary": false,
+     "quote": "you can't sign anyone to a deal that puts you over the cap.",
+     "value": 1
+    },
+    {
+     "citation": "Bleacher Report, Tyler Brooke, 'How Does the Salary Cap Work in the NFL?', 2018-06-07",
+     "locator": "https://bleacherreport.com/articles/1665623-how-does-the-salary-cap-work-in-the-nfl",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacherreport-2018",
+     "primary": false,
+     "quote": "The NFL uses a hard cap, meaning that no team is allowed to exceed the cap limit for any reason.",
+     "value": 1
+    },
+    {
+     "citation": "ESPN.com, John Clayton, 'Clayton's salary cap FAQ' (year not shown; URL dates it 2000)",
+     "locator": "https://www.espn.in/nfl/preview00/s/000826capfaq.html",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn-clayton-2000",
+     "primary": false,
+     "quote": "it is a hard cap.",
+     "value": 1
+    }
+   ],
+   "usedBy": [],
+   "notes": "Primary CBA text plus three independent press cross-checks (club site, Bleacher Report, ESPN). Used for the user's own signing list in the offseason moves.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Primary text and three independent cross-checks read this session."
+    }
+   ]
   }
  ]
 }

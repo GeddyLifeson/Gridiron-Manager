@@ -52,7 +52,9 @@ export function checkCampPlan(plan: CampPlan, rules: CampRules): CampViolation[]
   const lastGame = games[games.length - 1] ?? -1;
 
   if (rules.acclimationDays !== null) {
-    for (let i = 0; i < Math.min(rules.acclimationDays, days.length); i++) if (PADDED.has(days[i]!.type)) v('pads_in_acclimation', i, 'M6.1.1', 'Pads during the acclimation days');
+    // Where the level allows full pads late in acclimation (NCAA day 6 of 7), only the days before that are pad-free.
+    const padFree = rules.fullPadsFromDay !== null ? Math.min(rules.acclimationDays, rules.fullPadsFromDay - 1) : rules.acclimationDays;
+    for (let i = 0; i < Math.min(padFree, days.length); i++) if (PADDED.has(days[i]!.type)) v('pads_in_acclimation', i, 'M6.1.1', 'Pads during the acclimation days');
     if (rules.dayOffAfterAcclimation && rules.acclimationDays < days.length && days[rules.acclimationDays]!.type !== 'off') v('day_off_after_acclimation', rules.acclimationDays, 'M6.1.1', 'The day after acclimation must be a day off');
   }
 
@@ -129,7 +131,8 @@ export function checkCampPlan(plan: CampPlan, rules: CampRules): CampViolation[]
     days.forEach((d, i) => { if (PRACTICE.has(d.type)) { n++; if (n === rules.practicesMax! + 1) v('practices_max', i, 'M6.1.1', `Practice ${n} of ${rules.practicesMax}`); } });
   }
   if (rules.liveContact) {
-    const from = rules.acclimationDays ?? 0;
+    // Counted from the first day full pads are allowed: the NCAA cap of nine covers the whole preseason.
+    const from = rules.fullPadsFromDay !== null ? rules.fullPadsFromDay - 1 : rules.acclimationDays ?? 0;
     const w = rules.liveContact.windowDays;
     for (let i = from; i < days.length; i++) {
       if (!days[i]!.liveContact) continue;

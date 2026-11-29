@@ -70,7 +70,7 @@
    ],
    "status": "2 of 3",
    "usedBy": [],
-   "notes": "PFF names the Vikings and Falcons (Shanahan tree) above two-thirds play action on opening dropbacks; it supports the direction, not the size.",
+   "notes": "PFF names the Vikings and Falcons (Shanahan tree) above two-thirds play action on opening dropbacks; it supports the direction, not the size. Against it: Sharp's 2026 table (through 2026-11-24) has the same five teams at 15.2% play action against a team mean of 15.1% (1.00 times), so the lean is not settled beyond 2022-2024 and is not counted for this row.",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -217,7 +217,7 @@
    ],
    "status": "2 of 3",
    "usedBy": [],
-   "notes": "PFF tags more RPOs (8.1% of plays in 2025; the Chiefs called 199, about 2.3 times a 32-team average) than FTN (4.6%); both show the leaders near or above twice the league.",
+   "notes": "PFF tags more RPOs (8.1% of plays in 2025; the Chiefs called 199, about 2.3 times a 32-team average) than FTN (4.6%); both show the leaders near or above twice the league. Sports Info Solutions (2025-01-10, \"Chalk talk: NFL playoff team offensive schemes\", 2024 season) ranks Green Bay 2nd in RPO rate and Washington 4th; it gives ranks, not rates, so it confirms the team list but not the ratio and is not counted.",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -282,16 +282,24 @@
      "independenceGroup": "nflverse-ftn",
      "primary": false,
      "value": 1.36
+    },
+    {
+     "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
+     "locator": "research/playbook-sources/ngs_route.py and ngs_route_output.txt (project files; route = the primary receiver's NGS route tag, SCREEN among 13 values) (screen share of targeted passes: KC 0.140 against the league 0.104 pooled over 2022-2023, 1.35 times; 2022 1.25 times, 2023 1.41 times and first of 32)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
-   "notes": "One exemplar team; second source still owed.",
+   "notes": "Screens: two independent tags agree (FTN charting 1.36, NGS route tracking 1.35). Not counted because the data provider is not named: KC Sports Network (2025-10-23) gives KC screen rates of 14.8% (2023) and 12.8% (2024) of dropbacks; Hawk Blogger (2026-10) has KC first at 17% of dropbacks. PFF's 2025 screen study gives the league 11.0% of dropbacks in 2024 but no KC figure. Play action half is not settled: Sharp's 2026 table has KC at 18.5% against a team mean of 15.1% (1.22 times), opposite to FTN 2022-2024 (0.85 times); the row's value is the screen ratio only.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Computed 2026-11-29."
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29; NGS route tag added 2026-11-29."
     }
    ]
   },
@@ -421,15 +429,23 @@
      "howRead": "dataset computed",
      "independenceGroup": "sports-reference",
      "primary": false
+    },
+    {
+     "citation": "Oregon athletics (goducks.com), 2010 football cumulative statistics",
+     "locator": "goducks.com/sports/football/stats/2010: team rushing attempts 629, passing Att-Comp-Int 395-248-9, 13 games (395/1024 = 0.386)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "goducks",
+     "primary": false
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Against FBS 0.498: runs 1.23 times, passes 0.77 times. TeamRankings page for 2010 returned no value.",
+   "notes": "Against FBS 0.498: runs 1.23 times, passes 0.77 times. TeamRankings page for 2010 returned no value. The official Oregon totals (395 passes, 629 rushes) differ from cfbstats by one play each way; both round to 0.385 to 0.386.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -501,7 +517,7 @@
    ],
    "status": "1 of 3",
    "usedBy": [],
-   "notes": "Same publisher counts Army, Navy and Georgia Tech together: top three plays 46% of 2,425 plays in 2018. One charting source.",
+   "notes": "Same publisher counts Army, Navy and Georgia Tech together: top three plays 46% of 2,425 plays in 2018. One charting source. Not counted (different measure, A5.3.2 rule 4): Sports Info Solutions (2022-12-09, \"Army, Navy and their continued adaptations of the flexbone\") charts \"a form of the triple\" (veer or midline family) on 51% of Georgia Tech's 2018 snaps, Navy 43% and Army 35% in 2022; four formations made just under 70% of Georgia Tech's 2018 plays. TOF's narrower tags put Navy 2018 triple plus midline triple at 28%. Both show a few plays carrying most of the offense. Also not counted (a coach's own count, not charting): Navy OC Ivin Jasper (Riley Gates, 247Sports, December 2019, before the Liberty Bowl): \"We have about six plays that are base offense that we would like to go into every single game and run.\"",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -657,29 +673,44 @@
    "id": "F-playbook-0017",
    "level": "pro",
    "domain": "measured-rate",
-   "statement": "Coaches differ: across NFL offenses and defenses the relative spread (SD over mean) of concept rates is 0.15 to 0.42, median 0.21 (play action 0.151, screens 0.147, RPO 0.418, five-plus rushers 0.227, blitz 0.211; 2022-2024).",
-   "value": 0.21,
+   "statement": "Coaches differ: across NFL offenses and defenses the relative spread (SD over mean, rates pooled per team) of concept rates is 0.15 to 0.43, median 0.22 over twelve rates from two charting feeds (FTN 2022-2024: play action 0.151, screens 0.147, RPO 0.418, five-plus rushers 0.227, blitz 0.211; NGS 2022-2023: man 0.186, Cover 1 0.195, Cover 3 0.215, five-plus rushers 0.235, Cover 4 0.290, Cover 2 0.298, Cover 6 0.432).",
+   "value": 0.22,
    "unit": "ratio",
    "validFor": "2022-2024",
    "sources": [
     {
      "citation": "nflverse play-by-play and FTN charting (nflverse-data releases), regular seasons 2022-2024; computed by the project",
-     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files); research/playbook-sources/ftn_def.py and ftn_def_output.txt (project files)",
+     "locator": "research/playbook-sources/ftn_rates.py and ftn_rates_output.txt (project files); research/playbook-sources/ftn_def.py and ftn_def_output.txt (project files) (median of its five rates 0.211)",
      "dateRead": "2026-11-29",
      "howRead": "dataset computed",
      "independenceGroup": "nflverse-ftn",
-     "primary": false,
-     "value": 0.21
+     "primary": false
+    },
+    {
+     "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
+     "locator": "research/playbook-sources/ngs_def.py and ngs_def_output.txt (project files) (median of its seven rates 0.235)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
+    },
+    {
+     "citation": "Sharp Football Analysis team tables, 2026 season through 2026-11-24 (stats-nfl/nfl-coverage-schemes, nfl-defensive-tendencies, nfl-offensive-tendencies)",
+     "locator": "research/playbook-sources/sharp-2026-11-24/ (saved tables, 32 teams each) (SD over mean across 32 teams: motion 0.128, play action 0.172, middle open 0.191, middle closed 0.201, blitz 0.322, man 0.393; median 0.196)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sharp",
+     "primary": false
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Used as the spread of a coach's own weight on each play. One dataset.",
+   "notes": "Used as the spread of a coach's own weight on each play. The median is the project's arithmetic over both feeds; each feed alone gives 0.21 and 0.235, and Sharp's 2026 team tables (a third charting provider, one partial season) give 0.196 over six call rates. Five-plus rushers appears in both (0.227 FTN, 0.235 NGS). Per team-season (not pooled) spreads run higher (0.28 to 0.69) because one season adds sampling noise.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Computed 2026-11-29."
+     "status": "Verified",
+     "reason": "Computed 2026-11-29; NGS feed added 2026-11-29; Sharp 2026 tables added 2026-11-29."
     }
    ]
   },
@@ -708,16 +739,33 @@
      "howRead": "secondary summary",
      "independenceGroup": "pff",
      "primary": false
+    },
+    {
+     "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
+     "locator": "research/playbook-sources/ngs_def.py and ngs_def_output.txt (project files) (2022: Rams 0.534, Broncos 0.467, Cardinals 0.424 Cover 3 against a league 0.242)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
+    },
+    {
+     "citation": "Doug Orth, FFToday, \"Cover Beaters: preseason matchup analysis\" (2024-07-23, 2023 season; tables \"courtesy of Fantasy Points Data Suite\")",
+     "locator": "fftoday.com/articles/orth/24_cover_beaters.html, Cover-3 observations",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasypoints",
+     "primary": false,
+     "quote": "Seven teams utilized Cover-3 at least 40 percent of the time in 2023, including two teams who called it more than 50 percent"
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times. Both PFF.",
+   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times (PFF). NGS 2022: the top three Cover 3 defenses average 0.475, 1.96 times the league; the Rams 2.21 times. Both PFF pages are one group. Third-group search 2026-11-29: Sports Info Solutions publishes Cover 3 shares only for college teams (Georgia 2022 48% of passes, TCU 34%, North Carolina 26%); theScore (2024-09-27) quotes MatchQuarters for a league Cover 3 rate of 32.9% early in 2024 but names no data provider and no team rates, so neither counts. Third group found 2026-11-29: Fantasy Points Data (its own charting) puts the league at 35.8% Cover 3 in 2023 with two teams above 50%, and 29.9% in 2024 with four teams at 40% or more. That confirms the half-their-snaps share; its ratio for the top two teams is above 1.40 (a floor, since exact team rates are not printed), so it supports the direction and the share, and the 1.78 floor rests on PFF and NGS.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "status": "Verified",
+     "reason": "Read 2026-11-29; NGS feed added 2026-11-29."
     }
    ]
   },
@@ -755,15 +803,24 @@
      "howRead": "secondary summary",
      "independenceGroup": "pff",
      "primary": false
+    },
+    {
+     "citation": "Doug Orth, FFToday, \"Cover Beaters\" (2025 preseason, 2024 season; \"All information courtesy of Fantasy Points Data Suite\")",
+     "locator": "fftoday.com/articles/orth/25_cover_beaters.html, Cover-6 observations (league 8.0% in 2024)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasypoints",
+     "primary": false,
+     "quote": "the Eagles (17.4 percent) utilized it more than any other team last season"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Ratios are the project's arithmetic. PFF pages share one group.",
+   "notes": "Ratios are the project's arithmetic. PFF pages share one group. Fantasy Points Data (its own charting, a third group) has the 2024 Eagles at 17.4% Cover 6 against a league 8.0% (2.18 times, inside the 1.7 to 2.2 range); its league Cover 4 rate was 14.2% in both 2023 and 2024.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -794,15 +851,23 @@
      "howRead": "dataset computed",
      "independenceGroup": "sharp",
      "primary": false
+    },
+    {
+     "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
+     "locator": "research/playbook-sources/ngs_def.py and ngs_def_output.txt (project files) (2023: Dallas 0.618 man against a league 0.361, 1.71 times; the top five man defenses average 0.552, 1.53 times)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Sharp lists Cleveland at 44.4% man; its league mean is a team mean on another definition.",
+   "notes": "Sharp lists Cleveland at 44.4% man against a 2026 team mean of 18.5% (2.40 times); its definition differs. The three feeds put the most man-heavy defense at 1.5 to 2.4 times the league. Not counted: Sports Info Solutions (2020-04-17) had New England and Detroit at 54% man in 2019, without a league figure.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -871,16 +936,34 @@
      "independenceGroup": "pff-galina",
      "primary": false,
      "quote": "six of the top seven teams in terms of outside- or wide-zone percentage in 2019 have connections to Mike Shanahan."
+    },
+    {
+     "citation": "SumerSports, Quinn MacLean, \"Translating zone and gap run schemes from college to pro\" (2025-03-24)",
+     "locator": "sumersports.com/the-zone/translating-zone-and-gap-run-schemes-from-college-to-pro",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "OUTSIDE ZONE: Falcons, Niners, Texans"
+    },
+    {
+     "citation": "Jacob Gibbs, CBS Sports, \"The key to unlocking Fantasy Football running back breakouts: rookie RB fits with NFL rush schemes\" (2025-05-06; TruMedia run-type data, 2024 season)",
+     "locator": "cbssports.com/fantasy/football/news/the-key-to-unlocking-fantasy-football-running-back-breakouts-rookie-rb-fits-with-nfl-rush-schemes/ (Outside Zone Specialists list)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "trumedia",
+     "primary": false,
+     "quote": "62% - Falcons 53% - 49ers 53% - Saints"
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Read as the chance a mentor's play stays in a protege's book. One source.",
+   "notes": "TruMedia 2024 (third group): the seven most outside-zone-heavy offenses by share of RB runs were ATL 62%, SF 53%, NO 53%, DET 50%, HOU 47%, MIA 46%, NYJ 45%; six had Shanahan-tree play callers (Zac Robinson from McVay's Rams; Kyle Shanahan; Klint Kubiak, CBS Sports 2024-09-16 \"staying true to Shanahan's schematic roots\"; Bobby Slowik from the 49ers; Mike McDaniel, USA Today via AOL \"Mike McDaniel's spin of the Shanahan offense\"; the Jets kept Mike LaFleur's offense under Nathaniel Hackett, Yahoo \"Robert Saleh says there will be some carryover on offense\"), the exception Detroit (Ben Johnson, Gase and Philbin background): 6 of 7 again. TruMedia is named as the database; the article does not say which charting vendor feeds its run types, so if it is PFF this source would fold into the pff group. Read as the chance a mentor's play stays in a protege's book. SumerSports' 2024 outside zone leaders are all Shanahan-tree play callers (3 of 3): Kyle Shanahan (SF); Bobby Slowik, hired from the 49ers staff (NBC Sports/ProFootballTalk 2023); Zac Robinson, brought from Sean McVay's Rams (Sports Illustrated, Falcons). CBS Sports (2025, TruMedia data) adds that only Atlanta ran outside zone at a higher RB-run rate than the 49ers (54%) in 2024, and that LaFleur and O'Connell, 'other offshoots from the Shanahan tree', stayed true to outside zone roots; TruMedia's charting provider is not named, so it is not counted.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Read 2026-11-29."
+     "status": "Verified",
+     "reason": "Read 2026-11-29; SumerSports 2024 leaders added 2026-11-29."
     }
    ]
   },
@@ -910,16 +993,161 @@
      "independenceGroup": "fox",
      "primary": false,
      "quote": "four run plays and six pass plays"
+    },
+    {
+     "citation": "Coach Vint (Rich Vint), \"Building a defensive call sheet to dominate\" (2025-06)",
+     "locator": "coachvint.blogspot.com/2025/06/building-defensive-call-sheet-to.html",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coachvint",
+     "primary": false,
+     "quote": "list our favorite calls. Typically we will have 2 or 3 calls we list."
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Missouri carries four runs and six passes for second and long, more than two; the floor is two.",
+   "notes": "Missouri carries four runs and six passes for second and long, more than two; the floor is two. Vint lists 2 or 3 calls per down-and-distance situation by hash. Coach Kou adds that a game has 8 to 12 third-down calls.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
+     "reason": "Read 2026-11-29; third source (Vint) read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0024",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "College three-safety defenses lean on no single coverage: Clemson, Iowa State and Baylor each played four coverages for at least 60 early-down snaps in 2019 (LSU two); Iowa State's Cover 3 share moved 28.8% (2020), 41.6% (2021), 20s (2022) with Quarters the 2022 base; its 2023 calls were about 70% zone, 20% man.",
+   "value": 4,
+   "unit": "coverages",
+   "validFor": "2019-2023",
+   "sources": [
+    {
+     "citation": "PFF, Seth Galina, \"How the three-safety defense is taking over the Big 12 and beyond\" (2020-05-21)",
+     "locator": "pff.com/news/college-football-college-football-how-the-three-safety-defense-is-taking-over-the-big-12-and-beyond",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff-galina",
+     "primary": false,
+     "quote": "Clemson, Iowa State and Baylor each played four different coverages on early downs for at least 60 snaps last season. For reference, LSU played two.",
+     "value": 4
+    },
+    {
+     "citation": "MatchQuarters, Cody Alexander, \"Fitting the run from a 3-High defense\" (2023-07-31)",
+     "locator": "matchquarters.com/p/iowa-state-heacock-3-high-run-fits (free preview)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "matchquarters",
+     "primary": false,
+     "quote": "the Cover 3 percentages have fluctuated from 28.8% in '20 to 41.6% in '21, only to fall back to the 20s in '22"
+    },
+    {
+     "citation": "Coach Kou, \"Iowa State fitting the run from the 3 high defense with split field principles\" (Substack, 2024-07-18, 2023 season)",
+     "locator": "coachkoufootball.substack.com/p/iowa-state-fitting-the-run-from-the",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coachkou",
+     "primary": false,
+     "quote": "they played approximately 70% zone and 20% man"
+    },
+    {
+     "citation": "Jordan Fox, Black 41 Flash Reverse, \"Tendencies: 2024 full-season defense\" (Nebraska charting)",
+     "locator": "black41flashreverse.substack.com/p/tendencies-2024-full-season-defense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "black41",
+     "primary": false,
+     "quote": "Nebraska went above 21% usage of three-high structures in the first half of the year, almost doubling the total usage from 2023."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Used as the reason the three-safety family gets no single-coverage lean (its core already spans Cover 3, Quarters, Cloud and a safety creeper). Shell usage: Nebraska's 3-3-5 showed three-high structures on about 11% of plays in 2023 and over 21% in the first half of 2024 (one charter). MatchQuarters adds Baylor, a three-high Tite front, led the Big 12 in Cover 2. No FBS-wide three-safety coverage table was found (PFF, SIS and cfbstats searched 2026-11-29).",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0025",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "A defense uses about 10 distinct coverage-and-rush calls in a game (median; 7 to 14 for the middle 80% of team-games), and 7 of them cover 90% of its pass snaps (pro, 2022-2023). Coverage and rusher count only, so this is a floor on the calls a game plan carries.",
+   "value": 10,
+   "unit": "calls",
+   "validFor": "2022-2023",
+   "sources": [
+    {
+     "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
+     "locator": "research/playbook-sources/ngs_def.py and ngs_def_output.txt (project files) (coverage type x rushers 4-/5/6+, team-games with 20+ tagged pass snaps, n=1114)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ngs",
+     "primary": false,
+     "value": 10
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Not counted as sources because they give parts of a sheet, not a total: Coach Kou (Substack, 2023-10-30) \"In reality there are 8-12 3rd down calls per game\"; Illinois DC Aaron Henry (News-Gazette, 2024-10-26) called \"two calls on early downs, maybe three\" his smallest call sheet. Not yet used to cut defensive books: a front and pressure count per call is still owed.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed and read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0026",
+   "level": "pro",
+   "domain": "coaching-convention",
+   "statement": "A pro defensive game plan carries a few dozen calls: 25 to 70 in published totals (a plan trimmed from 60 to 25 calls for Week 2, 2007; Dick LeBeau's blitz-heavy Steelers up to 70 calls, and LeBeau says he carried 50 blitzes alone). The low end, 25, is used as the trimmed size.",
+   "value": 25,
+   "unit": "calls",
+   "validFor": "2007-2016",
+   "sources": [
+    {
+     "citation": "Pat Kirwan, NFL.com, \"Two weeks is plenty of time to see trends develop\" (2007)",
+     "locator": "nfl.com/news/two-weeks-is-plenty-of-time-to-see-trends-develop-09000d5d8027d737",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "kirwan",
+     "primary": false,
+     "quote": "One player told me he prepared to use 60 different defensive calls in Week 1 and by Week 2 his defensive coordinator had the package down to 25 calls."
+    },
+    {
+     "citation": "Bucky Brooks, NFL.com, \"Pittsburgh Steelers' defense poised to drive Super Bowl push\" (2016-05-19)",
+     "locator": "nfl.com/news/pittsburgh-steelers-defense-poised-to-drive-super-bowl-push-0ap3000000663971",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "brooks",
+     "primary": false,
+     "quote": "the Steelers reportedly had as many as 70 defensive calls in the game plan each week"
+    },
+    {
+     "citation": "Alex Kozora, Steelers Depot, \"Dick LeBeau says he'd carry 50 blitzes into each Steelers game\" (2024-07-23; LeBeau at a Heinz History Center panel)",
+     "locator": "steelersdepot.com/2024/07/dick-lebeau-says-hed-carry-50-blitzes-into-each-steelers-game-they-had-a-crazy-coach/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "lebeau",
+     "primary": false,
+     "quote": "I was going to carry 50 blitzes. That's crazy. ... We couldn't run 50 blitzes in a week's practice."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "The range 25 to 70 is three groups (Kirwan's player, Brooks's reporting, LeBeau in his own words). The single typical size is not: only Kirwan gives a trimmed number, so treat 25 as the low end, not the average. LeBeau's 50 blitzes are rush calls alone, so his full plan was larger, which fits Brooks's 70. Parts of a sheet, not totals: F-playbook-0025 notes (Coach Kou 8-12 third-down calls; Aaron Henry two or three early-down calls), Vint (2 or 3 calls per situation by hash). The NGS floor (0025) of about 10 calls used per game fits inside 25. Coach and Coordinator (2024-10), a college DC (Gayvold): about 11 base-down ideas by Sunday. Searched 2026-11-29 with no further pro total found: Wade Phillips profiles (NFL.com, SI, ESPN), Gregg Williams pieces, Pasquarelli on the 2002 Patriots plan.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Read 2026-11-29; Brooks and LeBeau added 2026-11-29 (range now three groups)."
     }
    ]
   }

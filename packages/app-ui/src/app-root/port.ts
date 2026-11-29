@@ -93,6 +93,8 @@ export interface CareerPort {
    * world (quick start). The same object for the whole game.
    */
   liveSeat?(session: GameSession): LiveSeat | null;
+  /** The season line in the user's seat (S5.5.1), the open game counted: null under three games in the role or with no seat. */
+  seatSeasonLine?(session: GameSession): ReturnType<play.LiveSeat['report']> | null;
   /**
    * The hubs' route sources from the season (lane A item 2: app-root/sources/<hub>.ts). `redraw` asks the root
    * to draw again after a screen's command changed the season's desk.
@@ -119,6 +121,10 @@ export interface SeatWorld {
   readonly level: 'pro' | 'college';
   /** The league rules file the season was built from (roster limits, C5). */
   readonly leagueRules: { readonly values?: readonly { readonly key: string; readonly value: unknown; readonly factId?: string }[] } | undefined;
+  /** The season's rule set id (B2 players on the field for the depth chart); absent leaves the depth chart unbound. */
+  readonly ruleSetId?: string;
+  /** Hands the user's depth chart to the season session, which plays the seat's games from it (M2, I6.1). */
+  setDepthChart?(d: play.SeatDepth | null): void;
   /**
    * The career year running the world (absent on a quick start): its practice, scouting and recruiting desks, the
    * world's week, and the season's stage. The team screens read and command these desks; the office runs the year.

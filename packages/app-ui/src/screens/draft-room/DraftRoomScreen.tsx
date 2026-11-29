@@ -3,7 +3,7 @@
 // all arrive in the read model, and every action is an intent the host turns into a command. The clock is
 // shown, never paused (C7.3.1 rule 5). Grades are the ones the club's staff assigned (MA-48); a player
 // nobody watched shows no grade. Every action is a button, so all of it works by keyboard (Q1.5.2).
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
 import { clockText, dt, TABS, userMayAct, type DraftIntent, type DraftRoomUi, type Tab, type UiBoardLine, type UiPickLabel, type UiStance } from './view.ts';
 
@@ -37,7 +37,31 @@ function pickLabel(p: UiPickLabel): string {
   return p.overall === null ? dt('dr.pickLabel.future', { year: p.year, round: p.round }) : dt('dr.pickLabel.slot', { overall: p.overall });
 }
 
-function Clock({ view }: { view: DraftRoomUi }) {
+/** The clock always runs (C7.3.1 rule 5): while the user's club is on the clock each second goes back to the host. */
+const SECOND_MS = 1000;
+function useClockRuns(running: boolean, onIntent?: (i: DraftIntent) => void): void {
+  useEffect(() => {
+    if (!running || !onIntent) return undefined;
+    const t = setInterval(() => onIntent({ kind: 'tick', seconds: 1 }), SECOND_MS);
+    return () => clearInterval(t);
+  }, [running, onIntent]);
+}
+
+function Clock({ view, readOnly, onIntent }: { view: DraftRoomUi; readOnly?: boolean; onIntent?: (i: DraftIntent) => void }) {
+  useClockRuns(!readOnly && !view.myList && !view.complete && !!view.clock?.userOnClock, onIntent);
+  // Before the draft no clock runs yet: the first pick's club is shown, and the user orders his board.
+  if (view.myList) {
+    const c = view.clock;
+    return (
+      <div role="status" data-draft="before" style={box}>
+        <strong>{dt('dr.before.title')}</strong>
+        {c ? <p className="gm-line">{dt('dr.before.first', { club: c.clubName })}</p> : null}
+        <p className="gm-line">{dt(`dr.before.${view.authority.authority}`)}</p>
+        {view.mayStart && !readOnly && onIntent ? <button type="button" onClick={() => onIntent({ kind: 'start' })}>{dt('dr.before.start')}</button> : null}
+        {view.startBlocked ? <p className="gm-line">{view.startBlocked}</p> : null}
+      </div>
+    );
+  }
   if (view.complete) return <p role="status" data-draft="complete">{dt('dr.complete')}</p>;
   const c = view.clock;
   if (!c) return <p role="status">{view.waitingForDay !== null ? dt('dr.waitingDay', { day: view.waitingForDay }) : dt('dr.none')}</p>;
@@ -62,7 +86,7 @@ function Lean({ view, readOnly, onIntent }: { view: DraftRoomUi; readOnly: boole
       <h2>{dt(advise ? 'dr.lean.gm' : 'dr.lean.title')}</h2>
       {top ? <p>{dt('dr.lean.likes', { name: top.name, position: top.position })}</p> : null}
       {view.lean.length ? <p className="gm-line">{dt('dr.lean.top', { names: view.lean.map((l) => l.name).join(', ') })}</p> : null}
-      {advise ? (
+      {advise && !view.myList ? (
         <>
           <p data-stance={view.stance?.kind ?? 'silent'}>{dt('dr.stance.current', { stance: stanceText(view, view.stance ?? { kind: 'silent' }) })}</p>
           <p className="gm-line">{dt(`dr.insist.${view.nextInsist}`, { count: view.insistsMade })}</p>
@@ -74,7 +98,7 @@ function Lean({ view, readOnly, onIntent }: { view: DraftRoomUi; readOnly: boole
           ) : null}
         </>
       ) : null}
-      {!readOnly && !userMayAct(view) && !view.complete ? <button type="button" onClick={() => onIntent({ kind: 'advance' })}>{dt('dr.lean.advance')}</button> : null}
+      {!readOnly && !view.myList && !userMayAct(view) && !view.complete ? <button type="button" onClick={() => onIntent({ kind: 'advance' })}>{dt('dr.lean.advance')}</button> : null}
     </section>
   );
 }
@@ -85,8 +109,24 @@ function Grade({ line }: { line: UiBoardLine }) {
   return <span data-grade="graded" title={dt('dr.board.band', { band: g.bandText })}>{g.text}</span>;
 }
 
+/** Before the draft: the user's board moves (add, up, to the top, off). A delegated field takes no list. */
+function ListActions({ line, list, view, onIntent }: { line: UiBoardLine; list: readonly number[]; view: DraftRoomUi; onIntent(i: DraftIntent): void }) {
+  if (view.authority.authority === 'delegated') return null;
+  const at = list.indexOf(line.personId);
+  const move = (to: number | null) => onIntent({ kind: 'list', personId: line.personId, at: to });
+  if (at < 0) return <button type="button" data-list-add={line.personId} onClick={() => move(list.length)}>{dt('dr.list.add', { name: line.name })}</button>;
+  return (
+    <>
+      {at > 0 ? <><button type="button" data-list-up={line.personId} onClick={() => move(at - 1)}>{dt('dr.list.up', { name: line.name })}</button>{' '}</> : null}
+      {at > 1 ? <><button type="button" data-list-top={line.personId} onClick={() => move(0)}>{dt('dr.list.top', { name: line.name })}</button>{' '}</> : null}
+      <button type="button" data-list-off={line.personId} onClick={() => move(null)}>{dt('dr.list.off', { name: line.name })}</button>
+    </>
+  );
+}
+
 function Actions({ line, view, readOnly, onIntent }: { line: UiBoardLine; view: DraftRoomUi; readOnly: boolean; onIntent(i: DraftIntent): void }) {
   if (readOnly || line.taken) return null;
+  if (view.myList) return <ListActions line={line} list={view.myList} view={view} onIntent={onIntent} />;
   const a = view.authority.authority;
   if (a === 'decide') {
     return userMayAct(view) ? <button type="button" onClick={() => onIntent({ kind: 'pick', personId: line.personId })}>{dt('dr.board.pick', { name: line.name })}</button> : null;
@@ -223,7 +263,7 @@ export function DraftRoomScreen({ view, tab, readOnly, onTab, onIntent }: DraftR
   if (!view) return <p className="gm-line">{dt('dr.none')}</p>;
   return (
     <div className="dr-screen" data-club={view.clubId} data-authority={view.authority.authority}>
-      <Clock view={view} />
+      <Clock view={view} readOnly={readOnly} onIntent={onIntent} />
       <p data-authority-line="true">{authorityLine(view)}</p>
       {readOnly ? <p className="gm-line">{dt('dr.readOnly')}</p> : null}
       <div className="dr-columns" style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: '12px' }}>

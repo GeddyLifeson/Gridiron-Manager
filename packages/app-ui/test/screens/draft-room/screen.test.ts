@@ -103,3 +103,23 @@ describe('draft room screen (C7.3.1, M4.5.1, C7.5.1)', () => {
     expect(html(view({ authority: { field: 'final_say_draft', authority: 'advise', holder: 'general_manager' } }), 'picks')).not.toMatch(/>dr\.[a-z]/);
   });
 });
+
+describe('draft room before the draft (OD-01, OD-05)', () => {
+  it('shows no running clock and offers board moves, not picks or stances', () => {
+    const sent: unknown[] = [];
+    const pre = view({ myList: [1004, 1000] });
+    const out = renderToStaticMarkup(createElement(DraftRoomScreen, { view: pre, tab: 'board', readOnly: false, onTab: () => {}, onIntent: (i) => sent.push(i) }));
+    expect(out).toContain('data-draft="before"');
+    expect(out).not.toContain('role="timer"');
+    expect(out).toContain('data-list-up="1000"');
+    expect(out).toContain('data-list-off="1004"');
+    expect(out).not.toContain('data-list-up="1004"'); // already first
+    expect(out).not.toContain(dt('dr.board.pick', { name: 'Prospect 1000' }));
+    expect(out).not.toContain(dt('dr.lean.advance'));
+    const advise = renderToStaticMarkup(createElement(DraftRoomScreen, { view: view({ myList: [], authority: { field: 'final_say_draft', authority: 'advise', holder: 'general_manager' } }), tab: 'board', readOnly: false, onTab: () => {}, onIntent: () => {} }));
+    expect(advise).toContain('data-list-add="1000"');
+    expect(advise).not.toContain(dt('dr.board.insist', { name: 'Prospect 1000' }));
+    const delegated = renderToStaticMarkup(createElement(DraftRoomScreen, { view: view({ myList: [], authority: { field: 'final_say_draft', authority: 'delegated', holder: 'head_coach' } }), tab: 'board', readOnly: false, onTab: () => {}, onIntent: () => {} }));
+    expect(delegated).not.toContain('data-list-add');
+  });
+});
