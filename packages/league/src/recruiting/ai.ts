@@ -12,7 +12,7 @@ import { KEY, num } from './keys.ts';
 import { defaultPlan } from './classplan.ts';
 import { boardRoom, gradeOf, takeLook } from './evaluation.ts';
 import { heldIndex, offersByTeam, prospectsOfClass, type HeldIndex } from './indexes.ts';
-import { boardOf } from './interest.ts';
+import { boardOf, secondRecruiterOf } from './interest.ts';
 import { areaRecruiter, ensureAreas } from './areas.ts';
 import { breachesOf, nameRecruiters, periodOn, tieOf } from './limits.ts';
 import { takeAct, type ComplianceHook } from './actions.ts';
@@ -291,6 +291,16 @@ export function aiProgramWeek(state: RecruitingState, ctx: RecruitingContext, ho
       const kind: ActionKind = period === 'contact' ? 'contact_off_campus' : 'call';
       if (aiTry(state, ctx, hook, people, kind, teamId, rec, id, day, p.region)) budget.set(rec, left - 1);
       else aiTry(state, ctx, hook, people, 'message', teamId, rec, id, day, p.region);
+    }
+    // The position coach who would coach him recruits him too (fact F-recruiting-area-0002), from his own
+    // weekly hours: the same budget he spends on his area, so a coach's total contacts do not grow.
+    const second = secondRecruiterOf(ctx, teamId, p.position, rec);
+    const secondLeft = second === null ? 0 : budget.get(second) ?? 0;
+    if (second !== null && secondLeft > 0) {
+      const kind: ActionKind = period === 'contact' ? 'contact_off_campus' : 'call';
+      // The school's weekly in-person or call allowance is usually spent by the main recruiter: he writes instead.
+      if (aiTry(state, ctx, hook, people, kind, teamId, second, id, day, p.region)) budget.set(second, secondLeft - 1);
+      else aiTry(state, ctx, hook, people, 'message', teamId, second, id, day, p.region);
     }
     if (hcLeft > 0 && i < P('ai.headCoachTargets')) {
       const kind: ActionKind = period === 'contact' ? 'home_visit' : 'call';
