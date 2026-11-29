@@ -216,7 +216,8 @@ const boxCell = (row: (typeof BOX_ROWS)[number], t: Record<string, number>): str
     case 'rush': return `${g('rush_carries')}-${g('rush_yards')}, ${g('rush_touchdowns')} TD`;
     case 'sacks_taken': return String(g('sacks_taken'));
     case 'turnovers': return String(g('pass_interceptions') + g('fumble_lost'));
-    case 'penalties': return `${g('penalties')}-${g('penalty_yards')}`;
+    // Half-the-distance enforcement leaves fractions of a yard in the credits; a box score prints whole yards.
+    case 'penalties': return `${g('penalties')}-${Math.round(g('penalty_yards'))}`;
   }
 };
 
