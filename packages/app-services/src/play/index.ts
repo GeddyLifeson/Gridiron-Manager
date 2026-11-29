@@ -1,8 +1,8 @@
 // The season session the browser app plays a season and its games through (handoff "Let the player start and play a game", item A).
 export { SeasonPlay, ALL_UNITS, contentKeyOfWorldTeam, type WorldTeams, type WorldSeasonOptions, type SeasonPlayOptions, type SeasonPlaySave, type SeatGame, type GameHost, type SeasonToday, type StandingRow } from './season-session.ts';
 export {
-  createOtherGameRunner, inlinePool, workerPool, serveWeekWorker, jobOfContext,
-  type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress, type PoolWorker, type WorkerRequest, type WorkerReply,
+  createOtherGameRunner, createWorldGameRunner, inlinePool, workerPool, serveWeekWorker, jobOfContext,
+  type OtherGameJob, type WorldGameJob, type OtherGameResult, type WeekPool, type WeekProgress, type PoolWorker, type WorkerRequest, type WorkerReply,
 } from './other-games.ts';
 export { CareerYear, seasonSeedHex, type CareerYearOptions, type CareerYearSave, type CareerYearView } from './career-year.ts';
 export { encodePlain, decodePlain } from './plain.ts';
@@ -25,3 +25,5 @@ export {
   type StaffWeekContext, type StaffWorkState, type SeasonFilm, type OpenWeek, type OpenTeamWeek, type UserWeek, type UserProduct, type FamilyRecord, type HandInResult,
 } from './staff-work-desk.ts';
 export { LiveSeat, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, type SeatDay, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
+export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
+export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';

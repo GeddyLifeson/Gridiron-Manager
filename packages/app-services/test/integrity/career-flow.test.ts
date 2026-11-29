@@ -28,7 +28,6 @@ const CONTENT: seasons.LeagueContent = {
 /** TEST DOUBLE for the world's own games (not a result model): home wins by a point. The seat's games are real (reference resolver). */
 const doubleGames: loop.GamePort = () => ({ homePoints: 1, awayPoints: 0, passPlays: 0, runPlays: 0 });
 
-const WORLD_FIX = 'fix thread: bind turnover and the remaining world steps (audit items 1-2)';
 /** Expected status of every probe. A break names who owns its fix; flip a row to pass when the fix lands. */
 const EXPECTED: Readonly<Record<string, Expected>> = {
   'results.world': { status: 'pass' },
@@ -37,12 +36,12 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   'practice.runs': { status: 'pass' },
   'practice.world': { status: 'break', owner: 'gap audit item 2 (teaching and practice have no effect); no fix thread named' },
   'scouting.observes': { status: 'pass' },
-  'roster.seat-games': { status: 'break', owner: 'PR 429 (play the user games with real world rosters)' },
+  'roster.seat-games': { status: 'pass' },
   'offseason.development': { status: 'pass' },
   'offseason.draft': { status: 'pass' },
   'offseason.free-agency': { status: 'pass' },
   'offseason.coach-hires': { status: 'pass' },
-  'world.steps-bound': { status: 'break', owner: WORLD_FIX },
+  'world.steps-bound': { status: 'pass' },
   'save.round-trip': { status: 'pass' },
   'season2.plays': { status: 'pass' },
 };
