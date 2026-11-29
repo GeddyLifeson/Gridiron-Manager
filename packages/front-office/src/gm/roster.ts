@@ -57,30 +57,8 @@ export function elevate(gm: GmProfile, squad: readonly PlayerView[], needs: read
 
 /** K7.4.5 rule 1: his ranking of the undrafted pool, K7.2.2 value with a need term. The player chooses (C8.3.2 form, `draft.chooseUdfaClub`). */
 export function undraftedBoard(gm: GmProfile, pool: readonly PlayerView[], needs: readonly Need[], ctx: ValueContext): PersonId[] {
-  const score = udfaScore(gm, needs, ctx);
-  return pool.map((v) => ({ id: v.personId, s: score(v) }))
+  return pool.map((v) => ({ id: v.personId, s: playerWorth(gm, v, ctx).value * (1 + P('roster.udfaNeedWeight') * needAt(needs, v.position)) }))
     .sort((a, b) => b.s - a.s || a.id - b.id).map((x) => x.id);
-}
-
-function udfaScore(gm: GmProfile, needs: readonly Need[], ctx: ValueContext): (v: PlayerView) => number {
-  const weight = P('roster.udfaNeedWeight');
-  const needBy = new Map<string, number>();
-  return (v) => {
-    let n = needBy.get(v.position);
-    if (n === undefined) { n = needAt(needs, v.position); needBy.set(v.position, n); }
-    return playerWorth(gm, v, ctx).value * (1 + weight * n);
-  };
-}
-
-/** The top of `undraftedBoard` without sorting the rest: the highest score, the lower id on a tie. Null for an empty pool. */
-export function undraftedTop(gm: GmProfile, pool: readonly PlayerView[], needs: readonly Need[], ctx: ValueContext): PersonId | null {
-  const score = udfaScore(gm, needs, ctx);
-  let top: PersonId | null = null, topS = -Infinity;
-  for (const v of pool) {
-    const s = score(v);
-    if (top === null || s > topS || (s === topS && v.personId < top)) { top = v.personId; topS = s; }
-  }
-  return top;
 }
 
 export interface CutdownInput {
@@ -95,32 +73,15 @@ export interface CutdownInput {
   /** Cap charge by year the club keeps if it cuts him (C6.3.2). */
   readonly deadCentsByYear: ReadonlyMap<PersonId, readonly number[]>;
   readonly rounds: number;
-  /** The cap this league year, when the club must fit under it (C6.2.1, K7.4.5 rule 3). Without it the cutdown ignores the cap. */
-  readonly cap?: CutdownCap;
+  /**
+   * K7.4.1 rule 2: this league year's cap. `roomCents` is the cap less the team salary if every player is kept;
+   * `deltaIfCutCents` is how much cutting each player changes this year's team salary (his salary saved, less
+   * guaranteed salary of later years that accelerates into this year, CBA Art. 13 s.6(d)(iv)). Absent: no cap.
+   */
+  readonly cap?: { readonly roomCents: number; readonly deltaIfCutCents: ReadonlyMap<PersonId, number> };
 }
 
-/**
- * This league year's cap arithmetic of a cutdown (C6.3.2): what each player charges if kept and if cut.
- * A player with no entry in `keptCents` charges `minimumCents` if kept (he has no contract yet), and nothing
- * if cut; a cut player charges his `deadNowCents` entry.
- */
-export interface CutdownCap {
-  readonly capCents: number;
-  /** Charges already on the books that no cutdown choice changes (players released earlier this year). */
-  readonly committedCents: number;
-  readonly keptCents: ReadonlyMap<PersonId, number>;
-  /** This year's charge if cut: the dead money that accelerates into this year. */
-  readonly deadNowCents: ReadonlyMap<PersonId, number>;
-  readonly minimumCents: number;
-}
-
-export interface Cutdown {
-  readonly keep: readonly PersonId[];
-  readonly cut: readonly PersonId[];
-  readonly shortAt: readonly string[];
-  /** This year's cap charge of the choice (kept players plus dead money), when a cap was given. */
-  readonly capChargeCents?: number;
-}
+export interface Cutdown { readonly keep: readonly PersonId[]; readonly cut: readonly PersonId[]; readonly shortAt: readonly string[] }
 
 /**
  * K7.4.5 rule 3: rank by surplus over the horizon with the dead-money arithmetic of K7.4.1, hold his own
@@ -140,32 +101,41 @@ export function cutdown(gm: GmProfile, input: CutdownInput, ctx: ValueContext, w
     .sort((a, b) => a.blended - b.blended || a.own - b.own);
   const keep = new Set<PersonId>();
   const shortAt: string[] = [];
-  const c = input.cap;
-  // C6.3.2 with K7.4.5 rule 3: keeping a player moves this year's charge from his dead money to his salary.
-  const net = (id: PersonId) => (c ? (c.keptCents.get(id) ?? c.minimumCents) - (c.deadNowCents.get(id) ?? 0) : 0);
-  const slots = Math.min(input.limit, input.roster.length);
-  let used = c ? c.committedCents + input.roster.reduce((s, v) => s + (c.deadNowCents.get(v.personId) ?? 0), 0) : 0;
-  // He keeps a player only while the rest of the roster still fits at the cheapest charge a slot can have.
-  const reserve = c ? Math.max(0, Math.min(c.minimumCents, ...input.roster.map((v) => net(v.personId)))) : 0;
-  const fits = (id: PersonId) => !c || used + net(id) + reserve * Math.max(0, slots - keep.size - 1) <= c.capCents;
-  const add = (id: PersonId) => { keep.add(id); used += net(id); };
   for (const position of Object.keys(input.minByPosition).sort()) {
-    const at = ranked.filter((x) => x.v.position === position);
-    const want = input.minByPosition[position]!;
-    if (at.length < want) shortAt.push(position);
-    let n = 0;
-    for (const x of at) if (n < want && keep.size < input.limit && fits(x.v.personId)) { add(x.v.personId); n++; }
-    // The position minimum is legality (C5): with no one left who fits, the cheapest fill it.
-    for (const x of [...at].sort((a, b) => net(a.v.personId) - net(b.v.personId) || a.own - b.own)) {
-      if (n >= want || keep.size >= input.limit) break;
-      if (!keep.has(x.v.personId)) { add(x.v.personId); n++; }
+    const best = ranked.filter((x) => x.v.position === position).slice(0, input.minByPosition[position]!);
+    if (best.length < input.minByPosition[position]!) shortAt.push(position);
+    for (const x of best) if (keep.size < input.limit) keep.add(x.v.personId);
+  }
+  for (const x of ranked) if (keep.size < input.limit) keep.add(x.v.personId);
+  if (input.cap) capRepair(ranked.map((x) => x.v), keep, input.cap);
+  const order = ranked.map((x) => x.v.personId);
+  return { keep: order.filter((id) => keep.has(id)), cut: order.filter((id) => !keep.has(id)), shortAt };
+}
+
+/**
+ * K7.4.1 rule 2 repair pass: the cuts may not leave this year's team salary over the cap. While they do, the
+ * cut player whose release costs the most room (accelerated guarantees) is kept instead of the lowest-ranked
+ * kept player at his position whose release saves room, so position counts and the limit hold; only if that
+ * is not enough, at any position. `ranked` is best first; `keep` is changed in place.
+ */
+function capRepair(ranked: readonly PlayerView[], keep: Set<PersonId>, cap: NonNullable<CutdownInput['cap']>): void {
+  const delta = (id: PersonId) => cap.deltaIfCutCents.get(id) ?? 0;
+  let over = ranked.filter((v) => !keep.has(v.personId)).reduce((s, v) => s + delta(v.personId), 0) - cap.roomCents;
+  const costly = ranked.filter((v) => !keep.has(v.personId) && delta(v.personId) > 0)
+    .sort((a, b) => delta(b.personId) - delta(a.personId) || a.personId - b.personId);
+  // The law comes before the head coach's position counts: a second pass may swap across positions.
+  for (const samePosition of [true, false]) {
+    for (const back of costly) {
+      if (over <= 0) return;
+      if (keep.has(back.personId)) continue;
+      // The lowest-ranked kept player (at the same position on the first pass) whose release saves room.
+      const out = [...ranked].reverse().find((v) => keep.has(v.personId) && (!samePosition || v.position === back.position) && delta(v.personId) <= 0);
+      if (!out) continue;
+      keep.delete(out.personId);
+      keep.add(back.personId);
+      over += delta(out.personId) - delta(back.personId);
     }
   }
-  for (const x of ranked) if (keep.size < input.limit && !keep.has(x.v.personId) && fits(x.v.personId)) add(x.v.personId);
-  // The roster is filled to the limit; past what fits, the cheapest charges fill the last places.
-  for (const x of [...ranked].sort((a, b) => net(a.v.personId) - net(b.v.personId) || a.own - b.own)) if (keep.size < slots && !keep.has(x.v.personId)) add(x.v.personId);
-  const order = ranked.map((x) => x.v.personId);
-  return { keep: order.filter((id) => keep.has(id)), cut: order.filter((id) => !keep.has(id)), shortAt, ...(c ? { capChargeCents: used } : {}) };
 }
 
 /**
