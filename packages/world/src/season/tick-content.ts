@@ -17,12 +17,14 @@
 // Pure: a function of the calls, the situation and the rule set; no clock, no platform random.
 import {
   SLOT_COUNT, SLOTS_PER_TEAM,
-  type Assignment, type CoverageFamily, type KickCall, type PlayCalls, type PlayInput, type ReturnCall, type RuleSet, type SimTeam,
+  type Assignment, type CoverageFamily, type KickCall, type PlayCalls, type PlayInput, type ReturnCall, type RuleSet,
 } from '@gm/schema';
 import { perception as perceptionModule, playerAi as playerAiModule, presnap as presnapModule, qb as qbModule, tickResolver } from '@gm/engine-core';
 import { full, starter } from '@gm/football-content';
 import { lang } from '@gm/football-lang';
 import { createPresnapCalls } from './presnap-calls.ts';
+import { gameMinuteOf, presnapTeamTerms, talkFocusAt } from './room-terms.ts';
+export { gameMinuteOf, talkFocusAt } from './room-terms.ts';
 import { environment } from '@gm/engine-game';
 
 type PlaySetup = tickResolver.PlaySetup;
@@ -557,25 +559,6 @@ export interface StarterContentOptions {
   readonly extraPlays?: (id: string) => starter.PlayDef | undefined;
 }
 
-/** Game minutes from kickoff at a regulation period and clock (overtime continues past the fourth period). */
-export function gameMinuteOf(period: number, clockTenths: number, periodLengthS: number): number {
-  return ((period - 1) * periodLengthS + (periodLengthS - clockTenths / 10)) / 60;
-}
-
-/**
- * I1.6.1 and I8.2.2: the talks' focus z at a game minute. Each talk holds `z` at `fromGameMin` and falls linearly to
- * 0 by `untilGameMin`; before its start it adds nothing. Several talks add.
- */
-export function talkFocusAt(talks: SimTeam['talkFocus'], gameMin: number): number {
-  if (!talks) return 0;
-  let z = 0;
-  for (const t of talks) {
-    if (gameMin < t.fromGameMin || gameMin >= t.untilGameMin) continue;
-    z += t.z * (1 - (gameMin - t.fromGameMin) / (t.untilGameMin - t.fromGameMin));
-  }
-  return z;
-}
-
 export function createStarterContentPort(opts: StarterContentOptions = {}): StarterContentPort {
   const site: environment.Site = opts.site ?? 'home';
   const offense = new Map<string, OffensePlay>();
@@ -745,7 +728,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       const crowd = talkO === 0 && talkD === 0 ? crowdRaw
         : { ...crowdRaw, familiarityZ: [crowdRaw.familiarityZ[0] + talkO, crowdRaw.familiarityZ[1] + talkD] as [number, number] };
       // L3.4.1: the team's pre-snap discipline multipliers (absent: 1), offense for false starts, defense for offside.
-      const offPresnap = teamO?.teamDiscipline.offPresnap ?? 1, defPresnap = teamD?.teamDiscipline.defPresnap ?? 1;
+      const { offPresnap, defPresnap } = presnapTeamTerms(teamO, teamD);
       const P = (name: string): number => input.params.num(name);
       // I2.1.1 stages 1 to 3 for a play called from the sideline: spotting, the caller's decision, and the relay by
       // helmet radio into a huddle (2 s plus the spoken call) or by signal without one (I2.4.1). They run on the play
