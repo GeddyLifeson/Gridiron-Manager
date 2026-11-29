@@ -1730,6 +1730,43 @@
    "unit": "percent",
    "factId": "F-cap-0082",
    "note": "PROVISIONAL: Rulebook only (CBA 2020 Art. 12 primary text, one source) (Q6.3.1)"
+  },
+  {
+   "key": "roster.practice_squad_poach_pay_weeks",
+   "value": 3,
+   "unit": "weeks",
+   "factId": "F-league-0228"
+  },
+  {
+   "key": "roster.ir_cutdown_return_designations",
+   "value": 2,
+   "unit": "count",
+   "factId": "F-league-0229"
+  },
+  {
+   "key": "roster.pup_practice_window_after_game",
+   "value": 2,
+   "unit": "games",
+   "factId": "F-league-0230"
+  },
+  {
+   "key": "roster.pup_nfi_practice_window_days",
+   "value": 21,
+   "unit": "days",
+   "factId": "F-league-0231"
+  },
+  {
+   "key": "waivers.offseason_claim_period_hours",
+   "value": 24,
+   "unit": "hours",
+   "factId": "F-league-0232",
+   "note": "One league business day, as in season (2023 to 2026 league transaction records). The older 'three days' (2005 era, Wikipedia) no longer applies."
+  },
+  {
+   "key": "waivers.priority_standings_after_week",
+   "value": 3,
+   "unit": "week",
+   "factId": "F-league-0233"
   }
  ]
 }
