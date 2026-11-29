@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { NEUTRAL_ENVIRONMENT, SLOT_COUNT, SLOTS_PER_TEAM, type Environment, type PlayCalls, type PlayInput } from '@gm/schema';
 import { legality } from '@gm/football-lang';
-import { field } from '@gm/engine-core';
+import { field, seedFromHex, streamSource } from '@gm/engine-core';
 import { resolveRuleSet } from '@gm/rules-data';
 import {
   DEFENSE_ROLES, OFFENSE_ROLES, UNIT_JERSEYS, createRealGameCore, createStarterContentPort, tickParamTable,
@@ -19,8 +19,8 @@ function offenseCalls(kind: string, runDirection: 'left' | 'right' | 'middle' | 
   } as unknown as PlayCalls;
 }
 const inputOf = (calls: PlayCalls, rules = pro, o: { environment?: Environment; offense?: 0 | 1; down?: number | null } = {}): PlayInput => ({
-  calls, rules, params, geometry: field.fieldGeometry(rules), environment: o.environment ?? NEUTRAL_ENVIRONMENT,
-  situation: { period: 1, attackDir: 1, ballX: 45, ballY: 26.65, offense: o.offense ?? 0, down: o.down === undefined ? 1 : o.down, score: [0, 0] },
+  calls, rules, params, geometry: field.fieldGeometry(rules), environment: o.environment ?? NEUTRAL_ENVIRONMENT, streams: streamSource(seedFromHex('00000000000000a1')),
+  situation: { gameId: 1, playNumber: 1, period: 1, attackDir: 1, ballX: 45, ballY: 26.65, offense: o.offense ?? 0, down: o.down === undefined ? 1 : o.down, score: [0, 0] },
 } as unknown as PlayInput);
 
 describe('starter content port', () => {

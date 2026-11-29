@@ -23,6 +23,7 @@ import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
+import { coachStateOf, ensureCoachState } from '../read-models/career/coach-state.ts';
 import { worldLogInput } from '../newgame/event-types.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
@@ -31,7 +32,7 @@ import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
-import { runStaffWorkWeek, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
+import { runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
@@ -146,6 +147,8 @@ export class CareerYear {
       games: this.gamePort(o.games),
       recruiting: true,
       livingWorld: true,
+      // Bosses review each assistant's graded staff work at the offseason (S4.3.2, S4.5.1; CY-21).
+      workRecord: (w, personId) => staffWorkState(w).record[String(personId)] ?? null,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
       ...(o.worldContent ? { content: o.worldContent } : {}),
@@ -457,6 +460,17 @@ export class CareerYear {
     // The staff work week (S3.1.1): the week just worked is graded against the film, and the coming week opens.
     this.lastStaffWeek = runStaffWorkWeek(this.staffWorkContext());
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
+    this.noteCoachFile();
+  }
+
+  /**
+   * E3.3: once his coach file exists, look at it after every world pass, so a job he lost or left this week is
+   * settled in the week it ended (exit-money.ts), not when his screens next open. A world nobody opened his
+   * screens in (tests, the bare new game) is left as it is.
+   */
+  private noteCoachFile(): void {
+    const u = this.world.userPersonId;
+    if (u !== null && coachStateOf(this.world, u)) ensureCoachState(this.world, u);
   }
 
   /**
