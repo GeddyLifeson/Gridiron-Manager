@@ -5,8 +5,10 @@
 // call sheet lock at kickoff, the clock stops for halftime until it ends, and the postgame box score is the
 // stat credits of the plays (P3.1.1). Talk effects, halftime items and postgame effects are kept on the frame
 // for the career year and the locker room to apply (the room work in PR 466/497 plugs in here).
-// Rule values come from the rule set and the league file by key (GameDayRules). Six values have no rule key yet
-// and are flagged below (UNKEYED, Assumption); the playtest reports the same gap.
+// Rule values come from the rule set and the league file by key (GameDayRules). The weekly officiating review cap has
+// no rule key: it is a league operations practice, not a playing rule, and its sources conflict (9 on the league's
+// performance-evaluation page, 10 in ESPN 2025 and 2017; research/gameday-unkeyed-rules-2026-11-29.md item 6), so it
+// stays UNKEYED (Conflict).
 import { gameday } from '@gm/career';
 import { stats } from '@gm/engine-game';
 import { resolveRuleSet, leagueNumbers } from '@gm/rules-data';
@@ -17,8 +19,11 @@ import type { ConsoleState } from '../../commands/game-calling/console.ts';
 import type { SheetEntry, Unit } from '../../commands/game-calling/sheet.ts';
 import { halftimeView, postgameView, pregameView, type HalftimeViewData, type PostgameViewData, type PregameViewData } from './index.ts';
 
-/** Values `GameDayRules` needs with no rule key yet (Assumption; same values the gameday tests type in). */
-export const UNKEYED = { radioDesignated: 3, tossMinutesBefore: 3, fieldPresenceMin: 10, lateFieldPenaltyYd: 15, endZoneDepthFt: 30, officiatingReviewMaxPlays: 9 } as const;
+/**
+ * The one `GameDayRules` value with no rule key: plays a head coach may send the league's officiating desk a week.
+ * Conflict (league page 9, ESPN 10); the league's own page is used until the Policy Manual settles it.
+ */
+export const UNKEYED = { officiatingReviewMaxPlays: 9 } as const;
 
 /** GameDayRules of a rule set, read by key from the rule set and the level's league file. */
 export function gameDayRulesOf(ruleSetId: string): gameday.GameDayRules {
@@ -37,16 +42,16 @@ export function gameDayRulesOf(ruleSetId: string): gameday.GameDayRules {
     radioAllowed: rs.bool('comm.c2p_allowed'),
     radioOnFieldOffense: rs.num('comm.c2p_receivers_offense'),
     radioOnFieldDefense: rs.num('comm.c2p_receivers_defense'),
-    radioDesignatedOffense: pro ? UNKEYED.radioDesignated : 0,
-    radioDesignatedDefense: pro ? UNKEYED.radioDesignated : 0,
+    radioDesignatedOffense: rs.num('comm.c2p_designated_offense'),
+    radioDesignatedDefense: rs.num('comm.c2p_designated_defense'),
     captainsMax: rs.num('toss.captains_max'),
     deferAllowed: rs.bool('toss.defer_allowed'),
-    tossMinutesBefore: UNKEYED.tossMinutesBefore,
-    fieldPresenceMin: pro ? UNKEYED.fieldPresenceMin : 0,
-    lateFieldPenaltyYd: pro ? UNKEYED.lateFieldPenaltyYd : 0,
+    tossMinutesBefore: rs.num('toss.minutes_before_kickoff'),
+    fieldPresenceMin: rs.num('toss.field_presence_minutes'),
+    lateFieldPenaltyYd: rs.num('toss.late_field_penalty_yd'),
     challengeDesigneeAllowed: pro,
     halftimeMin: rs.num('clock.halftime_min'),
-    endZoneDepthFt: UNKEYED.endZoneDepthFt,
+    endZoneDepthFt: rs.num('field.end_zone_depth_ft'),
     officiatingReviewMaxPlays: pro ? UNKEYED.officiatingReviewMaxPlays : 0,
   };
 }
