@@ -109,11 +109,12 @@ function Strip({ v, p }: { v: ConsoleViewModel; p?: ConsolePresentation | undefi
   );
 }
 
-function Sheet({ v }: { v: ConsoleViewModel }): ReactNode {
+/** The call sheet region's content (the caller's own sheet); a caller below head coach gets it inside his seat panel. */
+export function CallSheet({ v }: { v: ConsoleViewModel }): ReactNode {
   const rows = Math.max(1, ...v.sheet.boxes.map((b) => b.row + 1));
   const cols = Math.max(1, ...v.sheet.boxes.map((b) => b.col + 1));
   return (
-    <div role="region" aria-label={ct('console.sheet')} style={{ gridArea: 'sheet', overflow: 'hidden' }} data-region="sheet">
+    <>
       {v.callLine && (
         <div data-call-line="true">
           <strong>{v.callLine.text}</strong> <span>{ct('console.spoken', { s: sec(v.callLine.spokenTenths) })}</span>
@@ -143,6 +144,14 @@ function Sheet({ v }: { v: ConsoleViewModel }): ReactNode {
           </section>
         ))}
       </div>
+    </>
+  );
+}
+
+function Sheet({ v, lower }: { v: ConsoleViewModel; lower?: ReactNode }): ReactNode {
+  return (
+    <div role="region" aria-label={ct('console.sheet')} style={{ gridArea: 'sheet', overflow: 'auto' }} data-region="sheet">
+      {lower ?? <CallSheet v={v} />}
     </div>
   );
 }
@@ -191,15 +200,20 @@ export interface GameConsoleProps {
   sideline?: ReactNode;
   /** PV-05 score strip and banners. Without it the strip region shows the console's plain text line. */
   presentation?: ConsolePresentation;
+  /**
+   * The lower region for a seat below head coach (G-79 `SeatPanel`, O7.4.1): it replaces the call sheet. A caller's
+   * seat passes `CallSheet` inside the panel, so the sheet stays where it was.
+   */
+  lower?: ReactNode;
 }
 
-export function GameConsole({ view, field, sideline, presentation }: GameConsoleProps): ReactNode {
+export function GameConsole({ view, field, sideline, presentation, lower }: GameConsoleProps): ReactNode {
   if (!view) return <div role="main" aria-label={ct('console.title')}><p>{ct('console.waiting')}</p></div>;
   return (
     <div role="main" aria-label={ct('console.title')} style={GRID}>
       <Strip v={view} p={presentation} />
       <div role="region" aria-label={ct('console.field')} style={{ gridArea: 'field' }} data-region="field">{field ?? null}</div>
-      <Sheet v={view} />
+      <Sheet v={view} lower={lower} />
       <Sideline v={view} panel={sideline} />
       <div role="region" aria-label={ct('console.hints')} style={{ gridArea: 'hint', whiteSpace: 'nowrap', overflow: 'hidden' }} data-region="hint">
         {view.hint.map((h) => `${h.key} ${h.action}`).join('  ')}

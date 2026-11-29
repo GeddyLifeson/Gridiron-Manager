@@ -1,11 +1,14 @@
 // What the career root needs from the season (handoff item D). The host (App.tsx) adapts the app-services
 // season session to this port, so the screens never hold football logic (P1.2.2) and tests can drive the
 // root with a scripted season.
-import type { gameCallingCommands, newgame, presentationLive } from '@gm/app-services';
+import type { gameCallingCommands, newgame, play, presentationLive } from '@gm/app-services';
 import type { RouteSources } from '../routes.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
 
 export type GameSession = gameCallingCommands.GameCallingSession;
+
+/** The user's seat in the open game when he is below head coach (G-79): his line, headset, panel and role report. */
+export type LiveSeat = play.LiveSeat;
 
 export interface StandingRow { readonly teamId: number; readonly name: string; readonly w: number; readonly l: number; readonly t: number; readonly pf: number; readonly pa: number; readonly seat: boolean }
 
@@ -78,8 +81,18 @@ export interface CareerPort {
   finishGame(session: GameSession, onProgress?: OnWeekProgress): void | Promise<void>;
   /** The staff coaches the seat's game (K6); the season moves on. */
   delegateGame(onProgress?: OnWeekProgress): void | Promise<void>;
+  /**
+   * The offseason, once the season is over: the world's season point (development, aging, retirements, the
+   * draft, free agency, recruiting), then the next season opens. Absent where the career has no live world.
+   */
+  offseason?(onProgress?: OnWeekProgress): void | Promise<void>;
   /** The live field of the open game, or null when none is open. */
   liveField(session: GameSession): LiveField | null;
+  /**
+   * The user's game-day seat in the open game (S5, O7.4.1), or null when he is the head coach or holds no seat in a
+   * world (quick start). The same object for the whole game.
+   */
+  liveSeat?(session: GameSession): LiveSeat | null;
   /**
    * The hubs' route sources from the season (lane A item 2: app-root/sources/<hub>.ts). `redraw` asks the root
    * to draw again after a screen's command changed the season's desk.
@@ -106,4 +119,13 @@ export interface SeatWorld {
   readonly level: 'pro' | 'college';
   /** The league rules file the season was built from (roster limits, C5). */
   readonly leagueRules: { readonly values?: readonly { readonly key: string; readonly value: unknown; readonly factId?: string }[] } | undefined;
+  /** The season's rule set id (B2 players on the field for the depth chart); absent leaves the depth chart unbound. */
+  readonly ruleSetId?: string;
+  /** Hands the user's depth chart to the season session, which plays the seat's games from it (M2, I6.1). */
+  setDepthChart?(d: play.SeatDepth | null): void;
+  /**
+   * The career year running the world (absent on a quick start): its practice, scouting and recruiting desks, the
+   * world's week, and the season's stage. The team screens read and command these desks; the office runs the year.
+   */
+  readonly year?: play.CareerYear;
 }

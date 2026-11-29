@@ -235,6 +235,7 @@ export function passBinding(ctx: StepContext, b: RecruitingBinding, levels: read
     lossStreak: (teamId) => streak.get(teamId) ?? 0,
     // T4.8.1, T5.1.1: the class plan fits the world roster limit (RC-11).
     rosterLimit: (teamId) => specOf(b.turnover, world, teamId).rosterLimit,
+    homeRegionOf: (staffId) => world.people.get(staffId)?.life?.homeRegion || undefined,
   };
   const ruleCache = new Map<number, RuleSet>();
   const rctx: recruiting.RecruitingContext & { setClass(y: number): void } = {

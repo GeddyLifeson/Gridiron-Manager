@@ -67,3 +67,10 @@ describe('J7.2.1 the quarterback starts from his pre-snap read', () => {
     expect(withPreSnapRead(hot, planWith({ pressure: false })).hot!.expectedPreSnap).toBe(false);
   });
 });
+
+describe('J5.4.1 the shell shown at the snap reaches the play result', () => {
+  it('an offense-versus-defense play carries the shell the defense showed', () => {
+    const r = createTickResolver({ content: CONTENT, plugs: [quarterbackPlug()] }).simulatePlay(playInput({ seed: 3 }));
+    expect(['zero', 'one_high', 'two_high']).toContain(r.shownShell);
+  });
+});

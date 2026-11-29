@@ -6,10 +6,10 @@ import {
 import { applyCommand, emptyWorld, isCheckpoint } from '@gm/league';
 import { RULE_SET_FILES, LEAGUE_RULES_IDS } from '@gm/rules-data';
 import { DUMMY_PARAMETER_SET, ENGINE_VERSION } from '@gm/engine-game';
+import { type SaveHeader, type WorldState, type WorldSummaryModel, WorldSummaryModel as WorldSummarySchema } from '@gm/schema';
 import {
-  SAVE_FORMAT_VERSION, CommandEnvelope, type SaveHeader, type WorldState, type WorldSummaryModel, WorldSummaryModel as WorldSummarySchema,
-} from '@gm/schema';
-import { SaveStore, readHeader, verifySaveLog, type SqlDriver, type ContentItem, type ReplayDeps, type ReplayReport } from '@gm/store';
+  save as saveCore, migrations, type SqlDriver, type ContentItem, type ReplayDeps,
+} from '@gm/store';
 import type { Platform } from './platform.ts';
 import type { CareerYear, CareerYearOptions } from './play/career-year.ts';
 import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta } from './play/career-save.ts';
@@ -32,28 +32,80 @@ export const CAREER_RECIPE_KEY = 'careerRecipe';
 
 export type CommandOutcome = { ok: true; events: { type: string; detail: string }[] } | { ok: false; reason: string; code: string };
 
+/** What a load did to the file (P5.5.1): nothing, or an upgrade from an older save format with a backup kept. */
+export type LoadMigration = null | { readonly from: number; readonly to: number; readonly steps: readonly string[]; readonly backupName: string | null };
+
+/** A save the load refused before opening it: a newer build's format, or a migration that failed (the file is left as it was). */
+export class SaveLoadError extends Error {
+  constructor(message: string, readonly outcome: unknown) { super(message); this.name = 'SaveLoadError'; }
+}
+
+/** Name of the copy of an older save kept beside it before it is upgraded (P5.5.1). */
+export function migrationBackupName(saveName: string, fromFormat: number): string {
+  return `${saveName} (backup, format ${fromFormat})`;
+}
+
 function contentItems(): ContentItem[] {
   return RULE_SET_FILES.map((f) => ({ id: `ruleset:${f.ruleset_id}`, kind: 'ruleset', hash: bytesHash(canonicalBytes(f)), body: f }));
 }
 
+const SAVE_VERSIONS = { engineVersion: ENGINE_VERSION, parameterSetVersion: DUMMY_PARAMETER_SET };
+
+function recipeOf(header: SaveHeader): string | null {
+  const v = header.generatorOptions[CAREER_RECIPE_KEY];
+  return typeof v === 'string' ? v : null;
+}
+
+/**
+ * The core functions the save core needs (P1.1.3, P5.2.1). The hashes are the ones the phase 0 save
+ * used, so format 1 saves migrate with their hash chain checked and every later hash unchanged.
+ */
+export function saveDeps(): saveCore.SaveCoreDeps<WorldState> {
+  return {
+    apply: (w, cmd) => {
+      const r = applyCommand(w, cmd);
+      return r.ok ? { ok: true, state: r.world, events: r.events } : { ok: false, reason: r.reason, code: r.code };
+    },
+    describe: (w, header) => ({
+      calendar: w.calendar,
+      ruleSets: w.competitions.map((c) => ({ competitionId: c.id, ruleSetId: c.ruleSetId, leagueRulesId: c.leagueRulesId })),
+      summary: recipeOf(header) !== null ? header.summary : `${w.competitions.length} competitions, season ${w.calendar.seasonYear}, day ${w.calendar.dayIndex}`,
+    }),
+    stateHash,
+    bytesHash,
+    eventsHash: (e) => bytesHash(canonicalBytes(e)),
+    chainNext,
+    genesis: CHAIN_GENESIS,
+  };
+}
+
+/** The save core's replay report, with the replayed state hash and the chain head under their phase 0 names. */
+export type SaveCheckReport = saveCore.ReplayReport & { readonly replayedHash: string; readonly chainHead: string };
+
 export class WorldService {
+  private version = 0;
   private constructor(
     private readonly platform: Platform,
     readonly saveName: string,
+    private readonly save: saveCore.SaveFile<WorldState>,
     private readonly driver: SqlDriver,
-    private readonly store: SaveStore,
-    private world: WorldState,
-    private header: SaveHeader,
-    private nextSeq: number,
-    private chainHead: string,
-    private version = 0,
+    /** What the load did to the file: null for a current save or a new career. */
+    readonly migration: LoadMigration = null,
   ) {}
+
+  private static saveOptions(platform: Platform, saveName: string, driver: SqlDriver): saveCore.SaveOptions {
+    return {
+      appVersion: `${platform.appVersion()} / ${APP_SERVICES_VERSION}`,
+      persist: () => platform.flushSave(saveName, driver),
+      // Every table stays plain: the world state holds no play rows (they live in the career tables).
+      packedTables: [],
+    };
+  }
 
   static async newCareer(platform: Platform, o: NewCareerOptions): Promise<WorldService> {
     const driver = await platform.openSave(o.saveName, true);
     const appVersion = `${platform.appVersion()} / ${APP_SERVICES_VERSION}`;
-    const header: SaveHeader = {
-      saveFormatVersion: SAVE_FORMAT_VERSION,
+    const header: saveCore.NewSaveHeader = {
       engineVersion: ENGINE_VERSION,
       parameterSetVersion: DUMMY_PARAMETER_SET,
       masterSeed: o.masterSeedHex,
@@ -66,14 +118,11 @@ export class WorldService {
       userPersonId: o.career?.userPersonId ?? null,
       userJob: o.career?.userJob ?? null,
       summary: o.career?.summary ?? 'Empty world',
-      hashChainHead: CHAIN_GENESIS,
       createdWith: appVersion,
       lastWrittenWith: appVersion,
     };
-    const world0 = emptyWorld();
-    const store = await SaveStore.create(driver, header, world0, contentItems());
-    await store.writeSnapshot('creation', 0, stateHash(world0), world0);
-    const svc = new WorldService(platform, o.saveName, driver, store, world0, header, 1, CHAIN_GENESIS);
+    const file = await saveCore.SaveFile.create(driver, saveDeps(), { header, state: emptyWorld(), versions: SAVE_VERSIONS, content: contentItems() }, WorldService.saveOptions(platform, o.saveName, driver));
+    const svc = new WorldService(platform, o.saveName, file, driver);
     const r = await svc.run('CreateWorld', {
       masterSeedHex: o.masterSeedHex,
       startSeasonYear: o.startSeasonYear,
@@ -86,13 +135,57 @@ export class WorldService {
     return svc;
   }
 
+  /**
+   * Opens a save (P5.1, P5.8.1). A save in an older format is upgraded first (P5.5.1): the migration
+   * runs on a copy, the original bytes are kept beside the save as a backup, and only then is the save
+   * replaced with the upgraded copy. A failed migration leaves the file as it was and throws.
+   */
   static async load(platform: Platform, saveName: string): Promise<WorldService> {
-    const driver = await platform.openSave(saveName, false);
-    const store = await SaveStore.open(driver);
-    const header = await readHeader(driver);
-    const world = await store.world();
-    const log = await store.commandLog();
-    const svc = new WorldService(platform, saveName, driver, store, world, header, (log.at(-1)?.seq ?? 0) + 1, header.hashChainHead);
+    let driver = await platform.openSave(saveName, false);
+    const deps = saveDeps();
+    let opts = WorldService.saveOptions(platform, saveName, driver);
+    const scratchName = `${saveName} (updating)`;
+    const outcome = await migrations.openOrMigrate(driver, {
+      deps, versions: SAVE_VERSIONS, appVersion: opts.appVersion, saveOptions: opts,
+      // The copy is a save of its own on the platform, so every platform migrates with its own driver.
+      openScratch: async (bytes) => {
+        await platform.importSave(scratchName, bytes);
+        return platform.openSave(scratchName, false);
+      },
+    });
+    const dropScratch = async (): Promise<void> => {
+      if ((await platform.listSaves()).some((s) => s.name === scratchName)) await platform.deleteSave(scratchName);
+    };
+    if (outcome.status === 'not_loaded') {
+      await driver.close();
+      await dropScratch();
+      const o = outcome.outcome;
+      const why = o.status === 'newer' ? `made with a newer version (save format ${o.format}, this build reads ${saveCore.SAVE_CORE_FORMAT_VERSION})`
+        : o.status === 'failed' ? `could not be updated to the current format (step ${o.step ?? 'none'}): ${o.reason}. The file was not changed.`
+          : `cannot be read: ${o.reason}`;
+      throw new SaveLoadError(`save ${saveName} ${why}`, o);
+    }
+    let file = outcome.save;
+    let migration: LoadMigration = null;
+    if (outcome.migrated) {
+      const m = outcome.migrated;
+      const backupName = migrationBackupName(saveName, m.from);
+      const existing = new Set((await platform.listSaves()).map((s) => s.name));
+      await platform.importSave(backupName, m.backup);
+      const bytes = await m.migrated.exportBytes!();
+      await file.close();
+      await driver.close();
+      await platform.importSave(saveName, bytes);
+      await dropScratch();
+      driver = await platform.openSave(saveName, false);
+      opts = WorldService.saveOptions(platform, saveName, driver);
+      file = await saveCore.SaveFile.open(driver, deps, opts);
+      if (file.header().hashChainHead !== m.chainHead || stateHash(file.state()) !== m.stateHash) {
+        throw new SaveLoadError(`save ${saveName} did not read back as it was upgraded; the backup ${backupName} holds the original`, m);
+      }
+      migration = { from: m.from, to: m.to, steps: m.steps, backupName: existing.has(backupName) ? null : backupName };
+    }
+    const svc = new WorldService(platform, saveName, file, driver, migration);
     const v = await svc.verify();
     if (!v.ok) throw new Error(`save failed its integrity check: ${v.problems.join('; ')}`);
     return svc;
@@ -100,43 +193,25 @@ export class WorldService {
 
   /** Issues one command (P1.1.3): validate and apply in the core, then log and save in one transaction. */
   async run(type: string, payload: unknown): Promise<CommandOutcome> {
-    const cmd = CommandEnvelope.parse({
-      id: this.nextSeq, type, actor: { personId: null, job: 'system' }, worldTime: this.world.calendar, payload, schemaVersion: 1,
-    });
-    const r = applyCommand(this.world, cmd);
+    const checkpoint = isCheckpoint(type) ? { ...SAVE_VERSIONS, kind: type === 'CreateWorld' ? 'other' as const : 'week' as const } : undefined;
+    const r = await this.save.issue(
+      { type, actor: { personId: null, job: 'system' }, worldTime: this.save.state().calendar, payload, schemaVersion: 1 },
+      { advancesTime: type === 'AdvanceDay', ...(checkpoint ? { checkpoint } : {}) },
+    );
     if (!r.ok) return { ok: false, reason: r.reason, code: r.code }; // rejected commands are not logged
-    const hash = stateHash(r.world);
-    const eventsHash = bytesHash(canonicalBytes(r.events));
-    let checkpoint;
-    if (isCheckpoint(type)) {
-      const head = chainNext({ prev: this.chainHead, stateHash: hash, logSequence: cmd.id, engineVersion: ENGINE_VERSION, parameterSetVersion: DUMMY_PARAMETER_SET });
-      checkpoint = { stateHash: hash, head, prev: this.chainHead, engineVersion: ENGINE_VERSION, parameterSetVersion: DUMMY_PARAMETER_SET };
-    }
-    const header: SaveHeader = {
-      ...this.header,
-      calendar: r.world.calendar,
-      ruleSets: r.world.competitions.map((c) => ({ competitionId: c.id, ruleSetId: c.ruleSetId, leagueRulesId: c.leagueRulesId })),
-      summary: this.careerRecipeJson() !== null ? this.header.summary : `${r.world.competitions.length} competitions, season ${r.world.calendar.seasonYear}, day ${r.world.calendar.dayIndex}`,
-      hashChainHead: checkpoint?.head ?? this.chainHead,
-      lastWrittenWith: `${this.platform.appVersion()} / ${APP_SERVICES_VERSION}`,
-    };
-    await this.store.appendCommand(cmd, r.world, header, eventsHash, checkpoint);
-    await this.platform.flushSave(this.saveName, this.driver);
-    this.world = r.world;
-    this.header = header;
-    this.nextSeq += 1;
-    if (checkpoint) this.chainHead = checkpoint.head;
     this.version += 1;
-    return { ok: true, events: r.events };
+    return { ok: true, events: r.events as { type: string; detail: string }[] };
   }
 
   /** P1.1.3 acceptance 2 and P5.3.2: replay the log from the creation snapshot and check every hash. */
-  verify(): Promise<ReplayReport> {
-    return verifySaveLog(this.store, replayDeps());
+  async verify(): Promise<SaveCheckReport> {
+    const first = (await this.save.snapshots())[0];
+    const r = await this.save.verifyByReplay(first?.id);
+    return { ...r, replayedHash: r.stateHash, chainHead: this.save.chainHead() };
   }
 
   worldSummary(): WorldSummaryModel {
-    const w = this.world;
+    const w = this.save.state();
     return WorldSummarySchema.parse({
       key: 'worldSummary',
       version: this.version,
@@ -152,7 +227,7 @@ export class WorldService {
     });
   }
 
-  saveHeader(): SaveHeader { return this.header; }
+  saveHeader(): SaveHeader { return this.save.header(); }
 
   /**
    * The career's season in progress (JSON of play.SeasonPlaySave: the season state and the seat's game
@@ -182,11 +257,11 @@ export class WorldService {
     return rows[0]?.json ?? null;
   }
 
+  /** The user's person id in a career save (the coach the new-game flow created); null for a phase 0 world. */
+  careerUserPersonId(): number | null { return this.save.header().userPersonId ?? null; }
+
   /** The career recipe (JSON) of a save made by the new-game flow; null for a phase 0 world. */
-  careerRecipeJson(): string | null {
-    const v = this.header.generatorOptions[CAREER_RECIPE_KEY];
-    return typeof v === 'string' ? v : null;
-  }
+  careerRecipeJson(): string | null { return recipeOf(this.save.header()); }
 
   /** Writes the career's live world (the career year) into this save and flushes the file (P5, X12.1). */
   async saveCareerYear(y: CareerYear): Promise<LiveWorldMeta> {
@@ -203,7 +278,7 @@ export class WorldService {
   /** Where the saved live world stands, without restoring it; null when the save has none. */
   liveWorldMeta(): Promise<LiveWorldMeta | null> { return readLiveWorldMeta(this.driver); }
 
-  async close(): Promise<void> { await this.driver.close(); }
+  async close(): Promise<void> { await this.save.close(); }
 }
 
 /** The core functions a save replay needs (P1.1.3). */
@@ -217,4 +292,4 @@ export function replayDeps(): ReplayDeps {
   };
 }
 
-export const VERSIONS = { engineCore: ENGINE_CORE_VERSION, engine: ENGINE_VERSION, parameterSet: DUMMY_PARAMETER_SET, saveFormat: SAVE_FORMAT_VERSION };
+export const VERSIONS = { engineCore: ENGINE_CORE_VERSION, engine: ENGINE_VERSION, parameterSet: DUMMY_PARAMETER_SET, saveFormat: saveCore.SAVE_CORE_FORMAT_VERSION };

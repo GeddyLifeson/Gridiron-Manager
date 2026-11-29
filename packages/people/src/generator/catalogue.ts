@@ -99,6 +99,31 @@ export const POSITION_RELEVANCE: Readonly<Record<ProfilePosition, Readonly<Recor
   LS: rel({ long_snapping: 'p', snapping: 's', core_special_teams: 's', mental: 's' }),
 };
 
+/**
+ * Single attributes whose relevance at a position differs from their group's (the group still draws one ceiling;
+ * the attribute takes the difference of the two offsets). Each follows a D3 list where the group split would
+ * contradict it:
+ * - EDGE uses get-off, power rush, hand moves and stunt execution from the interior list (D3.6.2 "Edge players
+ *   use ... from D3.6.1"); edge rushers are not worse at them than tackles (they win more pass rushes), so they
+ *   sit at the anchor level, not 15 below. Generated edges drew these at about 35 against tackles' 57, so a
+ *   founded world's rushers lost to its blockers and its clubs scored about 30 a game (scripts/world-team-probe.ts).
+ * - Corners and safeties use ball skills (D3.8.1 list). The attribute sits in the linebacker group, which left
+ *   corners 35 below a linebacker starter at catching interceptions.
+ * - The on-field callers own their call grades (D4 table: protection calls "C, QB"; front and coverage checks "LB or
+ *   S signal caller"). The signal-caller group is off-position for linemen and secondary for backers and safeties,
+ *   so a generated center made the line's calls at about 18 and a generated middle linebacker the front's at about 36
+ *   (tick-content communicators: C, MIKE, FS). Guards share the center's profile and take the grade too; only the
+ *   center makes the calls.
+ * Assumption, like the table above.
+ */
+export const ATTRIBUTE_RELEVANCE: Readonly<Partial<Record<ProfilePosition, Readonly<Partial<Record<AttributeId, Rel>>>>>> = {
+  EDGE: { get_off: 'p', power_rush: 'p', hand_moves: 'p', stunt_execution: 'p' },
+  CB: { ball_skills: 'p' },
+  S: { ball_skills: 'p', front_and_coverage_checks: 'p' },
+  IOL: { protection_calls: 'p' },
+  LB: { front_and_coverage_checks: 'p' },
+};
+
 /** Every attribute belongs to exactly one group or to PHYSICAL (checked by the catalogue test). */
 export function groupOf(attr: AttributeId): string {
   for (const [g, list] of Object.entries(GROUPS)) if (list.includes(attr)) return g;
