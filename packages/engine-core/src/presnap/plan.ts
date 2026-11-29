@@ -10,6 +10,7 @@ import {
 import { callDeliveryChance, perceptionParams, type PerceptionConfig, type PerceptionParams } from '../perception/index.ts';
 type FoulPhase = TruthEventOf<'foul_committed'>['phase'];
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
+import { repeatChance, repeatChanceAny, repeatTouches } from '../tick/repeat.ts';
 import { drawTeam, type TeamDraws } from './draws.ts';
 
 /** Internal skill scale points per standard deviation (schema `issToZ`). */
@@ -24,6 +25,9 @@ import {
 } from './formulas.ts';
 import { presnapParams, type PresnapFoulId, type PresnapParams } from './params.ts';
 import { bindProtection, unaccounted, type ProtectionBinding, type ProtectionCall, type Threat } from '../protection/bind.ts';
+/** The failures a defender's early move can turn into, for his corrections (S5.2.2). */
+const DEF_OFFSIDE_KINDS = ['foul_offside', 'foul_encroachment', 'foul_neutral_zone_infraction'] as const;
+
 export type { ProtectionBinding, ProtectionCall, ProtectionExtra, ProtectionType, SlideRule, ExtraJob } from '../protection/bind.ts';
 
 // ------------------------------------------------------------------------------------------- inputs
@@ -322,7 +326,8 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
       subDur[side] = Math.max(subDur[side]!, runOnS(d, p));
       if (side === 0) subTravelS = Math.max(subTravelS, alignTravelS(d, p));
       const u = dr.get('substitution', ts);
-      if (!ok && u < pErr) {
+      // S5.2.2: a correction for his knowledge errors scales his chance of a substitution error (tick/repeat.ts).
+      if (!ok && u < repeatChance(w.slots[slot]!, 'mental_knowledge', pErr)) {
         if (u < pErr * p['sub.extraShare']!) { if (side === 0) offenseExtra = true; else defenseExtra = true; }
         else missing.push(slot);
         mentalErrors.push({ slot, cause: 'knowledge', form: u < pErr * p['sub.extraShare']! ? 'substitution_extra' : 'substitution_missing' });
@@ -343,7 +348,7 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
       if (side === 0) py = tightenSplit(py, loPy, hiPy, p);
       const knowledge = w.slots[side * SLOTS_PER_TEAM + ts]!.player.gameDay.knowledge[a.conceptId] ?? S.packageReadiness;
       const pErr = p['align.errorBase']! * Math.max(p['sub.readinessFloor']!, p['sub.readinessIntercept']! - knowledge / p['sub.readinessDivisor']!);
-      if (!ok && dr.get('alignment', ts, 0) < pErr) {
+      if (!ok && dr.get('alignment', ts, 0) < repeatChance(w.slots[side * SLOTS_PER_TEAM + ts]!, 'mental_knowledge', pErr)) {
         const off = dr.get('alignment', ts, 1) < HALF;
         if (off) { px += (side === 0 ? -1 : 1) * p['align.errorOffYd']!; onLine = false; }
         else py = -py;
@@ -564,9 +569,11 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
       : noHuddleDeliveryChance(S.noise, p);
     // The signal caller hears the sideline on his helmet radio until it cuts off (B2.5.1); after that he reads signals.
     const callerHears = input.tempo === 'huddle' || radioOk || dr.get('callDelivery', ts, 0) < live;
+    // S5.2.2: a correction for his communication errors scales the chance the call does not reach him (tick/repeat.ts).
+    const heard = (q: number): number => (repeatTouches(w.slots[s]!, 'mental_communication') ? 1 - repeatChance(w.slots[s]!, 'mental_communication', 1 - q) : q);
     const r: [boolean, boolean, boolean] = s === caller
       ? [ok || callerHears, true, true]
-      : [ok || dr.get('callDelivery', ts, 0) < hud, ok || dr.get('callDelivery', ts, 1) < live, ok || dr.get('callDelivery', ts, 2) < live];
+      : [ok || dr.get('callDelivery', ts, 0) < heard(hud), ok || dr.get('callDelivery', ts, 1) < live, ok || dr.get('callDelivery', ts, 2) < heard(live)];
     received.push(r);
     if (!r[0] && !missing.includes(s)) mentalErrors.push({ slot: s, cause: 'communication', form: 'old_assignment' });
     if (side === 0 && audible !== null && !r[2]) mentalErrors.push({ slot: s, cause: 'communication', form: 'old_play' });
@@ -693,7 +700,7 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
         longCount: input.longCount, fatigue: w.players.fatigueNow[s]!,
       }, math, p);
       const u = w.streams('foul', [sit.gameId, sit.playNumber, w.slots[s]!.playerId, 'false_start']).uniform();
-      if (!ok && u < pr && exists('false_start')) fouls.push({ foulId: 'false_start', slot: s, deadBall: true });
+      if (!ok && u < repeatChance(w.slots[s]!, 'foul_false_start', pr) && exists('false_start')) fouls.push({ foulId: 'false_start', slot: s, deadBall: true });
     }
     for (const s of defSlots) {
       if (missing.includes(s)) continue;
@@ -704,7 +711,7 @@ export function planPresnap(w: TickWorld, input: PresnapInput): PresnapPlan {
       }, math, p);
       const id = w.slots[s]!.playerId;
       const u = w.streams('foul', [sit.gameId, sit.playNumber, id, 'defensive_offside']).uniform();
-      if (ok || u >= pr) continue;
+      if (ok || u >= repeatChanceAny(w.slots[s]!, DEF_OFFSIDE_KINDS, pr)) continue;
       // Nearest offensive player decides close proximity for a flinch (B4.4.2 item 4).
       let near = Infinity;
       for (let o = 0; o < SLOTS_PER_TEAM; o++) { const dx = spot[o]!.px - spot[s]!.px, dy = spot[o]!.py - spot[s]!.py; near = Math.min(near, math.sqrt(dx * dx + dy * dy)); }

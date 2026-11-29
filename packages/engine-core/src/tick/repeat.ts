@@ -1,7 +1,8 @@
 // Sideline corrections in the play (S5.2.2 rule 2, as amended by MA-92). A correction the user (or an AI position
 // coach) gave between series rides on the player's slot as `SlotInfo.repeat`; every stage that draws a chance of one
 // of the failures the truth record names (`lost_<contest>`, `mental_<cause>`, `tackle_<outcome>`, `foul_<foulId>`)
-// passes that chance through here. Same rule as career seats `failureChance`: p × factor + add for the named failure,
+// passes that chance through here. Same rule as career seats `failureChance`: the odds of the named failure × factor
+// (an odds ratio, MA-93; for a rare failure that is p × factor), + add,
 // plus the `add` of every other correction (a hesitant player is worse at everything). With no correction the chance
 // comes back untouched, bit for bit, so games without the seat (and the golden hashes) do not move.
 import type { SlotInfo } from '@gm/schema';
@@ -23,7 +24,7 @@ export function repeatChance(slot: SlotInfo, kind: string, p: number): number {
   if (!repeatTouches(slot, kind)) return p;
   const r = slot.repeat!;
   let q = p;
-  for (let i = 0; i < r.length; i++) if (r[i]!.kind === kind) q = q * r[i]!.factor + r[i]!.add;
+  for (let i = 0; i < r.length; i++) if (r[i]!.kind === kind) { const f = r[i]!.factor; q = (q * f) / (1 - q + q * f) + r[i]!.add; }
   for (let i = 0; i < r.length; i++) if (r[i]!.kind !== kind && r[i]!.add > 0) q += r[i]!.add;
   return clampProbability(q);
 }
@@ -44,4 +45,16 @@ export function repeatHesitancy(slot: SlotInfo): number {
   let h = 0;
   for (let i = 0; i < r.length; i++) h += r[i]!.add;
   return h < 1 ? h : 1;
+}
+
+/**
+ * For one draw that decides among several failures afterwards (a defender's offside, encroachment or neutral zone
+ * infraction; a taunt, strike or other conduct foul): the chance after the first of `kinds` the slot carries a
+ * correction for, else after the first kind (so a hesitant man's add still counts). Untouched without one.
+ */
+export function repeatChanceAny(slot: SlotInfo, kinds: readonly string[], p: number): number {
+  const r = slot.repeat;
+  if (r === undefined) return p;
+  for (let k = 0; k < kinds.length; k++) for (let i = 0; i < r.length; i++) if (r[i]!.kind === kinds[k]) return repeatChance(slot, kinds[k]!, p);
+  return repeatChance(slot, kinds[0]!, p);
 }

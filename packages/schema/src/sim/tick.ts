@@ -88,7 +88,7 @@ export interface SlotInfo {
   readonly role: string;
   readonly player: SimPlayer;
   readonly movement: MovementParams;
-  /** The sideline corrections he carries this play (FieldedPlayer.repeat, S5.2.2). Absent: none. */
+  /** The sideline corrections he carries this play (`PlayInput.repeat`, S5.2.2). Absent: none. */
   readonly repeat?: readonly RepeatScale[];
 }
 

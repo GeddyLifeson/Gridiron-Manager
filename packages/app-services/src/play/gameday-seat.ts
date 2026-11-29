@@ -516,15 +516,10 @@ export class LiveSeat {
    * wrong man in a package keeps the slot, a man who never came on leaves the unit at ten, a man who never came off
    * makes twelve (the engine flags it, B2.4). A burned timeout lets them fix it (the call goes in as called).
    */
-  call(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
-    const r = this.fieldCall(d, nowMs);
-    if (r === 'wait') return r;
-    // S5.2.2: the corrections he gave ride with the players into every later play of the game (engine tick/repeat.ts).
-    const carried = withRepeat(r?.decision ?? d, this.corrEffects);
-    return carried === (r?.decision ?? d) ? r : { ...r, decision: carried };
-  }
+  /** SeatGamePort: the corrections he gave, in force for every later snap of the game (engine tick/repeat.ts). */
+  repeat(): Record<string, { kind: string; factor: number; add: number }[]> | null { return repeatMap(this.corrEffects); }
 
-  private fieldCall(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
+  call(d: Decision, nowMs: number): { readonly decision: Decision; readonly timeout?: boolean } | 'wait' | null {
     if (this.fielded.has(d.requestId)) return this.fielded.get(d.requestId)!;
     const call = d.snappingCall ?? d.opposingCall;
     if (!this.substitutes || !call || (call.unit !== 'offense' && call.unit !== 'defense')) return null;
@@ -763,24 +758,18 @@ export class LiveSeat {
 const fam = (l: string | null): string | null => (l === null ? null : l.split('/')[0] ?? l);
 
 /**
- * The call with each player's sideline corrections on him (S5.2.2, schema `FieldedPlayer.repeat`): every effect of the
- * game so far, in the order given. A correction that changes nothing (factor 1, add 0) is left off. The same decision
- * object comes back when no player in the call carries one.
+ * The corrections in force by player id (S5.2.2), for the engine (`PlayInput.repeat`, tick/repeat.ts): every effect of
+ * the game so far, in the order given. A correction that changes nothing (factor 1, add 0) is left off. Null when none.
  */
-export function withRepeat(d: Decision, effects: readonly seats.RepeatEffect[]): Decision {
-  const call = d.snappingCall ?? d.opposingCall;
-  if (!call || effects.length === 0) return d;
-  const by = new Map<number, { kind: string; factor: number; add: number }[]>();
+export function repeatMap(effects: readonly seats.RepeatEffect[]): Record<string, { kind: string; factor: number; add: number }[]> | null {
+  const by: Record<string, { kind: string; factor: number; add: number }[]> = {};
+  let any = false;
   for (const e of effects) {
     if (e.factor === 1 && e.add === 0) continue;
-    const l = by.get(e.playerId) ?? [];
-    l.push({ kind: e.kind, factor: e.factor, add: e.add });
-    by.set(e.playerId, l);
+    (by[String(e.playerId)] ??= []).push({ kind: e.kind, factor: e.factor, add: e.add });
+    any = true;
   }
-  if (!call.players.some((p) => by.has(p.playerId))) return d;
-  const players = call.players.map((p) => { const r = by.get(p.playerId); return r ? { ...p, repeat: r } : p; });
-  if (d.snappingCall) return { ...d, snappingCall: { ...d.snappingCall, players } as typeof d.snappingCall };
-  return { ...d, opposingCall: { ...d.opposingCall!, players } as NonNullable<typeof d.opposingCall> };
+  return any ? by : null;
 }
 
 /**

@@ -215,7 +215,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       const player = playerOf(input.teams[side], fielded.playerId);
       let mv = movementBy.get(player);
       if (mv === undefined) { mv = movementParams(player, kp, fp).movement; movementBy.set(player, mv); }
-      slots.push({ slot: s, playerId: player.playerId, side, role: fielded.role, player, movement: mv, ...(fielded.repeat?.length ? { repeat: fielded.repeat } : {}) });
+      slots.push({ slot: s, playerId: player.playerId, side, role: fielded.role, player, movement: mv, ...(input.repeat?.[String(player.playerId)]?.length ? { repeat: input.repeat[String(player.playerId)]! } : {}) });
     }
     // I4.6.1 a fake called with its trigger: the designated player reads the look before the alignment
     // is walked, and the unit runs the fake or the kick. Its draw is keyed apart from every stream the

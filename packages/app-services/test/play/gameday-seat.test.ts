@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameEvent, JobRecord } from '@gm/schema';
 import { resolveRuleSet } from '@gm/rules-data';
-import { LiveSeat, fieldedDecision, withRepeat, shownLook, appendSeatGame, seatCareerReport, seatRecordsOf, seatSeasonLine, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
+import { LiveSeat, fieldedDecision, repeatMap, shownLook, appendSeatGame, seatCareerReport, seatRecordsOf, seatSeasonLine, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
 import { gameManagement } from '../../src/index.ts';
 
 const TEAM = 7;
@@ -412,31 +412,26 @@ describe('corrections between series live', () => {
     const corr = seat.roleRecords.filter((r) => r.kind === 'correction');
     expect(corr.map((r) => [r.entry, r.grade, r.workedOut])).toEqual([['1 lost_pass_block (picture)', 1, false], ['3 mental_communication (words)', 1, true]]);
     expect(seat.corrEffects.every((e) => e.right && e.factor < 1)).toBe(true);
-    // Every later call of his side carries the corrections on the players he gave them to (engine tick/repeat.ts).
-    const line = [[1, 'LT'], [2, 'LG'], [3, 'C'], [4, 'RG'], [5, 'RT']].map(([playerId, role]) => ({ playerId: playerId as number, role: role as string }));
-    const d = { requestId: 9, type: 'snapping_call', snappingCall: { unit: 'offense', players: line } } as never;
-    const r = seat.call(d, 50_000) as { decision: { snappingCall: { players: { playerId: number; repeat?: { kind: string; factor: number }[] }[] } } };
-    const ps = r.decision.snappingCall.players;
-    expect(ps.find((p) => p.playerId === 1)!.repeat).toEqual([{ kind: 'lost_pass_block', factor: seat.corrEffects[0]!.factor, add: 0 }]);
-    expect(ps.find((p) => p.playerId === 3)!.repeat![0]!.kind).toBe('mental_communication');
-    expect(ps.find((p) => p.playerId === 2)!.repeat).toBeUndefined();
+    // The corrections are in force for every later snap: true values the engine reads (PlayInput.repeat), never on a call.
+    const m = seat.repeat()!;
+    expect(m['1']).toEqual([{ kind: 'lost_pass_block', factor: seat.corrEffects[0]!.factor, add: 0 }]);
+    expect(m['3']![0]!.kind).toBe('mental_communication');
+    expect(m['2']).toBeUndefined();
+    const d = { requestId: 9, type: 'snapping_call', snappingCall: { unit: 'offense', players: [{ playerId: 1, role: 'LT' }] } } as never;
+    expect(JSON.stringify(seat.call(d, 50_000) ?? {})).not.toContain('repeat');
   });
 });
 
-describe('corrections ride into the play (withRepeat)', () => {
-  const d = { requestId: 1, type: 'opposing_call', opposingCall: { unit: 'defense', players: [{ playerId: 7, role: 'Mike' }, { playerId: 8, role: 'Will' }] } } as never;
-  it('returns the same decision when nobody in the call carries a correction that changes anything', () => {
-    expect(withRepeat(d, [])).toBe(d);
-    expect(withRepeat(d, [{ playerId: 9, kind: 'foul_dpi', factor: 0.7, add: 0, correctionId: 'a', right: true }])).toBe(d);
-    expect(withRepeat(d, [{ playerId: 7, kind: 'foul_dpi', factor: 1, add: 0, correctionId: 'b', right: false }])).toBe(d);
+describe('corrections in force by player (repeatMap)', () => {
+  it('is null when no correction changes anything', () => {
+    expect(repeatMap([])).toBeNull();
+    expect(repeatMap([{ playerId: 7, kind: 'foul_dpi', factor: 1, add: 0, correctionId: 'b', right: false }])).toBeNull();
   });
-  it('puts each man\'s corrections on him, in the order given', () => {
-    const out = withRepeat(d, [
+  it('lists each man\'s corrections, in the order given', () => {
+    expect(repeatMap([
       { playerId: 7, kind: 'tackle_missed', factor: 0.8, add: 0, correctionId: 'a', right: true },
       { playerId: 7, kind: 'foul_dpi', factor: 1, add: 0.02, correctionId: 'b', right: false },
-    ]) as unknown as { opposingCall: { players: { playerId: number; repeat?: unknown }[] } };
-    expect(out.opposingCall.players[0]!.repeat).toEqual([{ kind: 'tackle_missed', factor: 0.8, add: 0 }, { kind: 'foul_dpi', factor: 1, add: 0.02 }]);
-    expect(out.opposingCall.players[1]!.repeat).toBeUndefined();
+    ])).toEqual({ '7': [{ kind: 'tackle_missed', factor: 0.8, add: 0 }, { kind: 'foul_dpi', factor: 1, add: 0.02 }] });
   });
 });
 

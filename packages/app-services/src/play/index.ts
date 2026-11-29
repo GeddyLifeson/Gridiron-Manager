@@ -19,6 +19,6 @@ export { FootballDesk, bookContent, installUnits, normalPracticeDays, type Footb
 export { PlayDesignerDesk, type PlayDesignerDeskOptions, type PublishedPlay, type PlayDesignerSave } from './play-designer-desk.ts';
 export { DECISION_LOG_KEY, decisionLogOf, appendGameLog, gameLogOf, type DecisionLogStore, type StoredGameLog } from './decision-store.ts';
 export { encodeDeskValue, decodeDeskValue, DESK_SAVE_VERSION } from './desk-save.ts';
-export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, fieldedDecision, withRepeat, type SeatDay, type LiveSeatOptions, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
+export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, fieldedDecision, repeatMap, type SeatDay, type LiveSeatOptions, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
 export { seatOptionsOf } from './seat-options.ts';
 export { SEAT_RECORDS_KEY, seatRecordsOf, appendSeatGame, seatRecordsFor, seatSeasonLine, seatCareerReport, type SeatRecordStore, type StoredSeatGame } from './seat-records.ts';

@@ -36,6 +36,11 @@ export interface FlowOptions {
   readonly sink?: FlowSink;
   /** Record detail asked of the resolver (J14.1.1). Default 'summary'. */
   readonly detail?: Contract.RecordDetail;
+  /**
+   * Sideline corrections in force, by player id (S5.2.2): read once per play, at the snap, and passed to the resolver as
+   * `PlayInput.repeat`. A true value from the host's seat; never part of a call or a decision. Absent: none.
+   */
+  readonly repeat?: () => Readonly<Record<string, readonly Contract.RepeatScale[]>> | null;
 }
 
 interface Answer { readonly decision: Decision; readonly missed: boolean }
@@ -262,6 +267,12 @@ function snapClockTenths(r: Run, call: Contract.SnappingCall, acceptedAt: number
 }
 
 /** Teams as the resolver reads them: the input's players with the game-day state the game has reached. */
+/** The corrections in force for this play, or nothing when there are none (the input is then exactly as before). */
+function repeatNow(o: FlowOptions): { repeat?: Readonly<Record<string, readonly Contract.RepeatScale[]>> } {
+  const m = o.repeat?.() ?? null;
+  return m !== null && Object.keys(m).length > 0 ? { repeat: m } : {};
+}
+
 function currentTeams(input: GameInput, state: GameState): readonly [Contract.SimTeam, Contract.SimTeam] {
   const team = (t: Contract.SimTeam): Contract.SimTeam =>
     ({ ...t, players: t.players.map((p) => ({ ...p, gameDay: state.gameDay[t.side][String(p.playerId)] ?? p.gameDay })) });
@@ -351,6 +362,7 @@ function unitPlay(r: Run): void {
   const result = deps.resolver.simulatePlay({
     rules: deps.rules, params: deps.params, situation, calls, teams: currentTeams(r.input, before), environment: before.environment,
     geometry: deps.geometry, streams: deps.streams, math: deps.math, options: { detail: r.options.detail ?? 'summary' },
+    ...repeatNow(r.options),
   });
   let called = off.rulePlay(result.truth, ctx);
   const optionOf = (c: Contract.CalledPlay, id: string | null) => c.options.find((o) => o.optionId === id) ?? c.options.find((o) => o.optionId === c.defaultOptionId) ?? c.options[0]!;

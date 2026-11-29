@@ -22,8 +22,8 @@ const ROWS: readonly Row[] = [
   // S5.2.2 position coach between series
   ['corr.maxPerSeries', 2, 1, 5, 'count', 'bible', 'S5.2.2 ("up to two corrections")'],
   ['corr.decoysPerCause', 2, 0, 4, 'count', 'bible', 'S5.2.2 decoys; count from fact F-seat-0001 (three options per item: Vyas & Supe 2008, Tarrant 2009, Rodriguez 2005)'],
-  ['corr.baseCut', 0.4, 0, 1, 'ratio', 'assumption', 'S5.2.2 rule 2 (a right correction lowers the repeat chance; size chosen here)'],
-  ['corr.composureFloor', 0.4, 0, 1, 'ratio', 'assumption', 'S5.2.2 rule 2 (scaled by composure; share kept at zero composure)'],
+  ['corr.avgOddsRatio', 0.443, 0, 1, 'ratio', 'bible', 'S5.2.2 rule 2 as amended by MA-93: odds ratio of the same failure after a right correction for an average player = exp(-1.81 d), d = 0.45 (feedback effect size, fact F-seat-0003, Verified: Kluger & DeNisi 1996 0.41, Wisniewski et al. 2020 corrective 0.46, Han et al. 2022 motor skills 0.47; d to log odds 1.81, fact F-seat-0004, Verified: Chinn 2000)'],
+  ['corr.composureFloor', 0.4, 0, 1, 'ratio', 'assumption', 'S5.2.2 rule 2 (scaled by composure, 1 at average composure 0.5; share of the average kept at zero composure, relative to full composure)'],
   ['corr.styleMatch', 1, 0, 1, 'ratio', 'bible', 'S5.2.2 rule 2 as amended by MA-92: no learning-style effect, a fit and a miss are both 1 (fact F-seat-0002, Verified)'],
   ['corr.styleMiss', 1, 0, 1, 'ratio', 'bible', 'S5.2.2 rule 2 (way of giving does not fit the learning style): set equal to a fit, no adequate evidence that matching a learning style helps (fact F-seat-0002, Pashler et al. 2008)'],
   ['corr.crowding', 0.5, 0, 2, 'ratio', 'assumption', 'S5.2.2 rule 4 (too many at once lower the effect of each)'],

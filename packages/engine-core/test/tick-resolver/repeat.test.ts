@@ -17,9 +17,10 @@ describe('repeat chances (career seats failureChance in the engine)', () => {
     expect(repeatChance(slot([{ kind: 'mental_knowledge', factor: 0.5, add: 0 }]), 'lost_passBlock', 0.3)).toBe(0.3);
     expect(repeatTouches(slot([{ kind: 'mental_knowledge', factor: 0.5, add: 0 }]), 'lost_passBlock')).toBe(false);
   });
-  it('scales the named failure and adds a hesitant man\'s add to every failure', () => {
+  it('scales the odds of the named failure (MA-93) and adds a hesitant man\'s add to every failure', () => {
     const s = slot([{ kind: 'lost_passBlock', factor: 0.5, add: 0 }, { kind: 'foul_dpi', factor: 1, add: 0.02 }]);
-    expect(repeatChance(s, 'lost_passBlock', 0.4)).toBeCloseTo(0.22, 12);
+    expect(repeatChance(s, 'lost_passBlock', 0.4)).toBeCloseTo(0.25 + 0.02, 12); // odds 2/3 x 0.5 = 1/3 -> 0.25
+    expect(repeatChance(slot([{ kind: 'mental_knowledge', factor: 0.5, add: 0 }]), 'mental_knowledge', 0.01)).toBeCloseTo(0.01 * 0.5 / 0.995, 12);
     expect(repeatChance(s, 'foul_dpi', 0.01)).toBeCloseTo(0.03, 12);
     expect(repeatChance(s, 'mental_discipline', 0.05)).toBeCloseTo(0.07, 12);
     expect(repeatKeep(s, 'lost_passBlock')).toBe(0.5);
@@ -56,10 +57,8 @@ describe('a corrected tackler misses less', () => {
 describe('corrections in a live play (tick resolver)', () => {
   const resolver = createTickResolver({ content: CONTENT });
   const hex = (i: PlayInput) => Buffer.from(canonicalBytes(resolver.simulatePlay(i).truth)).toString('hex');
-  /** The five pass blockers (ids 100 to 104) carry `repeat`. */
-  const withLine = (i: PlayInput, repeat: RepeatScale[]): PlayInput => ({
-    ...i, calls: { ...i.calls, snapping: { ...i.calls.snapping, players: i.calls.snapping.players.map((p) => (p.playerId <= 104 ? { ...p, repeat } : p)) } } as PlayInput['calls'],
-  });
+  /** The five pass blockers (ids 100 to 104) carry `repeat` (PlayInput.repeat, by player id). */
+  const withLine = (i: PlayInput, repeat: RepeatScale[]): PlayInput => ({ ...i, repeat: Object.fromEntries([100, 101, 102, 103, 104].map((id) => [String(id), repeat])) });
   it('a correction for a failure that cannot happen changes nothing, byte for byte', () => {
     for (let seed = 1; seed <= 20; seed++) {
       const base = playInput({ seed });
@@ -76,13 +75,35 @@ describe('corrections in a live play (tick resolver)', () => {
     expect(plain).toBeGreaterThan(10);
     expect(corrected).toBeLessThan(plain * 0.6);
   });
-  it('a hesitant blocker (wrong correction) loses more of them', () => {
-    let plain = 0, hesitant = 0;
-    for (let seed = 1; seed <= 150; seed++) {
-      const base = playInput({ seed });
-      plain += eventsOf(resolver.simulatePlay(base).truth, 'contest').filter((e) => e.loserId <= 104).length;
-      hesitant += eventsOf(resolver.simulatePlay(withLine(base, [{ kind: 'foul_opi', factor: 1, add: 0.3 }])).truth, 'contest').filter((e) => e.loserId <= 104).length;
-    }
-    expect(hesitant).toBeGreaterThan(plain);
+  it('pre-snap: a hesitant line false-starts and misaligns more; a false-start correction cuts false starts', () => {
+    const count = (repeat: RepeatScale[] | null, pred: (e: { type: string; foulId?: string; form?: string; playerId?: number | null }) => boolean) => {
+      let n = 0;
+      for (let seed = 1; seed <= 300; seed++) {
+        const base = playInput({ seed });
+        const r = resolver.simulatePlay(repeat ? withLine(base, repeat) : base);
+        n += r.truth.events.filter((e) => pred(e as never)).length;
+      }
+      return n;
+    };
+    const fs = (e: { type: string; foulId?: string; playerId?: number | null }) => e.type === 'foul_committed' && e.foulId === 'false_start' && (e.playerId ?? 999) <= 104;
+    const plain = count(null, fs);
+    expect(count([{ kind: 'foul_holding', factor: 1, add: 0.05 }], fs)).toBeGreaterThan(plain);
+    expect(count([{ kind: 'foul_false_start', factor: 0.01, add: 0 }], fs)).toBeLessThanOrEqual(plain);
+    const al = (e: { type: string; form?: string; playerId?: number | null }) => e.type === 'mental_error' && (e.form ?? '').startsWith('alignment') && (e.playerId ?? 999) <= 104;
+    expect(count([{ kind: 'mental_knowledge', factor: 1, add: 0.2 }], al)).toBeGreaterThan(count(null, al));
+  });
+  it('a hesitant blocker (wrong correction) loses a larger share of his blocks', () => {
+    // A share, not a count: hesitancy also brings pre-snap fouls that end plays before any block.
+    const share = (repeat: RepeatScale[] | null) => {
+      let lost = 0, all = 0;
+      for (let seed = 1; seed <= 150; seed++) {
+        const base = playInput({ seed });
+        for (const e of eventsOf(resolver.simulatePlay(repeat ? withLine(base, repeat) : base).truth, 'contest')) {
+          if (e.loserId <= 104) { lost++; all++; } else if (e.winnerId <= 104) all++;
+        }
+      }
+      return lost / all;
+    };
+    expect(share([{ kind: 'foul_opi', factor: 1, add: 0.3 }])).toBeGreaterThan(share(null));
   });
 });

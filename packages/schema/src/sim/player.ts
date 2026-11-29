@@ -118,6 +118,7 @@ export type SimPlayer = z.infer<typeof SimPlayer>;
  * MA-92). `kind` names the failure as the truth record does: `lost_<contest>`, `mental_<cause>`, `tackle_<outcome>`,
  * `foul_<foulId>`. The engine turns each chance p of that failure into p × factor + add; an `add` above 0 (a wrong
  * correction left the player hesitant) also lands on his other failures. Absent: the chance is the plain one.
+ * Truth only: it rides on `PlayInput.repeat`, never on a call or a decision (public contracts, P1.1.4).
  */
 export const RepeatScale = z.object({
   kind: truth(z.string()),
@@ -131,8 +132,6 @@ export const FieldedPlayer = z.object({
   playerId: zPlayerId(),
   /** Role label for this play, for example X, Y, LT, Mike (J1.4.1). */
   role: pub(z.string()),
-  /** Corrections he carries into this play (S5.2.2). How much it really changes is a true value, never shown. */
-  repeat: truth(z.array(RepeatScale)).optional(),
 }).strict();
 export type FieldedPlayer = z.infer<typeof FieldedPlayer>;
 

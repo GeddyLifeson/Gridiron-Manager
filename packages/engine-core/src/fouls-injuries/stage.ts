@@ -28,7 +28,10 @@ import { dAtan2, dCos, dSqrt, PI } from '../dmath.ts';
 import { kinParams, type KinParams } from '../kinematics/index.ts';
 import { contactNumbers, type ContactNumbers } from '../kinematics/momentum.ts';
 import type { PlayStage } from '../tick/index.ts';
-import { repeatChance, repeatTouches } from '../tick/repeat.ts';
+import { repeatChance, repeatChanceAny, repeatTouches } from '../tick/repeat.ts';
+
+/** The fouls one conduct draw can become, for a player's corrections (S5.2.2). */
+const CONDUCT_KINDS = ['foul_unsportsmanlike', 'foul_taunting', 'foul_striking'] as const;
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
 import {
   CONTACT_FORMS, LIVE_FOULS, OPTIONAL_RULE_KEYS, foulsInjuriesParams, type FoulsInjuriesParams, type LiveFoulId,
@@ -607,7 +610,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     const q = p!, tm = teamMultiplier(team(w, s).postPlay, q['team.postPlayMin'], q['team.postPlayMax']);
     const chance = conductChance(weight, zt(w, s, 'composure'), zt(w, s, 'foul_discipline'), retaliation, tm, q);
     const st = foulStream(w, s, 'conduct');
-    if (!st.chance(chance)) return;
+    if (!st.chance(repeatChanceAny(w.slots[s]!, CONDUCT_KINDS, chance))) return;
     const u = st.uniform();
     const id: LiveFoulId = u < q['conduct.shareTaunt'] ? 'taunting' : u < q['conduct.shareTaunt'] + q['conduct.shareStrike'] ? 'striking' : 'unsportsmanlike';
     if (!ex!.on[id]) return;
