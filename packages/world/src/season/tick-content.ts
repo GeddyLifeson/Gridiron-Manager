@@ -284,6 +284,8 @@ const HOLD_UP: Clause = { when: KICKED, then: [{ name: 'switchBehavior', args: {
 const RETURN_HOLD_UP: Clause = { when: { op: 'test', name: 'ballTouchedByReceivers', args: {} }, then: [{ name: 'block', args: { target: 'man', type: 'holdUp' } }], text: 'Ball touched: hold up my man on his way to the returner' };
 /** The same once he sees who has the ball, so the behavior's own change-of-possession answer does not replace it. */
 const RETURN_HOLD_UP_SEEN: Clause = { when: { op: 'test', name: 'ballCarrierDeclared', args: {} }, then: [{ name: 'block', args: { target: 'man', type: 'holdUp' } }], text: 'Returner has it: hold up my man on his way to the returner' };
+/** J9.4.3 rush on a kick: at the snap, go straight for the ball (the holder's spot or the punter). */
+const RUSH_KICK: Clause = { when: { op: 'test', name: 'timeGt', args: { s: 0 } }, then: [{ name: 'rush', args: { track: 'straight' } }], text: 'Snap: rush the kick' };
 const jam = (slot: number): Clause => ({ when: { op: 'test', name: 'timeGt', args: { s: 0 } }, then: [{ name: 'block', args: { target: `slot:${slot}`, type: 'base' } }], text: 'Snap: hold up the gunner' });
 /** How deep the punt team's lanes run before the men hold them and wait for the returner (design value). */
 const PUNT_LANE_DEPTH_YD = 40;
@@ -330,9 +332,18 @@ function placeKickUnit(): Assignment[] {
 }
 
 /** Punt return: six at the line, two jammers on the gunners, two set up the wall, the returner deep. */
-function puntReturnUnit(returnerPx: number): Assignment[] {
+function puntReturnUnit(returnerPx: number, block = false): Assignment[] {
   const out: Assignment[] = [];
-  for (let i = 0; i < 6; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 2.5) * 1.6], onLine: true, rules: [HOLD_UP] }));
+  if (block) {
+    // Punt block (st.pr.block): eight rush the punter, the jammers still take the gunners, the returner stays deep.
+    for (let i = 0; i < 6; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 2.5) * 1.6], onLine: true, rules: [HOLD_UP, RUSH_KICK] }));
+    out.push(slotOf({ role: 'R7', behavior: 'kickReturnBlock', at: [1, -18], rules: [jam(KICK_ROLES.indexOf('LE'))] }), slotOf({ role: 'R8', behavior: 'kickReturnBlock', at: [1, 18], rules: [jam(KICK_ROLES.indexOf('RE'))] }));
+    out.push(slotOf({ role: 'R9', behavior: 'rushKick', at: [1, -5.6], onLine: true, rules: [HOLD_UP, RUSH_KICK] }), slotOf({ role: 'R10', behavior: 'rushKick', at: [1, 5.6], onLine: true, rules: [HOLD_UP, RUSH_KICK] }));
+    out.push(slotOf({ role: 'KR', behavior: 'returner', at: [returnerPx, 0] }));
+    return out;
+  }
+  // The two inside men rush the punter until the ball is kicked (J9.4.3, F12 punt return "hold up" look); the rest hold up.
+  for (let i = 0; i < 6; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 2.5) * 1.6], onLine: true, rules: i === 2 || i === 3 ? [HOLD_UP, RUSH_KICK] : [HOLD_UP] }));
   // The jammers line up across from the gunners (kicking-unit slots 5 and 6: the left and right ends).
   out.push(slotOf({ role: 'R7', behavior: 'kickReturnBlock', at: [1, -18], rules: [jam(KICK_ROLES.indexOf('LE'))] }), slotOf({ role: 'R8', behavior: 'kickReturnBlock', at: [1, 18], rules: [jam(KICK_ROLES.indexOf('RE'))] }));
   out.push(slotOf({ role: 'R9', behavior: 'kickReturnBlock', at: [12, -4], rules: [HOLD_UP] }), slotOf({ role: 'R10', behavior: 'kickReturnBlock', at: [12, 4], rules: [HOLD_UP] }));
@@ -343,8 +354,8 @@ function puntReturnUnit(returnerPx: number): Assignment[] {
 /** Field-goal and try block: nine across the line, one off it, one deep for a short kick. */
 function kickBlockUnit(): Assignment[] {
   const out: Assignment[] = [];
-  for (let i = 0; i < 9; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 4) * 1.3], onLine: true }));
-  out.push(slotOf({ role: 'R10', behavior: 'rushKick', at: [3, 0] }), slotOf({ role: 'KR', behavior: 'returner', at: [20, 0] }));
+  for (let i = 0; i < 9; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 4) * 1.3], onLine: true, rules: [RUSH_KICK] }));
+  out.push(slotOf({ role: 'R10', behavior: 'rushKick', at: [3, 0], rules: [RUSH_KICK] }), slotOf({ role: 'KR', behavior: 'returner', at: [20, 0] }));
   return out;
 }
 
@@ -632,7 +643,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       const px = kind === 'punt' ? puntReturnerPx(input) : 0, key = `${kind}|${ret?.returnKind ?? ''}|${px}`;
       let u = units.get(key);
       if (u === undefined) {
-        u = kind === 'punt' ? { O: puntUnit(px), D: puntReturnUnit(px) } : { O: placeKickUnit(), D: kickBlockUnit() };
+        u = kind === 'punt' ? { O: puntUnit(px), D: puntReturnUnit(px, ret?.returnKind === 'punt_block') } : { O: placeKickUnit(), D: kickBlockUnit() };
         units.set(key, u);
       }
       return u;
