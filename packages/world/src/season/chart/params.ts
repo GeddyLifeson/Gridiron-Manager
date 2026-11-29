@@ -79,6 +79,19 @@ export const PARAMS: ParamFile = {
     // (nflverse 2022 to 2024, computed by the project; 1 of 3). These replace the down-and-distance share there.
     p('chart.passShare.goalLine1', 0.25, 0, 1, 'share', 'J15.5.1', 'rush.touchdownPerCarry'),
     p('chart.passShare.goalLine2', 0.43, 0, 1, 'share', 'J15.5.1', 'rush.touchdownPerCarry'),
+    // Two-point tries are passes 71% of the time (270 of 381 run or pass tries); third and fourth down pass on 26% of
+    // plays with 1 to go and 65% with 2 to go against 38% for the 1-to-2 column (3,468 and 2,098 plays), so the column is
+    // scaled by these ratios there (nflverse 2022 to 2024 REG, computed by the project, research/tuning/short-yardage.md;
+    // 1 of 3). College reads the same ratios (Assumption: no college split measured).
+    p('chart.passShare.twoPoint', 0.709, 0, 1, 'share', 'J15.6.1', 'game.twoPointAttempts'),
+    p('chart.passShare.late.togo1Ratio', 0.679, 0, 3, 'ratio', 'J15.3.2', 'situation.passPlayShare'),
+    p('chart.passShare.late.togo2Ratio', 1.70, 0, 3, 'ratio', 'J15.3.2', 'situation.passPlayShare'),
+    // Loaded box (eight or more in the box) on goal-line snaps inside the 3, third or fourth and 1, and two-point tries:
+    // 59%, 37% and 34% (nflverse pbp and participation 2022 to 2023 REG, 1,555, 2,104 and 246 snaps, computed by the
+    // project; 1 of 3). The book's goal-line and short-yardage calls are its loaded fronts.
+    p('chart.defense.loadedBox.goalLine', 0.592, 0, 1, 'share', 'J15.5.1', 'rush.byBox.yardsPerCarry(8)'),
+    p('chart.defense.loadedBox.shortYardage', 0.374, 0, 1, 'share', 'J15.5.1', 'rush.byBox.yardsPerCarry(8)'),
+    p('chart.defense.loadedBox.twoPoint', 0.341, 0, 1, 'share', 'J15.6.1', 'game.twoPointAttempts'),
     // Pass play family mix, shares of pass calls (J15.8.1 rows)
     p('chart.pass.playActionShare', 0.208, 0, 1, 'share', 'J15.8.1', 'scheme.playActionShare'),
     p('chart.pass.screenShare', 0.0929, 0, 1, 'share', 'J15.8.1', 'scheme.screenShareOfAttempts'),

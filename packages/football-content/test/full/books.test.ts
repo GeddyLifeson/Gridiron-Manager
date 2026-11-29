@@ -57,4 +57,14 @@ describe('starter books', () => {
     expect(full.starterBookFor('college').id).toBe('college');
     expect(full.starterBookFor('pro').id).toBe('pro');
   });
+
+  it('a loaded-front call is the book\'s goal-line or short-yardage entry, from any coverage family', () => {
+    for (const book of full.STARTER_BOOKS) {
+      for (let i = 0; i < 20; i++) {
+        expect(full.bookSituationalCall(book, 'goalLine', i / 20)!.id).toBe('def_goal_line_65');
+        expect(full.bookSituationalCall(book, 'shortYardage', i / 20)!.id).toBe('def_short_yardage_bear');
+      }
+      expect(full.bookSituationalCall(book, 'any', 0.5)).toBeNull();
+    }
+  });
 });
