@@ -9,6 +9,11 @@ export {
 } from './binding.ts';
 export { CIRCUIT_GROUP_OF, circuitGroupsOf, proDayOf, circuitCalendar, clubCircuitLooks, userClub, type CircuitCalendar } from './circuit.ts';
 export { metroOfTeam, metroOfPerson, isLocalTo } from './metro.ts';
+export {
+  INTERVIEW_LINES, LINES_PER_INTERVIEW, DEFAULT_LINES, LINE_SAMPLES, PRESENTED_FACETS, PRESENTATION_SD, FACET_SD, AI_KEYS,
+  schoolsOf, clubVisits, aiInterview, mentalPart, partUpdate,
+  type InterviewLine, type InterviewKey, type InterviewLook, type ClubVisits,
+} from './visits.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
 export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, draftingClubs, freeAgentPreview, pendingFreeAgents, type DraftPreview } from './moves.ts';
 export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice } from './front-office.ts';

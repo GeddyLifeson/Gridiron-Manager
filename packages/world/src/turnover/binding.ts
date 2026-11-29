@@ -9,6 +9,7 @@ import type { LiveWorld, StepContext } from '../loop/types.ts';
 import { param } from './params.ts';
 import { circuitCalendar, clubCircuitLooks, userClub, type CircuitCalendar } from './circuit.ts';
 import type { WorkRecordPort } from './staff-review.ts';
+import { aiInterview, clubVisits, mentalPart, partUpdate, schoolsOf, type ClubVisits, type InterviewLook } from './visits.ts';
 
 const DEV = development.devNumbers();
 
@@ -114,6 +115,20 @@ export interface GradeContext {
   belief(teamId: number, personId: number): { readonly mean: number; readonly variance: number };
   /** The public look (media boards, no evaluator lean): what any club knows of the league (K7.2.1 baseline). */
   publicGrade(personId: number): number;
+  /**
+   * TO-41: the club's interview looks at a prospect it brought in or saw at its local day (mental attributes and
+   * character facets, never a number on a screen), or null when it did not see him. Only the roster cycle's
+   * grade context (with the draft pool) has any.
+   */
+  interview?(teamId: number, personId: number): readonly InterviewLook[] | null;
+}
+
+interface PreLook {
+  readonly p: PersonRecord;
+  readonly filmed: boolean;
+  readonly len: number;
+  readonly obs: { readonly value: number; readonly variance: number };
+  readonly post: { readonly mean: number; readonly variance: number };
 }
 
 /**
@@ -319,11 +334,13 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     }
     return m;
   };
-  const withPrior = (teamId: number, p: PersonRecord, filmed: boolean, value: number, variance: number): { mean: number; variance: number } => {
+  const priorOf = (teamId: number, p: PersonRecord, filmed: boolean): { m0: number; v0: number } => {
     const info: scouting.PublicInformation = !filmed ? 'none' : pooledSeasons(p) >= param('grade.pooledSeasonsMax') ? 'established_starter' : 'production';
     const sd0 = scouting.priorSd(info);
-    const v0 = sd0 * sd0;
-    const m0 = censusMean(levelOfTeam(world, teamId), p.playing!.position, isRookie(p));
+    return { m0: censusMean(levelOfTeam(world, teamId), p.playing!.position, isRookie(p)), v0: sd0 * sd0 };
+  };
+  const withPrior = (teamId: number, p: PersonRecord, filmed: boolean, value: number, variance: number): { mean: number; variance: number } => {
+    const { m0, v0 } = priorOf(teamId, p, filmed);
     const w = v0 / (v0 + variance);
     return { mean: m0 + w * (value - m0), variance: (v0 * variance) / (v0 + variance) };
   };
@@ -364,13 +381,57 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     if (m === undefined) { m = clubCircuitLooks(world, teamId, (calendar ??= circuitCalendar(world, season, opts.prospects!))); circuit.set(teamId, m); }
     return m.get(personId) ?? 0;
   };
-  const look = (teamId: number, personId: number): { mean: number; variance: number } => {
-    let byPerson = cache.get(teamId);
-    if (byPerson === undefined) { byPerson = new Map(); cache.set(teamId, byPerson); }
+  // TO-41: facility visits and local days. A club's visit list is the top of its board before the visits.
+  const pre = new Map<number, Map<number, PreLook>>();
+  const visitsOf = new Map<number, ClubVisits>();
+  let schools: ReadonlyMap<number, number> | null = null;
+  const usual = new Map<string, number>();
+  const usualOf = (position: string) => (attribute: string): number => {
+    const family = development.familyOf(position);
+    const k = `${family}:${attribute}`;
+    let m = usual.get(k);
+    if (m === undefined) {
+      let sum = 0, n = 0;
+      for (const id of opts.prospects ?? []) {
+        const pl = world.people.get(id)?.playing;
+        const v = pl?.attributes[attribute];
+        if (pl && typeof v === 'number' && development.familyOf(pl.position) === family) { sum += v; n++; }
+      }
+      m = n > 0 ? sum / n : 50;
+      usual.set(k, m);
+    }
+    return m;
+  };
+  const visited = (teamId: number, personId: number): 'visit' | 'local' | null => {
+    if (!prospectSet?.has(personId) || teamId === seatClub || !opts.circuitTeams?.has(teamId)) return null;
+    let v = visitsOf.get(teamId);
+    if (v === undefined) {
+      schools ??= schoolsOf((calendar ??= circuitCalendar(world, season, opts.prospects!)));
+      v = clubVisits(world, teamId, opts.prospects!, schools, (id) => preLook(teamId, id)?.post.mean ?? -Infinity);
+      visitsOf.set(teamId, v);
+    }
+    return v.locals.has(personId) ? 'local' : v.visits.has(personId) ? 'visit' : null;
+  };
+  const interviews = new Map<number, Map<number, readonly InterviewLook[]>>();
+  const interviewOf = (teamId: number, personId: number): readonly InterviewLook[] | null => {
+    if (visited(teamId, personId) === null) return null;
+    let byPerson = interviews.get(teamId);
+    if (byPerson === undefined) { byPerson = new Map(); interviews.set(teamId, byPerson); }
+    let l = byPerson.get(personId);
+    if (l === undefined) {
+      l = aiInterview(world, teamId, evaluatorOf(teamId), personId, usualOf(world.people.get(personId)!.playing!.position));
+      byPerson.set(personId, l);
+    }
+    return l;
+  };
+  // The look before any visit: film or workout, plus the club's circuit looks (TO-40), and its posterior.
+  const preLook = (teamId: number, personId: number): PreLook | null => {
+    let byPerson = pre.get(teamId);
+    if (byPerson === undefined) { byPerson = new Map(); pre.set(teamId, byPerson); }
     const hit = byPerson.get(personId);
     if (hit !== undefined) return hit;
     const p = world.people.get(personId);
-    if (!p?.playing) return { mean: 0, variance: 0 };
+    if (!p?.playing) return null;
     let len = leniency.get(teamId);
     if (len === undefined) { len = scouting.drawLeniency(stream(world.seed, 'world.turnover.lean', [teamId, season])); leniency.set(teamId, len); }
     // TO-21: a rostered player, or a veteran out of work, has film; a prospect has only his workout.
@@ -381,17 +442,45 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     const item = raw
       ? rawLook(rawOf(raw, teamId), personId * 4 + (filmed ? 2 : 0) + (source === 'game_film' ? 1 : 0), season, lookValue(p, looks), filmed ? pooledSeasons(p) : 1, len, draw)
       : draw();
+    let obs = { value: item.value, variance: item.variance };
     const n = circuitLooks(teamId, personId);
     if (n > 0) {
       // Each staff look is one workout (`grade.workoutUnits`), pooled with the film by precision.
       const w = pooledLook(lookValue(p, looks), 'workout', param('grade.workoutUnits') * n, 1, len, { id: evaluatorOf(teamId), line: `team:${teamId}` },
         (s) => stream(world.seed, 'world.turnover.circuit', [teamId, personId, s]));
       const v = 1 / (1 / item.variance + 1 / w.variance);
-      const out = withPrior(teamId, p, filmed, v * (item.value / item.variance + w.value / w.variance), v);
-      byPerson.set(personId, out);
-      return out;
+      obs = { value: v * (item.value / item.variance + w.value / w.variance), variance: v };
     }
-    const out = withPrior(teamId, p, filmed, item.value, item.variance);
+    const out: PreLook = { p, filmed, len, obs, post: withPrior(teamId, p, filmed, obs.value, obs.variance) };
+    byPerson.set(personId, out);
+    return out;
+  };
+  const look = (teamId: number, personId: number): { mean: number; variance: number } => {
+    let byPerson = cache.get(teamId);
+    if (byPerson === undefined) { byPerson = new Map(); cache.set(teamId, byPerson); }
+    const hit = byPerson.get(personId);
+    if (hit !== undefined) return hit;
+    const b = preLook(teamId, personId);
+    if (b === null) return { mean: 0, variance: 0 };
+    let out = b.post;
+    const kind = visited(teamId, personId);
+    if (kind !== null) {
+      const { p, filmed, len } = b;
+      let obs = b.obs;
+      if (kind === 'local') {
+        // F-draft-circuit-0012: locals work out at the local day, one more workout pooled by precision.
+        const w = pooledLook(lookValue(p, looks), 'workout', param('grade.workoutUnits'), 1, len, { id: evaluatorOf(teamId), line: `team:${teamId}` },
+          (s) => stream(world.seed, 'world.turnover.localday', [teamId, personId, s]));
+        const v = 1 / (1 / obs.variance + 1 / w.variance);
+        obs = { value: v * (obs.value / obs.variance + w.value / w.variance), variance: v };
+      }
+      const part = mentalPart(p.playing!.position, interviewOf(teamId, personId) ?? [], usualOf(p.playing!.position));
+      if (part === null) out = withPrior(teamId, p, filmed, obs.value, obs.variance);
+      else {
+        const { m0, v0 } = priorOf(teamId, p, filmed);
+        out = partUpdate(m0, v0, part.prior, part.share, obs, part);
+      }
+    }
     byPerson.set(personId, out);
     return out;
   };
@@ -399,6 +488,7 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     world,
     grade: (teamId, personId) => look(teamId, personId).mean,
     belief: look,
+    interview: interviewOf,
     publicGrade(personId) {
       const hit = pub.get(personId);
       if (hit !== undefined) return hit;
