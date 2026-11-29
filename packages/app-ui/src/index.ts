@@ -7,6 +7,7 @@ export * as rosterMoves from './screens/roster-moves/index.ts';
 export * as cap from './screens/cap/index.ts';
 export * as depthChart from './screens/depth-chart/index.ts';
 export * as draftRoom from './screens/draft-room/index.ts';
+export * as draftCircuit from './screens/draft-circuit/index.ts';
 export * as freeAgency from './screens/free-agency/index.ts';
 export * as gameFrame from './screens/game-frame/index.ts';
 export * as scouting from './screens/scouting/index.ts';

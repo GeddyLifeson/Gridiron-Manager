@@ -22,9 +22,9 @@ import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } fr
 import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
 import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
-import { draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
+import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'freeAgency'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -127,11 +127,12 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const practice = seat ? practiceSourceFor(seat) : null;
     const recruiting = seat ? recruitingHostFor(seat, onChange) : null;
     const draftRoom = seat ? draftRoomHostFor(seat, onChange) : null;
+    const draftCircuit = seat ? draftCircuitHostFor(seat, onChange) : null;
     const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
     s = seat ? {
       people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
       ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
-      ...(draftRoom ? { draftRoom } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
+      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
     } : {};
     made.set(port, s);
   }
