@@ -12,3 +12,4 @@ export * from './learning-test.ts';
 export * from './claims.ts';
 export * from './report.ts';
 export const RULE_KEYS: readonly string[] = [];
+export * from './head-coach-week.ts';
