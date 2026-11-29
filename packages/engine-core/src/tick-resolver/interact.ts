@@ -29,7 +29,8 @@ import { NOT_IN_PROTECTION, type ProtectionBinding } from '../protection/bind.ts
 
 const DOWN = MOVE_MODES.indexOf('down');
 const code = (b: Behavior): number => BEHAVIORS.indexOf(b);
-const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick')]);
+// The snapper of a kicking unit protects after the snap (F12; vocabulary `snapper`: "Snap, then protect or cover").
+const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick'), code('snapper')]);
 const RUSHERS = new Set([code('passRush'), code('blitz')]);
 const RUN_BLOCKERS = new Set([code('runBlock'), code('pull'), code('returnBlock'), code('kickReturnBlock')]);
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);

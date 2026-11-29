@@ -3,7 +3,7 @@
 // leaving and death, the Hall of Fame, the yearly cohorts, development, coach turnover and roster moves. Steps whose
 // owning system is not built yet stay unbound and are listed on the review screen; nothing is faked.
 // Today's rules for the whole span (Marlon 2026-11-26: "the rules have always been the rules").
-import { compliance, contracts, generation, health, loop, news, people, recruiting, records, season, turnover } from '@gm/world';
+import { compliance, contracts, generation, health, loop, news, people, portal, recruiting, records, season, turnover } from '@gm/world';
 import { calendar, medical } from '@gm/league';
 import { world as worldContent } from '@gm/football-content';
 import { worldLogInput } from './event-types.ts';
@@ -64,7 +64,8 @@ export interface SystemsOptions {
    * The rest of the living world (wiring audit item 2): statistics, notability and labels (X3, X4, X2.2.2),
    * memory, ties, needs and culture (X5 to X9), compliance (L8.2.5) and news routing (X12.2.1). On for a
    * career; off for the history drafts, which keep the master run's steps. Health (D11) rides with it: the
-   * injuries the week's games report open league.medical cases that each club's own medical people run.
+   * injuries the week's games report open league.medical cases that each club's own medical people run. The transfer portal (T6)
+   * wraps the coach and roster cycle.
    */
   readonly livingWorld?: boolean;
   /**
@@ -75,6 +76,8 @@ export interface SystemsOptions {
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
+  /** The staff work record for the S4.3.2 boss reviews of assistants (a career binds the staff work week's). */
+  readonly workRecord?: turnover.WorkRecordPort;
 }
 
 export interface UserCutdown {
@@ -118,7 +121,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
   const gmPolicy = turnover.gmPolicy({ contracts: cb });
-  const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy };
+  const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
@@ -129,10 +132,12 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   // signings are on rosters (C6, C8.3.1; today's rules throughout, MO-02): contractsStep(cb, movesStep(tb, roster))
   // as world/contracts/step.ts documents. The coach half fires, hires and seats staff (E4, S6), and moves the
   // user's applications and staff searches (userJobsPass, userStaffPass), as the master run binds it.
-  // The transfer portal (portal.movesWithPortal, T6) stays unbound: on a small world it costs about 100 s a
-  // season of the week loop (living-world-timing tool, 2026-11-29), more than every other step together.
-  // It is bound once it is fast enough for a played week.
-  const moves = contracts.contractsStep(cb, turnover.movesStep(binding, roster));
+  // In a career the transfer portal (T6) wraps the coach and roster cycle, inside contracts: the last cycle
+  // closes before it, the new one opens after it (seeing this pass's coaching changes), and its market runs
+  // each week (world/portal README). Off for the history drafts, which keep the master run's steps.
+  const pb: portal.PortalBinding = { turnover: binding, calendarFiles: calendar.CALENDAR_FILES };
+  const coachesAndRoster = turnover.movesStep(binding, roster);
+  const moves = contracts.contractsStep(cb, opts.livingWorld ? portal.movesWithPortal(pb, coachesAndRoster) : coachesAndRoster);
   const living = opts.livingWorld ? {
     health: health.healthStep(healthBinding(app)),
     statistics: records.statisticsStep({ schedule }),

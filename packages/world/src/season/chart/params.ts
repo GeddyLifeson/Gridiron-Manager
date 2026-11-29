@@ -140,6 +140,9 @@ export const PARAMS: ParamFile = {
     // Tries and kickoffs
     p('chart.try.twoPointShare', 0.0985, 0, 1, 'share', 'J15.6.1', 'game.twoPointAttempts'),
     p('chart.onside.trailingLateTenths', 1800, 0, 9000, 'tenths_s', 'J15.6.1', 'game.kickoffs'),
+    // Punt block call (st.pr.block, eight rush): share of punts with seven or more rushers, 230 of 5,991 (PFF puntRushers,
+    // NFL Big Data Bowl 2022, 2018-2020; research/tuning/kick-blocks/punt_rush_output.txt). 1 of 3: one charting source.
+    p('chart.puntBlock.share', 0.0384, 0, 1, 'share', 'J9.4.3', 'kick.puntBlocked'),
     // Kneel-downs: leading in the last period with this little clock left
     p('chart.kneel.clockTenths', 1200, 0, 9000, 'tenths_s', 'J15.3.2', 'game.scrimmagePlays'),
     // Defense (J15.8.1 coverage shares, J15.4.2 rusher counts); cover 3 and 4 rushers take the remainder

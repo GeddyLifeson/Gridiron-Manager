@@ -45,12 +45,45 @@ export interface UserExit {
   readonly seatId: number;
   readonly rung: number;
   readonly midSeason: boolean;
-  readonly role: 'head_coach' | 'coordinator';
+  readonly role: 'head_coach' | 'coordinator' | 'assistant';
+}
+/**
+ * A season he spent in a chair on a team, judged against the public expectation (E4.1.1, E5.1.2 rule 6): the sum of
+ * the team's pregame win chances as the public saw them. For the reputation record's results events (E5.2).
+ */
+export interface UserSeason {
+  readonly season: number;
+  readonly teamId: number;
+  readonly competitionId: number;
+  /** His highest rung on the team at the season's end (E5.7.1: how far his name carries). */
+  readonly rung: number;
+  readonly headCoach: boolean;
+  readonly games: number;
+  readonly wins: number;
+  readonly expectedWins: number;
+  readonly postseasonWins: number;
+  readonly title: boolean;
+}
+/** His boss's season evaluation of him as an assistant (S4.3.2) and what it decided (S4.5.1). */
+export interface UserReview {
+  readonly season: number;
+  readonly teamId: number;
+  readonly seatId: number;
+  readonly rung: number;
+  readonly bossPersonId: number;
+  /** Duty family to rating 0 to 100. */
+  readonly areas: Readonly<Record<string, number>>;
+  readonly overall: number;
+  readonly decision: 'promoted' | 'kept_with_raise' | 'kept' | 'role_reduced' | 'not_renewed' | 'come_with_me' | 'left_behind';
 }
 
 export interface UserSecurityState {
   readonly signs: readonly UserSign[];
   readonly exits: readonly UserExit[];
+  /** His bosses' season evaluations (S4.3.2), oldest first. Absent in older records. */
+  readonly reviews?: readonly UserReview[];
+  /** Seasons he finished in a chair, oldest first. Absent in older records. */
+  readonly seasons?: readonly UserSeason[];
   /** E4.4.1 cooldown memory per seat watched, keyed `teamId:headPersonId`. */
   readonly memory: Readonly<Record<string, market.SignMemory>>;
 }
@@ -107,4 +140,16 @@ export function noteSigns(world: LiveWorld, teamId: number, headPersonId: number
 export function noteExit(world: LiveWorld, exit: Omit<UserExit, 'kind' | 'season' | 'week' | 'dayIndex'>): void {
   const s = userSecurityOf(world);
   write(world, { ...s, exits: [...s.exits, { kind: 'fired', season: world.date.seasonYear, week: world.week, dayIndex: world.date.dayIndex, ...exit }] });
+}
+
+/** Writes his boss's evaluation of the season `r.season` into his record. */
+export function noteReview(world: LiveWorld, r: UserReview): void {
+  const s = userSecurityOf(world);
+  write(world, { ...s, reviews: [...(s.reviews ?? []), r] });
+}
+
+/** Writes a season he finished in a chair on a team. */
+export function noteSeason(world: LiveWorld, r: UserSeason): void {
+  const s = userSecurityOf(world);
+  write(world, { ...s, seasons: [...(s.seasons ?? []), r] });
 }

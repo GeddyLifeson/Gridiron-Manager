@@ -121,3 +121,15 @@ describe('coach books', () => {
     expect(full.bookHas(b, 'not_a_play')).toBe(false);
   });
 });
+
+describe('defensive book size (F-playbook-0026)', () => {
+  it('leaves defensive books uncut because the starter menus already sit inside the published 25 to 70 calls', () => {
+    const f = full.coachBookFact('F-playbook-0026');
+    expect(computeStatus(f)).toBe('Verified');
+    for (const level of ['pro', 'college_top', 'college_second']) {
+      const calls = new Set(Object.values(full.starterBookFor(level).defense).flat().map((e) => e.id));
+      expect(calls.size).toBeGreaterThanOrEqual(25);
+      expect(calls.size).toBeLessThanOrEqual(70);
+    }
+  });
+});
