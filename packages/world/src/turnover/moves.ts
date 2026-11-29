@@ -5,7 +5,9 @@
 // team wanted for the X12.1.2 number of cycles leave football (D8.4.1 path 1). College programs then sign
 // recruits and walk-ons to their limit (T4). Every choice reads observed grades only (K9).
 import { stream } from '@gm/engine-core';
-import { development, draft } from '@gm/league';
+import { gm } from '@gm/front-office';
+import { compliance, development, draft } from '@gm/league';
+import { complianceOf, complianceRules, GENERAL_MANAGER, HEAD_COACH, holderOf, partyOf, setCompliance, sinkFor } from '../compliance/binding.ts';
 import { cohorts } from '@gm/people';
 import type { RuleSet } from '@gm/schema';
 import { applyForfeits } from '../compliance/penalties.ts';
@@ -17,8 +19,9 @@ import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms } from './binding.ts';
 import { hasEligibility } from './development.ts';
-import { ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED, PLAYER_TERMS } from './events.ts';
+import { DRAFT_PICK_TRADED, ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED, PLAYER_TERMS } from './events.ts';
 import { param, RULE_KEY } from './params.ts';
+import { aiTradeUp, poolChart, recordFuturePicks, tradedPicksOf, type DraftTradeBoard } from './draft-trades.ts';
 
 export const POOL = { proEntry: 'pro_entry_pool', recruits: 'recruit_class', walkOns: 'college_walk_on' } as const;
 export const FREE_AGENT_PREFIX = 'free_agents:';
@@ -319,6 +322,7 @@ function streetMarket(c: Cycle, order: readonly number[], cutBy: ReadonlyMap<num
 
 /** K7.7.1 early contact, in signing order: each team the policy says reached a free agent early signs him now. */
 function earlyContacts(c: Cycle, order: readonly number[], upTo: number): void {
+  userEarlyContacts(c, order);
   const hook = c.b.policy?.earlyContact;
   if (!hook) return;
   order.forEach((teamId, slot) => {
@@ -330,6 +334,31 @@ function earlyContacts(c: Cycle, order: readonly number[], upTo: number): void {
     sign(c, teamId, id, 'free_agent');
     bump(c, 'early_contact');
   });
+}
+
+/**
+ * TM-01 (C11.6.2, L8.2.5, FM-05): the user's club reached other clubs' players before the window. Each contact is
+ * the user's own act, committed (never decided) into the same pipeline the AI clubs' acts go through, so its
+ * detection and penalty follow the league's ladder. The gain is the K7.2.2 wins of no head start (0): the act
+ * itself, not its effect, is what the league punishes.
+ */
+function userEarlyContacts(c: Cycle, order: readonly number[]): void {
+  const u = c.b.policy?.userBoards?.(c.world);
+  const userId = c.world.userPersonId;
+  if (!u?.earlyContacts?.length || userId === null || !order.includes(u.teamId) || !c.world.people.get(userId)) return;
+  const level = levelOfTeam(c.world, u.teamId);
+  const team = c.world.teams.find((x) => x.id === u.teamId)!;
+  const rules = complianceRules(`world:${level}`, c.season, level, (k) => c.b.rule(level, k));
+  const role: compliance.PartyRef['role'] = holderOf(c.world, u.teamId, GENERAL_MANAGER) === userId ? 'general_manager' : holderOf(c.world, u.teamId, HEAD_COACH) === userId ? 'head_coach' : 'club_staff';
+  let state = complianceOf(c.world);
+  for (const personId of [...new Set(u.earlyContacts)].sort((a, b) => a - b)) {
+    if (!c.world.people.get(personId)) continue;
+    const act = gm.actFor({ kind: 'early_contact_player', gainWins: 0, actor: partyOf(c.world, userId, role, u.teamId), orderedBy: null, knew: [userId, personId], date: c.world.date, competitionId: team.competitionId, tier: c.ctx.tierOfTeam(u.teamId), source: 'user' });
+    const r = compliance.commitAct(state, act, rules, sinkFor(c.ctx));
+    state = r.state;
+    if (r.ok) bump(c, 'user_early_contact');
+  }
+  setCompliance(c.world, state);
 }
 
 /** C7: this year's draft over the pro entry pool, in the C7.2.1 selection order from last season's records. */
@@ -345,10 +374,12 @@ function draftOrder(world: LiveWorld, b: TurnoverBinding, level: Level, season: 
   const slots = order.map((teamId, i) => ({ pick: i + 1, teamId, tier: champion.includes(teamId) ? 1 : 0 }))
     .sort((x, y) => x.tier - y.tier || shares.get(x.teamId)! - shares.get(y.teamId)! || x.pick - y.pick)
     .map((s, i) => ({ ...s, pick: i + 1 }));
-  // C7.2.1 rule 5: picks the league took for discipline (L8.2.5 orders) are gone from this draft.
-  const created = applyForfeits(world, draft.createLedger(season, order, rules, 0));
-  // C7.2.3: picks the user's club traded in the draft room (this year's or a later year's) belong to their new owner.
-  const owners = b.policy?.userBoards?.(world)?.pickOwners ?? {};
+  // C7.2.1 rule 5: picks the league took for discipline (L8.2.5 orders) are gone from this draft. The ledger runs
+  // to the C7.2.1 horizon so trades may move future picks (DT-04).
+  const created = applyForfeits(world, draft.createLedger(season, order, rules));
+  // C7.2.3: picks traded in earlier drafts (world record, DT-05) and picks the user's club traded in the draft
+  // room (this year's or a later year's) belong to their new owner.
+  const owners = { ...tradedPicksOf(world).owners, ...(b.policy?.userBoards?.(world)?.pickOwners ?? {}) };
   const ledger = Object.keys(owners).length === 0 ? created
     : { ...created, picks: created.picks.map((p) => (owners[p.id] !== undefined && order.includes(owners[p.id]!) ? { ...p, ownerClubId: owners[p.id]! } : p)) };
   const selections = draft.selectionOrder(slots, shares as Map<number, number>, ledger, rules);
@@ -406,7 +437,7 @@ export function pendingFreeAgents(world: LiveWorld, b: TurnoverBinding): { reado
 }
 
 function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<number, number>): number[] {
-  const { rules, ledger, selections } = draftOrder(c.world, c.b, level, c.season, order, shares);
+  const { rules, ledger: ledger0, selections } = draftOrder(c.world, c.b, level, c.season, order, shares);
   const pool = take(c.world, POOL.proEntry).filter((id) => available(c.world, id));
   const drafted: number[] = [];
   const draftedSet = new Set<number>();
@@ -416,9 +447,24 @@ function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<
   const u = c.b.policy?.userBoards?.(c.world);
   const live = u?.draftResult && order.includes(u.teamId) ? new Map(u.draftResult.map((d) => [d.overall, d])) : null;
   const inPool = new Set(pool);
-  for (const s of selections) {
+  // DT-01: without a live room at this level, AI clubs trade picks among themselves before each pick (the room
+  // already ran its own trades, recorded in pickOwners). The user's club trades only in the room.
+  let ledger = ledger0;
+  const trades = live ? null : tradeBoard(c, level, selections, rules, pool, u && order.includes(u.teamId) ? u.teamId : null);
+  for (let i = 0; i < selections.length; i++) {
+    const s = selections[i]!;
+    if (trades) {
+      const t = aiTradeUp(trades, { ledger, at: i, used: (k) => k < i, taken: draftedSet }, `w${c.season}-${level}-${i}`);
+      const r = t ? draft.tradePicks(ledger, t) : null;
+      if (t && r?.ok) {
+        ledger = r.ledger;
+        bump(c, 'draft_trade');
+        const future = t.firstGives.filter((id) => (draft.pickById(ledger, id)?.year ?? c.season) > c.season).length;
+        c.ctx.emit({ type: DRAFT_PICK_TRADED, date: c.world.date, payload: { team: t.clubs[0], withTeam: t.clubs[1], overall: s.overall, round: s.round, picks: t.firstGives.length, futurePicks: future, gave: t.firstGives.join(',') }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(t.clubs[0]) });
+      }
+    }
     const fixed = live?.get(s.overall);
-    const clubId = fixed && order.includes(fixed.clubId) ? fixed.clubId : s.ownerClubId;
+    const clubId = fixed && order.includes(fixed.clubId) ? fixed.clubId : draft.pickById(ledger, s.pickId)?.ownerClubId ?? s.ownerClubId;
     const id = fixed && inPool.has(fixed.personId) && !draftedSet.has(fixed.personId) ? fixed.personId
       : best(c, clubId, pool.filter((x) => !draftedSet.has(x)), { kind: 'draft', round: s.round, rounds });
     if (id === null) break;
@@ -429,9 +475,28 @@ function runDraft(c: Cycle, level: Level, order: readonly number[], shares: Map<
     c.ctx.emit({ type: PLAYER_DRAFTED, date: c.world.date, subjects: [pid(id)], payload: { round: s.round, overall: s.overall, team: clubId }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(clubId) });
     bump(c, 'drafted');
   }
+  recordFuturePicks(c.world, c.season, ledger);
   const und = cohorts.formUndraftedPool(pool, drafted, c.season, c.world.date, c.ctx.source);
   c.ctx.emit({ type: und.emit.type, date: und.emit.date, payload: und.emit.payload, witnesses: und.emit.witnesses, tier: und.emit.tier });
   return und.ids;
+}
+
+/** DT-01: the fixed boards the AI trade rule reads for one draft (each club's grade order, the public order, the chart). */
+function tradeBoard(c: Cycle, level: Level, order: readonly draft.Selection[], rules: RuleSet, pool: readonly number[], userTeam: number | null): DraftTradeBoard {
+  const g = c.grades;
+  const boards = new Map<number, number[]>();
+  const consensus = [...pool].sort((a, b) => g.publicGrade(b) - g.publicGrade(a) || a - b);
+  return {
+    rules, order, consensus,
+    chart: poolChart(consensus.map((id) => g.publicGrade(id)), order.length, param('draftTrade.chartFloorValue')),
+    gradeOf: (club, id) => g.grade(club, id),
+    boardOf: (club) => {
+      let x = boards.get(club);
+      if (!x) { x = [...pool].sort((a, b) => g.grade(club, b) - g.grade(club, a) || a - b); boards.set(club, x); }
+      return x;
+    },
+    exclude: new Set(userTeam === null ? [] : [userTeam]),
+  };
 }
 
 /** One pro league's offseason. */
@@ -446,6 +511,18 @@ function proOffseason(c: Cycle, level: Level): void {
   for (const teamId of order) {
     const roster = new Set(c.world.rosters.get(teamId) ?? []);
     for (const id of c.b.policy?.letWalk?.(c, teamId) ?? []) if (roster.has(id)) release(c, teamId, id, 'contract_expired');
+  }
+  const u0 = c.b.policy?.userBoards?.(c.world);
+  // AK-01, C8.1.1, Art. 8 to 10: AI clubs tag and tender expiring players they keep; the contracts step opens
+  // those contracts at the tag or tender salary (one year).
+  for (const teamId of order) {
+    if (u0 && u0.teamId === teamId) continue;
+    const roster = new Set(c.world.rosters.get(teamId) ?? []);
+    for (const k of c.b.policy?.keepTerms?.(c, teamId) ?? []) {
+      if (!roster.has(k.personId)) continue;
+      c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(k.personId)], payload: { kind: k.how, team: teamId, ...termsPayload(k) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(teamId) });
+      bump(c, `ai_${k.how}`);
+    }
   }
   // C8.1.1, Art. 10: the user's club kept these expiring players at the terms it set (tag, tender, new deal); the
   // contracts step opens their new contracts at those terms.

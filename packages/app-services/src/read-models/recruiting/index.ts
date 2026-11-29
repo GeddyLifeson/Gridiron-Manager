@@ -8,3 +8,7 @@ export {
   type RecruitingBoardInput, type NameSource, type PortalInput,
 } from './model.ts';
 export { recruitingBoardSpec, RECRUITING_BOARD_MODEL, RECRUITING_BOARD_TASKS, type RecruitingBoardParams, type RecruitingBoardSource } from './spec.ts';
+export {
+  buildRecruitingAreasView,
+  type RecruitingAreasInput, type RecruitingAreasView, type StaffAreaView, type AreaPieceView, type AreaBoardRow, type UncoveredRow, type AreaRequestInput, type AreaRequestView,
+} from './areas.ts';

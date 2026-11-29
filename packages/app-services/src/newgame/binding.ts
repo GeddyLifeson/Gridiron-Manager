@@ -125,7 +125,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const gmPolicy = turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}) });
   const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
-    ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
+    ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), stateOfLocation: stateOfLocation(content), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
   const roster = rb
     ? recruiting.movesWithRecruiting(rb, turnover.rosterMovesStep({ ...binding, policy: recruiting.lettersPolicy(binding.policy) }))
@@ -166,7 +166,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
         const pro = alive.filter((t) => turnover.levelOfTeam(w, t.id) === 'pro').length;
         return { topCollegeTeams: alive.length - pro, draftedCount: pro * (lookup.pro(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: turnover.coachEntrants(w), retiredWouldBeCoaches: 0 };
       },
-      names, positionMix: content.levels.pro.rosterMix, homeRegion: () => 'region', kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
+      names, positionMix: content.levels.pro.rosterMix, homeRegion: app.homeState, kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
       ...(rb ? { recruitLeadYears: recruiting.param('cohort.leadYears') } : {}),
     }),
     development: turnover.developmentStep(binding),
@@ -174,6 +174,11 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     ...living,
   }, opts.unboundReason ?? 'owning system not built yet');
   return { systems, schedule, binding, contracts: cb };
+}
+
+/** State code of each reference location (recruiting program regions read it; area pieces are state codes). */
+export function stateOfLocation(content: generation.WorldContent): ReadonlyMap<string, string> {
+  return new Map(content.locations.filter((l) => l.state).map((l) => [l.id, l.state!]));
 }
 
 let catalogue: medical.Catalogue | null = null;
