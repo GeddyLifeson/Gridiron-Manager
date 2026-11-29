@@ -151,6 +151,8 @@ export function FreeAgencyScreen({ view, tab, readOnly, onTab, onIntent }: FreeA
           {view.windowCalls !== null ? <>{' · '}{ft('fa.calls', { used: view.windowCallsUsed, calls: view.windowCalls })}</> : null}
         </p>
         <p data-authority-line="true">{authorityLine(view)}</p>
+        {view.lastReply ? <p role="alert" data-last-reply="true">{view.lastReply}</p> : null}
+        {view.mayAdvance && !readOnly && view.phase !== 'open' ? <button type="button" onClick={() => onIntent({ kind: 'advance' })}>{ft(`fa.advance.${view.phase}`)}</button> : null}
       </div>
       {readOnly ? <p className="gm-line">{ft('fa.readOnly')}</p> : null}
       <div role="tablist">

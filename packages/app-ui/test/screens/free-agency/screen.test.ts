@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Shell, SCREENS } from '../../../src/shell/index.ts';
-import { FREE_AGENCY_SCREEN_ID, FreeAgencyScreen, freeAgencyRoute, ft, money, type FreeAgencyUi, type Tab, type UiMarketRow } from '../../../src/screens/free-agency/index.ts';
+import { FREE_AGENCY_SCREEN_ID, FreeAgencyScreen, freeAgencyRoute, SigningListScreen, ft, money, type FreeAgencyUi, type Tab, type UiMarketRow } from '../../../src/screens/free-agency/index.ts';
 
 const row = (personId: number, over: Partial<UiMarketRow> = {}): UiMarketRow => ({
   personId, name: `Player ${personId}`, position: 'CB', age: 27, priorClubName: 'Carver', cls: 'unrestricted', rights: 'any_club', rightsReason: 'unrestricted (CBA Art. 9 s.1(a))',
@@ -96,5 +96,37 @@ describe('free agency screen (M5, C8, L7)', () => {
     expect(ro).not.toContain(ft('fa.call.button', { name: 'Player 501' }));
     expect(html(view())).not.toMatch(/>fa\.[a-z]/);
     expect(html(view(), 'own')).not.toMatch(/fa\.[a-z_]+\.[a-z_]+/);
+  });
+});
+
+describe('offseason signing list (OD-05)', () => {
+  const sv = {
+    season: 2027, authority: 'decide' as const,
+    market: [
+      { personId: 11, name: 'Free One', position: 'WR', age: 27, listed: 1, pendingFrom: null },
+      { personId: 12, name: 'Pending Two', position: 'CB', age: 29, listed: null, pendingFrom: 'Harbor City' },
+    ],
+    list: [{ personId: 11, name: 'Free One', position: 'WR', age: 27, listed: 1, pendingFrom: null }],
+  };
+  it('shows the list and the market with public facts only, and sends list moves', () => {
+    const sent: unknown[] = [];
+    const out = renderToStaticMarkup(createElement(SigningListScreen, { view: sv, readOnly: false, onIntent: (i) => sent.push(i) }));
+    expect(out).toContain('data-listed="11"');
+    expect(out).toContain('data-free-agent="12"');
+    expect(out).toContain('data-pending="12"');
+    expect(out).toContain('data-list-add="12"');
+    expect(out).not.toContain('data-list-add="11"');
+    expect(out).not.toMatch(/\$\d/); // no ask or price
+  });
+  it('takes no moves while delegated or read only', () => {
+    for (const [view, ro] of [[{ ...sv, authority: 'delegated' as const }, false], [sv, true]] as const) {
+      const out = renderToStaticMarkup(createElement(SigningListScreen, { view, readOnly: ro, onIntent: () => {} }));
+      expect(out).not.toContain('data-list-add');
+      expect(out).not.toContain('data-list-off');
+    }
+  });
+  it('the route shows the signing list when the host has no market view', () => {
+    const out = renderToStaticMarkup(createElement(Shell, { initialPath: '/team/free-agency', routes: { 'team.free_agency': freeAgencyRoute({ view: () => null, dispatch: () => {}, signings: () => sv }) } }));
+    expect(out).toContain('data-signings="2027"');
   });
 });
