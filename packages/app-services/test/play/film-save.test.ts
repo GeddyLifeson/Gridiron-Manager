@@ -67,7 +67,7 @@ describe('film save', () => {
     expect(room.prune(2027, 3)).toEqual([]);
     expect(room.prune(2027, 1)).toEqual([11]);
     expect(room.gameIds).toEqual([12]);
-    expect(room.list('{}').rows.every((r) => r.gameId === 12)).toBe(true);
+    expect(room.list('{}').rows.every((r: { gameId: number }) => r.gameId === 12)).toBe(true);
     await writeFilm(driver, room, codec);
     const again = (await readFilm(driver))!;
     expect(again.gameIds).toEqual([12]);
