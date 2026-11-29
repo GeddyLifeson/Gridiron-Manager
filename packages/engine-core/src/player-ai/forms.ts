@@ -135,13 +135,19 @@ export const SELF_FORMS: Readonly<Record<SelfMotive, Readonly<Partial<Record<Gro
 /** K1.7.2 rule 3 accident forms. `technique` is the D3 attribute whose grade lowers the chance. */
 export type AccidentPrim = 'depth' | 'angle' | 'landmark' | 'falseStep';
 export interface AccidentDef { readonly form: string; readonly prim: AccidentPrim; readonly weight: number }
-export interface CheckpointDef { readonly technique: string; readonly forms: readonly AccidentDef[] }
-const DROP: CheckpointDef = { technique: 'zone_coverage', forms: [{ form: 'dropLandmarkOff', prim: 'landmark', weight: 3 }, { form: 'falseStep', prim: 'falseStep', weight: 1 }] };
+/**
+ * `alsoTechniques`: other D3 grades that do the same job for other positions; the man's best one counts (a tackle
+ * fits his gap with two-gap or one-gap play, an end with edge setting, a corner with run support, D3.6 to D3.8; an
+ * end drops with his zone drop). Before this a generated tackle fitted with a linebacker grade drawn about 20.
+ * A man at one level everywhere (the placeholder roster) is unchanged.
+ */
+export interface CheckpointDef { readonly technique: string; readonly alsoTechniques?: readonly string[]; readonly forms: readonly AccidentDef[] }
+const DROP: CheckpointDef = { technique: 'zone_coverage', alsoTechniques: ['zone_drop'], forms: [{ form: 'dropLandmarkOff', prim: 'landmark', weight: 3 }, { form: 'falseStep', prim: 'falseStep', weight: 1 }] };
 /** Behaviors whose targets are landmarks, so a new target is a moment where precision matters (rule 1). */
 export const CHECKPOINTS: Readonly<Partial<Record<Behavior, CheckpointDef>>> = {
-  route: { technique: 'route_running_intermediate', forms: [{ form: 'routeDepthOff', prim: 'depth', weight: 2 }, { form: 'roundedBreak', prim: 'angle', weight: 2 }] },
+  route: { technique: 'route_running_intermediate', alsoTechniques: ['route_running_backfield'], forms: [{ form: 'routeDepthOff', prim: 'depth', weight: 2 }, { form: 'roundedBreak', prim: 'angle', weight: 2 }] },
   zoneDrop: DROP, deepZone: DROP,
-  runFit: { technique: 'run_fit_technique', forms: [{ form: 'falseStep', prim: 'falseStep', weight: 2 }, { form: 'fitPointOff', prim: 'landmark', weight: 1 }] },
+  runFit: { technique: 'run_fit_technique', alsoTechniques: ['two_gap_control', 'one_gap_penetration', 'edge_setting', 'run_support'], forms: [{ form: 'falseStep', prim: 'falseStep', weight: 2 }, { form: 'fitPointOff', prim: 'landmark', weight: 1 }] },
   pull: { technique: 'pulling', forms: [{ form: 'pullTrackWide', prim: 'angle', weight: 2 }, { form: 'falseStep', prim: 'falseStep', weight: 1 }] },
   kickCoverage: { technique: 'coverage_lane_discipline', forms: [{ form: 'lostLane', prim: 'landmark', weight: 1 }] },
 };

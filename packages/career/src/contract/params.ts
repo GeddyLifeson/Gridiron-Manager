@@ -31,7 +31,8 @@ const ROWS: readonly Row[] = [
   ['causeLegalCostMax', 0.05, 0, 0.2, 'ratio', 'bible', 'E3.3.3'],
   // E3.3.4 the coach leaves early
   ['buyoutDueDays', 75, 0, 180, 'days', 'bible', 'E3.3.4'],
-  ['newEmployerPaysShare', 0.7, 0, 1, 'probability', 'bible', 'E3.3.4'],
+  // 10 of 11 college buyouts of a head coach leaving early were paid by the hiring school, none by the coach (F-coach-exit-0012).
+  ['newEmployerPaysShare', 0.9, 0, 1, 'probability', 'bible', 'E3.3.4'],
   ['buyoutGrossUp', 0.3, 0, 1, 'ratio', 'bible', 'E3.3.4'],
   // E3.3.5 settlements: offer share = top - slope * (expected offset / owed), floor.
   ['settlementTop', 0.85, 0, 1, 'ratio', 'bible', 'E3.3.5'],
