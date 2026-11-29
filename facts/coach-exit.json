@@ -519,7 +519,7 @@
    "id": "F-coach-exit-0010",
    "level": "college",
    "domain": "career",
-   "statement": "Fired-coach settlements: share of the contractual amount actually paid in negotiated settlements ranges widely. College cases found: Beaty/Kansas 2.55 of 3 million (0.85), Muschamp/South Carolina 13 of about 15.5 million (about 0.84, owed figure implied by the article), Bielema/Arkansas 11.9 of 15.4 million (about 0.77, with an offset clause), Chryst/Wisconsin 11 of more than 20 million (at most 0.55, offset possible), Miles/LSU 1.5 of about 12.9 million (about 0.12, a special case), Kelly/LSU 54 of 54 million (1.0, paid in full after a lawsuit).",
+   "statement": "Fired-coach settlements: share of the contractual amount actually paid in negotiated settlements ranges widely. College cases found: Beaty/Kansas 2.55 of 3 million (0.85), Muschamp/South Carolina 13 of about 15.5 million (about 0.84, owed figure implied by the article), Bielema/Arkansas 11.9 of 15.4 million (about 0.77, with an offset clause), Chryst/Wisconsin 11 of more than 20 million (at most 0.55, offset possible), Miles/LSU 1.5 of the 6.5 million still remaining (about 0.23, settled 781 days after the firing), Kelly/LSU 54 of 54 million (1.0, paid in full after a lawsuit).",
    "value": "0.12 to 1.0 by case (most 0.77 to 0.85)",
    "unit": "share of owed amount",
    "validFor": "2016-2025",
@@ -577,10 +577,28 @@
      "independenceGroup": "princeton-ljf",
      "primary": false,
      "quote": "The school eventually agreed to the full amount of $54 million."
+    },
+    {
+     "citation": "CBS Sports, 'Les Miles, LSU agree to buyout settlement', 2018-11-15",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "one-time lump sum payment of $1.5 million of the $6.5 remaining in the original agreement"
+    },
+    {
+     "citation": "Sports Illustrated, 'Why Les Miles left $5 million on the table', 2018-11-15",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "take a $1.5 million lump sum to settle the remaining $6.5 million buyout"
     }
    ],
    "usedBy": [],
-   "notes": "Each case rests on one outlet, so each ratio is 1 of 3 on its own; the existence of a spread from about 0.55 to 1.0 in ordinary cases is supported by 6 independent outlets. Game values 0.85 top and 0.55 floor are consistent with Beaty, Muschamp (top) and Chryst (floor) but are not themselves sourced. Malzahn/Auburn, Weis, Herman/Texas and Frost/Nebraska: no settled-vs-owed pair found (Malzahn $21.45 million owed per AL.com via Saturday Down South, no settlement stated; Herman about $15 million owed, no settlement stated; Frost about $15 million owed, lawsuit filed 2025-12-12, no settlement). Also SI: Franklin negotiated $9 million against a $48.6 million fired-coach buyout, but that was a resignation to take another job, so excluded. No NFL case found. Offset clauses: Fisher/Texas A&M had none ('University will not be entitled to any offset whatsoever in the event that Coach secures any subsequent employment', On3 quoting the contract; owed about $76-77 million, 25 percent lump sum within 60 days, rest annually; no reduced settlement found, so Fisher is not a settlement case); Bielema had a reduction for other income; Chryst's could be reduced by another D-I or pro job. Quotes from summarizing fetches; Miles's $12.9 million figure comes from the same AP page ('due a buyout of around $12.9 million'). Per-case shares (settled/owed): beaty 0.85, muschamp 0.84, bielema 0.77, chryst_max 0.55, miles 0.12, kelly 1.0.",
+   "notes": "Each case rests on one outlet, so each ratio is 1 of 3 on its own; the existence of a spread from about 0.55 to 1.0 in ordinary cases is supported by 6 independent outlets. Game values 0.85 top and 0.55 floor are consistent with Beaty, Muschamp (top) and Chryst (floor) but are not themselves sourced. Malzahn/Auburn, Weis, Herman/Texas and Frost/Nebraska: no settled-vs-owed pair found (Malzahn $21.45 million owed per AL.com via Saturday Down South, no settlement stated; Herman about $15 million owed, no settlement stated; Frost about $15 million owed, lawsuit filed 2025-12-12, no settlement). Also SI: Franklin negotiated $9 million against a $48.6 million fired-coach buyout, but that was a resignation to take another job, so excluded. No NFL case found. Offset clauses: Fisher/Texas A&M had none ('University will not be entitled to any offset whatsoever in the event that Coach secures any subsequent employment', On3 quoting the contract; owed about $76-77 million, 25 percent lump sum within 60 days, rest annually; no reduced settlement found, so Fisher is not a settlement case); Bielema had a reduction for other income; Chryst's could be reduced by another D-I or pro job. Quotes from summarizing fetches; Miles's $12.9 million figure comes from the same AP page ('due a buyout of around $12.9 million'). Per-case shares (settled/owed): beaty 0.85, muschamp 0.84, bielema 0.77, chryst_max 0.55, miles 0.12, kelly 1.0. Correction 2026-11-29 (settlement research pass): CBS Sports 2018-11-15 ('one-time lump sum payment of $1.5 million of the $6.5 remaining') and SI ('settle the remaining $6.5 million buyout') put Miles's base at the remaining 6.5 million, so his share is 0.23, not 0.12; the 12.9/9 million figures are the original totals. Bielema's 11.9 million stayed subject to offset (CBS 2018-01-30, theScore, Arkansas Online). Kelly's 54 million is a full payout after a lawsuit, not a reduced settlement.",
    "status": "Verified",
    "statusHistory": [
     {
@@ -1057,6 +1075,129 @@
      "date": "2026-11-29",
      "status": "Verified",
      "reason": "Status computed by the register from the case outlets (each case one source); the tally itself is ours."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0013",
+   "level": "college",
+   "domain": "career",
+   "statement": "Days from a firing to the signed lump-sum settlement, in the negotiated fired-coach settlements found that ended without a lawsuit: Chryst/Wisconsin about 2 (fired 2022-10-02, 11 million agreed by 2022-10-04), Muschamp/South Carolina 45 (fired 2020-11-15, signed 2020-12-30), Bielema/Arkansas 67 (fired 2017-11-24, agreement reported 2017-12-02, documents 2018-01-30). Median 45. Cases ended after a lawsuit took far longer (Beaty/Kansas 579, Miles/LSU 781) or were full payouts (Kelly/LSU 31 days, after a suit).",
+   "value": 45,
+   "unit": "days (median of 3 cases)",
+   "validFor": "2017-2025",
+   "sources": [
+    {
+     "citation": "ABC Columbia, 'Muschamp settlement details', 2021-01-22",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "abc-columbia",
+     "primary": false,
+     "quote": "The settlement was signed on Dec. 30, 2020"
+    },
+    {
+     "citation": "Saturday Down South, 'Will Muschamp settlement', 2021-01-22",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "saturday-down-south",
+     "primary": false,
+     "quote": "fired on Nov. 15, 2020"
+    },
+    {
+     "citation": "Yahoo Sports, 'Paul Chryst agrees to reduced buyout', 2022-10-04",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "yahoo-sports",
+     "primary": false,
+     "quote": "We agreed to $11 million"
+    },
+    {
+     "citation": "Sportsnaut, 'Paul Chryst agreed to a reduced payment', 2022-10-04",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sportsnaut",
+     "primary": false,
+     "quote": "agreed to a reduced payment"
+    },
+    {
+     "citation": "Arkansas Democrat-Gazette, 'Final deal gives Bielema $11.9M over three years', 2018-01-31 (https://www.arkansasonline.com/news/2018/jan/31/final-deal-gives-bielema-11-9m-over-thr/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "arkansas-online",
+     "primary": false,
+     "quote": "The UA fired Bielema on Nov. 24"
+    },
+    {
+     "citation": "CBS Sports, 'Bret Bielema buyout documents', 2018-01-30",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "up to $11.935 million"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Tally from a summarizing web search pass (quotes as the fetch tool reported them). Each date rests on two outlets; Chryst's firing date is inferred from 'fired Sunday' (Yahoo) and the Oct 1 game. Bielema 8 days if the first reported agreement is used; the signed documents date (67) is used. Three cases is a thin tally: the median is a game value fitted to them, flagged here.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Tally of 3 cases, each date from 2 outlets."
+    }
+   ]
+  },
+  {
+   "id": "F-coach-exit-0014",
+   "level": "pro",
+   "domain": "career",
+   "statement": "NFL: no fired head coach or assistant was found taking a negotiated reduced lump sum; NFL coaching guarantees are offset guarantees (the fired coach has a duty to mitigate), and clubs contest offset (Rhule arbitration over about 5 million, 2023) rather than discount the guarantee.",
+   "value": false,
+   "unit": "boolean (pro clubs offer reduced lump sums)",
+   "validFor": "2021-2026",
+   "sources": [
+    {
+     "citation": "Sports Illustrated, Andrew Brandt, 'Business of Football', 2022-01-19",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Guarantees in coaching contracts are offset guarantees."
+    },
+    {
+     "citation": "Pro Football Network, coaching contracts explainer, 2026-01-05",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pro-football-network",
+     "primary": false,
+     "quote": "the guarantee becomes offsetting, meaning the original team has a lesser burden."
+    },
+    {
+     "citation": "NBC Sports ProFootballTalk, 'Rhule files arbitration claim against Panthers', 2023-02-01",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-pft",
+     "primary": false,
+     "quote": "arbitration claim"
+    }
+   ],
+   "usedBy": [],
+   "notes": "An absence finding: no case found, not a rule text. Gruden's 2021 settlement was after a resignation with no figure. Treat as provisional until a fuller NFL search is done.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Three outlets on offset guarantees; the absence of reduced settlements rests on the search, not a text."
     }
    ]
   }

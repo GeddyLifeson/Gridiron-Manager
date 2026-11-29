@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { contract } from '@gm/career';
 import { turnover, type loop } from '@gm/world';
 import type { JobRecord } from '@gm/schema';
-import { exitReason, monthOfDate, paymentsThrough, settleExit } from '../../../src/read-models/career/exit-money.ts';
+import { answerSettlementOn, exitReason, monthOfDate, paymentsThrough, settleExit, settlementOfferFor, settlementOfferMonth } from '../../../src/read-models/career/exit-money.ts';
 
 // E3.3 money when the user leaves a job: owed pay after a firing, offset by new coaching pay, and the buyout
 // on an early move, read from the career contract module.
@@ -66,5 +66,42 @@ describe('exit money (E3.3)', () => {
     const e = settleExit(w, { jobId: 100, teamId: 10, ended: c }, null);
     expect(e.reason).toBe('head_coach_changed');
     expect(contract.sum(e.owed)).toBe(contract.owedOnEnd(c, monthOfDate(w.date), 'head_coach_changed').owedCents);
+  });
+
+  it('E3.3.5: a fired college head coach gets a lump-sum offer about 45 days on; pro clubs make none', () => {
+    const c = draft('head_coach', 'power_four', 3_000_000_00);
+    const w = world(0, true);
+    const e = settleExit(w, { jobId: 100, teamId: 10, ended: c }, null);
+    const at = settlementOfferMonth(e.month);
+    expect(at - e.month).toBe(1); // F-coach-exit-0013: median 45 days
+    expect(settlementOfferFor(e, 'college', at - 1, () => 0)).toBeNull();
+    expect(settlementOfferFor(e, 'pro', at, () => 0)).toBeNull(); // F-coach-exit-0014
+    const o = settlementOfferFor(e, 'college', at, () => 0)!;
+    expect(o).not.toBeNull();
+    // Out of work: no offset expected, so the share is the top of the formula (0.85, F-coach-exit-0010 cases).
+    expect(o.expectedOffsetCents).toBe(0);
+    expect(o.amountCents / o.owedCents).toBeCloseTo(contract.settlementOfferShare(o.owedCents, 0), 6);
+    expect(o.amountCents).toBeLessThan(o.owedCents);
+    // Accepting: one payment, no offset, and nothing scheduled after it.
+    const done = answerSettlementOn(e, o, true);
+    expect(settlementOfferFor(done, 'college', at + 1, () => 0)).toBeNull();
+    const paid = paymentsThrough(done, at + 40, () => 600_000_00);
+    expect(paid.filter((p) => p.month >= at)).toEqual([{ month: at, scheduledCents: o.amountCents, offsetCents: 0, paidCents: o.amountCents }]);
+    // Declining keeps the payments and no new offer comes (EX-5).
+    const kept = answerSettlementOn(e, o, false);
+    expect(settlementOfferFor(kept, 'college', at + 2, () => 0)).toBeNull();
+    expect(paymentsThrough(kept, at + 1, () => 0).length).toBe(paymentsThrough(e, at + 1, () => 0).length);
+  });
+
+  it('no offer on a move or when the payments after offset already cost the club less', () => {
+    const c = draft('head_coach', 'power_four', 3_000_000_00);
+    const w = world(0, true);
+    const e = settleExit(w, { jobId: 100, teamId: 10, ended: c }, null);
+    const at = settlementOfferMonth(e.month);
+    // A new job paying more than the old one: offset eats every payment if offset is on.
+    const o = settlementOfferFor(e, 'college', at, () => 10_000_000_00);
+    if (c.offset.on) expect(o).toBeNull();
+    const moved = settleExit(world(0, false), { jobId: 100, teamId: 10, ended: c }, job({}));
+    expect(settlementOfferFor(moved, 'college', at, () => 0)).toBeNull();
   });
 });

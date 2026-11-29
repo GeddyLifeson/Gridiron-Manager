@@ -24,9 +24,9 @@ import type { FinanceInput } from './finance.ts';
 import type { LifeInput } from './life.ts';
 import type { JobMarketInput } from './market.ts';
 import { param } from './params.ts';
-import { t } from './text.ts';
+import { money as moneyText, t } from './text.ts';
 import { jobHistoryOf } from './live-tables.ts';
-import { currentSeatPay, monthOfDate, paymentsThrough, settleExit, type ExitMoney } from './exit-money.ts';
+import { answerSettlementOn, currentSeatPay, monthOfDate, paymentsThrough, settleExit, settlementOfferFor, type ExitMoney, type SettlementOffer } from './exit-money.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -193,8 +193,31 @@ export function ensureCoachState(world: LiveWorld, personId: number): CoachState
   return next;
 }
 
+/** The lump-sum offers his old employers have open now (E3.3.5), one per release at most. */
+export function openSettlements(world: LiveWorld, state: CoachState): readonly SettlementOffer[] {
+  const now = monthOfDate(world.date);
+  const out: SettlementOffer[] = [];
+  for (const e of state.exits ?? []) {
+    const o = settlementOfferFor(e, levelOf(world, e.teamId), now, (m) => seatPayOn(state, m));
+    if (o) out.push(o);
+  }
+  return out;
+}
+
+/** His answer to an old employer's open lump-sum offer, kept in his file. */
+export function answerSettlement(world: LiveWorld, personId: number, jobId: number, accept: boolean): { readonly ok: true } | { readonly ok: false; readonly key: string } {
+  const state = coachStateOf(world, personId);
+  if (!state) return { ok: false, key: 'settlement.no_file' };
+  const offer = openSettlements(world, state).find((o) => o.jobId === jobId);
+  if (!offer) return { ok: false, key: 'settlement.no_offer' };
+  const exits = (state.exits ?? []).map((e) => (e.jobId === jobId && !e.settlement ? answerSettlementOn(e, offer, accept) : e));
+  world.systemState.set(COACH_KEY, { ...state, exits });
+  return { ok: true };
+}
+
 export const dateText = (d: WorldDate): string => t('date.day', { season: d.seasonYear, day: d.dayIndex + 1 });
 
+const personName = (world: LiveWorld, id: number): string => { const p = world.people.get(id); return p?.name ? `${p.name.first} ${p.name.last}` : ''; };
 const teamName = (world: LiveWorld, teamId: number): string => (world.teams.find((x) => x.id === teamId) as TeamRecord | undefined)?.identity?.name ?? '';
 
 /** Inputs of the four screens the file feeds, in the shapes the builders take (rights come from the caller). */
@@ -256,7 +279,17 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
         },
         // E4.4.1 signs from the world's record of his seat (own: news; his head coach's, heard on staff, E4.7.1).
         signs: turnover.userSecurityOf(world).signs.map((x) => ({ sign: x.sign, date: { seasonYear: x.season, dayIndex: x.dayIndex }, source: x.about === 'own' ? 'news' as const : 'staff' as const })),
-        applications, interviews: [], offers: [], today, dateText,
+        applications,
+        // L4.2.1: his club's answer to each interview request it was asked (refused ones end the application).
+        interviews: tracked ? jobs.applications.filter((a) => a.permission?.needed).map((a) => ({
+          openingId: a.seatId, date: { seasonYear: a.season, dayIndex: 0 }, with: teamName(world, a.teamId),
+          stage: t(a.permission!.granted ? 'market.permission.granted' : 'market.permission.refused', { rule: t(a.permission!.ruleText) }),
+        })).concat(jobs.applications.flatMap((a) => (a.staffHires ?? []).map((h) => ({
+          // E2.4.3: what became of each coach he named once he took the head chair.
+          openingId: a.seatId, date: { seasonYear: a.season, dayIndex: 0 }, with: personName(world, h.personId),
+          stage: t(`market.staffHire.${h.outcome}`, h.ruleText ? { rule: t(h.ruleText) } : {}),
+        })))) : [],
+        offers: [], today, dateText,
       };
     },
     finance: (rights) => {
@@ -277,7 +310,13 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
       }
       return {
         rights, currency: 'USD', sheets: [{ date: dateText(state.money.opened), sheet: state.money.opening }], entries, lastYear: null,
-        advisers: [], offers: [], settings: { riskLevel: state.money.riskLevel, savingsRate: state.money.savingsRate },
+        advisers: [],
+        offers: openSettlements(world, state).map((o) => ({
+          id: `settlement:${o.jobId}`, kind: 'settlement',
+          terms: t('finance.settlementTerms', { team: teamName(world, o.teamId), amount: moneyText(o.amountCents), owed: moneyText(o.owedCents), offset: moneyText(o.expectedOffsetCents), advice: t(`finance.advice.${o.agentSays}`) }),
+          deadline: t('finance.settlementOpen'),
+        })),
+        settings: { riskLevel: state.money.riskLevel, savingsRate: state.money.savingsRate },
         yearlyTakeHomeCents: ownPay, // CS-7
       };
     },

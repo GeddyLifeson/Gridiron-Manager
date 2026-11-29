@@ -17,6 +17,10 @@
 //   EX-3 offset reads only coaching pay (his new seat's band median, MO-05); other football and outside
 //        income are 0 until the world pays them. The market floor (E3.3.2 rule 4) never triggers, since the
 //        new salary is the band median itself.
+//   EX-5 a settlement offer, once made, stays open until he answers or the payments end; a declined offer is
+//        not made again (no case read shows a second offer).
+//   EX-6 the expected offset the club and his agent weigh is his coaching pay at the offer month carried over
+//        every month still owed (EX-3's pay read, assumed to last).
 //   EX-4 the old club's charge for what it owes him is not posted to a club ledger: off-screen clubs carry
 //        no coach contracts (turnover TO-04), so only his own file records the money.
 import { contract } from '@gm/career';
@@ -54,6 +58,74 @@ export interface ExitMoney {
   readonly buyout: ExitBuyout | null;
   /** Why no buyout was owed on an early move, when none was. */
   readonly free: 'retired' | 'no_buyout' | 'promotion_waiver' | 'club_released' | null;
+  /** His answer to the old employer's lump-sum offer (E3.3.5), once given. */
+  readonly settlement?: { readonly answer: 'accepted' | 'declined'; readonly month: number; readonly amountCents: number };
+}
+
+// ---- E3.3.5 settlement offer ----
+
+/**
+ * Days from a firing to the signed lump-sum settlement in the negotiated cases that ended without a lawsuit:
+ * Chryst 2, Muschamp 45, Bielema 67 (signed documents); the median is the offer date (F-coach-exit-0013).
+ */
+export const SETTLEMENT_OFFER_DAYS = 45;
+/**
+ * Levels whose clubs offer a reduced lump sum. College only: no NFL coach was found taking a negotiated
+ * reduced lump sum, and NFL coaching guarantees are offset guarantees the clubs contest rather than
+ * discount (F-coach-exit-0014). A table, so no code tests a level word (P1.3.3).
+ */
+export const SETTLEMENT_LEVELS: Readonly<Record<string, boolean>> = { college: true, pro: false };
+
+export interface SettlementOffer {
+  readonly jobId: number;
+  readonly teamId: number;
+  /** Contract month the offer is made. */
+  readonly month: number;
+  /** Nominal amount still owed from that month, before offset. */
+  readonly owedCents: number;
+  /** What the payments are expected to lose to offset (EX-6). */
+  readonly expectedOffsetCents: number;
+  readonly amountCents: number;
+  /** His agent's advice (E3.3.5: the coach weighs the lump sum against the payments after offset). */
+  readonly agentSays: 'take' | 'keep_payments';
+}
+
+/** Contract month of the offer after a release dated `month`. */
+export const settlementOfferMonth = (month: number): number => month + Math.round(SETTLEMENT_OFFER_DAYS / (DAYS_PER_YEAR / 12));
+
+/**
+ * The old employer's lump-sum offer on a release (E3.3.5), or null: none on a move or a term run out, none at a
+ * level whose clubs do not settle, none once answered, none before the offer month or after the last payment.
+ * The club offers only when the lump sum costs it less than the payments it expects to make after offset
+ * ("the club offers when its estimate of future offsets is low"); the share is the career contract formula.
+ */
+export function settlementOfferFor(e: ExitMoney, level: string | null, now: number, seatPayOn: (month: number) => number): SettlementOffer | null {
+  if (e.reason !== 'fired_without_cause' && e.reason !== 'head_coach_changed') return null;
+  if (level === null || SETTLEMENT_LEVELS[level] !== true || e.settlement) return null;
+  const at = settlementOfferMonth(e.month);
+  if (now < at) return null;
+  const left = e.owed.filter((m) => m.month >= now);
+  if (left.length === 0) return null;
+  const owedCents = left.reduce((a, m) => a + m.cents, 0);
+  const pay = seatPayOn(now); // EX-6
+  const expectedOffsetCents = e.ended.offset.on ? left.reduce((a, m) => a + Math.min(m.cents, Math.round(pay / 12)), 0) : 0;
+  const amountCents = contract.settlementOffer(owedCents, expectedOffsetCents);
+  if (amountCents >= owedCents - expectedOffsetCents) return null;
+  return {
+    jobId: e.jobId, teamId: e.teamId, month: now, owedCents, expectedOffsetCents, amountCents,
+    agentSays: contract.coachAcceptsSettlement(amountCents, owedCents, expectedOffsetCents) ? 'take' : 'keep_payments',
+  };
+}
+
+/**
+ * His answer to an open offer. Accepting closes the contract (contract.settle: no later payments, no offset)
+ * for one payment now; `ended` keeps the terms the payments before it were made under.
+ */
+export function answerSettlementOn(e: ExitMoney, offer: SettlementOffer, accept: boolean): ExitMoney {
+  return {
+    ...e,
+    settlement: { answer: accept ? 'accepted' : 'declined', month: offer.month, amountCents: accept ? offer.amountCents : 0 },
+  };
 }
 
 /** EX-1: the contract month of a world date. */
@@ -111,11 +183,13 @@ export interface ExitPayment {
  * chair he held in that month, or 0 with none.
  */
 export function paymentsThrough(e: ExitMoney, throughMonth: number, seatPayOn: (month: number) => number): readonly ExitPayment[] {
-  return e.owed.filter((m) => m.month <= throughMonth).map((m) => {
+  const settled = e.settlement?.answer === 'accepted' ? e.settlement : null;
+  const lump: ExitPayment[] = settled && settled.month <= throughMonth ? [{ month: settled.month, scheduledCents: settled.amountCents, offsetCents: 0, paidCents: settled.amountCents }] : [];
+  return [...e.owed.filter((m) => m.month <= throughMonth && (!settled || m.month < settled.month)).map((m) => {
     const annual = seatPayOn(m.month);
     const r = contract.applyOffset(e.ended, m.cents, { coachingCents: Math.round(annual / 12), otherFootballCents: 0, nonFootballCents: 0 }, { newAnnualSalaryCents: annual, newBandMedianCents: annual });
     return { month: m.month, scheduledCents: m.cents, offsetCents: r.offsetCents, paidCents: r.paidCents };
-  });
+  }), ...lump];
 }
 
 /** Yearly pay of the chair he holds now, for offset (EX-3). */

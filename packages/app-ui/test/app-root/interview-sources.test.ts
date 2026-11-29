@@ -44,6 +44,7 @@ describe('his job applications (job market apply button, coach.interview)', () =
       recordTask: (taskId) => { log.push(['task', taskId]); return { ok: true, grade: 1 }; },
       work: () => null,
       handIn: (taskId) => { log.push(['hand_in', taskId]); return { ok: true, grade: 1 }; },
+      nameStaff: (ids) => { log.push(['staff', ids]); return { ok: true }; },
     };
   }
   it('the apply button sends the chair to the world and ignores other intents', () => {
@@ -60,6 +61,18 @@ describe('his job applications (job market apply button, coach.interview)', () =
     const src = interviewSources({ sit: s }).interviews!.sit!;
     expect(src.view()).toBe(sitView);
     src.answerOffer!(true);
-    expect(s.log).toEqual([['offer', true]]);
+    src.nameStaff!([7, 3]);
+    expect(s.log).toEqual([['offer', true], ['staff', [7, 3]]]);
+  });
+  it('the finance answer goes to the career host as accept or decline', () => {
+    const calls: unknown[] = [];
+    let redraws = 0;
+    const host = { answerFinanceOffer: (id: string, accept: boolean) => { calls.push([id, accept]); return { ok: true as const }; } } as unknown as Parameters<typeof applyIntent>[2];
+    const on = applyIntent(null, () => { redraws++; }, host);
+    on({} as never, { command: 'finance.answer_offer', target: 'settlement:12', value: 'accept' });
+    on({} as never, { command: 'finance.answer_offer', target: 'settlement:12', value: 'maybe' });
+    on({} as never, { command: 'market.apply', target: 3 });
+    expect(calls).toEqual([['settlement:12', true]]);
+    expect(redraws).toBe(1);
   });
 });

@@ -91,15 +91,21 @@ export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHo
       recordTask: (taskId, items) => { if (sit.recordTask(taskId, items).ok) redraw?.(); },
       work: (taskId) => sit.work(taskId),
       handIn: (taskId, answers) => { if (sit.handIn(taskId, answers).ok) redraw?.(); },
+      nameStaff: (ids) => { if (sit.nameStaff(ids).ok) redraw?.(); },
     };
   }
   return out.hire || out.sit ? { interviews: out } : {};
 }
 
-/** The job market's apply button (`market.apply`, target the opening's chair) over the world's held chairs. */
-export function applyIntent(sit: interviewRoom.SitHost, redraw?: () => void): NonNullable<NonNullable<RouteSources['career']>['onIntent']> {
+/**
+ * The job market's apply button (`market.apply`, target the opening's chair) over the world's held chairs, and
+ * the finance screen's answer to an old employer's lump-sum offer (`finance.answer_offer`, value accept or decline).
+ */
+export function applyIntent(sit: interviewRoom.SitHost | null, redraw?: () => void, host?: careerScreens.CareerHost): NonNullable<NonNullable<RouteSources['career']>['onIntent']> {
   return (_p, i) => {
-    if (i.command !== 'market.apply' || typeof i.target !== 'number') return;
-    if (sit.apply(i.target).ok) redraw?.();
+    if (i.command === 'market.apply' && typeof i.target === 'number' && sit) { if (sit.apply(i.target).ok) redraw?.(); return; }
+    if (i.command === 'finance.answer_offer' && typeof i.target === 'string' && host && (i.value === 'accept' || i.value === 'decline')) {
+      if (host.answerFinanceOffer(i.target, i.value === 'accept').ok) redraw?.();
+    }
   };
 }

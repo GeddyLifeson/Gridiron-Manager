@@ -22,7 +22,7 @@ function stubWorld(o: interviews.Opening = opening): loop.LiveWorld {
     competitions: [{ id: 1, level: 'pro', ruleSetId: 'pro_2026', leagueRulesId: 'pro_league_2026', teamIds: [2] }],
     people: new Map<number, unknown>([[8, { name: { first: 'Pat', last: 'Owner' } }]]), teams: [{ id: 2, identity: { name: 'Eastport' } }],
     jobs: new Map([[SEAT, { id: SEAT, teamId: 2, rung: 7, catalogueId: 'none', positionId: 'pos:head_coach', holderPersonId: null }]]),
-    systemState: new Map<string, unknown>([[turnover.USER_JOBS_KEY, state]]),
+    systemState: new Map<string, unknown>([[turnover.USER_JOBS_KEY, state]]), seasons: [], staffSeasons: [], status: new Map(),
   } as unknown as loop.LiveWorld;
 }
 

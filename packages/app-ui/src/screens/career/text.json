@@ -23,7 +23,7 @@
   "record.career": "Career", "record.none": "No record", "record.demonstrated": "What the record shows", "record.certified": "Certified results",
   "finance.netWorth": "Net worth", "finance.income": "Income", "finance.taxes": "Taxes", "finance.spending": "Spending", "finance.holdings": "Holdings",
   "finance.advisers": "Advisers", "finance.offers": "Waiting for an answer", "finance.noOffers": "Nothing waiting.", "finance.plan": "Plan",
-  "finance.savingRate": "Saving rate {pct}%", "finance.risk": "Risk: {risk}", "finance.change": "Change plan", "finance.answer": "Answer",
+  "finance.savingRate": "Saving rate {pct}%", "finance.risk": "Risk: {risk}", "finance.change": "Change plan", "finance.answer": "Answer", "finance.accept": "Accept", "finance.decline": "Decline",
   "finance.projection": "In {years} years: {low} to {high} (middle {mid})", "finance.noProjection": "No projection yet.", "finance.return": "{pct}% return",
   "life.hours": "Hours this week", "life.available": "{used} of {available} hours used", "life.sleep": "Sleep", "life.energy": "Energy",
   "trend.better": "getting better", "trend.same": "holding", "trend.worse": "getting worse",
