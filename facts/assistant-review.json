@@ -383,7 +383,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "DERIVED from the tally in research/assistant-departures/tally.csv (summary.md has the method). Staff list = Wikipedia end-of-season staff boxes, head coach and strength staff excluded; fired = a news page says fired, dismissed, not retained, contract not renewed or moved on from. LOWER BOUND: 95 of 197 offseason departures have reason unknown. Adding the 14 'separation unclear' rows gives 6.1 percent. By offseason 3.8, 3.8, 5.3 percent; by team 0 (Chiefs, Lions) to 10.9 percent (Browns). ONE derived source, small sample (12 teams x 3 years), page reads are fetch summaries. The share who left after two straight losing years is 0 of 34 because no sample team had two losing years in a row; 10 of 34 came after one losing year. Quote is a line from summary.md, not a web page.",
+   "notes": "DERIVED from the tally in research/assistant-departures/tally.csv (summary.md has the method). Staff list = Wikipedia end-of-season staff boxes, head coach and strength staff excluded; fired = a news page says fired, dismissed, not retained, contract not renewed or moved on from. LOWER BOUND: 95 of 197 offseason departures have reason unknown. Adding the 14 'separation unclear' rows gives 6.1 percent. By offseason 3.8, 3.8, 5.3 percent; by team 0 (Chiefs, Lions) to 10.9 percent (Browns). ONE derived source, small sample (12 teams x 3 years), page reads are fetch summaries. The share who left after two straight losing years is 0 of 34 because no sample team had two losing years in a row; 10 of 34 came after one losing year. Quote is a line from summary.md, not a web page. 2026-11-29: a lower estimate. The 13 other retained-coach teams let go 8.6% in 2024->2025 (F-assistant-review-0019); all 25 retained teams 7.2% that offseason. A re-pass of the 95 unknowns resolved 41 and found 4 more firings (38 of 790 = 4.8%; research/assistant-departures/unknowns-repass.csv).",
    "status": "1 of 3",
    "statusHistory": [
     {
@@ -524,6 +524,127 @@
      "date": "2026-11-29",
      "status": "2 of 3",
      "reason": "First load: fired list from the tracker count, unit scores from nflverse (two groups)."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0017",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL special teams coordinators let go in the offseason by head coaches who stayed: 26 of 319 team-offseasons, 2012-2025 (8.2 percent a year); independent counts give 4 of 36 (12 stable teams, 2022-2025) and 3 to 4 of 47 (all retained teams, 2025 and 2026 offseasons).",
+   "value": 0.082,
+   "unit": "ratio",
+   "validFor": "2013-2026 offseasons",
+   "sources": [
+    {
+     "citation": "Wikipedia team season pages, final staff boxes, 32 teams 2012-2025, with one news source per coordinator change (Gridiron Manager research, research/assistant-departures/special-teams/README.md, stc_departures.csv)",
+     "locator": "Results, fired / not retained in the offseason",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "gm-wiki-staffbox-2012-2025",
+     "primary": false,
+     "quote": "Fired / not retained in the offseason: 26 of 319, 8.2%; 2012-2021 only 19 of 243 = 7.8%",
+     "value": 0.082
+    },
+    {
+     "citation": "Gridiron Manager research, assistant departures at 12 NFL teams whose head coach stayed, research/assistant-departures/tally.csv with unknowns-repass.csv",
+     "locator": "special teams coordinator rows: DeCamillis, Priefer, Smiley, Schneider",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-staff-tally",
+     "primary": false,
+     "quote": "4 of 36 team-offseasons = 11.1% (3 of 36 = 8.3% before the re-pass)"
+    },
+    {
+     "citation": "Fox Sports and NFL.com 2025 and 2026 coaching trackers, as counted in /mnt/project-files/research/assistant-departures-second-count-2026-11-29.md",
+     "locator": "special teams coordinators fired at retained-HC teams: Smiley, Kotwica, Crossman, McGaughey",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-tracker-count",
+     "primary": false,
+     "quote": "3 of 47 strict = 6.4%, 4 of 47 any tracker = 8.5%"
+    }
+   ],
+   "usedBy": [],
+   "notes": "The three counts use different teams, years and source types; they span 6.4% to 11.1% (small samples) around the largest count's 8.2%, so only the largest carries a value. In-season firings add 5 (9.7%); parted ways add 3 (9.1%). The STC rows of the box count overlap the first tally for 2022-2024; the 2012-2021 part alone gives 7.8%.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0018",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL special teams coordinators let go in the offseason by head coaches who stayed, by the team's season: 14 of 106 after a losing season (13.2 percent), 12 of 213 after a season that was not losing (5.6 percent), 2012-2025. By the special teams unit (EPA per game): 20 of 163 below the league mean (12.3 percent), 6 of 156 above (3.8 percent).",
+   "value": 0.132,
+   "unit": "ratio",
+   "validFor": "2013-2026 offseasons",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, research/assistant-departures/special-teams/README.md and stc_rows.csv (coordinator changes from Wikipedia staff boxes with news reasons)",
+     "locator": "Results, after a losing season",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "gm-wiki-staffbox-2012-2025",
+     "primary": false,
+     "quote": "After a losing season: 14 of 106 = 13.2%. After a season that was not losing: 12 of 213 = 5.6%",
+     "value": 0.132
+    },
+    {
+     "citation": "nflverse nfldata games.csv regular-season scores (https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv) and nflverse play-by-play 2011-2025 (https://github.com/nflverse/nflverse-data/releases/tag/pbp)",
+     "locator": "team records and special teams EPA per game, st_epa.json",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-scores",
+     "primary": false,
+     "quote": "2024 SF special teams EPA -2.76 per game, worst of 32; 2021 GB -1.34, 3rd worst",
+     "value": 0.132
+    }
+   ],
+   "usedBy": [],
+   "notes": "Second value (not losing) 0.056 is in the statement; the game uses both (coach.stcLetGoLosing, coach.stcLetGoOther). The kicking game is the real driver; the game reads the record because world games keep only scores. One set of coordinator changes, two data sources.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "First load."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0019",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL assistant coaches let go in the 2024->2025 offseason at the 13 teams whose head coach stayed and that are not in the first tally: 26 of 303 staff slots (8.6 percent; 11.6 percent with parted ways). With the first tally's 12 teams the same offseason, all 25 retained teams let go 41 of 569 (7.2 percent).",
+   "value": 0.086,
+   "unit": "ratio",
+   "validFor": "2025 offseason",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, research/assistant-departures/other-teams-2025/README.md and departures.csv (2024 and 2025 Wikipedia staff boxes, one news source per departure)",
+     "locator": "Result",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-other-teams-2025",
+     "primary": false,
+     "quote": "Let go: 26 of 303 = 8.6% (upper, with parted ways: 35 of 303 = 11.6%). Reasons found for 69 of 73.",
+     "value": 0.086
+    }
+   ],
+   "usedBy": [],
+   "notes": "Shows F-assistant-review-0012 (4.3%) is low for all retained-coach staffs: its 12 teams were picked for a head coach who lasted four seasons. One offseason only; count 2022->23 and 2023->24 for these teams before refitting the boss floor.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load."
     }
    ]
   }

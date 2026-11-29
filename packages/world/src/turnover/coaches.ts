@@ -605,7 +605,31 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       bump(c, 'coordinator_fired');
       bump(c, `coordinator_fired_${levelOfTeam(c.world, t.id)}`);
     }
+    specialTeamsReview(c, t.id, l, head.holderPersonId);
   }
+}
+
+/**
+ * TO-33: a special teams coordinator answers to the season, not to the staff-work floor (SR-8). World games keep
+ * no kicking-game score, so the head coach's call reads the team's record: after a losing season the coordinator is
+ * let go with chance `coach.stcLetGoLosing`, otherwise `coach.stcLetGoOther`. Read from 319 NFL team-offseasons
+ * whose head coach stayed, 2012-2025 (F-assistant-review-0018): 14 of 106 after a losing season, 12 of 213 after
+ * the rest. Real firings follow the kicking game (20 of the 26 units were below the league mean in special teams
+ * EPA); the record stands in for it until games keep one.
+ */
+function specialTeamsReview(c: Cycle, teamId: number, l: SeasonLine, headId: number): void {
+  const losing = l.wins < l.games / 2;
+  if (!stream(c.world.seed, STREAM_COACHES, ['st_review', teamId, c.season]).chance(param(losing ? 'coach.stcLetGoLosing' : 'coach.stcLetGoOther'))) return;
+  const coord = jobsOf(c, teamId).find((j) => j.positionId === 'pos:special_teams_coordinator');
+  if (!coord || coord.holderPersonId === null || coord.holderPersonId === headId) return;
+  const id = coord.holderPersonId;
+  for (const j of vacatePerson(c, id)) open(c, teamId, j.rung, 'released');
+  if (id === c.world.userPersonId) noteExit(c.world, { teamId, seatId: coord.id, rung: coord.rung, midSeason: false, role: 'coordinator' });
+  else toPool(c, id);
+  record(c, staffSearch.EVENT.fired, teamId, id, { seatId: coord.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
+  bump(c, 'coordinator_fired');
+  bump(c, `coordinator_fired_${levelOfTeam(c.world, teamId)}`);
+  bump(c, `st_coordinator_fired_${levelOfTeam(c.world, teamId)}`);
 }
 
 function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
