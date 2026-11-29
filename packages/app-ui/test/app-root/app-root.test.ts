@@ -92,9 +92,12 @@ const LIVE_MS = 6000; // virtual time from a committed call to the next dead bal
 /** Plays the open game to the final whistle by keys (the season session test's loop): default prompts, a cycling pick. */
 function playByKeys(session: GameSession): number {
   let pick = 0, lastOpen = -1, stuck = 0, keys = 0;
+  // The head coach says before the game that he calls every unit himself (coordinators call by default, Marlon 19:15).
+  if (session.hasStaff) for (const u of ['offense', 'defense', 'special_teams'] as const) session.takeOver(u);
   for (let guard = 0; guard < 20000 && !session.final; guard++) {
     const s = session.driver.state;
     if (session.holding) { session.wait(LIVE_MS); continue; }
+    if (session.watching) { session.wait(LIVE_MS); session.resumeWatch(); continue; }
     const p = session.pending;
     if (p?.late) { session.wait(1000); continue; }
     if (!p || !s.open) throw new Error('session waits with no open request');

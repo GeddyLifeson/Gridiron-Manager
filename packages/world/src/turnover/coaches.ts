@@ -82,7 +82,7 @@ export interface CoachState {
   /** The season's results array (the loop replaces it at the season point) and how many rows were read. */
   results: GameResult[] | null;
   seen: number;
-  /** Coaches who left football last offseason (retired or not wanted), for the entrant count (E2.3.4 rule 5). */
+  /** Coaches who left football last offseason from a chair or the former-holders pool (retired or not wanted), for the entrant count (E2.3.4 rule 5). Entrants never hired are not counted. */
   exits: number;
   /** Chairs at rungs 0 to 2 filled from outside, or left open, last offseason (TO-15). */
   bottomDemand: number;
@@ -562,9 +562,15 @@ function retirements(c: Cycle): void {
     exits++; inJob++;
   }
   const cycles = loopParam('career.jobCyclesBeforeLeaving');
+  // E2.3.4 rule 5 replaces exits from the staffs. An entrant who never held a chair leaves no chair behind, so
+  // he is not an exit: counting him fed the entrant count back into itself (each wave about 1.4x the last).
+  const formerHolders = new Set(c.world.pools.get(COACH_POOL) ?? []);
   for (const id of poolIds(c)) {
     const p = c.world.people.get(id)!;
     const note = c.st.careers.get(id);
+    // An entrant never hired has no note (or one cleared on hiring): the first season seen waiting starts
+    // the count, so X12.1.2 `jobCyclesBeforeLeaving` drains the entry pool as it drains the coach pool.
+    if (note?.outSince == null) c.st.careers.set(id, { lastRung: note?.lastRung ?? 0, side: note?.side ?? 'offense', outSince: c.season });
     const out = note?.outSince ?? c.season;
     const years = c.season - out;
     const h = possible(market.retireHazard({ age: ageIn(p, c.season), yearsWithoutJob: years, healthBurden: 0, wealthIndependence: 0, importedReal: p.origin === 'imported' }));
@@ -574,7 +580,7 @@ function retirements(c: Cycle): void {
     c.ctx.markOutOfFootball(id);
     if (!retire) c.ctx.emit({ type: LEFT_UNSIGNED, date: c.world.date, subjects: [{ kind: 'person', id }], payload: { cycles: years }, witnesses: { kind: 'none' }, tier: 3 });
     bump(c, retire ? 'pool_retired' : 'pool_left');
-    exits++;
+    if (formerHolders.has(id)) exits++;
   }
   bump(c, 'retired_in_job', inJob);
   c.st.exits = exits;
