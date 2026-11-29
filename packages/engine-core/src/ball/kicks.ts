@@ -113,7 +113,7 @@ function angleSd(inp: PlaceKickInput, errorMult: number, p: BallParams): number 
 /** Flies a place kick of a given still-air carry and aim error through the real wind and air. */
 function flyPlaceKick(inp: PlaceKickInput, carryYd: number, errRad: number, wind: Wind, p: BallParams) {
   const g = inp.geometry, planeX = goalPlaneX(g, inp.attackDir);
-  const launch = p['fg.launchDeg']! * DEG;
+  const launch = placeKickLaunchDeg(planeX - inp.holdX, p) * DEG;
   const v = speedForCarry(carryYd < 0 ? 0 : carryYd, launch, 0, g.crossbarHeightYd, p['fg.dragPerYd']!);
   const aim = dAtan2(g.centreY - inp.holdY, planeX - inp.holdX) + errRad;
   const vxy = v * dCos(launch);
@@ -191,6 +191,35 @@ export function estimateMakeChance(inp: PlaceKickInput, op: Omit<OperationInput,
 const MAX_CARRY_YD = 120;
 
 // --- J9.4.3 blocks: the operation side of the race ------------------------------------------------------
+
+/**
+ * Launch angle of a place kick (J9.4.2, J9.4.3): `fg.launchDeg` at `fg.launchRefYd` from the hold to the posts,
+ * steeper by `fg.launchPerYd` for each yard shorter and flatter for each yard longer, within the min and max rows.
+ * A short kick can go up steeply and still carry; a long one is struck flatter (Burke 2010). The carry the leg gives
+ * is solved for this angle, so the angle moves block exposure and wind drift, not the kicker's range.
+ */
+export function placeKickLaunchDeg(trueDistanceYd: number, p: BallParams): number {
+  const a = p['fg.launchDeg']! + p['fg.launchPerYd']! * (p['fg.launchRefYd']! - trueDistanceYd);
+  const lo = p['fg.launchMinDeg']!, hi = p['fg.launchMaxDeg']!;
+  return a < lo ? lo : a > hi ? hi : a;
+}
+
+/** Height of a kick when it has gone `alongYd` over the ground from the foot (drag left out over these few yards). */
+export function kickHeightAtYd(startH: number, vxy: number, vh: number, alongYd: number): number {
+  if (!(vxy > 0)) return startH;
+  const t = alongYd / vxy;
+  return startH + vh * t - 0.5 * GRAVITY_YPS2 * t * t;
+}
+
+/**
+ * One rusher's chance to get a hand on the kick (J9.4.3): `logistic(b0 - clearPerYd * clearance - latPerYd * miss)`,
+ * where clearance is the ball's height over his reach where it passes him (negative: the ball comes through his hands)
+ * and miss is how far outside his hands' width it passes.
+ */
+export function rusherBlockChance(clearanceYd: number, lateralMissYd: number, b0: number, p: BallParams): number {
+  const miss = lateralMissYd > 0 ? lateralMissYd : 0;
+  return logistic(b0 - p['block.clearPerYd']! * clearanceYd - p['block.latPerYd']! * miss);
+}
 
 /** Distance from the line to the block point for a field goal or a punt (J9.4.3). */
 export function blockPointYd(kind: 'field_goal' | 'punt', p: BallParams): number {

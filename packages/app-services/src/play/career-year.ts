@@ -30,6 +30,7 @@ import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
+import { runStaffWorkWeek, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
@@ -125,6 +126,8 @@ export class CareerYear {
   private rosterState: roster.LeagueRosters | null = null;
   /** Practices and seat games folded into the scouting desk by the last pass. */
   private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number } = { practices: [], gamesSeen: 0 };
+  /** The user's staff week graded at the last pass (S3.1.1), or null when he holds no seat with duties. */
+  lastStaffWeek: UserWeek | null = null;
 
   private constructor(o: CareerYearOptions, season: SeasonPlay | null) {
     this.world = o.world;
@@ -399,6 +402,16 @@ export class CareerYear {
     }
   }
 
+  /** The staff work week's view of this career year: the season's film and fixtures, and the team id join. */
+  staffWorkContext(): StaffWeekContext {
+    const sp = this.season;
+    const spec = sp.built.spec;
+    return {
+      world: this.world, level: this.level, worldTeamOf: (id) => this.worldTeamOf(id),
+      season: { film: sp.film, season: spec.season, week: sp.state.week, over: this.over(), teams: spec.teams.map((t) => t.id), fixtures: spec.fixtures },
+    };
+  }
+
   /** The world's weekly pass, after the season session's step, while the world's season has weeks left. */
   private worldPass(): void {
     // The week's practice (the user's plans or the staff week), then the staff's eye on it and on the seat's game.
@@ -408,6 +421,8 @@ export class CareerYear {
     const seen = this.inject();
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
     this.lastPass = { practices, gamesSeen: seen.length };
+    // The staff work week (S3.1.1): the week just worked is graded against the film, and the coming week opens.
+    this.lastStaffWeek = runStaffWorkWeek(this.staffWorkContext());
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
   }
 
