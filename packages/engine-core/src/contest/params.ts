@@ -59,7 +59,9 @@ export const PARAMS: ParamFile = {
       ['passBlock.gLosing', 1.0, 0.8, 1.0, 'share of free speed', 'b'],
       // J6.2.1 states 0.35. Tuned to 0.15 against the pro sack rate (48 tick-engine games: 0.35 gave 10.0% sacks,
       // 0.15 gave 8.4%; real 6.9%), so the row is no longer the bible's number and is marked as this module's.
-      ['passBlock.gEven', 0.1, 0.1, 0.7, 'share of free speed', 'a'], // tuned from 0.15 with pressure.*: pressure 51% to 38% of dropbacks (J15.4.2)
+      // Back to 0.15 on position bodies (slower, heavier linemen; margins pass 22): 0.1 gave pressure 33%, cmp 66.6%, y/a 7.6;
+      // 0.15 gives 34%, 65.2%, 7.29 (F-measured-rate-0109/0110 29.8 to 35.3%, 0071 64.6%, 0072 7.06).
+      ['passBlock.gEven', 0.15, 0.1, 0.7, 'share of free speed', 'a'],
       ['passBlock.gWinning', 0, 0, 0.2, 'share of free speed', 'b'],
       ['passBlock.counterThreshold', 0.4, 0.2, 0.8, 'A', 'b'],
       ['passBlock.counterHoldS', 0.5, 0.2, 1.0, 's', 'b'],
@@ -101,7 +103,9 @@ export const PARAMS: ParamFile = {
     ...group('pressure and sack', 'J6.2.5', RUSH, [
       ['pressure.distYd', 1.2, 1.0, 3.0, 'yd', 'b'], // tuned from 2.0: a rusher two yards off a quarterback who completes 62% was not charted pressure (real pressured completion 48.1%)
       ['pressure.timeS', 0.3, 0.3, 1.0, 's', 'b'], // tuned from 0.6 with pressure.distYd
-      ['sack.beta0', 0.5, 0, 2.5, 'logit', 'b'], // tuned from 1.4: with the throwaway answer, sack rate 8.9% against real 6.9% (J15)
+      // Tuned 1.4 -> 0.5 on flat bodies (sacks 8.9% v 6.9%), then 0.5 -> 1.6 on position bodies (margins pass 22: 0.5 gave
+      // 4.85%, 1.6 with passBlock.gEven 0.15 gives 6.95% against F-measured-rate-0080 6.9%).
+      ['sack.beta0', 1.6, 0, 2.5, 'logit', 'b'],
       ['sack.beta1', 0.5, 0.1, 1.2, 'logit/z', 'b'],
       ['sack.blindside', 0.6, 0, 1.5, 'logit', 'b'],
       ['sack.movingAway', -0.5, -1.5, 0, 'logit', 'b'],
@@ -230,7 +234,9 @@ export const PARAMS: ParamFile = {
 
     // J6.6.1 tackle attempt
     ...group('tackle attempt', 'J6.6.1', TACKLE, [
-      ['tackle.beta0', 1.7, 0.5, 3.0, 'logit', 'b'],
+      // J6.6.1 b value. Tuned from 1.7 on position bodies (margins pass 21/22): 1.7 failed 14.9 tackles a defense-game
+      // (22.7% of attempts); 2.45 fails 7.4 (12.7%) against F-measured-rate-0506 (6 to 10 a team-game, SIS/PFF/NGS) and 0507 (NGS 13%).
+      ['tackle.beta0', 2.45, 0.5, 3.0, 'logit', 'b'],
       // J6.6.1 states 0.5. Fitted to the real spread between players (PFR advanced tables, 2018 to 2025, one
       // charting source: 1 of 3): missed tackle rate true-talent sd 2.53 points on 8.97%, 0.31 logit per defender
       // sd; broken tackles per rush 0.35 logit per back sd (0.59 per reception). 104 tick games at 55 v 45: 0.5

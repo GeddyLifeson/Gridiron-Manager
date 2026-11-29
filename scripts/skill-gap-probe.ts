@@ -33,10 +33,10 @@ const only = opt.attr ? new RegExp(opt.attr) : null;
 const not = opt.not ? new RegExp(opt.not) : null;
 const base = Number(opt.base ?? '50');
 function team(side: 0 | 1, iss: number) {
-  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, opt.bodies === 'profile' ? 'profile' : 'flat') as any;
+  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, opt.bodies === 'flat' ? 'flat' : 'profile') as any;
   // bodySlots=<regex> (with bodies=profile): only slots whose profile position matches (OT, IOL, EDGE, DT, RB, ...) keep their
   // profile body; bodyPart=size|tests keeps only that half of it. The rest go back to the flat body.
-  if (opt.bodies === 'profile' && (opt.bodySlots || opt.bodyPart)) {
+  if (opt.bodies !== 'flat' && (opt.bodySlots || opt.bodyPart)) {
     const flat = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, 'flat') as any;
     const re = opt.bodySlots ? new RegExp(opt.bodySlots) : null;
     // Same as PLACEHOLDER_SLOT_PROFILE in packages/world/src/season/real-game.ts (not exported from the barrel).

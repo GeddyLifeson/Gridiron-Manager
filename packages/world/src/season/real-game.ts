@@ -84,9 +84,10 @@ export const PLACEHOLDER_SLOT_PROFILE: Readonly<Record<(typeof UNITS)[number], r
 };
 
 /**
- * Body of a placeholder slot. 'flat' (default): every man 74 in, 220 lb, 4.6 forty, 1.6 ten split. 'profile': the slot's
+ * Body of a placeholder slot. 'profile' (default since margins pass 22): the slot's
  * position mean from the generator's combine profiles (D13.2.2), ten split = forty / the generator's split ratio, so
- * placeholder rosters move like the generated people the world plays with.
+ * placeholder rosters move like the generated people the world plays with. 'flat': every man 74 in, 220 lb, 4.6 forty,
+ * 1.6 ten split (the old default; kept for probes).
  */
 export type PlaceholderBodies = 'flat' | 'profile';
 function slotBody(unit: (typeof UNITS)[number], i: number, bodies: PlaceholderBodies): { heightIn: number; weightLb: number; fortyS: number; tenSplitS: number } {
@@ -97,7 +98,7 @@ function slotBody(unit: (typeof UNITS)[number], i: number, bodies: PlaceholderBo
 }
 
 /** PLACEHOLDER roster: four units of eleven, every grade at `iss`. Not real people, not generated people. */
-export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Record<string, readonly number[]>>, bodies: PlaceholderBodies = 'flat'): SimTeam {
+export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Record<string, readonly number[]>>, bodies: PlaceholderBodies = 'profile'): SimTeam {
   const base = (side + 1) * 1000;
   const players: SimPlayer[] = [];
   const depth: Record<string, number[]> = {};
