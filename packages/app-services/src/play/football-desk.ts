@@ -29,6 +29,7 @@ import { defenseDesignerView, type DefenseDesignerCore, type DefenseDesignerView
 import { consoleConfigFor, staffDraft, toConsoleSheet, type DraftUnit } from '../sheet-bridge/index.ts';
 import type { SheetEntry } from '../commands/game-calling/sheet.ts';
 import { designedPlayDef, type DesignedPlayDef } from './designed-play.ts';
+import { DESK_SAVE_VERSION, decodeDeskValue, encodeDeskValue } from './desk-save.ts';
 
 export type DeskSide = pb.Book;
 export type InstallMode = InstallView['mode'];
@@ -125,6 +126,13 @@ interface Week {
   readonly plans: Record<DraftUnit, GameplanState>;
 }
 
+/** The desk in a career save (plain JSON; see desk-save.ts). The team and rule set come from the season, not the save. */
+export interface FootballDeskSave {
+  readonly v: number;
+  readonly teamId: number;
+  readonly state: unknown;
+}
+
 export class FootballDesk {
   readonly options: FootballDeskOptions;
   readonly rules: RuleSet;
@@ -156,6 +164,35 @@ export class FootballDesk {
     this.killPartId = killPartId;
     this.book = { book, words: pb.defaultWordList(book, 'descriptive'), links: [], history: pb.emptyHistory() };
     this.week = this.freshWeek(null);
+  }
+
+  /** Everything the coach has changed on the desk, for the career save. */
+  save(): FootballDeskSave {
+    return {
+      v: DESK_SAVE_VERSION, teamId: this.options.teamId,
+      state: encodeDeskValue({
+        book: this.book, week: this.week, install: this.install, stamp: this.stamp, lastWeek: this.lastWeek, seq: this.seq, designed: this.designed,
+      }),
+    };
+  }
+
+  /** Puts a saved desk back (a loaded career). Refuses a save of another version or another team's desk. */
+  restore(save: FootballDeskSave): void {
+    if (save.v !== DESK_SAVE_VERSION) throw new Error(`football desk save version ${save.v} is not ${DESK_SAVE_VERSION}`);
+    if (save.teamId !== this.options.teamId) throw new Error(`football desk save is for team ${save.teamId}, not ${this.options.teamId}`);
+    const st = decodeDeskValue(save.state) as {
+      book: PlaybookState; week: Week; install: Record<DeskSide, InstallState>; stamp: number; lastWeek: Partial<Record<DraftUnit, string>>;
+      seq: number; designed: Map<string, DesignedPlayDef>;
+    };
+    this.book = st.book;
+    this.week = st.week;
+    for (const side of Object.keys(this.install) as DeskSide[]) if (st.install[side]) this.install[side] = st.install[side];
+    this.stamp = st.stamp;
+    for (const unit of DRAFT_UNITS) { if (st.lastWeek[unit] === undefined) delete this.lastWeek[unit]; else this.lastWeek[unit] = st.lastWeek[unit]; }
+    this.seq = st.seq;
+    this.designed.clear();
+    for (const [k, d] of st.designed) this.designed.set(k, d);
+    this.version++;
   }
 
   get playbook(): pb.Playbook { return this.book.book; }

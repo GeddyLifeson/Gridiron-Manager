@@ -69,3 +69,48 @@ describe('world service and save (P1.1.3, P5)', () => {
     expect(Object.keys(svc.saveHeader().settings).sort()).toEqual(['retentionProfile', 'worldSize']);
   });
 });
+
+describe('career save header', () => {
+  it('keeps the career recipe, user and summary; a phase 0 world has none', async () => {
+    const p = new MemoryPlatform();
+    const empty = await WorldService.newCareer(p, { saveName: 'e', masterSeedHex: '00000000000000aa', startSeasonYear: 2026 });
+    expect(empty.careerRecipeJson()).toBeNull();
+    await empty.close();
+    const svc = await WorldService.newCareer(p, {
+      saveName: 'c', masterSeedHex: '00000000000000ab', startSeasonYear: 2026,
+      career: { recipeJson: '{"rerun":0}', userPersonId: 501, userJob: 'entry', summary: 'Pat Doe, Harbor State, 2026' },
+    });
+    await svc.close();
+    const back = await WorldService.load(p, 'c');
+    expect(back.careerRecipeJson()).toBe('{"rerun":0}');
+    expect(back.saveHeader().userPersonId).toBe(501);
+    expect(back.saveHeader().userJob).toBe('entry');
+    expect(back.saveHeader().summary).toBe('Pat Doe, Harbor State, 2026');
+  });
+});
+
+describe('career season in the save', () => {
+  it('writes the season over the last one and reads it back after a reload', async () => {
+    const p = new MemoryPlatform();
+    const svc = await WorldService.newCareer(p, { saveName: 'c', masterSeedHex: '00000000000000ac', startSeasonYear: 2026 });
+    expect(await svc.loadSeason()).toBeNull();
+    await svc.saveSeason('{"week":1}');
+    await svc.saveSeason('{"week":2}');
+    await svc.close();
+    const back = await WorldService.load(p, 'c');
+    expect(await back.loadSeason()).toBe('{"week":2}');
+  });
+
+  it('keeps the coach\'s desk beside the season, each in its own row', async () => {
+    const p = new MemoryPlatform();
+    const svc = await WorldService.newCareer(p, { saveName: 'd', masterSeedHex: '00000000000000ad', startSeasonYear: 2026 });
+    expect(await svc.loadDesk()).toBeNull();
+    await svc.saveSeason('{"week":3}');
+    await svc.saveDesk('{"football":1}');
+    await svc.saveDesk('{"football":2}');
+    await svc.close();
+    const back = await WorldService.load(p, 'd');
+    expect(await back.loadDesk()).toBe('{"football":2}');
+    expect(await back.loadSeason()).toBe('{"week":3}');
+  });
+});

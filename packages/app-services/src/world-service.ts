@@ -20,7 +20,15 @@ export interface NewCareerOptions {
   saveName: string;
   masterSeedHex: string;
   startSeasonYear: number;
+  /**
+   * A career from the new-game flow: the recipe that rebuilds its start (JSON of newgame.CareerRecipe),
+   * the user's person, job and a summary line for the load list. Absent makes the phase 0 empty world.
+   */
+  career?: { readonly recipeJson: string; readonly userPersonId: number; readonly userJob: string; readonly summary: string };
 }
+
+/** The header key holding a career save's rebuild recipe. */
+export const CAREER_RECIPE_KEY = 'careerRecipe';
 
 export type CommandOutcome = { ok: true; events: { type: string; detail: string }[] } | { ok: false; reason: string; code: string };
 
@@ -49,15 +57,15 @@ export class WorldService {
       engineVersion: ENGINE_VERSION,
       parameterSetVersion: DUMMY_PARAMETER_SET,
       masterSeed: o.masterSeedHex,
-      generatorOptions: { worldSize: 'small' },
+      generatorOptions: { worldSize: 'small', ...(o.career ? { [CAREER_RECIPE_KEY]: o.career.recipeJson } : {}) },
       contentManifest: contentItems().map((c) => ({ packId: c.id, version: '2026', hash: c.hash })),
       ruleSets: [],
       settings: { worldSize: 'small', retentionProfile: 'standard' },
       certified: true,
       calendar: { seasonYear: o.startSeasonYear, dayIndex: 0 },
-      userPersonId: null,
-      userJob: null,
-      summary: 'Empty world',
+      userPersonId: o.career?.userPersonId ?? null,
+      userJob: o.career?.userJob ?? null,
+      summary: o.career?.summary ?? 'Empty world',
       hashChainHead: CHAIN_GENESIS,
       createdWith: appVersion,
       lastWrittenWith: appVersion,
@@ -108,7 +116,7 @@ export class WorldService {
       ...this.header,
       calendar: r.world.calendar,
       ruleSets: r.world.competitions.map((c) => ({ competitionId: c.id, ruleSetId: c.ruleSetId, leagueRulesId: c.leagueRulesId })),
-      summary: `${r.world.competitions.length} competitions, season ${r.world.calendar.seasonYear}, day ${r.world.calendar.dayIndex}`,
+      summary: this.careerRecipeJson() !== null ? this.header.summary : `${r.world.competitions.length} competitions, season ${r.world.calendar.seasonYear}, day ${r.world.calendar.dayIndex}`,
       hashChainHead: checkpoint?.head ?? this.chainHead,
       lastWrittenWith: `${this.platform.appVersion()} / ${APP_SERVICES_VERSION}`,
     };
@@ -145,6 +153,40 @@ export class WorldService {
   }
 
   saveHeader(): SaveHeader { return this.header; }
+
+  /**
+   * The career's season in progress (JSON of play.SeasonPlaySave: the season state and the seat's game
+   * outcomes), written over the last one and flushed. Its own table; the world state and command log are unchanged.
+   */
+  async saveSeason(json: string): Promise<void> { await this.saveCareerJson('career_season', json); }
+
+  /** The season saved by `saveSeason`, or null when the career has not moved yet. */
+  async loadSeason(): Promise<string | null> { return this.loadCareerJson('career_season'); }
+
+  /** Writes the coach's football desk (playbook, plans, call sheets, drawn plays; JSON) into this save and flushes it. */
+  async saveDesk(json: string): Promise<void> { await this.saveCareerJson('career_desk', json); }
+
+  /** The desk saved by `saveDesk`, or null when the coach has not changed it yet. */
+  async loadDesk(): Promise<string | null> { return this.loadCareerJson('career_desk'); }
+
+  private async saveCareerJson(table: 'career_season' | 'career_desk', json: string): Promise<void> {
+    await this.driver.exec(`CREATE TABLE IF NOT EXISTS ${table} (id INTEGER PRIMARY KEY, json TEXT NOT NULL)`);
+    await this.driver.transaction([{ sql: `INSERT OR REPLACE INTO ${table} (id, json) VALUES (1, ?)`, params: [json] }]);
+    await this.platform.flushSave(this.saveName, this.driver);
+  }
+
+  private async loadCareerJson(table: 'career_season' | 'career_desk'): Promise<string | null> {
+    const t = await this.driver.all<{ n: number }>("SELECT COUNT(*) AS n FROM sqlite_master WHERE type = 'table' AND name = ?", [table]);
+    if (!t[0] || Number(t[0].n) === 0) return null;
+    const rows = await this.driver.all<{ json: string }>(`SELECT json FROM ${table} WHERE id = 1`);
+    return rows[0]?.json ?? null;
+  }
+
+  /** The career recipe (JSON) of a save made by the new-game flow; null for a phase 0 world. */
+  careerRecipeJson(): string | null {
+    const v = this.header.generatorOptions[CAREER_RECIPE_KEY];
+    return typeof v === 'string' ? v : null;
+  }
 
   /** Writes the career's live world (the career year) into this save and flushes the file (P5, X12.1). */
   async saveCareerYear(y: CareerYear): Promise<LiveWorldMeta> {
