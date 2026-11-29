@@ -43,6 +43,8 @@ export interface SideParticipation {
   readonly seasonTeamId: number;
   readonly teamSnaps: { readonly off: number; readonly def: number; readonly st: number };
   readonly players: readonly ParticipantRow[];
+  /** A postseason game (absent on regular-season games and on records filed before the flag). */
+  readonly postseason?: true;
 }
 
 export interface ParticipationGame extends SideParticipation {
@@ -166,4 +168,18 @@ export function positionShare(games: readonly PlayerGame[], slot: string): numbe
   let at = 0, all = 0;
   for (const g of games) { at += g.at[slot] ?? 0; all += g.scrimmageSnaps; }
   return all === 0 ? null : at / all;
+}
+
+/**
+ * His regular-season games this season in which he took at least one snap (offense, defense or special teams):
+ * the appearances the college redshirt line counts (T5.2.1; postseason games do not count, F-college-keys-0008).
+ */
+export function regularAppearances(world: loop.LiveWorld, teamId: number, playerId: number, seasonYear: number): number {
+  let n = 0;
+  for (const g of participationOf(world).games) {
+    if (g.teamId !== teamId || g.seasonYear !== seasonYear || g.postseason) continue;
+    const r = g.players.find((p) => p.id === playerId);
+    if (r && r.off + r.def + r.st > 0) n++;
+  }
+  return n;
 }

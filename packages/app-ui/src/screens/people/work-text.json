@@ -93,6 +93,8 @@
     "mt.demotion.inGame": "benched during the game, talk to him tomorrow",
     "mt.demotion.returned": "the starter is back from injury",
     "mt.players": "Talk to a player",
-    "mt.players.row": "{name} ({role})"
+    "mt.players.row": "{name} ({role})",
+    "mt.roster": "Raise him in the roster meeting",
+    "mt.roster.help": "Argue for him with the general manager in this week's roster meeting, with the role you predict for him. It is logged and checked against what he plays."
   }
 }

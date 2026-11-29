@@ -41,9 +41,10 @@ import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
 import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks, rosterStandings } from './locker-room.ts';
 import { fileParticipation } from './participation.ts';
-import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, userSeat, type PromiseContext, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+import { attendsRosterMeeting, raiseInRosterMeeting, rosterMeetingState, type RaisedPlayer } from './roster-meeting.ts';
 import { buildMeeting, type MeetingView } from '../read-models/meeting/model.ts';
-import type { players as careerPlayers } from '@gm/career';
+import type { bosses as careerBosses, players as careerPlayers } from '@gm/career';
 import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 import { openCircuit, type CircuitContext } from './draft-circuit.ts';
@@ -603,7 +604,7 @@ export class CareerYear {
     if (coachId !== null) for (const id of seen) giveTalks(this.world, this.seatTeamId, coachId, id);
     const locker = lockerRoomWeek(this.world, this.seatTeamId, this.level);
     // One-on-one talks and promises (L1.2, L1.3): due promises are judged on this week's roles.
-    this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId));
+    this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId), this.promiseContext());
     this.lastPass = { practices, gamesSeen: seen.length, locker };
     // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
     ownerWeek(this.world);
@@ -648,7 +649,19 @@ export class CareerYear {
   }
 
   /** Hold a one-on-one talk with a player, optionally with a promise (L1.2.1, L1.3.1). */
-  talkTo(req: TalkRequest): TalkOutcome { return talkTo(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), req); }
+  talkTo(req: TalkRequest): TalkOutcome { return talkTo(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), req, this.promiseContext()); }
+  /** What the promise tests read beyond the world (player-talks PromiseContext): practices, the seat's rules, the season's stage. */
+  promiseContext(): PromiseContext {
+    return { practices: this.practice.history, rule: (k) => this.bound.binding.rule(this.level, k), regularSeasonOver: this.season.stage !== 'regular' };
+  }
+  /** Whether the user sits in the weekly roster meeting (L5.2.3: pro, head coach or coordinator). */
+  get inRosterMeeting(): boolean { return attendsRosterMeeting(this.level, userSeat(this.world, this.seatTeamId).rung); }
+  /** Raise a player in the roster meeting with the role predicted for him (L5.2.3); keeps a speak-to-GM promise. */
+  raiseInRosterMeeting(playerId: number, predicted: careerBosses.PredictedRole): RaisedPlayer {
+    return raiseInRosterMeeting(this.world, this.level, userSeat(this.world, this.seatTeamId).rung, rosterStandings(this.world, this.seatTeamId), playerId, predicted);
+  }
+  /** Players raised in roster meetings so far (L5.2.3). */
+  rosterMeetingLog(): readonly RaisedPlayer[] { return rosterMeetingState(this.world).raised; }
   /** The meeting screen (O4.4.2) about one player, or the promise tracker alone. */
   meeting(subjectId: number | null = null): MeetingView { return buildMeeting(meetingInputs(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), subjectId)); }
   /** Demotion prompts waiting for an answer (L1.2.3). */

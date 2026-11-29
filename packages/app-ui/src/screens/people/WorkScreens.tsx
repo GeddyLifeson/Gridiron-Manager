@@ -172,6 +172,16 @@ function PlayerTalk({ m, text, readOnly, onIntent }: { m: UiMeeting; text: TextO
         {s.imported ? <p className="gm-line" data-imported>{wt('mt.imported')}</p> : null}
         {!m.mayPromise ? <p className="gm-line">{wt('mt.noPromise')}</p> : null}
       </Section>
+      {m.rosterRoles && m.rosterRoles.length ? (
+        <Section title={wt('mt.roster')}>
+          <p className="gm-line">{wt('mt.roster.help')}</p>
+          <p role="group" aria-label={wt('mt.roster')}>
+            {m.rosterRoles.map((r) => (
+              <button key={r} type="button" disabled={readOnly} data-raise={r} onClick={() => onIntent({ kind: 'raiseInMeeting', personId: s.personId, predicted: r })}>{text(`roster.role.${r}`)}</button>
+            ))}
+          </p>
+        </Section>
+      ) : null}
       {m.subjects.map((sub) => (
         <Section key={sub.typeId} title={`${text(sub.textKey)}${sub.major ? ` (${wt('mt.major')})` : ''}`}>
           <ul data-subject={sub.typeId}>
