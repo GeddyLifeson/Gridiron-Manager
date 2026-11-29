@@ -11268,6 +11268,501 @@
      "reason": "Pressure usage research (thread Add pass protection schemes): one provider per cut; the other providers publish other seasons or other definitions."
     }
    ]
+  },
+  {
+   "id": "F-measured-rate-0490",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth down, 1 yard to go: run and pass snaps converted (first down or touchdown) 0.6847 (907 snaps, pro, 2022-2024).",
+   "value": 0.6847,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.6847
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ],
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+  },
+  {
+   "id": "F-measured-rate-0491",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth down, 2 yards to go: run and pass snaps converted (first down or touchdown) 0.5591 (347 snaps, pro, 2022-2024).",
+   "value": 0.5591,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.5591
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ],
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+  },
+  {
+   "id": "F-measured-rate-0492",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth down, 3 yards to go: run and pass snaps converted (first down or touchdown) 0.5311 (241 snaps, pro, 2022-2024).",
+   "value": 0.5311,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.5311
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ],
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+  },
+  {
+   "id": "F-measured-rate-0493",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth down, 4 to 5 yards to go: run and pass snaps converted (first down or touchdown) 0.4864 (294 snaps, pro, 2022-2024).",
+   "value": 0.4864,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.4864
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ],
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+  },
+  {
+   "id": "F-measured-rate-0494",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth down, 6 to 7 yards to go: run and pass snaps converted (first down or touchdown) 0.381 (147 snaps, pro, 2022-2024).",
+   "value": 0.381,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.381
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ],
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+  },
+  {
+   "id": "F-measured-rate-0495",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth down, 8 to 10 yards to go: run and pass snaps converted (first down or touchdown) 0.2841 (176 snaps, pro, 2022-2024).",
+   "value": 0.2841,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.2841
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ],
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+  },
+  {
+   "id": "F-measured-rate-0496",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth down, 11 or more yards to go: run and pass snaps converted (first down or touchdown) 0.1469 (177 snaps, pro, 2022-2024).",
+   "value": 0.1469,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.1469
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ],
+   "notes": "Same-distance third downs (the next rows) agree within sampling error, so the shape is not a small-sample accident; same collection, so not counted as a source."
+  },
+  {
+   "id": "F-measured-rate-0497",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Third down, 1 yard to go: run and pass snaps converted (first down or touchdown) 0.6888 (2561 snaps, pro, 2022-2024).",
+   "value": 0.6888,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.6888
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0498",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Third down, 2 yards to go: run and pass snaps converted (first down or touchdown) 0.5694 (1751 snaps, pro, 2022-2024).",
+   "value": 0.5694,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.5694
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0499",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Third down, 3 yards to go: run and pass snaps converted (first down or touchdown) 0.4889 (1708 snaps, pro, 2022-2024).",
+   "value": 0.4889,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.4889
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0500",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Third down, 4 to 5 yards to go: run and pass snaps converted (first down or touchdown) 0.4543 (3515 snaps, pro, 2022-2024).",
+   "value": 0.4543,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.4543
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0501",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Third down, 6 to 7 yards to go: run and pass snaps converted (first down or touchdown) 0.385 (3203 snaps, pro, 2022-2024).",
+   "value": 0.385,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.385
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0502",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Third down, 8 to 10 yards to go: run and pass snaps converted (first down or touchdown) 0.2979 (4310 snaps, pro, 2022-2024).",
+   "value": 0.2979,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.2979
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0503",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Third down, 11 or more yards to go: run and pass snaps converted (first down or touchdown) 0.1446 (3845 snaps, pro, 2022-2024).",
+   "value": 0.1446,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.1446
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29 for the adviser's conversion curve. One collection (nflverse), so 1 of 3; no outside source gives this band for these seasons."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0504",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth and 1 converted in 2024: 0.715 (pro, 2024 regular season, 298 snaps).",
+   "value": 0.715,
+   "unit": "share",
+   "validFor": "2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.715
+    },
+    {
+     "citation": "Laura Albert, NFL analytics recap of the 2024 regular season, Badger Bracketology (University of Wisconsin-Madison), 2025-01-27",
+     "locator": "bracketology.engr.wisc.edu/nfl-analytics-recap-of-the-2024-regular-season/ : 'teams successfully convert 68.6% and 57.8% fourth downs when there is a distance of 1 or 2 yards'",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wisconsin-recap",
+     "primary": false
+    },
+    {
+     "citation": "Greg Auman, Why NFL offenses are going for it on fourth down more than ever, FOX Sports, 2025-07-01",
+     "locator": "foxsports.com/stories/nfl/why-nfl-offenses-going-fourth-down-more-than-ever : 2024 fourth-and-1 converted 71%",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fox-sports",
+     "primary": false
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed 2026-11-29; Badger Bracketology 68.6% and FOX Sports 71% for the same season agree within sampling error (n about 300, one standard error 0.026). Their own counting rules are not stated, so their values are in the locators, not compared exactly."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0505",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Fourth and 2 converted in 2024: 0.602 (pro, 2024 regular season, 113 snaps).",
+   "value": 0.602,
+   "unit": "share",
+   "validFor": "2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular seasons 2022 to 2024 (815 games), github.com/nflverse/nflverse-data releases; computed by the project",
+     "locator": "research/tuning/conversion-curve/conversion_by_distance.py and conversion_by_distance_output.txt (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.602
+    },
+    {
+     "citation": "Laura Albert, NFL analytics recap of the 2024 regular season, Badger Bracketology (University of Wisconsin-Madison), 2025-01-27",
+     "locator": "bracketology.engr.wisc.edu/nfl-analytics-recap-of-the-2024-regular-season/ : 'teams successfully convert 68.6% and 57.8% fourth downs when there is a distance of 1 or 2 yards'",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wisconsin-recap",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29; Badger Bracketology 57.8% for the same season agrees within sampling error (n about 120, one standard error 0.045)."
+    }
+   ]
   }
  ]
 }
