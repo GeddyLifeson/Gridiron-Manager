@@ -211,6 +211,25 @@ position as the league's best. Nothing here is tuned to hit the targets.
 - OS-02 (Art. 9 s.3). The prior club matches when the offer is within its own walk-away number: he stays at the offer's terms (`player_terms_agreed` kind `offer_sheet_matched`, replacing the tender). Otherwise he joins the new club (`player_signed` and `player_terms_agreed` kind `offer_sheet`) and the new club's pick in the compensation round of this year's draft goes to the prior club (systemState `draft_picks`). Real rate: offer sheets are rare (2006 two, 2010-13 one, Emmanuel Sanders, matched), research file plans/research/ai-keep-offer-sheets-2026-11-29.md; target 0 to 1 a league year (1 of 3).
 - AK-05 (CBA Art. 9 s.2(b)(iv), read on overthecap.com 2026-11-29, primary text). From 2023 the qualifying-offer amounts rise each year by the cap's percentage increase, so a world year with no tender table takes the last sourced table (2026) times the world cap ratio (league `marketRules` `capRatio`). Before this, every year after 2026 had no table and no AI club could tender a restricted player. Measure 2027-31 (before the fix, tender table missing): tags 0, 0, 0, 12, 27, so `aiKeep.tagMarketShare` 0.9 tags too many once unrestricted players exist (real 2 to 15); recalibration open.
 - OS-03. The user's tendered players draw no AI offer sheets yet: that needs a match prompt on the free agent market screen.
+- OS-04. A bidder offers at least one dollar above what it reads the prior club would pay the player (the prior club's
+  general manager profile and team needs applied to the bidder's own grade), since a matched sheet only ties up its cap
+  room for the five-day match window (Art. 9 s.3). The first measure without this read gave 27 sheets in one league year,
+  every one matched, against 0 to 1 a year in the real league. `aiKeep.offerSheetMargin` is then the share by which the
+  bidder's own walk-away number must top that offer.
+- AK-07. The franchise tag reads the position's top salaries in the league year just played, scaled to this year's
+  cap (C6.4.3 rule 3, a one-year cap-percentage average: the world keeps only the contracts still active). Reading
+  this league year's salaries before the market opened priced every tag near the minimum (top five DE salaries all
+  $1.2M in a 75-player pool), so 21-30 clubs tagged a year.
+- AK-08. AI clubs tender a restricted player only where his walk-away number tops the tender by `aiKeep.rfaTenderMargin`.
+  Exclusive-rights tenders keep no margin, but the world tenders 220-480 a year against a real floor of about 36
+  (F-dmkt-0017): the pool itself is too big, since world veterans sign mostly one-year deals (world-market-pay
+  finding), not a keep-terms threshold. Flagged, not tuned.
+- AK-09. With the tag priced from last year's salaries (AK-07), the walk-away test is what binds: only 1 to 4 clubs a
+  year keep an unrestricted player worth his tag, so `aiKeep.tagMarketShare` is 0 and the world tags 1 to 4 players a
+  year (mean 1.8) against 7.7 (2020-26, F-dmkt-0014; 2025 2, 2026 4). The gap is a missing mechanism, not a threshold:
+  real clubs tag when long-term talks fail, and world clubs re-sign every kept player at his market line. Flagged.
+- AK-06. `gmPolicy({ probe })` reports each AI club's best tag ratio and each tendered player's best offer-sheet ratio,
+  so one measure counts tags and sheets for any threshold. Calibration only; play never reads it.
 - TM-01 (C11.6.2, L8.2.5, FM-05). Other clubs' players the user's club reached before the window ride in `UserBoards.earlyContacts`; when the market opens the moves step commits each as the user's own act (`early_contact_player`, source user) into the compliance pipeline, so detection, cases and penalties are the league ladder's, as for AI general managers. The act is committed, never decided, and its gain is 0 wins.
 
 ## Acceptance runs (K7, 10/30/50 seasons)

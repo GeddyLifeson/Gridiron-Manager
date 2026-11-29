@@ -86,7 +86,12 @@ export interface MarketCtx {
 const refuse = (rule: string, message: string, fix: string) => ({ ok: false as const, rule, message, fix });
 
 function rulesOf(c: MarketCtx): RuleSet { return contracts.ruleSetFor(c.contracts, 'pro'); }
-function marketRulesOf(c: MarketCtx): market.MarketRules { return market.marketRules(rulesOf(c), c.world.date.seasonYear); }
+// Art. 9 s.2(b)(iv) (AK-05): tender amounts after the last sourced table follow the world cap, as the AI clubs' do.
+function marketRulesOf(c: MarketCtx): market.MarketRules {
+  const capAt = money.capFromRules(c.contracts.rule, c.contracts.rulesYear);
+  const y = c.world.date.seasonYear;
+  return market.marketRules(rulesOf(c), y, (t) => (capAt(c.world, c.teamId, y) ?? 1) / (capAt(c.world, c.teamId, t) ?? 1));
+}
 function capOf(c: MarketCtx): number { return money.capFromRules(c.contracts.rule, c.contracts.rulesYear)(c.world, c.teamId, c.world.date.seasonYear) ?? 0; }
 
 /** The contract a player's last deal ended with, if the world holds it. */
