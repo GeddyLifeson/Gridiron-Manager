@@ -29,9 +29,7 @@
           "quote": "the average standard deviation for reading is 0.11 and for math is 0.15"
         }
       ],
-      "usedBy": [
-        "league.development.teaching.swing"
-      ],
+      "usedBy": [],
       "notes": "Two independent primary papers. CFR text read from the NBER PDF (pdftotext turns the decimal point into a colon, so the quote stops before the figures). HR quote verbatim from the AER PDF.",
       "status": "Verified",
       "statusHistory": [
@@ -88,9 +86,7 @@
           "quote": "the average standard deviation for reading is 0.11 and for math is 0.15"
         }
       ],
-      "usedBy": [
-        "league.development.teaching.swing"
-      ],
+      "usedBy": [],
       "notes": "Lipsey 2012 shares an author with the 2008 benchmark paper, so both sit in one independence group. The 0.3 ratio is computed here from two independent teacher papers over one benchmark source. Children learning school subjects gain far more per year than pro athletes near their peak, so 0.3 is an upper bound for the game, not a target.",
       "status": "Verified",
       "statusHistory": [
@@ -136,10 +132,7 @@
           "quote": "There does not appear to be any reliably measurable talent that hitting coaches have for inducing big improvements in the hitters under their care."
         }
       ],
-      "usedBy": [
-        "world.teaching.zAtScaleEdge",
-        "league.development.teaching.swing"
-      ],
+      "usedBy": [],
       "notes": "Berri 2009 and Croft 2023 share Berri and Mondello as authors but are separate data sets (NBA, NCAA). Carleton adds of pitching coaches: \"found roughly the same thing\". Carleton warns this does not mean coaches do not matter: big-league players have done most of their development already.",
       "status": "Verified",
       "statusHistory": [
@@ -167,9 +160,7 @@
           "quote": "individual offensive coordinators do seem to play a role in quarterback development"
         }
       ],
-      "usedBy": [
-        "league.development.teaching.swing"
-      ],
+      "usedBy": [],
       "notes": "Full text was blocked to the cloud fetch (Wiley bot wall); effect sizes not read. Next step: read the PDF through the PC browser.",
       "status": "1 of 3",
       "statusHistory": [
