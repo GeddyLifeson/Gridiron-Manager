@@ -5,7 +5,7 @@
 // world, which runs the search with him in the room on its next pass and writes back offered or not.
 import { interviews, positions } from '@gm/career';
 import { turnover, type loop } from '@gm/world';
-import { ROOM_TASKS, chairRules, markSheet, workSheet, type WorkSheet } from './work.ts';
+import { ROOM_TASKS, chairContext, chairRules, markSheet, workSheet, type SheetContext, type WorkSheet } from './work.ts';
 import type { TeachingRules } from '../../teaching/rules.ts';
 import { applySitAction, buildSitView, NEW_SIT, sitApplicant, type ActResult, type SitAction, type SitState, type SitView, type UiOpening } from './model.ts';
 
@@ -82,14 +82,15 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
   };
   const grades = (a: turnover.UserApplication): Readonly<Record<string, number>> => (a.stage === 'interview' ? { ...savedGrades(world, a.seatId), ...(opts.grades?.(a.seatId) ?? {}) } : a.practical);
   const rulesOf = opts.rules ?? ((teamId: number) => chairRules(world, teamId));
-  const sheetFor = (taskId: string): { sheet: WorkSheet; rules: TeachingRules | null } | null => {
+  const sheetFor = (taskId: string): { sheet: WorkSheet; rules: TeachingRules | null; ctx: SheetContext } | null => {
     const a = current();
     if (!a || a.stage !== 'interview' || !a.opening || ROOM_TASKS[taskId] === undefined) return null;
     if (!interviews.PRACTICAL_TASKS[a.opening.group].some((t) => t.id === taskId)) return null;
     if (savedGrades(world, a.seatId)[taskId] !== undefined) return null;
     const rules = rulesOf(a.teamId);
-    const sheet = workSheet(world, taskId, a.seatId, a.season, rules);
-    return sheet ? { sheet, rules } : null;
+    const ctx = chairContext(world, a.teamId);
+    const sheet = workSheet(world, taskId, a.seatId, a.season, rules, ctx);
+    return sheet ? { sheet, rules, ctx } : null;
   };
   const host: SitHost = {
     apply: (seatId) => turnover.applyForJob(world, seatId),
@@ -134,7 +135,7 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
     handIn: (taskId, answers) => {
       const w = sheetFor(taskId);
       if (!w) return { ok: false, key: 'interview.no_task' };
-      return host.recordTask(taskId, markSheet(w.sheet, w.rules, answers));
+      return host.recordTask(taskId, markSheet(w.sheet, w.rules, answers, w.ctx));
     },
   };
   return host;
