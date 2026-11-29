@@ -5,6 +5,7 @@
 import { possible, type RandomStream } from '@gm/schema';
 import { P } from './params.ts';
 import type { MedicalCase } from './types.ts';
+import { answerPress, type ClinicianProfile, type PressAnswer } from './clinicians.ts';
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 
@@ -33,16 +34,19 @@ export interface PressureResult {
  * "cleared with limits" drops a little (authority.physicianState), never for a concussion or a structural
  * injury. Asking the player succeeds by `agreeChance`. Every use costs medical-staff trust.
  */
-export function applyPressure(c: MedicalCase, kind: PressureKind, day: number, who: { toughness: number; trust: number; contractYear: boolean }, s: RandomStream): PressureResult {
+export function applyPressure(c: MedicalCase, kind: PressureKind, day: number, who: { toughness: number; trust: number; contractYear: boolean }, s: RandomStream, trainer?: ClinicianProfile | null): PressureResult & { readonly answer?: PressAnswer } {
   const agrees = s.chance(possible(agreeChance(who.toughness, who.trust, who.contractYear)));
-  const doctorsMovable = !c.protocol && !c.structural;
+  // With a real person in the chair, the bar moves only if he gives way (L8.2.2 answers; drawn after `agrees`).
+  const press = trainer && kind === 'ask_trainer' ? answerPress(trainer, c, s) : null;
+  const doctorsMovable = !c.protocol && !c.structural && (press === null || press.yields);
   const effective = kind === 'ask_trainer' ? doctorsMovable : kind === 'ask_player' ? agrees : kind === 'override_snap_cap';
   const next: MedicalCase = {
     ...c,
     pressureUses: c.pressureUses + 1,
     doctorsPressed: c.doctorsPressed || (kind === 'ask_trainer' && doctorsMovable),
   };
-  return { case: next, log: { caseId: c.id, personId: c.personId, kind, day }, effective, trust: { medicalStaff: -P('medicalTrustCost'), player: 0, room: 0 } };
+  const base = { case: next, log: { caseId: c.id, personId: c.personId, kind, day }, effective, trust: { medicalStaff: -P('medicalTrustCost'), player: 0, room: 0 } };
+  return press ? { ...base, answer: press.answer } : base;
 }
 
 /** After a pressured return goes wrong: trust falls for the player and, at lower weight, for the room. */

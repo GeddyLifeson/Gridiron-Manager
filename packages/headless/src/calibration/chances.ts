@@ -51,10 +51,11 @@ export function mergeCounts(a: ChanceCounts, b: ChanceCounts): ChanceCounts {
 
 const converted = (r: PlayByPlayRow): boolean => r.firstDown || (r.touchdown && !r.interception && !r.fumbleLost);
 
-/** Adds one game's rows (in play order) to the counts. */
-export function countGame(c: ChanceCounts, rows: readonly PlayByPlayRow[]): void {
+/** Adds one game's rows (in play order) to the counts; with `offense`, only that side's snaps, kicks and punts. */
+export function countGame(c: ChanceCounts, rows: readonly PlayByPlayRow[], offense?: 0 | 1): void {
   (c as { games: number }).games++;
   rows.forEach((r, i) => {
+    if (offense !== undefined && r.offense !== offense) return;
     if (r.playKind === 'try' && !r.noPlay) {
       const t = r.kickKind === 'try_kick' ? c.kickTry : r.kickKind === null ? c.twoPoint : null;
       if (t) { t.n++; if (r.resultType === 'try_good') t.hits++; }

@@ -35,14 +35,35 @@ const RUN_BLOCKERS = new Set([code('runBlock'), code('pull'), code('returnBlock'
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);
 
 // D3 grades behind each side of a block (J6.2.1, J6.3.1 inputs). Equal weights until the technique matrix exists.
-const PASS_BLOCK_ATTRS = ['pass_set', 'anchor', 'mirror', 'hand_use_in_protection'] as const;
-const PASS_RUSH_ATTRS = ['get_off', 'power_rush', 'hand_moves', 'speed_rush_and_bend'] as const;
+// Each side is a list of technique mixes, one per kind of player the D3 lists feed into that contest, and a man plays
+// the block with the best of them (techniqueZ): a lineman's pass set, a back's pass protection (D3.3.1), a tight
+// end's (D3.4.2); a lineman's rush, a backer's or a defensive back's blitz technique (D3.7.1, D3.8.1); a tackle's
+// two-gap or one-gap play, an end's edge setting (D3.6.2), a backer's taking on blocks, a corner's run support.
+// Before this every man read the lineman's mix, so a generated back blocked a blitz with pass-set grades drawn about
+// 20 and a generated tackle took on blocks with a linebacker grade drawn about 20 (scripts/world-team-probe.ts).
+// A man at one level everywhere (the placeholder roster) gives exactly the old value.
 // Pad level is the leverage term of a run block (D3 universal attribute, J6.1.1 mLeverage: "the low man wins"). It
 // enters as an equal-weight attribute of the mix, so a player strong everywhere answers exactly as before and pad
 // level alone moves a run block a quarter of the way a whole run-block skill does. The weight is an Assumption:
 // no public source grades pad level per player (research/tuning/dead-skills.md).
-export const RUN_BLOCK_ATTRS = ['zone_run_blocking', 'gap_run_blocking', 'play_strength', 'pad_level'] as const;
-export const RUN_DEFENSE_ATTRS = ['block_shedding', 'taking_on_blocks', 'play_strength', 'pad_level'] as const;
+export type TechniqueMixes = readonly (readonly string[])[];
+const PASS_BLOCK_ATTRS: TechniqueMixes = [['pass_set', 'anchor', 'mirror', 'hand_use_in_protection'], ['pass_protection_technique'], ['tight_end_pass_protection']];
+const PASS_RUSH_ATTRS: TechniqueMixes = [['get_off', 'power_rush', 'hand_moves', 'speed_rush_and_bend'], ['blitz_technique']];
+export const RUN_BLOCK_ATTRS: TechniqueMixes = [
+  ['zone_run_blocking', 'gap_run_blocking', 'play_strength', 'pad_level'], ['inline_run_blocking', 'combination_blocks', 'play_strength', 'pad_level'],
+  ['lead_blocking', 'play_strength'], ['stalk_blocking', 'play_strength'],
+];
+export const RUN_DEFENSE_ATTRS: TechniqueMixes = [
+  ['block_shedding', 'taking_on_blocks', 'play_strength', 'pad_level'], ['block_shedding', 'two_gap_control', 'play_strength', 'pad_level'],
+  ['block_shedding', 'one_gap_penetration', 'play_strength', 'pad_level'], ['block_shedding', 'edge_setting', 'play_strength', 'pad_level'],
+  ['block_shedding', 'run_support', 'play_strength', 'pad_level'],
+];
+/** The best of a man's technique mixes, each the mean z of its grades (`zOf` reads one grade). */
+export function techniqueZ(mixes: TechniqueMixes, zOf: (attr: string) => number): number {
+  let best = -Infinity;
+  for (const m of mixes) { let sum = 0; for (const a of m) sum += zOf(a); const z = sum / m.length; if (z > best) best = z; }
+  return best;
+}
 const COUNTER_ATTR = 'inside_counter';
 
 export interface Interact {
@@ -82,14 +103,12 @@ export function createInteract(): Interact {
   const beaten = new Uint8Array(SLOT_COUNT * SLOT_COUNT);
 
   const isDown = (w: TickWorld, s: number): boolean => w.players.moveMode[s] === DOWN || w.tick < w.players.onGroundUntilTick[s]!;
-  const meanZ = (w: TickWorld, s: number, attrs: readonly string[]): number => {
+  const meanZ = (w: TickWorld, s: number, mixes: TechniqueMixes): number => {
     const a = w.slots[s]!.player.attributes;
-    let sum = 0;
-    for (let i = 0; i < attrs.length; i++) sum += issToZ(a[attrs[i]!] ?? 50);
-    return sum / attrs.length;
+    return techniqueZ(mixes, (k) => issToZ(a[k] ?? 50));
   };
   /** J6.1.1 effective z. The fatigue penalty is refreshed here so every reader of `dFatigueZ` sees this tick's value. */
-  const zEff = (w: TickWorld, s: number, attrs: readonly string[]): number => {
+  const zEff = (w: TickWorld, s: number, attrs: TechniqueMixes): number => {
     const c = contests!, pl = w.players;
     pl.dFatigueZ[s] = c.fatiguePenaltyZ(pl.fatigueNow[s]!);
     return c.math.effectiveZ({ zAttr: meanZ(w, s, attrs), dFatigue: pl.dFatigueZ[s]!, dInjury: pl.dInjuryZ[s]!, dKnowledge: pl.dKnowledgeZ[s]!, mTechnique: 0, mLeverage: 0 });
