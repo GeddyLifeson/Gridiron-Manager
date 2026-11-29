@@ -46,6 +46,19 @@ export type FaIntent =
   | { kind: 'tender'; personId: number; level: string }
   | { kind: 'tag'; personId: number; tag: string };
 
+/**
+ * The offseason signing list (C8, L5.2.1 roster field; app-services `seatSigningsView`): the free agents the
+ * coming moves pass offers and the user's list. Public facts only (name, position, age); no ask or price of the
+ * staff's, which the world does not yet keep (OD-05). Shown until the full market read model is fed.
+ */
+export interface SigningLineUi { personId: number; name: string; position: string; age: number; listed: number | null; pendingFrom: string | null }
+export interface SigningsUi {
+  season: number; authority: 'decide' | 'delegated' | 'advise';
+  market: readonly SigningLineUi[]; list: readonly SigningLineUi[];
+}
+/** Put a free agent on the signing list at `at` (0 = top), or take him off it (`at` null). */
+export type SigningIntent = { kind: 'list'; personId: number; at: number | null };
+
 export const TABS = ['market', 'own'] as const;
 export type Tab = (typeof TABS)[number];
 

@@ -181,6 +181,8 @@ export interface SigningLine {
   readonly age: number;
   /** His place on the user's list (1 first), or null when not on it. */
   readonly listed: number | null;
+  /** A pending free agent (C8.1.1): the club he is still under contract with, which may keep him; null when he is free. */
+  readonly pendingFrom: string | null;
 }
 
 export interface SeatSigningsView {
@@ -196,15 +198,22 @@ export function seatSigningsView(a: SeatDraftArgs): SeatSigningsView | null {
   if (w.week !== 0 || w.seasons.length === 0 || turnover.levelOfTeam(w, a.teamId) !== 'pro') return null;
   const season = w.date.seasonYear;
   const fa = turnover.freeAgentPreview(w);
+  // Pending free agents of other clubs: listed now, signed only if their club lets them walk when the pass runs.
+  const pending = new Map(turnover.pendingFreeAgents(w).filter((p) => p.teamId !== a.teamId).map((p) => [p.personId, p.teamId]));
+  const names = clubNames(w);
   const mine = a.desk.list('signings', season);
   const at = new Map(mine.map((id, i) => [id, i + 1]));
   const line = (id: number): SigningLine => {
     const p = w.people.get(id);
-    return { personId: id, name: nameOf(w, id), position: p?.playing?.position ?? '', age: p ? turnover.ageIn(p, season) : 0, listed: at.get(id) ?? null };
+    const from = pending.get(id);
+    return {
+      personId: id, name: nameOf(w, id), position: p?.playing?.position ?? '', age: p ? turnover.ageIn(p, season) : 0, listed: at.get(id) ?? null,
+      pendingFrom: from === undefined ? null : names[String(from)] ?? `Team ${from}`,
+    };
   };
-  const open = new Set(fa);
+  const open = new Set([...fa, ...pending.keys()]);
   return {
     season, authority: a.desk.authority(w, a.teamId, a.userPersonId, 'final_say_roster'),
-    market: [...fa].sort((x, y) => x - y).map(line), list: mine.filter((id) => open.has(id)).map(line),
+    market: [...open].sort((x, y) => x - y).map(line), list: mine.filter((id) => open.has(id)).map(line),
   };
 }

@@ -179,7 +179,26 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     };
     // Today shows the week's other games while they play (unbuilt-work item 15).
     const todayRoute = t['office.today'];
-    if (todayRoute) t['office.today'] = { render: (p) => <>{status}{todayRoute.render(p)}</> };
+    // The offseason window (audit item 7): before the first step of the new league year, the draft room and free
+    // agency take the user's lists; the step runs the world's moves with them.
+    const window = port.seatWorld?.()?.year?.offseasonOpen === true;
+    if (todayRoute) {
+      t['office.today'] = {
+        render: (p) => (
+          <>
+            {status}
+            {window ? (
+              <section data-offseason-window aria-label={rt('root.window.draft')} className="gm-line">
+                <p>{rt('root.window')}</p>
+                <button type="button" data-go-draft onClick={() => p.navigate('/team/draft')}>{rt('root.window.draft')}</button>{' '}
+                <button type="button" data-go-free-agency onClick={() => p.navigate('/team/free-agency')}>{rt('root.window.fa')}</button>
+              </section>
+            ) : null}
+            {todayRoute.render(p)}
+          </>
+        ),
+      };
+    }
     return t;
   }, [port, session, bindings, now, soundStage, step, done, version, status, settingsSource]); // eslint-disable-line react-hooks/exhaustive-deps
 
