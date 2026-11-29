@@ -89,6 +89,11 @@ export interface ReturnPlan {
   readonly fairCatchAllowed: boolean;
   /** I4.5 returner rule: a punt coming down or bouncing inside this own yard line is left alone. Absent: he fields everything. */
   readonly letGoInsideYd?: number;
+  /**
+   * I4 returner rule for kickoffs: a kick he catches this many yards or more behind his own goal line he downs for the
+   * touchback rather than bringing it out (the touchback beats the expected return). Absent: he brings everything out.
+   */
+  readonly downInEndZoneYd?: number;
 }
 
 /** Tendencies J8.2.2 needs that D3.3.1 does not hold yet (routed to D). Internal skill scale, 50 when absent. */
@@ -1011,7 +1016,13 @@ export function createCarrier(options: CarrierOptions): Carrier {
       rearm[best] = w.tick + Math.ceil(q['recover.retryS'] / TICK_S);
       return;
     }
+    const caughtKind = b.kickKind;
     takeBall(w, best, 'kick_catch');
+    const downYd = plan?.downInEndZoneYd;
+    if (!fair && downYd !== undefined && caughtKind === 'kickoff') {
+      const behind = w.snappingAttackDir === 1 ? b.x - w.geometry.goalLineEastX : w.geometry.goalLineWestX - b.x;
+      if (behind >= downYd) { endings.push({ tick: w.tick, slot: best, kind: 'goDown' }); declareDead(w, 'kneel', t, b.x, b.y, best); return; }
+    }
     if (fair) { endings.push({ tick: w.tick, slot: best, kind: 'fairCatch' }); declareDead(w, 'fair_catch', t, b.x, b.y, best); }
   }
 
