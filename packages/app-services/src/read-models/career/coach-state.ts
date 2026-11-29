@@ -19,7 +19,7 @@
 import { contract, life, market, positions, wealth } from '@gm/career';
 import { stream } from '@gm/engine-core';
 import type { JobRecord, PersonRecord, TeamRecord, WorldDate } from '@gm/schema';
-import { money as wmoney, type loop } from '@gm/world';
+import { money as wmoney, turnover, type loop } from '@gm/world';
 import type { FinanceInput } from './finance.ts';
 import type { LifeInput } from './life.ts';
 import type { JobMarketInput } from './market.ts';
@@ -196,15 +196,25 @@ export function coachScreenInputs(world: LiveWorld, state: CoachState, cat: posi
         });
       }
       openings.sort((a, b) => b.rung - a.rung || a.id - b.id);
+      // Once the world holds chairs for him (turnover userJobs), those are the ones he can apply for, and his
+      // applications are the world's own record of them.
+      const jobs = turnover.userJobsOf(world);
+      const tracked = jobs.tick > 0 || jobs.held.length > 0 || jobs.applications.length > 0;
+      const held = new Set(jobs.held.map((h) => h.seatId));
+      const shown = tracked ? openings.filter((o) => held.has(o.seatId)) : openings;
+      const applications: readonly market.Application[] = tracked ? jobs.applications.map((a) => ({
+        openingId: a.seatId, personId: state.personId, route: 'letter' as const, date: { seasonYear: a.season, dayIndex: 0 }, bossLearned: false,
+        response: a.stage === 'applied' ? 'pending' as const : a.stage === 'not_shortlisted' ? 'declined' as const : 'interview_request' as const,
+      })) : state.market.applications;
       return {
         rights, current: job ? spot(job.rung) : null,
-        window: { open: openings.length > 0, until: null, next: null },
-        openings,
+        window: { open: shown.length > 0, until: null, next: null },
+        openings: shown,
         label: (o) => {
           const j = world.jobs.get(o.seatId);
           return { team: teamName(world, o.teamId), level: t(`level.${o.level}`), title: j && known(j.catalogueId) ? cat.job(j.catalogueId).title : '', payCents: j ? wmoney.seatPay(world, j) : null };
         },
-        applications: state.market.applications, interviews: [], offers: [], signs: [], today, dateText,
+        applications, interviews: [], offers: [], signs: [], today, dateText,
       };
     },
     finance: (rights) => {
