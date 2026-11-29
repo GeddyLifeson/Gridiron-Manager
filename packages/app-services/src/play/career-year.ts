@@ -22,6 +22,10 @@ import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
+import type { WeekPool, WeekProgress, WorldGameJob } from './other-games.ts';
+import { roster } from '@gm/league';
+import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
+import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
@@ -40,6 +44,11 @@ export interface CareerYearOptions {
   readonly worldContent?: AppWorldContent;
   /** Play resolver of the seat's season games. Default: the season session's (the tick engine); tests pass `reference`. */
   readonly resolver?: seasons.RealResolver;
+  /**
+   * A season saved before the career year was (the season-only career save): the first season goes on from it
+   * instead of starting fresh. Its played games go into the world's results on the next pass.
+   */
+  readonly restoreSeason?: SeasonPlaySave;
 }
 
 export interface CareerYearSave {
@@ -56,6 +65,8 @@ export interface CareerYearSave {
   readonly scouting?: ScoutingDeskSave;
   /** The user's queued recruiting acts and their record (college careers). */
   readonly recruiting?: RecruitingDeskSave;
+  /** The league's roster engine state (G-15) for the seat's competition, once built (absent in older saves). */
+  readonly rosters?: roster.LeagueRosters;
 }
 
 /** What the office shows for the year: where the world and the season stand. */
@@ -95,6 +106,8 @@ export class CareerYear {
   scouting: ScoutingDesk = new ScoutingDesk();
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
+  /** The seat competition's roster engine state (G-15), built from the world on first use and each new league year. */
+  private rosterState: roster.LeagueRosters | null = null;
   /** Practices and seat games folded into the scouting desk by the last pass. */
   private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number } = { practices: [], gamesSeen: 0 };
 
@@ -109,7 +122,7 @@ export class CareerYear {
     const seatComp = comp.id;
     this.practice = new PracticeDesk(() => this.level, () => this.practiceRules());
     this.bound = bindSystems(o.world, {
-      games: o.games ?? seasons.historyGamePort(),
+      games: this.gamePort(o.games),
       recruiting: true,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, o.seatTeamId) === 'college' ? this.recruiting.binding(o.seatTeamId) : undefined),
@@ -124,8 +137,59 @@ export class CareerYear {
         };
       },
     });
-    this.season = season ?? this.newSeason();
+    this.season = season ?? (o.restoreSeason ? SeasonPlay.restore(o.content, o.restoreSeason) : this.newSeason());
+    this.hook();
     this.mapTeams();
+  }
+
+  /** Every step of the season, however it is driven (the app's worker pool included), runs the world's pass. */
+  private hook(): void {
+    this.season.onStep = () => this.worldPass();
+    this.season.onPrepare = async (pool, onProgress) => { await this.playWorldWeekIn(pool, onProgress); };
+  }
+
+  /**
+   * Games of the coming world week already played in a worker pool, by `season:gameId:seed`. Only the default
+   * port (the real game) is played ahead: a test's own port plays in place.
+   */
+  private readonly ahead = new Map<string, loop.GamePlayed>();
+  private canPlayAhead = false;
+
+  private gamePort(own: loop.GamePort | undefined): loop.GamePort {
+    if (own) return own;
+    this.canPlayAhead = true;
+    const real = seasons.historyGamePort();
+    return (req) => {
+      const key = `${req.seasonYear}:${req.game.gameId}:${req.seedHex}`;
+      const hit = this.ahead.get(key);
+      if (hit) { this.ahead.delete(key); return hit; }
+      return real(req);
+    };
+  }
+
+  /**
+   * Plays the world's games of its coming week in `pool` (the app's Web Workers), so the world pass that follows
+   * only stores them: the same engine, rule set, game id and seed the games step would use (loop gamesStepBatch),
+   * so the world is the same whether a game was played ahead or in place. A no-op without a world pool.
+   */
+  async playWorldWeekIn(pool: WeekPool, onProgress?: (p: WeekProgress) => void): Promise<number> {
+    if (!this.canPlayAhead || !pool.runWorld) return 0;
+    const w = this.world;
+    if (w.week >= this.schedule.weeksInSeason(w)) return 0;
+    const jobs: WorldGameJob[] = [];
+    const keys: string[] = [];
+    for (const g of [...this.schedule.gamesOn(w, w.week)].sort((a, b) => a.gameId - b.gameId)) {
+      const comp = w.competitions.find((c) => c.id === g.competitionId);
+      if (!comp) continue;
+      const seedHex = seedToHex(deriveSeed(w.seed, 'game', [w.date.seasonYear, g.gameId]));
+      const key = `${w.date.seasonYear}:${g.gameId}:${seedHex}`;
+      if (this.ahead.has(key)) continue;
+      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex });
+      keys.push(key);
+    }
+    const played = await pool.runWorld(jobs, onProgress);
+    played.forEach((p, i) => this.ahead.set(keys[i]!, p));
+    return played.length;
   }
 
   /** The career's first year, on the world the new game built. */
@@ -141,6 +205,7 @@ export class CareerYear {
     if (s) y.practice = PracticeDesk.restore(() => y.level, () => y.practiceRules(), s);
     if (save.scouting) y.scouting = ScoutingDesk.restore(save.scouting);
     if (save.recruiting) y.recruiting = RecruitingDesk.restore(save.recruiting);
+    if (save.rosters) y.rosterState = save.rosters;
     return y;
   }
 
@@ -175,6 +240,39 @@ export class CareerYear {
       const w = byKey.get(this.season.keyOf(t.id));
       if (w !== undefined) this.teamMap.set(t.id, w);
     }
+  }
+
+  /** The roster rules of the seat's level, from the league rules file the season is built on (C5). */
+  rosterRuleSet(): ReturnType<typeof ruleSetOf> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const c = this.content as any;
+    const file = this.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules;
+    return ruleSetOf(file?.values ?? [], this.level);
+  }
+
+  /**
+   * The seat competition's roster state (G-15): built from the world's rosters the first time it is asked for in a
+   * league year, then kept and saved; the roster moves screen reads it and files moves through `fileRosterMove`.
+   */
+  leagueRosters(): WorldRosters {
+    const rs = this.rosterRuleSet();
+    if (this.rosterState && this.rosterState.seasonYear === this.world.date.seasonYear) return { state: this.rosterState, ...rosterRulesSourced(rs), over: [] };
+    const built = leagueRostersFromWorld(this.world, this.seatCompetitionId, rs);
+    this.rosterState = built.state;
+    return built;
+  }
+
+  /**
+   * Files a roster move (C5.7.1) through the roster engine. Accepted, the clubs it touched are written back into the
+   * world's rosters (LR-01), so the world's games and the season point see the move. Refused, nothing changes.
+   */
+  fileRosterMove(tx: roster.Transaction): roster.TxResult {
+    const { state, rules } = this.leagueRosters();
+    const r = roster.applyTransaction(state, tx, rules);
+    if (!r.ok) return r;
+    this.rosterState = r.state;
+    writeBackRosters(this.world, r.state, clubsOf(tx));
+    return r;
   }
 
   /** World team id of a season-session team, or null when the world has no such team. */
@@ -243,23 +341,19 @@ export class CareerYear {
    */
   advanceWeek(): boolean {
     if (this.over()) return false;
-    this.season.advance();
-    this.worldPass();
+    this.season.advance(); // its step runs the world's pass
     return !this.over();
   }
 
   /** Closes the seat's game played on the console (`season.openGame`): its step, then the world's pass. */
   finishGame(): seasons.GameOutcome {
-    const o = this.season.finishGame();
-    this.worldPass();
-    return o;
+    return this.season.finishGame(); // its step runs the world's pass
   }
 
   /** The staff runs the week: the seat's game, if it has one, is delegated; then the step and the world's pass. */
   delegateWeek(): boolean {
     if (this.over()) return false;
-    if (this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance();
-    this.worldPass();
+    if (this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance(); // the step runs the world's pass
     return !this.over();
   }
 
@@ -273,10 +367,26 @@ export class CareerYear {
     while (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
     const summary = loop.runSeasonPoint(this.world, this.systems, { weeksInSeason: this.schedule.weeksInSeason(this.world) });
     this.injected.clear();
+    this.ahead.clear();
+    this.rosterState = null; // a new league year: the rosters are read again from the world the season point moved
     this.practice.newSeason();
+    this.season.onStep = null;
+    this.season.onPrepare = null;
     this.season = this.newSeason();
+    this.hook();
     this.mapTeams();
     return summary;
+  }
+
+  /** `runOffseason` with the world's remaining weeks played in `pool` first, week by week. */
+  async runOffseasonIn(pool: WeekPool, onProgress?: (p: WeekProgress) => void): Promise<loop.SeasonSummary> {
+    if (this.season.stage !== 'final') throw new Error('career year: the season is not over');
+    for (const id of this.inject()) this.scouting.observeGame(this.world, this.seatTeamId, id);
+    while (this.world.week < this.schedule.weeksInSeason(this.world)) {
+      await this.playWorldWeekIn(pool, onProgress);
+      loop.runWeek(this.world, this.systems);
+    }
+    return this.runOffseason();
   }
 
   view(): CareerYearView {
@@ -290,6 +400,7 @@ export class CareerYear {
   save(): CareerYearSave {
     return { version: 1, seatTeamId: this.seatTeamId, world: encodePlain(loop.packWorld(this.world)), season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(),
+      ...(this.rosterState ? { rosters: this.rosterState } : {}),
     };
   }
 }

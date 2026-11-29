@@ -182,6 +182,9 @@ export class WorldService {
     return rows[0]?.json ?? null;
   }
 
+  /** The user's person id in a career save (the coach the new-game flow created); null for a phase 0 world. */
+  careerUserPersonId(): number | null { return this.header.userPersonId ?? null; }
+
   /** The career recipe (JSON) of a save made by the new-game flow; null for a phase 0 world. */
   careerRecipeJson(): string | null {
     const v = this.header.generatorOptions[CAREER_RECIPE_KEY];
