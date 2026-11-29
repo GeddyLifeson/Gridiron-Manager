@@ -276,12 +276,97 @@ function NumbersTab({ view }: { view: RecruitingUi }) {
   );
 }
 
-function AreaTab({ view }: { view: RecruitingUi }) {
+const pieceWord = (pc: { region: string; part: number; parts: number }) =>
+  pc.parts === 1 ? pc.region : rb('rb.areas.slice', { region: pc.region, part: pc.part, parts: pc.parts });
+
+/** Move one piece to another assistant: a select of the staff, then a button (keyboard friendly, Q1.5.2). */
+function MovePiece({ pieceKey, from, staff, button, onIntent }: {
+  pieceKey: string; from: number; staff: NonNullable<RecruitingUi['areas']>['staff']; button: 'do_it' | 'suggest'; onIntent(i: RecruitingIntent): void;
+}) {
+  const others = staff.filter((s) => s.staffId !== from);
+  const [to, setTo] = useState<number>(others[0]?.staffId ?? from);
+  if (others.length === 0) return null;
   return (
-    <section style={box}>
-      <h3>{rb('rb.area.title')}</h3>
-      <ul>{view.area.map((a) => <li key={a.region} data-region={a.region}>{rb('rb.area.row', { region: a.region, prospects: a.prospects, graded: a.graded, offered: a.offered, committed: a.committedToUs })}</li>)}</ul>
+    <span className="rb-move">
+      {' '}<select aria-label={rb('rb.areas.moveTo')} value={to} onChange={(e) => setTo(Number(e.target.value))}>
+        {others.map((s) => <option key={s.staffId} value={s.staffId}>{s.name}</option>)}
+      </select>{' '}
+      <button type="button" onClick={() => onIntent({ kind: 'assign_area', toStaffId: to, pieces: [pieceKey] })}>
+        {rb(button === 'do_it' ? 'rb.areas.move' : 'rb.areas.suggest')}
+      </button>
+    </span>
+  );
+}
+
+function AreaRequests({ a, day }: { a: NonNullable<RecruitingUi['areas']>; day: DayLabel }) {
+  const rows = a.requests ?? [];
+  if (rows.length === 0 && a.assign !== 'suggest') return null;
+  return (
+    <section style={box} className="rb-area-requests">
+      <h3>{rb('rb.areas.requestsTitle')}</h3>
+      <p style={muted}>{rb('rb.areas.requestsNote')}</p>
+      <ul>{rows.map((r) => (
+        <li key={r.id} data-request={r.id} data-answer={r.answer}>
+          {rb('rb.areas.request', { date: day(r.day), asker: r.askedBy, pieces: r.pieces.join(', '), to: r.toStaff })}{' '}
+          {r.answer === 'pending' ? rb('rb.areas.answer.pending')
+            : rb(`rb.areas.answer.${r.answer}`, { head: r.answeredBy ?? '', date: r.answeredDay === null ? '' : day(r.answeredDay), reason: r.reason ? rb(`rb.areas.reason.${r.reason}`) : '' })}
+        </li>
+      ))}</ul>
     </section>
+  );
+}
+
+function AreaTab({ view, readOnly, day, onIntent }: { view: RecruitingUi; readOnly: boolean; day: DayLabel; onIntent(i: RecruitingIntent): void }) {
+  const a = view.areas ?? null;
+  const canMove = !readOnly && a !== null && a.assign !== 'none';
+  return (
+    <>
+      <section style={box}>
+        <h3>{rb('rb.area.title')}</h3>
+        <ul>{view.area.map((x) => <li key={x.region} data-region={x.region}>{rb('rb.area.row', { region: x.region, prospects: x.prospects, graded: x.graded, offered: x.offered, committed: x.committedToUs })}</li>)}</ul>
+      </section>
+      {a ? (
+        <>
+          <section style={box} className="rb-my-area">
+            <h3>{rb('rb.areas.myBoard', { shown: a.myBoard.length, total: a.myBoardTotal })}</h3>
+            {a.myBoard.length === 0 ? <p>{rb('rb.areas.noArea')}</p> : (
+              <table className="rb-table">
+                <thead><tr>{['name', 'pos', 'region', 'public', 'status', 'recruiters'].map((h) => <th key={h} scope="col">{rb(`rb.areas.col.${h}`)}</th>)}</tr></thead>
+                <tbody>{a.myBoard.map((r) => (
+                  <tr key={r.personId} data-person={r.personId}>
+                    <td>{r.name}</td><td>{r.position}</td><td>{r.region}</td>
+                    <td>{rb('rb.areas.public', { stars: r.publicStars, rank: r.publicRank === null ? '-' : r.publicRank })}</td>
+                    <td>{rb(`rb.areas.status.${r.ours ? `ours_${r.status}` : r.status}`)}{r.offered ? ` · ${rb('rb.areas.offered')}` : ''}{r.watched ? ` · ${rb('rb.areas.watched')}` : ''}</td>
+                    <td>{r.recruiter === null ? rb('rb.areas.noRecruiter') : r.recruiter}{r.positionCoach ? ` + ${rb('rb.areas.withPositionCoach', { name: r.positionCoach })}` : ''}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            )}
+          </section>
+          <section style={box} className="rb-staff-areas">
+            <h3>{rb('rb.areas.staffTitle')}</h3>
+            <p style={muted}>{rb(`rb.areas.assign.${a.assign}`)}</p>
+            <ul>{a.staff.map((s) => (
+              <li key={s.staffId} data-staff={s.staffId}>
+                <strong>{s.isUser ? rb('rb.areas.you', { name: s.name }) : s.name}</strong>{' '}
+                <span style={muted}>{rb('rb.areas.counts', { prospects: s.prospects, watched: s.watched, offered: s.offered, committed: s.committed, signed: s.signed })}</span>
+                <ul>{s.pieces.map((pc) => (
+                  <li key={pc.key} data-piece={pc.key}>
+                    {rb('rb.areas.piece', { piece: pieceWord(pc), prospects: pc.prospects })}
+                    {canMove ? <MovePiece pieceKey={pc.key} from={s.staffId} staff={a.staff} button={a.assign as 'do_it' | 'suggest'} onIntent={onIntent} /> : null}
+                  </li>
+                ))}</ul>
+              </li>
+            ))}</ul>
+            <h4>{rb('rb.areas.uncoveredTitle')}</h4>
+            {a.uncovered.length === 0 ? <p>{rb('rb.areas.allCovered')}</p> : (
+              <ul>{a.uncovered.map((u) => <li key={u.region} data-uncovered={u.region}>{rb('rb.areas.uncovered', { region: u.region, prospects: u.prospects })}</li>)}</ul>
+            )}
+          </section>
+          <AreaRequests a={a} day={day} />
+        </>
+      ) : null}
+    </>
   );
 }
 
@@ -342,7 +427,7 @@ export function RecruitingScreen({ view, tab, cardId, readOnly, dayLabel, onTab,
       ) : null}
       {tab === 'calendar' ? <CalendarTab view={view} day={day} /> : null}
       {tab === 'numbers' ? <NumbersTab view={view} /> : null}
-      {tab === 'area' ? <AreaTab view={view} /> : null}
+      {tab === 'area' ? <AreaTab view={view} readOnly={readOnly} day={day} onIntent={onIntent} /> : null}
       {tab === 'violations' ? <ViolationsTab view={view} day={day} /> : null}
       {tab === 'portal' ? <PortalTab view={view} day={day} /> : null}
     </div>

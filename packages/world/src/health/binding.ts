@@ -90,6 +90,11 @@ export function medicalRulesFrom(level: 'pro' | 'college', read: (key: string) =
     const v = read(k);
     if (v === undefined) { values[k] = fb[k]!; used.push(k); } else values[k] = v;
   }
+  // Report days: read only where a report is required (a level with rule `none` holds no such key).
+  if (values['medical.injury_report_rule'] !== 'none' && values['medical.report_practice_days'] === undefined) {
+    const days = read('medical.report_practice_days');
+    if (days !== undefined) values['medical.report_practice_days'] = days;
+  }
   // Injured reserve: held only where the league's rules hold the key (league.medical reads its absence as no list).
   const ir = read('roster.ir_min_games');
   if (ir !== undefined) values['roster.ir_min_games'] = ir;
@@ -118,8 +123,8 @@ export const FALLBACK_RULES: Readonly<Record<'pro' | 'college', Readonly<Record<
     'medical.injury_report_rule': 'weekly_practice_and_status', 'medical.report_practice_days': 3,
   },
   college: {
-    'medical.independent_authority': true, 'medical.concussion_protocol': 'league_five_step', 'medical.concussion_consultant_confirms': false,
-    'medical.injury_report_rule': 'none', 'medical.report_practice_days': 3,
+    'medical.independent_authority': true, 'medical.concussion_protocol': 'graduated_six_stage', 'medical.concussion_consultant_confirms': false,
+    'medical.injury_report_rule': 'none',
   },
 };
 

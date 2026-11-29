@@ -14,11 +14,11 @@ export const STREAM_FOUNDING = 'world.founding';
 export const STREAM_CULTURE = 'team.culture';
 
 const CULTURE_BAND: Readonly<Record<TeamRecord['resourceBand'], culture.ResourceBand>> = { low: 'low', middle: 'mid', top: 'high' };
-const GROUP_OF_CASCADE: Readonly<Record<positions.CascadeKind, generator.PopulationGroup>> = {
+export const GROUP_OF_CASCADE: Readonly<Record<positions.CascadeKind, generator.PopulationGroup>> = {
   head_coach: 'head_coach', coordinator: 'coordinator', special_teams_coordinator: 'coordinator', position_coach: 'position_coach',
   strength_head: 'position_coach', analyst_qc: 'entry_coach', graduate_assistant: 'entry_coach', none: 'entry_coach',
 };
-const BOSS_ROLE: Readonly<Record<LevelSpec['bossChairs'][number], { role: PersonRecord['roles'][number]; group: generator.PopulationGroup; field: 'ownerPersonId' | 'athleticDirectorPersonId' | 'presidentPersonId' }>> = {
+export const BOSS_ROLE: Readonly<Record<LevelSpec['bossChairs'][number], { role: PersonRecord['roles'][number]; group: generator.PopulationGroup; field: 'ownerPersonId' | 'athleticDirectorPersonId' | 'presidentPersonId' }>> = {
   owner: { role: 'owner', group: 'owner', field: 'ownerPersonId' },
   athletic_director: { role: 'administrator', group: 'athletic_director', field: 'athleticDirectorPersonId' },
   president: { role: 'administrator', group: 'athletic_director', field: 'presidentPersonId' },
@@ -91,7 +91,7 @@ export function triangularAge(s: RandomStream, min: number, mode: number, max: n
   return Math.min(max, Math.max(min, Math.floor(x + 0.5)));
 }
 
-function seatAge(s: RandomStream, kind: positions.CascadeKind, rung: number | null): number {
+export function seatAge(s: RandomStream, kind: positions.CascadeKind, rung: number | null): number {
   if (GROUP_OF_CASCADE[kind] === 'head_coach') return triangularAge(s, param('age.headCoachMin'), param('age.headCoachMode'), param('age.headCoachMax'));
   if (rung !== null && rung <= param('age.entryRungMax')) return s.int(param('age.staffMin'), param('age.entryMax'));
   const min = Math.min(param('age.staffMax'), param('age.staffMin') + param('age.yearsPerRung') * (rung ?? 0));
@@ -154,6 +154,10 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
   const levelOf = new Map(built.competitions.map((c) => [c.id, c.level]));
   const compName = new Map(built.competitions.map((c) => [c.id, c.name]));
   const regionOfPlace = new Map(built.places.map((p) => [p.id, p]));
+  // Founding people are from where their team plays: the state of the reference location the team's place
+  // borrows its climate from (recruiting area pieces are state codes), else the place's broad region.
+  const stateOfLocation = new Map(content.locations.filter((l) => l.state).map((l) => [l.id, l.state!]));
+  const homeOf = (place: { region: string; climateId: string }): string => stateOfLocation.get(place.climateId) ?? place.region;
   const people: PersonRecord[] = [];
   const jobs: JobRecord[] = [];
   const offLadder: OffLadderSeat[] = [];
@@ -176,7 +180,7 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
       const p = generator.generateNonPlayer({
         personId: next.person++, roles: [role], group, ageYears: age, seasonYear: year,
         classKey: { classYear: year, classType: `founding:${team.id}:${kind}`, slotIndex: slot },
-        homeRegion: place.region, hometown: null, name: names(s, year - age),
+        homeRegion: homeOf(place), hometown: null, name: names(s, year - age),
       }, rnd);
       people.push(p);
       return p;
@@ -220,7 +224,7 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
         const g = generator.generatePlayer({
           personId: next.person++, position, ageYears: age, seasonYear: year, talent: spec.talent(s, strength.get(team.id)),
           classKey: { classYear: year, classType: `founding:${team.id}:player`, slotIndex: slot },
-          group: spec.playerGroup as generator.PopulationGroup, homeRegion: place.region, hometown: null,
+          group: spec.playerGroup as generator.PopulationGroup, homeRegion: homeOf(place), hometown: null,
         }, rnd, (ns) => names(ns, year - age));
         people.push(g.record);
         roster.push(g.record.id);

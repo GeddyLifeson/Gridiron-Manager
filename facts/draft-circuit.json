@@ -4,7 +4,7 @@
   {
    "id": "F-draft-circuit-0001",
    "level": "pro",
-   "domain": "career",
+   "domain": "league-rule",
    "statement": "Each pro club may bring at most 30 draft prospects to its facility for pre-draft visits (the 'top 30').",
    "value": 30,
    "unit": "prospects per club",
@@ -109,7 +109,7 @@
   {
    "id": "F-draft-circuit-0003",
    "level": "pro",
-   "domain": "career",
+   "domain": "league-rule",
    "statement": "The last day a club may time, test, visit, interview or examine a draft prospect at its facility is 8 days before the draft opens.",
    "value": 8,
    "unit": "days before the draft",
@@ -247,6 +247,171 @@
      "date": "2026-11-29",
      "status": "Verified",
      "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0006",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Job applicants score higher than non-applicants on self-report personality scales: conscientiousness by 0.45 sd, emotional stability by 0.44 sd (real applicant settings, meta-analysis).",
+   "value": 0.45,
+   "unit": "sd (Cohen's d), conscientiousness",
+   "validFor": "2006-2026",
+   "sources": [
+    {
+     "citation": "Birkeland, Manson, Kisamore, Brannick and Smith, A meta-analytic investigation of job applicant faking on personality measures, International Journal of Selection and Assessment 14(4) 317-335, 2006 (abstract at https://digitalcommons.usf.edu/psy_facpub/2324)",
+     "locator": "abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "birkeland2006",
+     "primary": false,
+     "quote": "extraversion (d=.11), emotional stability (d=.44), conscientiousness (d=.45), and openness (d=.13)"
+    },
+    {
+     "citation": "Martinez and Salgado, Frontiers in Psychology, 2021-09-29 (https://www.frontiersin.org/articles/10.3389/fpsyg.2021.732241)",
+     "locator": "introduction, citing Birkeland 2006",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "birkeland2006",
+     "primary": false,
+     "quote": "job applicants scored higher than non-applicants, particularly on conscientiousness and emotional stability"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Martinez and Salgado restate Birkeland 2006, so both rows are one independence group. Their other figures (Hooper 2007 mean d 0.53, Salgado 2016 mean d 0.70) are averages over all five traits, not per trait; per-trait values from those studies were not read. Used for D5.1.1 rule 5 (prospects present themselves well on work habits, coachability, maturity), DC-10.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0007",
+   "level": "pro",
+   "domain": "career",
+   "statement": "A local prospect for unlimited pre-draft visits is one who grew up in or played college football in the club's metropolitan area (contiguous suburbs); there is no mileage radius.",
+   "value": 0,
+   "unit": "miles (no radius rule)",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "NBC Sports ProFootballTalk, Breaking down the rules regarding pre-draft rookie visits (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/breaking-down-the-rules-regarding-pre-draft-rookie-visits)",
+     "locator": "metropolitan area",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pft",
+     "primary": false,
+     "quote": "'Metropolitan area' is defined as contiguous suburbs. There isn't a 25-mile, 50-mile, or any other type of mileage radius rule."
+    },
+    {
+     "citation": "Sports Illustrated (Cowboys), What are Dallas Cowboys' Dallas Day visits before NFL draft, 2025-03-12 (https://www.si.com/nfl/cowboys/news/what-are-dallas-cowboys-dallas-day-visits-before-nfl-draft)",
+     "locator": "rule",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Teams across the NFL can bring in an unlimited number of prospects who either grew up in, or played college football ... their metropolitan Area."
+    },
+    {
+     "citation": "Tampa Bay Buccaneers (buccaneers.com), Local prospects get workout at One Buc, 2014-04-11 (https://www.buccaneers.com/news/local-prospects-get-workout-at-one-buc-12865605)",
+     "locator": "lead",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "buccaneers",
+     "primary": false,
+     "quote": "draft prospects who played high school or college ball locally"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Corrects the 50-mile reading in the first handoff. PFT says the league office decides the metro area from the 2011 Rand-McNally Road Atlas. In the game since 2026-11-29 for the college part: club and school metros from metro-areas.json (0008, DC-03). The grew-up part waits for world hometowns.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0008",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Each world site (32 club stadiums, 266 schools, 72 reference locations; 338 distinct coordinates) lies in the OMB Metropolitan Statistical Area listed for it in packages/football-content/data/world/metro-areas.json (123 metros; null = outside any metro), July 2023 delineation.",
+   "value": 338,
+   "unit": "sites (coordinates) with an agreed metro answer",
+   "validFor": "2023-2026",
+   "sources": [
+    {
+     "citation": "U.S. Census Bureau, TIGERweb geocoder, geographies by coordinates, layers Counties and Metropolitan Statistical Areas, Public_AR_Current / Current_Current (https://geocoding.geo.census.gov/geocoder/geographies/coordinates)",
+     "locator": "result.geographies, one query per site (research/metro-areas/sites.json, path a)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "census-geocoder",
+     "primary": true,
+     "quote": "42.4,-71.0: Suffolk County 25025; CBSA 14460 Boston-Cambridge-Newton, MA-NH Metro Area"
+    },
+    {
+     "citation": "FCC Area API, census block by coordinates, census year 2020 (https://geo.fcc.gov/api/census/area), joined to the OMB Bulletin 23-01 delineation, Census list1_2023.xlsx (https://www2.census.gov/programs-surveys/metro-micro/geographies/reference-files/2023/delineation-files/list1_2023.xlsx); Connecticut 2020 counties joined to list1_2020.xls",
+     "locator": "county_fips -> CBSA Code, Metropolitan Statistical Area rows (sites.json path b)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "fcc-omb-list1",
+     "primary": true,
+     "quote": "County to CBSA rows of the July 2023 delineation"
+    },
+    {
+     "citation": "U.S. Census Bureau, TIGER/Line 2023 county shapefile tl_2023_us_county.zip (legal extents, water included), point in polygon, joined to the NBER CBSA-CSA-FIPS county crosswalk 2023 (https://data.nber.org/cbsa-csa-fips-county-crosswalk/2023/cbsa2fipsxw_2023.csv)",
+     "locator": "GEOID -> cbsacode, Metropolitan Statistical Area rows (sites.json path c)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "tiger-nber",
+     "primary": true,
+     "quote": "All 370 site rows: the three paths name the same MSA or all name none (0 disagreements)."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Read and rebuilt by research/metro-areas/fetch.py and build.py; the build refuses any site where the paths disagree. A first pass with the 20m plotly county outlines missed lake and coast points and two border points, so path c uses the legal TIGER extents. The OMB area stands in for the league's own metro maps (F-draft-circuit-0009).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0009",
+   "level": "pro",
+   "domain": "career",
+   "statement": "The league office decides which suburbs make up a club's metropolitan area for local pre-draft visits from the 2011 Rand McNally Road Atlas metro maps.",
+   "value": 2011,
+   "unit": "atlas edition",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "NBC Sports ProFootballTalk, Breaking down the rules regarding pre-draft rookie visits (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/breaking-down-the-rules-regarding-pre-draft-rookie-visits)",
+     "locator": "metropolitan area",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pft",
+     "primary": false,
+     "quote": "(paraphrase from the F-draft-circuit-0007 reading; verbatim line not kept)"
+    }
+   ],
+   "usedBy": [],
+   "notes": "FLAGGED 1 of 3. The atlas maps are not public, so the game uses the OMB Metropolitan Statistical Area (F-draft-circuit-0008) in their place (DC-03). A web search on 2026-11-29 found no second source. Owed: second and third sources, and a check of OMB areas against the atlas maps.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
     }
    ]
   }
