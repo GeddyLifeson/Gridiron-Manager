@@ -4,8 +4,9 @@ import { describe, it, expect } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { readFileSync } from 'node:fs';
+import { SeatPanel } from '../../../src/screens/seats/index.ts';
 import { join } from 'node:path';
-import { GameConsole, gameCallingRoutes, missingConsoleText, type ConsoleViewModel } from '../../../src/screens/game-calling/index.ts';
+import { CallSheet, GameConsole, gameCallingRoutes, missingConsoleText, type ConsoleViewModel } from '../../../src/screens/game-calling/index.ts';
 
 // Built by hand in the read model's shape (app-ui tests cannot reach app-services until its barrel line lands).
 const entry = (id: string, label: string, key: string, selected = false) => ({ id, label, key, readiness: 'ready' as const, replacement: null, selected });
@@ -39,6 +40,19 @@ describe('G-60 console screen', () => {
     const side = html.slice(html.indexOf('data-region="sideline"'));
     expect(side).toContain('data-panel="game-management"');
     expect(html).not.toContain('data-command="game.timeout"');
+  });
+
+  it('a seat below head coach gets its panel in the sheet region; a caller seat keeps the call sheet inside it (G-79)', () => {
+    const seat = (panel: string, sheet?: unknown) => createElement(SeatPanel, {
+      view: { role: 'booth_coverage', location: 'booth', channel: 'offense', canPickChannel: false, channels: ['offense'], noHeadset: false, panel, task: 'name_look', view: 'booth_overhead', zoomMin: 0, gameWaits: false, open: null, pad: [{ family: 'cover3', variants: [] }], corrections: [], correctionsLeft: 0, onField: null, line: [], queued: [], simulated: false },
+      send: () => {}, ...(sheet ? { callSheet: sheet as never } : {}),
+    });
+    const booth = renderToStaticMarkup(createElement(GameConsole, { view: view(), lower: seat('pick_lists') }));
+    const region = booth.slice(booth.indexOf('data-region="sheet"'), booth.indexOf('data-region="sideline"'));
+    expect(region).toContain('data-panel="pick_lists"');
+    expect(region).not.toContain('Inside zone');
+    const caller = renderToStaticMarkup(createElement(GameConsole, { view: view(), lower: seat('call_sheet', createElement(CallSheet, { v: view() })) }));
+    expect(caller.slice(caller.indexOf('data-region="sheet"'), caller.indexOf('data-region="sideline"'))).toContain('Inside zone');
   });
 
   it('every text id it uses exists', () => {
