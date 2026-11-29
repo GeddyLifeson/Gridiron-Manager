@@ -5,7 +5,7 @@
 import unitsJson from './data/units.json' with { type: 'json' };
 import { clamp, key2, powInt, type FitScores, type RecruitingContext } from './context.ts';
 import { P } from './params.ts';
-import { edgeStamp, edgesDecayed, edgesFrom, edgesTouched, findEdge, findTie, noteEdge } from './indexes.ts';
+import { circleTouches, edgeEpoch, edgeStamp, edgesDecayed, edgesFrom, edgesTouched, findEdge, findTie, noteEdge } from './indexes.ts';
 import { tieOf, tiesOfProspect } from './limits.ts';
 import {
   PREFERENCE_KEYS, STANDING_WORDS,
@@ -28,7 +28,7 @@ export function bumpEdge(state: RecruitingState, fromId: number, toId: number, d
   }
   e.strength = clamp(e.strength + delta, 0, SCALE);
   e.lastDay = day;
-  edgesTouched(state, fromId);
+  edgesTouched(state, fromId, toId);
 }
 
 /** Score of one preference at one school for one member of the circle, 0 to 1 (T4.1.1 preferences). */
@@ -155,6 +155,7 @@ const before = (a: InterestRow, b: InterestRow): boolean => a.interest > b.inter
 
 function topOfTable(state: RecruitingState, ctx: RecruitingContext, prospectId: number, teamId: number): TableTop {
   const p = state.prospects[prospectId];
+  if (p && ctx.memo) return topFromTable(tableOf(state, ctx, ctx.memo, p), teamId);
   let first: InterestRow | null = null, second: InterestRow | null = null, ours: InterestRow | null = null;
   for (const t of tiesOfProspect(state, prospectId)) {
     const row = { teamId: t.teamId, interest: p ? interestOf(state, ctx, p, t.teamId, t) : 0 };
@@ -163,6 +164,60 @@ function topOfTable(state: RecruitingState, ctx: RecruitingContext, prospectId: 
     else if (second === null || before(row, second)) second = row;
   }
   return { first, second, ours, oursFirst: ours !== null && ours === first };
+}
+
+/**
+ * One prospect's interest table inside a week (`ctx.memo`): every tie's interest, kept with what it was
+ * worked out from, so a contact re-works only the schools whose inputs moved. A tie's interest reads its
+ * impression, recruiter and head coach involvement (copied here and compared), the edges from its
+ * recruiter and head coach into the prospect's circle (`circleTouches` names who moved one since the
+ * epoch began), and program facts, which stand still for the life of the memo. Derived data: the values
+ * are the ones `interestOf` gives, so no result changes.
+ */
+interface InterestTableCache {
+  list: readonly SchoolTie[]; epoch: number; seen: number; n: number;
+  impression: number[]; recruiterId: (number | null)[]; hcInvolvement: number[]; headCoachId: number[]; value: number[];
+}
+const TABLES = new WeakMap<object, Map<number, InterestTableCache>>();
+
+function tableOf(state: RecruitingState, ctx: RecruitingContext, memo: object, p: Prospect): InterestTableCache {
+  let byProspect = TABLES.get(memo);
+  if (!byProspect) { byProspect = new Map(); TABLES.set(memo, byProspect); }
+  const list = tiesOfProspect(state, p.personId);
+  const epoch = edgeEpoch(state);
+  const touches = circleTouches(state, p.personId);
+  let c = byProspect.get(p.personId);
+  if (!c || c.list !== list || c.epoch !== epoch || c.seen > touches.length) {
+    c = { list, epoch, seen: touches.length, n: 0, impression: [], recruiterId: [], hcInvolvement: [], headCoachId: [], value: [] };
+    byProspect.set(p.personId, c);
+  }
+  const moved = c.seen < touches.length ? new Set(touches.slice(c.seen)) : null;
+  c.seen = touches.length;
+  for (let i = 0; i < list.length; i++) {
+    const t = list[i]!;
+    if (i < c.n && t.impression === c.impression[i] && t.recruiterId === c.recruiterId[i] && t.hcInvolvement === c.hcInvolvement[i]
+      && (moved === null || (!moved.has(c.headCoachId[i]!) && (t.recruiterId === null || !moved.has(t.recruiterId))))) continue;
+    c.impression[i] = t.impression; c.recruiterId[i] = t.recruiterId; c.hcInvolvement[i] = t.hcInvolvement;
+    c.headCoachId[i] = ctx.programs.program(t.teamId).headCoachId;
+    c.value[i] = interestOf(state, ctx, p, t.teamId, t);
+  }
+  c.n = list.length;
+  return c;
+}
+
+function topFromTable(c: InterestTableCache, teamId: number): TableTop {
+  let f = -1, s = -1, o = -1;
+  const v = c.value, list = c.list;
+  const ahead = (a: number, b: number): boolean => v[a]! > v[b]! || (v[a] === v[b] && list[a]!.teamId < list[b]!.teamId);
+  for (let i = 0; i < c.n; i++) {
+    if (o < 0 && list[i]!.teamId === teamId) o = i;
+    if (f < 0 || ahead(i, f)) { s = f; f = i; }
+    else if (s < 0 || ahead(i, s)) s = i;
+  }
+  const row = (i: number): InterestRow | null => (i < 0 ? null : { teamId: list[i]!.teamId, interest: v[i]! });
+  const first = row(f), second = row(s);
+  const ours = o < 0 ? null : o === f ? first : o === s ? second : row(o);
+  return { first, second, ours, oursFirst: o >= 0 && o === f };
 }
 
 /** `trueStanding` from the top of the table: the same words by the same gaps. */
@@ -218,12 +273,20 @@ function readOf(board: Board, prospectId: number): StaffRead {
 export function addEvidence(state: RecruitingState, teamId: number, prospectId: number, ev: Evidence): void {
   const r = readOf(boardOf(state, teamId), prospectId);
   r.evidence.push(ev);
+  // The log keeps the newest events only: every line of the read carries its own basis and date (T4.4.1).
+  if (r.evidence.length > P('read.evidenceKept')) r.evidence.splice(0, r.evidence.length - P('read.evidenceKept'));
   if (ev.signal !== null) { r.standing = ev.signal; r.basis = { kind: ev.kind, day: ev.day }; r.asOf = ev.day; }
   if (ev.reason) {
     r.reasons = r.reasons.filter((x) => x.key !== ev.reason!.key);
     r.reasons.push({ key: ev.reason.key, positive: ev.reason.positive, basis: ev.kind, day: ev.day });
   }
-  if (ev.rivalTeamId !== null && !r.rivals.some((x) => x.teamId === ev.rivalTeamId)) r.rivals.push({ teamId: ev.rivalTeamId, basis: ev.kind, day: ev.day });
+  // Rivals: the schools last named, newest last, a short list as a staff keeps it (bounds the saved state).
+  if (ev.rivalTeamId !== null) {
+    const i = r.rivals.findIndex((x) => x.teamId === ev.rivalTeamId);
+    if (i >= 0) r.rivals.splice(i, 1);
+    r.rivals.push({ teamId: ev.rivalTeamId, basis: ev.kind, day: ev.day });
+    if (r.rivals.length > P('read.rivalsKept')) r.rivals.splice(0, r.rivals.length - P('read.rivalsKept'));
+  }
 }
 
 /**

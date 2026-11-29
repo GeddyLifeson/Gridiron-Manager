@@ -6,8 +6,13 @@
 //   base=<iss>     the level of the attributes held equal
 //   <param>=<n>    any name with a dot is a parameter override, for example contest.passBlock.skillGain=0.1
 //   procs=<n>     split the games over n child processes (same seeds as one process, so results are identical)
+// Env PROBE_GAMES=<file>: appends one JSON line per game (margin, points, scrimmage yards, turnovers, third downs, drives with
+//   start, deepest point, touchdown, field goal) for research/tuning/fit-tools/simfit.py and drives.py.
+// Air yards by band (behind, 0-9, 10-19, 20+) print as ab:/abC: keys; rd:/j: keys appear only with the trace hooks in
+//   research/tuning/trace-tools/qb-read-judge-trace-hooks.patch applied (never commit the hooks).
 // One game has a margin sd near 17, so 16 games resolve about 4 points. Use 100 or more to rank small effects.
 import { spawn } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { season } from '@gm/world';
 import { field } from '@gm/engine-core';
@@ -20,6 +25,8 @@ for (const k of Object.keys(opt)) if (k.includes('.')) ov[k] = Number(opt[k]);
 const core = season.createRealGameCore(rulesId, { paramOverrides: ov } as any);
 const sm = stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params });
 const T: Record<string, number>[] = [{}, {}];
+const RQ: any[] = []; (globalThis as any).__gmRead = (...a: any[]) => RQ.push(a);
+const JQ: any[] = []; (globalThis as any).__gmJudge = (...a: any[]) => JQ.push(a);
 const add = (t: number, k: string, v = 1) => { T[t]![k] = (T[t]![k] ?? 0) + v; };
 const only = opt.attr ? new RegExp(opt.attr) : null;
 const not = opt.not ? new RegExp(opt.not) : null;
@@ -60,6 +67,8 @@ for (let i = i0; i < i1; i++) {
   // Contest outcomes straight from the truth events, by the team of the man with the ball (or the passer, or the
   // intended receiver): the player-level response each contest gives, to set beside real player rates.
   const teamOf = (id: number | null | undefined): number => id == null ? -1 : ((Math.floor(id / 1000) - 1 === 0) !== flip ? 0 : 1);
+  for (const [id, kind, hot, ri, n, dep, ts, ph] of RQ) { const t = teamOf(id); const k = kind !== 'pass' ? kind : hot ? 'hot' : ri === n - 1 ? 'chk' : 'r' + Math.min(ri, 3); add(t, 'rd:' + k); add(t, 'rdDep:' + k, dep); add(t, 'rdT:' + k, ts); add(t, 'rdP:' + k, ph); } RQ.length = 0;
+  for (const [id, ri, air, sep, ph, dv, okI] of JQ) { const t = teamOf(id); const b = (ri === 0 ? 'f' : 'l') + (air < 10 ? 's' : air < 20 ? 'm' : 'd'); add(t, 'jN:' + b); add(t, 'jSep:' + b, Math.min(sep, 15)); add(t, 'jP:' + b, ph); add(t, 'jDv:' + b, dv); if (dv >= 0 && okI) add(t, 'jOk:' + b); } JQ.length = 0;
   for (const rec of res.records) for (const e of rec.truth?.events ?? []) {
     if (e.type === 'tackle_attempt') add(teamOf(e.carrierId), 'ev:tk:' + e.outcome);
     else if (e.type === 'catch_point' && e.intendedId != null) { add(teamOf(e.intendedId), 'ev:cp:' + e.outcome); if (e.contested) add(teamOf(e.intendedId), 'ev:cp:contested'); }
@@ -67,8 +76,11 @@ for (let i = i0; i < i1; i++) {
     else if (e.type === 'contest' && String(e.contest).startsWith('move.')) add(teamOf(e.winnerId), 'ev:move:' + (teamOf(e.winnerId) === teamOf(e.loserId) ? 'x' : 'w'));
     else if (e.type === 'contest') add(teamOf(e.winnerId), 'ev:' + e.contest + ':won');
     else if (e.type === 'detail' && String(e.code).startsWith('presnap.') && /check|disguise|misread/.test(String(e.code))) add(0, 'ev:' + e.code);
+    else if (e.type === 'detail' && (String(e.code).startsWith('protection.') || String(e.code).startsWith('presnap.protection_'))) add(0, 'ev:' + e.code);
     else if (e.type === 'fumble') add(teamOf(e.playerId ?? e.carrierId), 'ev:fumble');
   }
+  const gy = [0, 0], gt = [0, 0], gp = [0, 0];
+  const dr: Record<string, { t: number; start: number; min: number; td: number; fg: number }> = {}; const g3 = [0, 0], g3c = [0, 0];
   res.records.forEach((rec: any, k: number) => {
     const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null);
     const offA = (r.offense === 0) !== flip; const t = offA ? 0 : 1;
@@ -83,12 +95,18 @@ for (let i = i0; i < i1; i++) {
     }
     if (r.playKind !== 'scrimmage') return;
     add(t, 'plays');
-    if (r.dropback) { add(t, 'db'); if (r.sack) add(t, 'sack'); else if (r.scramble) add(t, 'scr'); else { add(t, 'att'); add(t, 'passYd', r.yardsGained); if (r.airYd !== null) add(t, 'air', r.airYd); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) add(t, 'cmp'); } if (r.interception) add(t, 'int'); if (r.pressure) add(t, 'press'); }
-    else if (r.offenseKind && !r.kickKind) { add(t, 'rush'); add(t, 'rushYd', r.yardsGained); if (r.yardsGained >= 10) add(t, 'r10'); if (r.yardsGained <= 0) add(t, 'stuff'); }
+    if (!r.kickKind && (r.dropback || r.offenseKind)) { gy[t] += r.yardsGained ?? 0; gp[t]!++; }
+    if (r.interception || r.fumbleLost) gt[t]!++;
+    const dk = String(r.driveNumber); const d = dr[dk] ??= { t, start: r.yardsToGoalYd, min: r.yardsToGoalYd, td: 0, fg: 0 };
+    if (r.yardsToGoalYd < d.min) d.min = r.yardsToGoalYd; if (r.touchdown && !r.interception && !r.fumbleLost) d.td = 1; if (r.resultType === 'field_goal_good') d.fg = 1;
+    if (r.down === 3 && !r.kickKind) { g3[t]!++; if (r.firstDown || r.touchdown) g3c[t]!++; }
+    if (r.dropback) { add(t, 'db'); if (r.sack) add(t, 'sack'); else if (r.scramble) add(t, 'scr'); else { add(t, 'att'); add(t, 'passYd', r.yardsGained); if (r.airYd !== null) { const ab = r.airYd < 0 ? 'b' : r.airYd < 10 ? 's' : r.airYd < 20 ? 'm' : 'd'; add(t, 'ab:' + ab); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) add(t, 'abC:' + ab); add(t, 'air', r.airYd); const st = r.scoreOffense - r.scoreDefense <= -9 ? 'down9' : r.scoreOffense - r.scoreDefense >= 9 ? 'up9' : 'close'; add(t, 'airN:' + st); add(t, 'air:' + st, r.airYd); add(t, 'airN:' + (r.pressure ? 'pr' : 'cl')); add(t, 'air:' + (r.pressure ? 'pr' : 'cl'), r.airYd); } if (r.resultType === 'complete' || r.yardsAfterCatch !== null) add(t, 'cmp'); } if (r.interception) add(t, 'int'); if (r.pressure) add(t, 'press'); }
+    else if (r.offenseKind && !r.kickKind) { add(t, 'rush'); add(t, 'rushYd', r.yardsGained); if (r.yardsGained >= 10) add(t, 'r10'); if (r.yardsGained <= 0) add(t, 'stuff'); const m = r.scoreOffense - r.scoreDefense; for (const k of [m <= -9 ? 'down9' : m >= 9 ? 'up9' : 'close', r.yardsToGoalYd <= 10 ? 'in10' : 'open', r.distanceYd <= 2 ? 'short' : 'long', 'box' + Math.min(8, Math.max(6, r.boxCount ?? 7))]) { add(t, 'runN:' + k); add(t, 'run:' + k, r.yardsGained); if (r.yardsGained <= 0) add(t, 'runS:' + k); } }
     if (r.kickKind) add(t, 'kick:' + r.kickKind);
     if (r.fumbleLost) add(t, 'fumL'); if (r.touchdown) add(t, 'td'); if (r.firstDown) add(t, 'fd');
   });
   const sa = flip ? sc[1] : sc[0], sb = flip ? sc[0] : sc[1];
+  if (process.env.PROBE_GAMES) appendFileSync(process.env.PROBE_GAMES, JSON.stringify({ i, m: sa - sb, pts: [sa, sb], yd: gy, to: gt, pl: gp, d3: g3, c3: g3c, dr: Object.values(dr) }) + '\n');
   sumM += sa - sb; sumM2 += (sa - sb) ** 2; pa += sa; pb += sb; if (sa > sb) wins++;
 }
 if (child) { process.stdout.write(JSON.stringify({ sumM, sumM2, pa, pb, wins, T })); process.exit(0); }
@@ -96,6 +114,8 @@ const mean = sumM / N, sd = Math.sqrt(Math.max(0, sumM2 / N - mean * mean));
 console.log(`${rulesId} ${a} v ${b} ${opt.label ?? opt.attr ?? 'all'} ${opt.pos ?? ''} n=${N}: margin ${mean.toFixed(1)} (sd ${sd.toFixed(1)}, se ${(sd / Math.sqrt(N)).toFixed(1)}) pts ${(pa / N).toFixed(1)}-${(pb / N).toFixed(1)} winA ${(wins / N).toFixed(2)}`);
 
 if (opt.detail) for (const t of [0, 1]) { const x = T[t]!; const g = (k: string) => x[k] ?? 0;
+  console.log(`  ${t === 0 ? 'A' : 'B'} run by state (ypc stuff% n/gm): ` + ['close', 'up9', 'down9', 'in10', 'open', 'short', 'long', 'box6', 'box7', 'box8'].map((k) => `${k} ${(g('run:' + k) / Math.max(1, g('runN:' + k))).toFixed(2)} ${(100 * g('runS:' + k) / Math.max(1, g('runN:' + k))).toFixed(0)}% ${(g('runN:' + k) / N).toFixed(1)}`).join(', '));
+  console.log(`  ${t === 0 ? 'A' : 'B'} air by state: ` + ['close', 'up9', 'down9', 'cl', 'pr'].map((k) => `${k} ${(g('air:' + k) / Math.max(1, g('airN:' + k))).toFixed(1)} (n ${(g('airN:' + k) / N).toFixed(1)}/gm)`).join(', '));
   console.log(`  ${t === 0 ? 'A' : 'B'} off/gm: plays ${(g('plays') / N).toFixed(1)} db ${(g('db') / N).toFixed(1)} cmp% ${(100 * g('cmp') / g('att')).toFixed(1)} y/a ${(g('passYd') / g('att')).toFixed(2)} air ${(g('air') / g('att')).toFixed(1)} sack% ${(100 * g('sack') / g('db')).toFixed(1)} press% ${(100 * g('press') / g('db')).toFixed(1)} int% ${(100 * g('int') / g('att')).toFixed(1)} scr% ${(100 * g('scr') / g('db')).toFixed(1)} | rush ${(g('rush') / N).toFixed(1)} ypc ${(g('rushYd') / g('rush')).toFixed(2)} r10% ${(100 * g('r10') / g('rush')).toFixed(1)} stuff% ${(100 * g('stuff') / g('rush')).toFixed(1)} | fumL ${(g('fumL') / N).toFixed(2)} td ${(g('td') / N).toFixed(2)} fd ${(g('fd') / N).toFixed(1)} pen ${(g('pen') / N).toFixed(1)} penYd ${(g('penYd') / N).toFixed(0)} noPlay ${(g('noPlay') / N).toFixed(1)}`);
   const tk = g('ev:tk:made') + g('ev:tk:broken') + g('ev:tk:missed'), cc = g('ev:cp:catch') + g('ev:cp:drop');
   const cp = Object.keys(x).filter((k) => k.startsWith('ev:cp:') && k !== 'ev:cp:contested').reduce((a, k) => a + x[k]!, 0);

@@ -15,7 +15,7 @@ import { ageCurve } from '../turnover/front-office.ts';
 import { ruleSetFor, type ContractsBinding } from './binding.ts';
 import { param, type FloorPeriod } from './params.ts';
 import { marketPrice, publicPercentiles, sourcedScale } from './scale.ts';
-import { contractsOf, lastYear, salaryIn, setContracts, type ContractsState, type FloorCheck, type PlayerContract } from './state.ts';
+import { contractsOf, deadNowCents, lastYear, salaryIn, setContracts, type ContractsState, type FloorCheck, type PlayerContract, type ReleasedOwed } from './state.ts';
 
 /** Reason on a club's yearly player pay entry (C6.2.3 rule 1). The floor counts these only (MO-10). */
 export const PLAYER_PAY_REASON = 'player_pay';
@@ -94,8 +94,10 @@ interface Run {
   signed: number;
   ended: number;
   releasedGuaranteeCents: number;
-  /** Released guarantees charged this year, by club (PC-06): they count against the year's room. */
+  /** Dead money of this year's releases, by club (PC-06): it counts against the year's cap room. */
   readonly releasedBy: Map<number, number>;
+  /** Released guarantees still to be paid, this year's included (PC-06). */
+  readonly owed: ReleasedOwed[];
 }
 
 function credited(world: LiveWorld, id: number): number {
@@ -195,15 +197,32 @@ function openClub(r: Run, teamId: number, rules: RuleSet, capCents: number, keep
   const most = priced.map((x) => x.top - minimum(x.id));
   const room = target - committed - priced.reduce((s, x) => s + minimum(x.id), 0);
   const spend = (k: number) => extra.reduce((s, e, i) => s + Math.min(e * k, most[i]!), 0);
-  const scale = scaleTo(spend, Math.max(0, room));
-  for (const [i, x] of priced.entries()) {
+  // PC-15 (supersedes PC-13's upward move after founding): the market price is what a player is paid. The
+  // owner's budget and the cap bring the year's new money down to fit. A club with room left front-loads its new
+  // multi-year deals instead: money moves from their later years into this one, each later year kept at or
+  // above its minimum, so the cash spent this year rises toward the budget (and the C6.2.3 floor) while the
+  // deal's total and average are the market's. What room is still left stays unspent (C6.2.4 carryover; the
+  // floor check charges any period shortfall). Scaling every price up paid depth players up to 30 times their
+  // market price in the test world, so the next year's front office cut them. The founding year still scales up
+  // (PC-13): an invented payroll starts at the owner's budget.
+  const scale = r.founding ? scaleTo(spend, Math.max(0, room)) : Math.min(1, scaleTo(spend, Math.max(0, room)));
+  const plans = priced.map((x, i) => {
     const apy = minimum(x.id) + Math.floor(Math.min(extra[i]! * scale, most[i]!));
-    // PC-03: C8.3.1 rule 3 years; a founding contract is part way through its term.
+    // PC-14: sourced veteran years (PC-03 superseded); a founding contract is part way through its term.
     let n = x.years;
     if (r.founding) n = stream(world.seed, STREAM_FOUNDING, [teamId, x.id]).int(1, n);
+    const later = Array.from({ length: n - 1 }, (_, k) => Math.max(0, apy - minimum(x.id, k + 1)));
+    return { x, apy, n, movable: later.reduce((a, v) => a + v, 0), later };
+  });
+  const left = Math.max(0, room - spend(scale));
+  const movable = plans.reduce((a, p) => a + p.movable, 0);
+  const share = r.founding || movable === 0 ? 0 : Math.min(1, left / movable);
+  for (const { x, apy, n, later } of plans) {
     // PC-11: the guarantee share is carried as fully guaranteed salary in the first years.
     const guaranteed = Math.round(n * x.guaranteeShare);
-    const years = Array.from({ length: n }, (_, k) => contractYear(year + k, Math.max(apy, minimum(x.id, k)), k < guaranteed ? FULL : NONE));
+    const moved = later.map((v) => Math.floor(v * share));
+    const front = moved.reduce((a, v) => a + v, 0);
+    const years = Array.from({ length: n }, (_, k) => contractYear(year + k, k === 0 ? apy + front : Math.max(apy - moved[k - 1]!, minimum(x.id, k)), k < guaranteed ? FULL : NONE));
     out.push(newContract(r, x.id, teamId, apy === minimum(x.id) ? 'minimum' : 'veteran', years));
     if (x.free) r.freeAgentApy.push({ personId: x.id, teamId, apyCents: apy });
   }
@@ -218,13 +237,14 @@ function closeContracts(r: Run): PlayerContract[] {
     const onRoster = (world.rosters.get(c.teamId) ?? []).includes(c.personId) && isActive(world, c.teamId, year);
     if (onRoster && lastYear(c) >= year && world.status.get(c.personId) === 'active') { keep.push(c); continue; }
     r.ended++;
-    // PC-06: a release before the last year still owes the guaranteed salary of the years left, paid now.
+    // PC-06: a release before the last year still owes the guaranteed salary of the years left. The cap
+    // charge of all of it falls in this year (C6.3.2 rule 1); the cash is paid in each contract year.
     if (lastYear(c) >= year && world.status.get(c.personId) === 'active') {
-      const owed = c.terms.years.filter((y) => y.leagueYear >= year && y.baseSalary.guarantee.skill).reduce((s, y) => s + y.baseSalary.amountCents, 0);
-      if (owed > 0) {
-        chargeClub(world, { teamId: c.teamId, seasonYear: year, cents: owed, reason: PLAYER_PAY_REASON });
-        r.releasedGuaranteeCents += owed;
-        r.releasedBy.set(c.teamId, (r.releasedBy.get(c.teamId) ?? 0) + owed);
+      const dead = deadNowCents(c, year);
+      if (dead > 0) r.releasedBy.set(c.teamId, (r.releasedBy.get(c.teamId) ?? 0) + dead);
+      for (const y of c.terms.years) {
+        if (y.leagueYear < year || !y.baseSalary.guarantee.skill || y.baseSalary.amountCents <= 0) continue;
+        r.owed.push({ personId: c.personId, teamId: c.teamId, leagueYear: y.leagueYear, cents: y.baseSalary.amountCents });
       }
     }
   }
@@ -310,7 +330,7 @@ export function runContractYear(world: LiveWorld, b: ContractsBinding, signings:
   };
   const r: Run = {
     world, b, year, cap, grades, signings, percentiles, time: b.marketTime?.(year) ?? 1, freeAgentApy: [],
-    founding: start.paidYears.length === 0, state: start, signed: 0, ended: 0, releasedGuaranteeCents: 0, releasedBy: new Map(),
+    founding: start.paidYears.length === 0, state: start, signed: 0, ended: 0, releasedGuaranteeCents: 0, releasedBy: new Map(), owed: [...(start.releasedOwed ?? [])],
   };
   const floorShortfallCents = checkFloors(r);
   const keep = closeContracts(r);
@@ -336,8 +356,22 @@ export function runContractYear(world: LiveWorld, b: ContractsBinding, signings:
     chargeClub(world, { teamId, seasonYear: year, cents, reason: PLAYER_PAY_REASON });
     pay += cents;
   }
+  // PC-06: released guarantees due this year are paid by the old club (CBA Art. 26 s.5, Art. 27 s.16).
+  const due = new Map<number, number>();
+  for (const o of r.owed) if (o.leagueYear <= year) due.set(o.teamId, (due.get(o.teamId) ?? 0) + o.cents);
+  for (const [teamId, cents] of [...due].sort((x, y) => x[0] - y[0])) {
+    if (!world.teams.some((t) => t.id === teamId)) continue;
+    chargeClub(world, { teamId, seasonYear: year, cents, reason: PLAYER_PAY_REASON });
+    r.releasedGuaranteeCents += cents;
+  }
+  const releasedOwed = r.owed.filter((o) => o.leagueYear > year).sort((x, y) => x.leagueYear - y.leagueYear || x.teamId - y.teamId || x.personId - y.personId);
+  const teamSalary: Record<string, number> = { ...(r.state.teamSalary ?? {}) };
+  for (const teamId of teams) {
+    if (cap(world, teamId, year) === undefined) continue;
+    teamSalary[`${teamId}:${year}`] = (paidBy.get(teamId) ?? 0) + (r.releasedBy.get(teamId) ?? 0);
+  }
   const lastMarket = { seasonYear: year, signings: [...r.freeAgentApy].sort((x, y) => x.personId - y.personId) };
-  setContracts(world, { ...r.state, active, paidYears: [...r.state.paidYears, year], periodRoster: roster, lastMarket });
+  setContracts(world, { ...r.state, active, paidYears: [...r.state.paidYears, year], periodRoster: roster, lastMarket, releasedOwed, teamSalary });
   return { seasonYear: year, signed: r.signed, ended: r.ended, active: active.length, playerPayCents: pay + r.releasedGuaranteeCents, floorShortfallCents, already: false };
 }
 

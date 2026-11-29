@@ -14,7 +14,7 @@ export {
 export { createWorld, steppedSeed, worldLogOptions, type CreateWorldInput } from './world.ts';
 export { packWorld, unpackWorld, type PackedWorld } from './transfer.ts';
 export {
-  unbound, unboundSteps, systemsFrom, runWeek, runSeasonPoint, runSeason, summarizeSeason, recordStaffSeason, gamesStep, gamesStepBatch, batchOf, compactionStep, worldHash,
+  unbound, unboundSteps, systemsFrom, runWeek, runSeasonPoint, SeasonNotOverError, runSeason, summarizeSeason, recordStaffSeason, gamesStep, gamesStepBatch, batchOf, compactionStep, worldHash,
   type PassOptions,
 } from './order.ts';
 export { STREAM_LEAVING, DEFAULT_UNCLAIMED_POOLS, periodMortality, yearlyDeathChance, deathTableProblems, employedIds, ageOf, leavingStep, reactivate, searchable, type LeavingPorts } from './leaving.ts';
@@ -39,3 +39,4 @@ export {
 } from './hall.ts';
 export { STREAM_HISTORY_SCHEDULE, seasonOrder, circleRound, roundsFor, historySchedule, type HistoryScheduleBinding } from './history-schedule.ts';
 export { slimmable, slimRetired, slimStep, withSlimming, ARCHIVE_KEY, archivePerson, archivedCount, archivedPerson, type ArchiveState, type ArchivedPerson } from './archive.ts';
+export { CHECKPOINT_VERSION, checkpointData, restoreCheckpoint, type WorldCheckpoint } from './checkpoint.ts';

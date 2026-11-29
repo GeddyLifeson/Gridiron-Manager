@@ -4,7 +4,7 @@ export { appWorldContent, type AppWorldContent } from './content.ts';
 export { bindDraft, draftSetup, type DraftSetupInput, type DraftParts, type BindingOptions } from './binding.ts';
 export { FALLBACK_BAKED, MEASURED_SECONDS_PER_SEASON_SMALL, bakedFingerprint, type BakedHistory, type LeagueShape } from './baked.ts';
 export {
-  GAME_VERSION, RULE_SET_OF_LEVEL, historyChoices, worldChoiceProblems, estimate, runDraft, reviewOf, creationWorld, coachRules, validateCoach, startCareer, entrySeatTeamId,
+  GAME_VERSION, RULE_SET_OF_LEVEL, historyChoices, worldChoiceProblems, estimate, runDraft, reviewOf, creationWorld, coachRules, validateCoach, startCareer, rebuildMismatch, entrySeatTeamId,
   type HistoryChoice, type WorldChoice, type Estimate, type Progress, type Draft, type DraftReview, type ReviewTeam, type ReviewSeason, type ReviewCoach,
   type ReviewHall, type CareerStart, type CareerRecipe, type StartResult, type CreationChoices, type CreationValidation, coachCards,
 } from './session.ts';

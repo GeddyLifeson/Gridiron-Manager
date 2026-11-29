@@ -1,8 +1,10 @@
 // Starts the career's season from what the new-game picker hands over (or a quick start for checks): the
 // season session from app-services, adapted to the career root's port.
-import { play, type newgame } from '@gm/app-services';
+import { play, weekLoop, type newgame } from '@gm/app-services';
 import { careerPortFromSeason, type SeasonPortHost } from './season-port.ts';
 import type { CareerPort, SeatWorld } from './port.ts';
+import { DEFAULT_KEYMAP } from '../shell/keymap.ts';
+import { hubSources } from './sources/index.ts';
 
 /** The four league files the season is built from (world season `LeagueContent`); the shell host imports them. */
 export type LeagueContent = Parameters<typeof play.SeasonPlay.start>[0];
@@ -20,12 +22,16 @@ export interface CareerSeasonStart {
   readonly live?: { readonly world: newgame.StartedWorld; readonly userPersonId: number | null };
 }
 
-export interface CareerSeasonHost extends Omit<SeasonPortHost, 'level' | 'seasonYear'> {
+/** What the shell host supplies. Without `consoleConfig` the console calls from the football desk's sheets. */
+export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleConfig' | 'football'> & {
+  readonly consoleConfig?: SeasonPortHost['consoleConfig'];
+  /** Key bindings for the desk's console setup (sheet key hints skip the console's own keys). */
+  readonly bindings?: readonly { readonly context: string; readonly keys: readonly string[] }[];
   /** Called with the season's save after every step the career takes (game day reached, game recorded, game delegated). */
-  onSeasonChange?(save: play.SeasonPlaySave): void;
-}
+  readonly onSeasonChange?: (save: play.SeasonPlaySave) => void;
+};
 
-export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, host: CareerSeasonHost): CareerPort {
+export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, host: CareerHost): CareerPort {
   const base = { ruleSetId: s.ruleSetId, seasonYear: s.seasonYear, seedHex: s.seedHex };
   const sp = s.restore ? play.SeasonPlay.restore(content, s.restore) : 'key' in s.seat
     ? play.SeasonPlay.start(content, { ...base, seatTeamKey: s.seat.key })
@@ -35,18 +41,66 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const c = content as any;
   const strips = new Map<string, { primary: string; alternate: string }>();
   for (const t of [...(c.proLeague?.league?.clubs ?? []), ...(c.college?.schools ?? [])]) if (t.primaryColour && t.secondaryColour) strips.set(t.id, { primary: t.primaryColour, alternate: t.secondaryColour });
-  const { onSeasonChange, ...portHost } = host;
-  const base0 = careerPortFromSeason(sp, { colours: (key) => strips.get(key) ?? null, ...portHost, level: s.level, seasonYear: s.seasonYear });
+  const markets = new Map<string, number>();
+  for (const t of c.proLeague?.league?.clubs ?? []) if (typeof t.marketTier === 'number') markets.set(t.id, t.marketTier);
+  for (const t of c.college?.schools ?? []) if (typeof t.sizeTier === 'number') markets.set(t.id, t.sizeTier);
+  // The league rules the week screens check the week against (H1.1.2), from the same file the season is built on.
+  const ruleFile = s.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules;
+  const weekRules = ruleFile?.values ? weekLoop.weekRules(ruleFile.values, s.level) : undefined;
+  // The seat's football desk (plan item 2b): the football screens and, unless the host overrides it, the console read it.
+  // The port gets no bindings, so the console takes this setup rather than the week loop's own staff sheets: an edit
+  // on the call sheet is the sheet called on game day.
+  const football = new play.FootballDesk({ teamId: sp.seatTeamId, ruleSetId: s.ruleSetId, level: s.level });
+  const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, ...rest } = host;
+  const base0 = careerPortFromSeason(sp, {
+    colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
+    ...rest, level: s.level, seasonYear: s.seasonYear, football,
+    consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
+  });
   // Every step that moves the season hands its save to the host (the career save writes it).
   const saved = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); onSeasonChange?.(sp.save()); };
   const port: CareerPort = onSeasonChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
+  // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
+  const redraws = new Set<() => void>();
+  const changed = () => { for (const f of redraws) f(); };
+  // The hubs' route sources, built once: the new-game seat hands over the generated world (its history).
+  const world = s.live?.world ?? ('world' in s.seat && isStartedWorld(s.seat.world) ? s.seat.world : null);
+  // The play designer draws against the season's rule set; a published version is dated by the season (G-90).
+  // A published play goes in the book and the desk's content book, so it can go on the call sheet and the tick engine
+  // runs it when called (Marlon, 2026-11-26). Drawn during a game, it also goes straight on the console's "Drawn in
+  // game" box, marked shaky (G5.4.1): never repped as a whole. The bench runs on the next seat game.
+  sp.seatPlays = (id) => football.designedPlay(id);
+  // The coordinators call from the head coach's call sheets (the desk's): on the console when they hold a unit, and
+  // in a game the staff play. A host's own console setup is for the console only.
+  sp.seatConsole = (gameId) => football.consoleConfig(gameId, bindings);
+  const onPublish = (p: Parameters<typeof football.addDesigned>[0], v: number): void => {
+    const entry = football.addDesigned(p, v);
+    const session = sp.openSession;
+    if (session && !session.final) {
+      const call = football.consoleEntry(entry.id, `in_game/${entry.id}@v${v}`, true);
+      if (call) session.addCall('offense', call);
+    }
+    changed();
+  };
+  const designer = new play.PlayDesignerDesk({
+    ruleSetId: s.ruleSetId, calendarLabel: () => `${s.seasonYear}, ${port.today().stageLabel}`, bookParts: () => football.playbook.parts.values(),
+    onPublish, inGame: () => sp.openSession !== null && !sp.openSession.final, benchSetup: () => sp.benchSetup(),
+  });
+  const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.() });
+  const hub = { ...port, sources: () => sources, subscribe: (f: () => void) => { redraws.add(f); return () => { redraws.delete(f); }; } };
   const live = s.live;
-  if (!live || !('world' in s.seat)) return port;
+  if (!live || !('world' in s.seat)) return hub;
   const seat: SeatWorld = {
     world: live.world, teamId: s.seat.teamId, userPersonId: live.userPersonId, level: s.level,
     leagueRules: s.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules,
   };
-  return { ...port, seatWorld: () => seat };
+  return { ...hub, seatWorld: () => seat };
+}
+
+/** The new-game picker's seat world is the whole generated world; a bare team list is not. */
+function isStartedWorld(w: play.WorldTeams): w is newgame.StartedWorld {
+  const x = w as Partial<newgame.StartedWorld>;
+  return x.people instanceof Map && x.jobs instanceof Map && x.log !== undefined && Array.isArray(x.seasons);
 }
 
 /** First team of the level in the content: the quick start's seat (a check entry, not a career choice). */

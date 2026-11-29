@@ -73,6 +73,11 @@ export interface AdvisorLine {
   /** Win-probability margin over the conventional option, by the analyst's estimates. */
   readonly margin: number;
   readonly close: boolean;
+  /**
+   * Win probability of every option weighed, by the analyst's own estimates (his error in, no lean yet). Filled by
+   * the ManagerPort `advise` implementation so the staff layer can lean a fourth-down line (head-coach-nuance item 1).
+   */
+  readonly estimates?: readonly { readonly optionId: string; readonly wp: number }[];
 }
 
 /** K5 as K6 runs it (G-59 implements). */

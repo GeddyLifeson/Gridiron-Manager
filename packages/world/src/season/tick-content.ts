@@ -19,7 +19,7 @@ import {
   SLOT_COUNT, SLOTS_PER_TEAM,
   type Assignment, type CoverageFamily, type KickCall, type PlayCalls, type PlayInput, type ReturnCall, type RuleSet,
 } from '@gm/schema';
-import { perception as perceptionModule, playerAi as playerAiModule, qb as qbModule, tickResolver } from '@gm/engine-core';
+import { perception as perceptionModule, playerAi as playerAiModule, presnap as presnapModule, qb as qbModule, tickResolver } from '@gm/engine-core';
 import { full, starter } from '@gm/football-content';
 import { lang } from '@gm/football-lang';
 import { createPresnapCalls } from './presnap-calls.ts';
@@ -63,6 +63,19 @@ export const PROVISIONAL: readonly string[] = [
   'a zone defender with no drawn path drops to a landmark for his zone name (yards from the ball) at the content depth',
   'package readiness 70 and opponent preparation 0.5 for every unit (neutral rosters carry no knowledge)',
 ];
+
+/**
+ * The protection the play calls (F5, @gm/football-content `full.protectionFor`), with its roles turned into team
+ * slots. A mirrored play mirrors a fixed slide side; the shipped protections name none.
+ */
+function protectionCallOf(def: starter.PlayDef, O: readonly Assignment[]): presnapModule.ProtectionCall | null {
+  const c = full.protectionFor(def);
+  if (c === null) return null;
+  const slotOf = (role: string): number => O.findIndex((a) => a.role === role);
+  const line = c.lineRoles.map(slotOf), extras = c.keptIn.map((k) => ({ teamSlot: slotOf(k.role), job: k.job }));
+  if (line.some((t) => t < 0) || extras.some((e) => e.teamSlot < 0)) return null;
+  return { id: c.protection.id, type: c.protection.type, slide: c.protection.slide, line, extras };
+}
 
 const MAN_FAMILIES: ReadonlySet<CoverageFamily> = new Set<CoverageFamily>(['cover0', 'cover1', 'two_man']);
 
@@ -225,7 +238,7 @@ function defenderKeys(a: Assignment, O: readonly Assignment[], qbSlot: number): 
   return out;
 }
 
-interface OffensePlay { readonly def: starter.PlayDef; readonly O: Assignment[] }
+interface OffensePlay { readonly def: starter.PlayDef; readonly O: Assignment[]; readonly protection: presnapModule.ProtectionCall | null }
 
 const PLAY_FOR_KIND: Readonly<Record<string, string>> = {
   run: 'run_inside_zone_right', dropback_pass: 'dropback_four_verticals', quick_pass: 'quick_stick', play_action: 'play_action_deep_cross',
@@ -264,11 +277,23 @@ const COVER_MIDDLE: Clause = { when: RELEASED, then: [{ name: 'switchBehavior', 
 const gunnerPath = (returnerPx: number, side: 1 | -1): [number, number][] => [[5, 18 * side], [Math.min(returnerPx, PUNT_EXPECTED_YD) - GUNNER_BREAKDOWN_YD, 3 * side]];
 /** A man on the return team turns from the rush to block the first cover man near him. */
 const HOLD_UP: Clause = { when: KICKED, then: [{ name: 'switchBehavior', args: { to: 'kickReturnBlock' } }, { name: 'block', args: { target: 'nearestDefender', type: 'base' } }], text: 'Ball kicked: block the nearest cover man' };
+/**
+ * Kickoff return: the blockers stand until the ball is touched (B6 dynamic kickoff), and they know when it is: they
+ * are set facing the coverage, but the touch is the start signal, not something each one has to see behind him.
+ */
+const RETURN_HOLD_UP: Clause = { when: { op: 'test', name: 'ballTouchedByReceivers', args: {} }, then: [{ name: 'block', args: { target: 'man', type: 'holdUp' } }], text: 'Ball touched: hold up my man on his way to the returner' };
+/** The same once he sees who has the ball, so the behavior's own change-of-possession answer does not replace it. */
+const RETURN_HOLD_UP_SEEN: Clause = { when: { op: 'test', name: 'ballCarrierDeclared', args: {} }, then: [{ name: 'block', args: { target: 'man', type: 'holdUp' } }], text: 'Returner has it: hold up my man on his way to the returner' };
 const jam = (slot: number): Clause => ({ when: { op: 'test', name: 'timeGt', args: { s: 0 } }, then: [{ name: 'block', args: { target: `slot:${slot}`, type: 'base' } }], text: 'Snap: hold up the gunner' });
 /** How deep the punt team's lanes run before the men hold them and wait for the returner (design value). */
 const PUNT_LANE_DEPTH_YD = 40;
 /** Where the punt returner stands: this deep from the line, but not behind the yard line inside which he lets a punt go (design values; I4.5 default card "never field a punt inside the 10"). */
 const PUNT_RETURNER_DEPTH_YD = 52, PUNT_LET_GO_INSIDE_YD = 10;
+/**
+ * I4 returner rule: a kickoff caught on the fly in his own end zone is downed. The touchback (35 pro, 25 college) is
+ * worth more than the return from there, which averaged about own 22 when every one was brought out. Design value.
+ */
+const KICKOFF_DOWN_IN_END_ZONE_YD = 0;
 const puntReturnerPx = (input: PlayInput): number => Math.max(15, Math.min(PUNT_RETURNER_DEPTH_YD, 100 - Math.round(ownYard(input)) - PUNT_LET_GO_INSIDE_YD));
 
 /** Spread punt: seven on the line (snapper, guards, tackles, two gunners), two wings, the personal protector, the punter. */
@@ -340,8 +365,15 @@ function freeKickUnit(coverPx: number, halfWidth: number): Assignment[] {
 function receivingUnit(frontPx: number, secondPx: number, deepPx: number, halfWidth: number, hands: boolean): Assignment[] {
   const out: Assignment[] = [];
   const front = hands ? 9 : 5, step = (2 * halfWidth - 8) / (front - 1);
-  for (let i = 0; i < front; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'kickReturnBlock', at: [frontPx, -halfWidth + 4 + i * step] }));
-  if (!hands) for (let i = 0; i < 4; i++) out.push(slotOf({ role: RETURN_ROLES[front + i]!, behavior: 'kickReturnBlock', at: [secondPx, (i - 1.5) * 8] }));
+  const spots: [number, number][] = [];
+  for (let i = 0; i < front; i++) spots.push([frontPx, -halfWidth + 4 + i * step]);
+  if (!hands) for (let i = 0; i < 4; i++) spots.push([secondPx, (i - 1.5) * 8]);
+  // F12 return by count: across the field, the blockers in order take the cover men in order (freeKickUnit stands
+  // them 0 to 9 across in the same direction), leaving the first, an outside man, to the returner. Design value.
+  const order = spots.map((sp, i) => ({ i, y: sp[1] })).sort((a, b) => a.y - b.y || a.i - b.i);
+  const manOf: number[] = [];
+  order.forEach((o, n) => { manOf[o.i] = n + 1; });
+  spots.forEach((at, i) => out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'kickReturnBlock', at, ...(hands ? {} : { params: { man: `slot:${manOf[i]}` }, rules: [RETURN_HOLD_UP, RETURN_HOLD_UP_SEEN] }) })));
   if (hands) out.push(slotOf({ role: 'R10', behavior: 'kickReturnBlock', at: [secondPx, 0] }), slotOf({ role: 'KR', behavior: 'returner', at: [deepPx, 0] }));
   else out.push(slotOf({ role: 'R10', behavior: 'returner', at: [deepPx, -5] }), slotOf({ role: 'KR', behavior: 'returner', at: [deepPx, 5] }));
   return out;
@@ -508,6 +540,13 @@ const SCRIMMAGE_UNITS: readonly playerAiModule.CommUnit[] = [
 export interface StarterContentOptions {
   /** Where the game is played (J12.8.1): at side 0's venue (the default) or at a neutral site. */
   readonly site?: environment.Site;
+  /**
+   * Plays drawn in the play designer (G-90), looked up by content id when the id is not one of the shipped
+   * plays. Absent: only shipped content resolves, exactly as before. The host converts each published draft into
+   * the content's own play form, so the port runs it through the same steps as a shipped play. The returned
+   * play's own id must differ between published versions (the port caches a play's assignments by its id).
+   */
+  readonly extraPlays?: (id: string) => starter.PlayDef | undefined;
 }
 
 export function createStarterContentPort(opts: StarterContentOptions = {}): StarterContentPort {
@@ -521,6 +560,8 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
   const playById = new Map(full.FULL_PLAYS.map((p) => [p.id, p]));
   const defenseByFamily = new Map(starter.DEFENSE.map((d) => [d.coverageFamily as string, d]));
   const defenseById = new Map(full.FULL_DEFENSE.map((d) => [d.id, d]));
+  // F11: creepers and simulated pressures, read off the call's own assignments (a lineman drops, a backer or back rushes).
+  const simulatedIds = new Set(full.FULL_DEFENSE.filter(full.isSimulatedPressure).map((d) => d.id));
   const defenseSlotOf = (role: string): number => SLOTS_PER_TEAM + DEFENSE_ROLES.indexOf(role as (typeof DEFENSE_ROLES)[number]);
   // J5.5 the defense's checks and disguise, from the designer call of the coverage family (presnap-calls.ts).
   let keysFor: { O: readonly Assignment[]; qbSlot: number } = { O: [], qbSlot: -1 };
@@ -529,10 +570,18 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
     ...(ZONE_EYES.has(a.behavior.type) ? { gaze: 'ball' as const } : {}),
   }));
 
+  // Route tags on the call ("Z post") re-lay that receiver's route from a shape already in the content (route-tags.ts).
   const playDefOf = (calls: PlayCalls): starter.PlayDef | null => {
+    const def = basePlayDefOf(calls);
+    const c = calls.snapping;
+    return def && c.unit === 'offense' && c.tags.some((t) => t.startsWith('route:')) ? full.withRouteTags(def, c.tags) : def;
+  };
+  const basePlayDefOf = (calls: PlayCalls): starter.PlayDef | null => {
     const c = calls.snapping;
     if (c.unit !== 'offense') return null;
     if (c.playContentId !== null && playById.has(c.playContentId)) return playById.get(c.playContentId)!;
+    const drawn = c.playContentId !== null ? opts.extraPlays?.(c.playContentId) : undefined;
+    if (drawn !== undefined) return drawn;
     if (c.kind === 'run' && c.runDirection === 'middle') return playById.get('draw_rb')!;
     const id = PLAY_FOR_KIND[c.kind];
     return (id !== undefined ? playById.get(id) : undefined) ?? playByKind.get(c.kind) ?? null;
@@ -543,7 +592,8 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
     let p = offense.get(key);
     if (p === undefined) {
       const raw = starter.assignmentsOf(def).map(clearOfLine);
-      p = { def, O: bound(inOrder(left ? raw.map(mirror) : raw, OFFENSE_ROLES)) };
+      const O = bound(inOrder(left ? raw.map(mirror) : raw, OFFENSE_ROLES));
+      p = { def, O, protection: protectionCallOf(def, O) };
       offense.set(key, p);
     }
     return p;
@@ -609,6 +659,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       const s = calls.snapping, o = calls.opposing;
       let O: Assignment[], D: Assignment[];
       let qb: QbPlay | null = null, carrier: PlaySetup['carrier'] = null, shotgun = false;
+      let protection: presnapModule.ProtectionCall | null = null;
       let phase: 'pass_play' | 'running_play' | 'scrimmage_kick' = 'pass_play';
       let manMatch: Record<number, number> = {}, coverage: 'man' | 'zone' = 'zone';
       if (s.unit === 'offense') {
@@ -616,7 +667,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         if (def === null) return null;
         const left = def.runDirection !== null && def.runDirection !== 'middle' && s.runDirection === 'left';
         const p = offenseOf(def, left);
-        O = p.O; shotgun = def.shotgun;
+        O = p.O; shotgun = def.shotgun; protection = p.protection;
         const runDir = def.runDirection === null ? 'middle' : def.runDirection === 'middle' ? 'middle' : left ? 'left' : 'right';
         qb = qbPlayOf(def, O, defenseSlotOf);
         const ran = def.kind === 'run' || def.kind === 'draw' || def.kind === 'qb_run' || def.kind === 'rpo' || def.kind === 'kneel';
@@ -639,7 +690,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         // kick's own return or block unit: the same men, in the alignment the kick asks of them.
         const u = kickUnitsOf(input, s, o.unit === 'return' ? o : null);
         O = u.O; D = u.D; phase = 'scrimmage_kick';
-        if (o.unit === 'return') carrier = { returnPlan: { side: 'middle', fairCatchAllowed: true, ...(s.kickKind === 'punt' ? { letGoInsideYd: PUNT_LET_GO_INSIDE_YD } : {}) } };
+        if (o.unit === 'return') carrier = { returnPlan: { side: 'middle', fairCatchAllowed: true, ...(s.kickKind === 'punt' ? { letGoInsideYd: PUNT_LET_GO_INSIDE_YD } : s.kickKind === 'kickoff' ? { downInEndZoneYd: KICKOFF_DOWN_IN_END_ZONE_YD } : {}) } };
       }
       const qbSlot = qb === null ? -1 : qb.qbSlot;
       keysFor = { O, qbSlot };
@@ -676,8 +727,8 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         presnap: {
           tempo, playClockStartTenths: input.rules.num('clock.play_clock_s') * 10, relay, callWords: CALL_WORDS, hardCount: false, silentCount: s.unit === 'offense' && crowd.silentCount, longCount: false,
           snapsOnSameCount: 0, shotgun, venue: crowd.venue, snapFoulPhase: phase,
-          offense: { assignments: O, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: qbSlot >= 0 ? qbSlot : 0, noise: crowd.unitNoise[0], familiarityZ: crowd.familiarityZ[0], shift: null, motion: null, audibles: [], canRedirect: true, prepared: 0.5 },
-          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: false, aggressiveGetOff: false },
+          offense: { assignments: O, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: qbSlot >= 0 ? qbSlot : 0, noise: crowd.unitNoise[0], familiarityZ: crowd.familiarityZ[0], shift: null, motion: null, audibles: [], canRedirect: true, prepared: 0.5, protection },
+          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: s.unit === 'offense' && o.unit === 'defense' && simulatedIds.has(o.callContentId ?? ''), aggressiveGetOff: false },
         },
         slots,
         context: {

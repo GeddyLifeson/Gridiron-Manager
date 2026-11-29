@@ -103,6 +103,23 @@ const ROWS = [
   ['judge.lanePickShare', 0.35, 0.1, 0.7, 'probability', 'assumption', 'J7.3.1', RATES],
   // J6.5 reach test "given where he can get to": how far he expects the receiver to adjust to the ball in flight.
   ['judge.reachAdjustYd', 1.0, 0, 2.5, 'yd', 'assumption', 'J7.3.1', 'J7.3.1 acceptance; J15 completion by depth (DP-1)'],
+  // A long ball hangs, and help he never looked at gets there: the share of throws he reads as open that he expects to
+  // be contested when the ball comes down, per air yard beyond acc.midFromYd. Without it he rated open-looking deep
+  // balls 0.5 to 0.7 to complete, they were caught 0.22 to 0.26, and he threw deep on a quarter of his attempts.
+  // 0.035 matched the share of his own open-looking throws that were contested in a trace (0.21 at 11 to 20 yd, 0.57
+  // deeper); 0.027 once main's pressure and throwaway answers landed (PRs 368, 370): at 0.035 he gave up throws that
+  // were there and yards per attempt fell to 6.45 (real 7.06).
+  ['judge.lateHelpPerYd', 0.027, 0, 0.08, 'probability/yd', 'assumption', 'J7.3.1', 'J15.4.1 completion by depth; pass.airYardsPerAttempt; contested share of aimed throws by depth (FTN charting, 1 of 3)'],
+  // What the intended receiver can make up on a ball that misses its aim point: his reach is his catch radius plus
+  // airReachPerYd for each yard of throw (passer to aim point) beyond airReachFromYd. A miss beyond that reach is
+  // uncatchable for him. Keyed on the length of the throw, not its hang time: a lofted ball to the same spot is no more
+  // catchable than a driven one. Set from the charted catchable share of aimed throws by depth from a clean pocket
+  // (FTN 2023 to 2024: 85% short, 67% intermediate, 46% deep; 1 of 3) and the J7.6.2 spreads.
+  // airReachFromYd 5 (from 10) once main's pressure and throwaway answers landed: at 10 a short throw allowed only the
+  // catch radius, he held the ball on short reads and the protection fixture's free-rusher count tripled. At 5:
+  // pressured passing 48.8% and 5.75 yd (real 48.1, 5.76, 1 of 3), yards per attempt 7.20 (7.06), 192 games.
+  ['judge.airReachFromYd', 5, 0, 20, 'yd', 'assumption', 'J7.3.1', 'catchable share of aimed throws by depth and pressure (FTN charting, 1 of 3); J15.4.1 completion by depth'],
+  ['judge.airReachPerYd', 0.04, 0, 0.2, 'yd/yd', 'assumption', 'J7.3.1', 'catchable share of aimed throws by depth and pressure (FTN charting, 1 of 3); J15.4.1 completion by depth'],
   // A receiver running at the sideline turns up it this far inside (football-lang `route.sidelineRoomYd`).
   ['judge.sidelineRoomYd', 2, 0.5, 5, 'yd', 'assumption', 'J7.3.1', STRUCT],
   // Tuned from 0.10 (Assumption) against J15.4.1 interceptions by depth: an off-target ball into coverage is picked far
@@ -110,7 +127,7 @@ const ROWS = [
   ['judge.missPickContested', 0.25, 0, 0.3, 'probability', 'assumption', 'J7.3.1', RATES],
   ['judge.missPickOpen', 0.02, 0, 0.1, 'probability', 'assumption', 'J7.3.1', RATES],
   // Added share of off-target balls picked per yard of air beyond the short band, receiver judged open (J15 interceptions by depth).
-  ['judge.missPickOpenPerYd', 0.002, 0, 0.01, 'probability/yd', 'assumption', 'J7.3.1', RATES],
+  ['judge.missPickOpenPerYd', 0.008, 0, 0.01, 'probability/yd', 'assumption', 'J7.3.1', RATES],
   ['judge.positionTolYd', 0.5, 0.2, 1.5, 'yd', 'assumption', 'J7.3.1', STRUCT],
   ['judge.undercutLateralYd', 2, 1, 4, 'yd', 'assumption', 'J7.3.1', STRUCT],
   ['judge.yacBaseYd', 2, 0, 5, 'yd', 'assumption', 'J7.3.1', 'J15 yards after catch (N2)'],
@@ -131,7 +148,10 @@ const ROWS = [
   // J7.3.2 throw threshold
   ['risk.offsetPer10', 0.04, 0, 0.1, 'EP per 10 grade', 'bible', 'J7.3.2', RATES],
   ['risk.instructionOffsetEp', 0.08, 0, 0.2, 'EP', 'bible', 'J7.3.2', RATES],
-  ['risk.timeDecayEpPerS', 0.05, 0, 0.2, 'EP/s', 'bible', 'J7.3.2', RATES],
+  // The bible's 0.05 (so an Assumption now). With the throw's miss held against the receiver's reach his estimates
+  // fell about 0.1 EP on the same looks and he held the ball: sacks rose 1.8 points in a 24-game trace. At 0.10 he
+  // lets it go as early as he did before.
+  ['risk.timeDecayEpPerS', 0.10, 0, 0.2, 'EP/s', 'assumption', 'J7.3.2', RATES],
   ['risk.pressureDropEp', 0.15, 0, 0.4, 'EP', 'bible', 'J7.3.2', RATES],
   ['risk.pressureWindowS', 1.0, 0.5, 1.5, 's', 'bible', 'J7.3.2', RATES],
   ['risk.intCeiling', 0.25, 0.1, 0.4, 'probability', 'bible', 'J7.3.2', RATES],
@@ -172,7 +192,7 @@ const ROWS = [
   ['resp.escapePerZEp', 0.07, 0, 0.2, 'EP/z', 'assumption', 'J7.4.2', RATES],
   ['resp.escapeCodPerZEp', 0.03, 0, 0.1, 'EP/z', 'assumption', 'J7.4.2', RATES],
   // Tuned from -0.15 (Assumption) against J15.4.1 sacks per pressure.
-  ['resp.throwAwayEp', 0, -0.6, 0.2, 'EP', 'assumption', 'J7.4.2', RATES],
+  ['resp.throwAwayEp', 0.2, -0.6, 0.2, 'EP', 'assumption', 'J7.4.2', RATES], // tuned from 0: a pressured passer threw it away too rarely (pressured completion 58.5% against real 48.1%, sacks per pressure 0.27 against 0.155)
   ['resp.sackEp', -0.45, -1.5, 0, 'EP', 'assumption', 'J7.4.2', RATES],
   ['resp.protectBallEp', 0.15, 0, 0.5, 'EP', 'assumption', 'J7.4.2', RATES],
   // Seconds after a pocket move before the same rusher, on him again, gets a second answer (throw now, throw away or go down).
@@ -241,21 +261,23 @@ const ROWS = [
   // J7.6.2 accuracy
   ['acc.sdShortYd', 0.6, 0.3, 1, 'yd', 'bible', 'J7.6.2', ACC],
   ['acc.sdMidYd', 1.0, 0.6, 1.5, 'yd', 'bible', 'J7.6.2', ACC],
-  // Tuned from the bible's 1.8 (so an Assumption now) against J15.4.1 completion by depth: deep balls were almost never
-  // uncatchable (3 of 93 in a trace) and completed 49% at 21+ yards (real 29 to 37%, 1 of 3).
-  ['acc.sdDeepYd', 2.6, 1.2, 2.6, 'yd', 'assumption', 'J7.6.2', ACC],
+  // The bible's 1.8. It was raised to 2.6 while the catch ignored the throw's miss (deep balls were almost never
+  // uncatchable); with the miss held against the receiver's reach (judge.airReachPerYd) 1.8 gives the charted share.
+  ['acc.sdDeepYd', 1.8, 1.2, 2.6, 'yd', 'bible', 'J7.6.2', ACC],
   ['acc.midFromYd', 10, 10, 10, 'yd', 'bible', 'J7.6.2', STRUCT],
   ['acc.deepFromYd', 20, 20, 20, 'yd', 'bible', 'J7.6.2', STRUCT],
   ['acc.perZ', 0.12, 0, 0.25, 'share/z', 'bible', 'J7.6.2', ACC],
   ['acc.minShare', 0.3, 0.1, 0.6, 'share', 'assumption', 'J7.6.2', STRUCT],
   ['acc.movingMult', 1.3, 1, 1.8, 'ratio', 'bible', 'J7.6.2', ACC],
   ['acc.movingThrowSideMult', 1.15, 1, 1.5, 'ratio', 'bible', 'J7.6.2', ACC],
-  ['acc.hitMult', 1.8, 1.2, 2.5, 'ratio', 'bible', 'J7.6.2', ACC],
+  ['acc.hitMult', 1.8, 1.2, 2.5, 'ratio', 'bible', 'J7.6.2', ACC], // bible value; 2.5 was tried and changed nothing measurable (a hit throw's error does not reach the gate)
+  // The bible's 1.25. It was raised to 1.6 while the catch ignored the throw's miss (accuracy changed nothing); with the
+  // miss held against the receiver's reach 1.6 put pressured completion at 33% (real 48.1%, 1 of 3), 1.25 at 46.5%.
   ['acc.faceMult', 1.25, 1, 1.6, 'ratio', 'bible', 'J7.6.2', ACC],
   ['acc.wetMult', 1.1, 1, 1.3, 'ratio', 'bible', 'J7.6.2', ACC],
   ['acc.unsetMult', 1.15, 1, 1.5, 'ratio', 'assumption', 'J7.1.1', ACC],
   ['acc.multPerZ', 0.10, 0, 0.2, 'share/z', 'bible', 'J7.6.2', ACC],
-  ['acc.deepAlongRatio', 2, 1, 2, 'ratio', 'assumption', 'J7.6.2', ACC], // tuned from 1.4 with acc.sdDeepYd: a deep ball misses long or short far more than wide
+  ['acc.deepAlongRatio', 1.4, 1, 2, 'ratio', 'assumption', 'J7.6.2', ACC], // a deep ball misses long or short more than wide; back from 2 with acc.sdDeepYd
   ['acc.heightSdShare', 0.5, 0, 1, 'ratio', 'assumption', 'J7.6.2', ACC],
   ['acc.leadYd', 0.6, 0, 1.5, 'yd', 'assumption', 'J7.6.2', ACC],
   ['acc.leadPerZ', 0.15, 0, 0.4, 'share/z', 'assumption', 'J7.6.2', ACC],
