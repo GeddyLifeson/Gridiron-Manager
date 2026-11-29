@@ -22,7 +22,7 @@ export interface SitSource {
   answerOffer?(accept: boolean): void;
   /** A job tool hands back a finished graded session for one interview task (items right or wrong). */
   recordTask?(taskId: string, items: readonly { readonly correct: boolean }[]): void;
-  /** The in-room sheet for a task (game-management situations), or null when the task opens a job tool. */
+  /** The in-room sheet for a task (clock situations, protection and coverage board work), or null when the task opens a job tool. */
   work?(taskId: string): interviewRoom.WorkSheet | null;
   /** Hand in his answers to an in-room sheet, in item order (null = left blank). */
   handIn?(taskId: string, answers: readonly (boolean | null)[]): void;
@@ -37,17 +37,25 @@ export interface HireSource {
 
 function mmss(s: number): string { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 
-/** An in-room sheet: each situation answered yes or no, handed in once (the first try stands). */
+/** One item's line on the sheet, by kind. */
+function itemText(x: interviewRoom.WorkItem): string {
+  if (x.kind === 'kneel') return it('iv.sheet.kneel.item', { clock: mmss(x.clockS), down: it(`iv.down.${x.down}`), timeouts: x.opponentTimeouts });
+  if (x.kind === 'protection') return it('iv.sheet.protection.item', { blockers: x.blockers, rushers: x.rushers });
+  return it('iv.sheet.shell.item', { coverage: it(`iv.coverage.${x.coverage}`), shell: it(`iv.shell.${x.shell}`) });
+}
+
+/** An in-room sheet: each item answered yes or no, handed in once (the first try stands). */
 function Sheet({ sheet, onHandIn }: { sheet: interviewRoom.WorkSheet; onHandIn: (answers: readonly (boolean | null)[]) => void }) {
   const [answers, setAnswers] = useState<readonly (boolean | null)[]>(() => sheet.items.map(() => null));
   const set = (i: number, x: boolean): void => setAnswers(answers.map((a, j) => (j === i ? x : a)));
+  const kinds = [...new Set(sheet.items.map((x) => x.kind))];
   return (
     <div data-sheet={sheet.taskId} style={box}>
-      <p className="gm-line">{it('iv.sheet.kneel.note')}</p>
+      {kinds.map((k) => <p key={k} className="gm-line">{it(`iv.sheet.${k}.note`)}</p>)}
       <ol>
         {sheet.items.map((x, i) => (
           <li key={x.id} data-item={x.id}>
-            {it('iv.sheet.kneel.item', { clock: mmss(x.clockS), down: it(`iv.down.${x.down}`), timeouts: x.opponentTimeouts })}{' '}
+            {itemText(x)}{' '}
             <label><input type="radio" name={x.id} checked={answers[i] === true} onChange={() => set(i, true)} /> {it('iv.sheet.yes')}</label>{' '}
             <label><input type="radio" name={x.id} checked={answers[i] === false} onChange={() => set(i, false)} /> {it('iv.sheet.no')}</label>
           </li>

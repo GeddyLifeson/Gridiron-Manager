@@ -5,7 +5,7 @@
 // world, which runs the search with him in the room on its next pass and writes back offered or not.
 import { interviews, positions } from '@gm/career';
 import { turnover, type loop } from '@gm/world';
-import { ROOM_TASKS, chairRules, kneelSheet, markSheet, type WorkSheet } from './work.ts';
+import { ROOM_TASKS, chairRules, markSheet, workSheet, type WorkSheet } from './work.ts';
 import type { TeachingRules } from '../../teaching/rules.ts';
 import { applySitAction, buildSitView, NEW_SIT, sitApplicant, type ActResult, type SitAction, type SitState, type SitView, type UiOpening } from './model.ts';
 
@@ -57,7 +57,7 @@ export interface SitHost {
    * task: the first finished session stands, as in a real room.
    */
   recordTask(taskId: string, items: readonly GradedItem[]): GradeResult;
-  /** The in-room sheet for a task of the interview he is in (game-management situations), or null. */
+  /** The in-room sheet for a task of the interview he is in (clock situations, protection and coverage board work), or null. */
   work(taskId: string): WorkSheet | null;
   /** Hand in his answers to an in-room sheet (item order; null = left blank). Marked and recorded once. */
   handIn(taskId: string, answers: readonly (boolean | null)[]): GradeResult;
@@ -82,13 +82,14 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
   };
   const grades = (a: turnover.UserApplication): Readonly<Record<string, number>> => (a.stage === 'interview' ? { ...savedGrades(world, a.seatId), ...(opts.grades?.(a.seatId) ?? {}) } : a.practical);
   const rulesOf = opts.rules ?? ((teamId: number) => chairRules(world, teamId));
-  const sheetFor = (taskId: string): { sheet: WorkSheet; rules: TeachingRules } | null => {
+  const sheetFor = (taskId: string): { sheet: WorkSheet; rules: TeachingRules | null } | null => {
     const a = current();
     if (!a || a.stage !== 'interview' || !a.opening || ROOM_TASKS[taskId] === undefined) return null;
     if (!interviews.PRACTICAL_TASKS[a.opening.group].some((t) => t.id === taskId)) return null;
     if (savedGrades(world, a.seatId)[taskId] !== undefined) return null;
     const rules = rulesOf(a.teamId);
-    return rules ? { sheet: kneelSheet(world, a.seatId, a.season, rules), rules } : null;
+    const sheet = workSheet(world, taskId, a.seatId, a.season, rules);
+    return sheet ? { sheet, rules } : null;
   };
   const host: SitHost = {
     apply: (seatId) => turnover.applyForJob(world, seatId),

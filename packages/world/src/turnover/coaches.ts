@@ -977,7 +977,7 @@ const isHeadAnywhere = (c: Cycle, id: number): boolean => c.ix.heldBy(id).some((
 const HELD = new WeakMap<Cycle, ReadonlySet<number>>();
 
 /** X8.4.2 and K7.6.1: fill each open chair, inside first or from the pool, by the head coach's own ranking. */
-function fillStaff(c: Cycle, teamId: number, v: Views, only?: ReadonlySet<number>): void {
+function fillStaff(c: Cycle, teamId: number, v: Views, only?: ReadonlySet<number>, delegatedByUser = false): void {
   const head = headJob(c, teamId);
   const headId = head?.holderPersonId ?? null;
   // The user's own chairs are his to fill (userStaffPass); `only` names the ones he handed to the lead below him.
@@ -985,7 +985,9 @@ function fillStaff(c: Cycle, teamId: number, v: Views, only?: ReadonlySet<number
   const prospects = prospectsOf(c, teamId);
   let staff = staffOf(c, teamId);
   const held0 = only === undefined ? HELD.get(c) : undefined;
-  const led = only === undefined ? userLedHold(c, teamId, staff) : null;
+  // Chairs whose panel he leads wait for his pick on every fill (offseason, in-season, cascades), except the
+  // ones he has just left to the head coach (userStaffPass passes delegatedByUser for those).
+  const led = delegatedByUser ? null : userLedHold(c, teamId, staff);
   const held = led === null || led.size === 0 ? held0 : new Set([...(held0 ?? []), ...led]);
   const openSeats = staff.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD && (only === undefined || only.has(x.seatId)) && !held?.has(x.seatId)).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId);
   const taken = new Set<number>();
@@ -1209,7 +1211,7 @@ function userStaffPass(c: Cycle): void {
     return { ...row, pending: null, offered: [...row.offered, who], status: 'filled' as const, hired: who };
   });
   // Under an AI head coach a chair left to him goes back to his own fill.
-  if (delegated.size > 0) { fillStaff(c, teamId, v, delegated); staff = staffOf(c, teamId); }
+  if (delegated.size > 0) { fillStaff(c, teamId, v, delegated, true); staff = staffOf(c, teamId); }
   // Stage every open chair with no live search (a chair whose search went stale over a season is searched again).
   const live = new Map(rows.map((x) => [x.seatId, x]));
   const staffIds = staff.seats.filter((x) => x.holderPersonId !== null && x.holderPersonId !== user && x.holderPersonId !== headId).map((x) => x.holderPersonId!);

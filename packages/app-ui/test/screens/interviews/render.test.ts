@@ -49,6 +49,24 @@ describe('coach.interview screen', () => {
     expect(html).toContain('Hand it in');
     expect(html.match(/Open the tool|data-tool="school.drills"/g)?.length).toBeGreaterThan(0);
   });
+  it('shows board work: protection counts and coverage checks, each with its own note', () => {
+    const head = { ...opening, title: 'Head coach', group: 'head' as const };
+    const sheet: interviewRoom.WorkSheet = { taskId: 'board_work', items: [
+      { id: 'protection.1', kind: 'protection', blockers: 6, rushers: 7 },
+      { id: 'shell.2', kind: 'shell', coverage: 'cover3', shell: 'two_high' },
+    ] };
+    const src: SitSource = {
+      view: () => interviewRoom.buildSitView({ opening: head, panel: ['Earl Mason'], slate, grades: {}, state: interviewRoom.NEW_SIT, outcome: null }),
+      act: () => {}, work: (id) => (id === 'board_work' ? sheet : null), handIn: () => {},
+    };
+    const html = renderToStaticMarkup(createElement(InterviewScreen, { source: src, onOpenTool: () => {} }));
+    expect(html).toContain('data-sheet="board_work"');
+    expect(html).toContain('6-man protection, they rush 7.');
+    expect(html).toContain('Cover 3: two-high?');
+    expect(html).toContain('Is the quarterback hot?');
+    expect(html).toContain('Coverage check');
+    expect(html).not.toMatch(/iv\.(coverage|shell|sheet)\./);
+  });
 });
 
 describe('people.hiring screen', () => {
