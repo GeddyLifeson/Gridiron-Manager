@@ -3,10 +3,10 @@
 import { describe, expect, it } from 'vitest';
 import { field } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
-import { miniWorld } from '../fixtures.ts';
+import { miniWorld, loop } from '../fixtures.ts';
 import * as gameday from '../../src/season/gameday/index.ts';
 import * as turnover from '../../src/turnover/index.ts';
-import { createRealGameCore, KICK_ROLES, OFFENSE_ROLES } from '../../src/season/index.ts';
+import { createRealGameCore, historyGamePort, KICK_ROLES, OFFENSE_ROLES } from '../../src/season/index.ts';
 
 const w = miniWorld();
 const pro = w.teams.filter((t) => turnover.levelOfTeam(w, t.id) === 'pro');
@@ -91,7 +91,24 @@ describe('a club as the real game sees it', () => {
       }
     }
     expect(credited).toBeGreaterThan(500);
+    // The game's injuries as world reports: every one names a person of the club whose side he played on.
+    const injured = res.records.flatMap((r) => r.truth.events).filter((e) => e.type === 'injury').length;
+    const reports = gameday.gameInjuries(res.records, [home.players, away.players], [pro[0]!.id, pro[1]!.id]);
+    expect(reports).toHaveLength(injured);
+    for (const r of reports) expect(w.rosters.get(r.teamId)!.includes(r.personId)).toBe(true);
+    // A placeholder side's injuries are dropped, not guessed.
+    expect(gameday.gameInjuries(res.records, [home.players, away.players], [pro[0]!.id, pro[1]!.id], [true, false]).every((r) => r.teamId === pro[0]!.id)).toBe(true);
     // The placeholder rosters draw a few formation flags a game; world rosters must not add a kick-unit numbering foul on every kick.
     expect(formation).toBeLessThan(10);
+  }, 120_000);
+});
+
+describe('the world game port on world rosters', () => {
+  it('fields both clubs and reports injuries; without teams it plays placeholders and reports none', () => {
+    const port = historyGamePort({ teamsOf: gameday.worldTeamsOf(), resolver: 'reference' });
+    const req = { game: { gameId: 1, competitionId: 1, homeTeamId: pro[0]!.id, awayTeamId: pro[1]!.id, kind: 'regular', title: false }, seasonYear: w.date.seasonYear, week: 0, seedHex: '00000000000000a2', ruleSetId: 'pro_2026', tier: 1, world: w } as unknown as loop.GameRequest;
+    const played = port(req);
+    expect(Array.isArray(played.injuries)).toBe(true);
+    expect(historyGamePort({ resolver: 'reference' })(req).injuries).toBeUndefined();
   }, 120_000);
 });

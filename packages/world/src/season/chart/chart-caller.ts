@@ -79,7 +79,7 @@ function pick<T>(r: number, items: readonly (readonly [T, number])[]): T {
   return items[items.length - 1]![0];
 }
 
-const SALT = { kind: 1, family: 2, personnel: 3, dir: 4, shotgun: 5, tempo: 6, fourth: 7, cover: 8, rush: 9, two: 10, box: 11, hurry: 12, timeout: 13, motion: 14, fourthKick: 15, fourthLate: 16, play: 17, call: 18, heavy: 19 } as const;
+const SALT = { kind: 1, family: 2, personnel: 3, dir: 4, shotgun: 5, tempo: 6, fourth: 7, cover: 8, rush: 9, two: 10, box: 11, hurry: 12, timeout: 13, motion: 14, fourthKick: 15, fourthLate: 16, play: 17, call: 18, heavy: 19, puntBlock: 20 } as const;
 
 export function createChartCaller(opts: ChartCallerOptions): Decider {
   const P = chartParams(opts.overrides);
@@ -278,7 +278,7 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
         if (s.down === 4) {
           // Predict the other team's unit with the same chart, from its side of the situation.
           const c = fourthDownChoice(s);
-          if (c === 'punt') return returnCall('punt_return');
+          if (c === 'punt') return returnCall(r(s, req, SALT.puntBlock) < P('chart.puntBlock.share') ? 'punt_block' : 'punt_return');
           if (c === 'fieldGoal') return returnCall('field_goal_block');
         }
         return defenseCall(s, req);

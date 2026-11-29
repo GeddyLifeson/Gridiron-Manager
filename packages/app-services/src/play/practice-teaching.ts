@@ -8,7 +8,8 @@
 // - correction: each player he flags for correction truly needs it most in the drilled technique (his
 //   drilled techniques sit below his own average by more than the period's middle player's do).
 // Coaching points (D7.3.2) are not part of a practice plan yet, so that check is not made.
-// Decisions (ASSUMPTION, no source: D7.3.1 and R33 found nothing quantitative on coaching):
+// Decisions (ASSUMPTION; the size of the coach effect itself is now bounded by facts/coach-effect.json, but
+// these two choices have no source):
 // - DRILL_ATTRIBUTES is the author's reading of the H3.6.2 drill techniques against the D3 attribute lists.
 // - WEAK_SHARE 1/3: "a real weakness" is the bottom third of what his position coach teaches him.
 import { development, practice as pr } from '@gm/league';

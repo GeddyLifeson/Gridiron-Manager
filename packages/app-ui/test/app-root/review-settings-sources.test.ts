@@ -63,7 +63,8 @@ describe('depth chart source', () => {
     for (const [pos, n] of [['QB', 2], ['RB', 2], ['WR', 4], ['TE', 2], ['OT', 3], ['IOL', 4], ['EDGE', 3], ['DT', 3], ['LB', 4], ['CB', 4], ['S', 3], ['K', 1], ['P', 1], ['LS', 1]] as const) {
       for (let i = 0; i < n; i++, id++) { roster.push(id); people.set(id, { id, name: { first: pos, last: String(i) }, playing: { position: pos } }); }
     }
-    const world = { people, rosters: new Map([[1, roster]]), systemState: new Map(), date: { seasonYear: 2026, dayIndex: 1 }, week: 1 };
+    const world = { people, rosters: new Map([[1, roster]]), systemState: new Map(), date: { seasonYear: 2026, dayIndex: 1 }, week: 1,
+      seed: { hi: 1, lo: 2 }, jobs: new Map(), teams: [{ id: 1, competitionId: 1 }], competitions: [{ id: 1, level: 'pro' }] };
     const handed: unknown[] = [];
     const seat: SeatWorld = { world: world as never, teamId: 1, userPersonId: null, level: 'pro', leagueRules: undefined, ruleSetId: 'pro_2026', setDepthChart: (d) => handed.push(d) };
     expect(depthChartHostFor({ ...seat, ruleSetId: undefined } as SeatWorld)).toBeNull();

@@ -5,8 +5,8 @@
 //
 // - Field goals and kicked tries, tick engine: the engine's own make model computed with no draw
 //   (`ball.estimateMakeChance`, J9.4.2 item 6) from this game's TRUE kicker, holder and snapper grades, the game's
-//   weather and the pressure of the moment. That is the expression the live kick is drawn from, so it is exact
-//   except for blocks, which the tick engine does not build yet (kick-op.ts header).
+//   weather and the pressure of the moment. That is the expression the live kick is drawn from; the engine's measured
+//   block share at the kick's distance (ENGINE_KICK_BLOCKS) is taken off it, since a blocked kick is never made.
 // - Field goals, reference resolver: the reference resolver does not read the kicker; the measured table.
 // - Conversion by yards to go, punts and two-point tries: the measured engine table (engine-chances-table.ts),
 //   by level and resolver, moved by this game's matchup (thread "Add matchup effects to conversions and punts"):
@@ -18,7 +18,7 @@ import { environment } from '@gm/engine-game';
 import type { strength } from '@gm/models';
 import { generator } from '@gm/people';
 import type { FieldGeometry, GameInput, GameSituation, ParamTable, RuleSet, Side, SimTeam } from '@gm/schema';
-import { ENGINE_CHANCES, ENGINE_MATCHUP, type EngineChanceTable, type EngineMatchupSlopes } from './engine-chances-table.ts';
+import { ENGINE_CHANCES, ENGINE_KICK_BLOCKS, ENGINE_MATCHUP, type EngineChanceTable, type EngineKickBlocks, type EngineMatchupSlopes } from './engine-chances-table.ts';
 
 export type EngineResolver = 'tick' | 'reference';
 
@@ -142,6 +142,15 @@ export interface PlaceKickContext {
 
 type KickKindKey = 'field_goal' | 'try_kick';
 
+/** The tick engine's measured blocked share of a place kick of `kickYd` (line plus 17), or of a kicked try. */
+export function engineBlockShare(b: EngineKickBlocks, kind: KickKindKey, kickYd: number): number {
+  if (kind === 'try_kick') return b.tryBlocked;
+  const d = b.fgDistYd, v = b.fgBlocked;
+  if (kickYd <= d[0]!) return v[0]!;
+  for (let i = 1; i < d.length; i++) if (kickYd <= d[i]!) return v[i - 1]! + ((v[i]! - v[i - 1]!) * (kickYd - d[i - 1]!)) / (d[i]! - d[i - 1]!);
+  return v[v.length - 1]!;
+}
+
 /** The unit's player in a slot: the kind's own unit (`kick:<kind>`, seat-depth.ts), else the plain kick unit. */
 function zOf(team: GameInput['teams'][number], kind: KickKindKey, slot: number, attr: string): number {
   const id = (team.depth[`kick:${kind}`] ?? team.depth['kick'])?.[slot];
@@ -161,7 +170,8 @@ export function placeKickChance(c: PlaceKickContext, s: GameSituation, ytg: numb
   const holdX = goalX - dir * (ytg + HOLD_DEPTH_YD);
   const pressure = environment.pressureOfMoment({ period: s.period, clockTenths: s.clockTenths, down: null, goalToGo: false, score: s.score }, c.input.environment.noiseBase, c.rules, c.params);
   const p = ball.ballParams(c.params);
-  return ball.estimateMakeChance({
+  const blocked = engineBlockShare(ENGINE_KICK_BLOCKS[c.rules.level === 'college' ? 'college' : 'pro'], kind, ytg + 17);
+  return (1 - blocked) * ball.estimateMakeChance({
     geometry: c.geometry, environment: c.input.environment, holdX, holdY: s.ballY, attackDir: dir,
     zLeg: zOf(team, kind, KICK_SLOT.kicker, 'leg_strength_place_kick'), zAccuracy: zOf(team, kind, KICK_SLOT.kicker, 'accuracy_place_kick'),
     zComposure: zOf(team, kind, KICK_SLOT.kicker, 'composure'), pressure,

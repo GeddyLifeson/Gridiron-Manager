@@ -7,7 +7,7 @@
 // Cap sheet (pro): the world's player contracts through play.seatCapView. Staff job ids read as catalogue titles through the host's text lookup.
 // Depth chart: the standard units and the staff's opening chart over the world roster, saved in the world (play team-depth).
 // Roster moves, the practice planner and the recruiting board read the career year's desks (team-moves.ts).
-// Not fed yet: draft room and free agency (the user's offseason acts in the career year), health (no screen route).
+// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Not fed: health (no screen route).
 // Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
 // the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
@@ -22,8 +22,9 @@ import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } fr
 import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
 import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
+import { draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'freeAgency'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -125,9 +126,12 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const movesHost = seat ? rosterMovesHostFor(seat, onChange) : null;
     const practice = seat ? practiceSourceFor(seat) : null;
     const recruiting = seat ? recruitingHostFor(seat, onChange) : null;
+    const draftRoom = seat ? draftRoomHostFor(seat, onChange) : null;
+    const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
     s = seat ? {
       people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
-      ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}), ...reviewSources(seat),
+      ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
+      ...(draftRoom ? { draftRoom } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
     } : {};
     made.set(port, s);
   }

@@ -2,7 +2,7 @@
 import { development } from '@gm/league';
 import { scouting } from '@gm/people';
 import { stream } from '@gm/engine-core';
-import type { PersonRecord, PlayingBlock } from '@gm/schema';
+import type { AttributeId, PersonRecord, PlayingBlock } from '@gm/schema';
 import type { LevelSpec, WorldContent } from '../generation/content.ts';
 import { scaleMix } from '../generation/founding.ts';
 import type { LiveWorld, StepContext } from '../loop/types.ts';
@@ -49,6 +49,54 @@ export interface RosterPolicy {
    * the act itself through the L8.2.5 pipeline; a returned id is the illegal effect: the team signs him first.
    */
   readonly earlyContact?: (ctx: PolicyContext, teamId: number, candidates: readonly number[], slot: number) => number | null;
+  /** The user's club and what he settled in the offseason window (the live draft room and the free agent market), or null. */
+  readonly userBoards?: (world: LiveWorld) => UserBoards | null;
+}
+
+/**
+ * One list of the user's (M3.6.2, L5.2.1): his order, best first, and how it counts. `decide`: he holds the
+ * field, so his order is the club's (the first legal name on it is the choice; past his list the personnel
+ * man's board fills). `advise`: someone else holds it, so his order is a voice the holder's general manager
+ * blends at his coach voice weight (K7.1.1 rule 3, M3.6.2 rule 2), the same blend `gm.buildBoard` uses.
+ */
+export interface UserVoice { readonly order: readonly number[]; readonly mode: 'decide' | 'advise' }
+
+/** One selection of a draft the user's club ran live (C7.3.1): the slot, the club that used it and the player. */
+export interface DraftedSlot { readonly overall: number; readonly clubId: number; readonly personId: number }
+
+/** Contract terms agreed in the window (C8.2.1, C8.3): yearly salary, length and fully guaranteed years first. */
+export interface AgreedTerms { readonly apyCents: number; readonly years: number; readonly guaranteedYears: number }
+
+/**
+ * How the user's club kept one of its own expiring players (C8.1.1, C6 Art. 10): a franchise or transition tag,
+ * a restricted or exclusive rights tender, or a new contract. The world keeps him on the roster at these terms.
+ */
+export interface KeptPlayer extends AgreedTerms {
+  readonly personId: number;
+  readonly how: 'franchise_exclusive' | 'franchise' | 'transition' | 'rfa_tender' | 'erfa_tender' | 're_signed';
+}
+
+/** The user's club and his lists for the coming offseason's moves (the draft room and free agency screens). */
+export interface UserBoards {
+  readonly teamId: number;
+  /** C7 picks (L5.2.1 `final_say_draft`). */
+  readonly draft?: UserVoice;
+  /** C8 signings: free agents and undrafted players (L5.2.1 `final_say_roster`, M3 "signings"). */
+  readonly signings?: UserVoice;
+  /**
+   * The coaching staff's draft order from its own pro days, workouts and grades (F-draft-circuit-0005): `decide`
+   * when the head coach holds the draft (L5.2.1), so the staff's order is the club's over the prospects it graded;
+   * `advise` otherwise, blended at the general manager's coach voice weight. Applied before the user's own list.
+   */
+  readonly staffDraft?: UserVoice;
+  /** C7.3.1: this year's draft as run live in the draft room, every selection. When present the moves step takes it as the draft. */
+  readonly draftResult?: readonly DraftedSlot[];
+  /** C7.2.3: picks that changed hands in the draft room, pick id (`<year>-r<round>-c<club>`) to new owner. Applied to any year's ledger. */
+  readonly pickOwners?: Readonly<Record<string, number>>;
+  /** C8.1.1, Art. 10: the user's own expiring players he kept, at their terms. The rest of his expiring players walk. */
+  readonly keep?: readonly KeptPlayer[];
+  /** C8.2.1: free agents who agreed terms with the user's club in the window; they sign first when the market opens. */
+  readonly agreements?: readonly (AgreedTerms & { readonly personId: number })[];
 }
 
 /** Which choice a pick is (C7, C8, X11.1.1, T4). */
@@ -101,6 +149,8 @@ export interface DevelopmentJob {
   readonly role: 'starter' | 'backup';
   /** D7.3.1 teaching multiplier of his room coach on the coached attributes; absent = 1 (not on a roster). */
   readonly teaching?: number;
+  /** In-season weekly reps from the seat team's practice ledger (practice-ledger.ts); absent = default reps. */
+  readonly inSeasonReps?: Readonly<Partial<Record<AttributeId, number>>>;
 }
 
 export type DevelopmentBatchPort = (jobs: readonly DevelopmentJob[]) => readonly PlayingBlock[];
