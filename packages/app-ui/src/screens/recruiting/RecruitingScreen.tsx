@@ -309,7 +309,7 @@ function AreaRequests({ a, day }: { a: NonNullable<RecruitingUi['areas']>; day: 
         <li key={r.id} data-request={r.id} data-answer={r.answer}>
           {rb('rb.areas.request', { date: day(r.day), asker: r.askedBy, pieces: r.pieces.join(', '), to: r.toStaff })}{' '}
           {r.answer === 'pending' ? rb('rb.areas.answer.pending')
-            : rb(`rb.areas.answer.${r.answer}`, { head: r.answeredBy ?? '', date: r.answeredDay === null ? '' : day(r.answeredDay), reason: r.reason ? rb(`rb.areas.reason.${r.reason}`) : '' })}
+            : rb(`rb.areas.answer.${r.answer}`, { head: r.answeredBy ?? '', date: r.answeredDay === null ? '' : day(r.answeredDay), reason: r.reason ? rb(`rb.areas.reason.${r.reason}`, { ties: (r.ties ?? []).map((t) => rb(`rb.areas.tie.${t}`)).join(rb('rb.areas.tieJoin')) }) : '' })}
         </li>
       ))}</ul>
     </section>

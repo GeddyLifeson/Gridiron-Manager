@@ -121,7 +121,7 @@ describe('recruiting board screen (O7.5.1)', () => {
       requests: [
         { ...base, id: 3, pieces: ['OH'], answer: 'pending', reason: null, answeredDay: null, answeredBy: null },
         { ...base, id: 2, pieces: ['FL'], answer: 'declined', reason: 'no_ties', answeredDay: 14 },
-        { ...base, id: 1, pieces: ['TX#1/4', 'GA'], answer: 'accepted', reason: 'home_ties', answeredDay: 14 },
+        { ...base, id: 1, pieces: ['TX#1/4', 'GA'], answer: 'accepted', reason: 'has_ties', answeredDay: 14, ties: ['home', 'coached'] },
       ],
     };
     const out = html(view({ areas }), 'area');
@@ -129,8 +129,8 @@ describe('recruiting board screen (O7.5.1)', () => {
     expect(out).toContain(rb('rb.areas.request', { date: 'D10', asker: 'Coach 101', pieces: 'TX#1/4, GA', to: 'Coach 101' }));
     expect(out).toContain(rb('rb.areas.answer.pending'));
     expect(out).toContain(rb('rb.areas.answer.declined', { head: 'Coach 100', date: 'D14', reason: rb('rb.areas.reason.no_ties') }));
-    expect(out).toContain(rb('rb.areas.answer.accepted', { head: 'Coach 100', date: 'D14', reason: rb('rb.areas.reason.home_ties') }));
-    for (const id of ['rb.areas.answer.accepted', 'rb.areas.answer.declined', 'rb.areas.reason.home_ties', 'rb.areas.reason.no_ties', 'rb.areas.reason.not_on_staff']) expect(hasRbText(id), id).toBe(true);
+    expect(out).toContain(rb('rb.areas.answer.accepted', { head: 'Coach 100', date: 'D14', reason: rb('rb.areas.reason.has_ties', { ties: `${rb('rb.areas.tie.home')}${rb('rb.areas.tieJoin')}${rb('rb.areas.tie.coached')}` }) }));
+    for (const id of ['rb.areas.answer.accepted', 'rb.areas.answer.declined', 'rb.areas.reason.has_ties', 'rb.areas.tie.home', 'rb.areas.tie.played', 'rb.areas.tie.coached', 'rb.areas.reason.no_ties', 'rb.areas.reason.not_on_staff']) expect(hasRbText(id), id).toBe(true);
     // A suggester with nothing sent yet still sees where suggestions go.
     expect(html(view({ areas: { ...areas, requests: [] } }), 'area')).toContain(rb('rb.areas.requestsNote'));
   });

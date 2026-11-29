@@ -60,9 +60,10 @@ export interface AreaRequestInput {
   readonly pieces: readonly string[];
   readonly day: number;
   readonly answer: 'pending' | 'accepted' | 'declined';
-  readonly reason: 'home_ties' | 'no_ties' | 'not_on_staff' | null;
+  readonly reason: 'has_ties' | 'no_ties' | 'not_on_staff' | null;
   readonly answeredDay: number | null;
   readonly answeredBy: number | null;
+  readonly ties?: readonly ('home' | 'played' | 'coached')[];
 }
 
 export interface AreaRequestView {
@@ -72,9 +73,11 @@ export interface AreaRequestView {
   readonly pieces: readonly string[];
   readonly day: number;
   readonly answer: 'pending' | 'accepted' | 'declined';
-  readonly reason: 'home_ties' | 'no_ties' | 'not_on_staff' | null;
+  readonly reason: 'has_ties' | 'no_ties' | 'not_on_staff' | null;
   readonly answeredDay: number | null;
   readonly answeredBy: string | null;
+  /** On an accepted move, why he has ties there: grew up, played or coached there. */
+  readonly ties: readonly ('home' | 'played' | 'coached')[];
 }
 
 export interface RecruitingAreasView {
@@ -160,7 +163,7 @@ export function buildRecruitingAreasView(input: RecruitingAreasInput): Recruitin
     requests: (input.requests ?? []).filter((r) => r.teamId === teamId).slice().sort((a, b) => b.id - a.id)
       .slice(0, param('recruitingBoard.rowsMax')).map((r): AreaRequestView => ({
         id: r.id, askedBy: input.names.person(r.askedBy), toStaff: input.names.person(r.toStaffId), pieces: [...r.pieces], day: r.day,
-        answer: r.answer, reason: r.reason, answeredDay: r.answeredDay, answeredBy: r.answeredBy === null ? null : input.names.person(r.answeredBy),
+        answer: r.answer, reason: r.reason, answeredDay: r.answeredDay, answeredBy: r.answeredBy === null ? null : input.names.person(r.answeredBy), ties: [...(r.ties ?? [])],
       })),
   };
 }

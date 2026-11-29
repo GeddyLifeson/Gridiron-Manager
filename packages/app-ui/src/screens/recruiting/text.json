@@ -209,7 +209,11 @@
     "rb.areas.answer.pending": "Waiting for the head coach.",
     "rb.areas.answer.accepted": "{head} agreed on {date}: {reason}",
     "rb.areas.answer.declined": "{head} said no on {date}: {reason}",
-    "rb.areas.reason.home_ties": "it is his home ground.",
+    "rb.areas.reason.has_ties": "he has ties there ({ties}).",
+    "rb.areas.tie.home": "grew up there",
+    "rb.areas.tie.played": "played there",
+    "rb.areas.tie.coached": "coached there",
+    "rb.areas.tieJoin": ", ",
     "rb.areas.reason.no_ties": "he has no ties there.",
     "rb.areas.reason.not_on_staff": "he is no longer on the recruiting staff."
   }
