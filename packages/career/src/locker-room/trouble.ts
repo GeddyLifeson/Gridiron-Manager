@@ -14,7 +14,8 @@ export type TroubleEvent =
   | { readonly kind: 'public_complaint'; readonly playerId: number; readonly reasonText: string };
 
 /**
- * A players-only meeting fires after three or more straight losses when at least one captain has influence
+ * A players-only meeting fires when the losing streak reaches `trouble.meeting.losingStreak` (2: the median of 35
+ * reported cases; the bible's 3 was a Conflict) and at least one captain has influence
  * above 70 (L2.5.1). Leaders' mean trust above 55: positive (culture +3). Under 40: a warning that advances the
  * L2.5.2 sign counter. In between: neutral.
  */

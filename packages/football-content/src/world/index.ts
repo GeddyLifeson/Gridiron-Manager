@@ -21,6 +21,11 @@ export const RAW_WORLD_CONTENT = {
   proLeague, college, locations, blocked, firstNames, surnames, guard, hometowns, lib: namesLib,
 } as const;
 
+// The G-32 crisis catalogue and act set (L9.1.1, L9.2, L9.3.1): data rows with fact ids, read by the
+// career crisis engine (`@gm/career` crisis) in a live career.
+import crisisCatalogue from '../../data/crises/catalogue.json' with { type: 'json' };
+import crisisActs from '../../data/crises/acts.json' with { type: 'json' };
+export const CRISIS_CONTENT = { catalogue: crisisCatalogue, acts: crisisActs } as const;
 /**
  * D11.2.1 injury catalogue rows (data/injuries/catalogue.json, each row citing its fact rows): the world's
  * health step reads them through league `medical.catalogueFrom` (written structurally: no league import here).

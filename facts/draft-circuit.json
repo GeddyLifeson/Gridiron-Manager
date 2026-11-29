@@ -249,6 +249,93 @@
      "reason": "Computed from 3 independent source groups."
     }
    ]
+  },
+  {
+   "id": "F-draft-circuit-0006",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Job applicants score higher than non-applicants on self-report personality scales: conscientiousness by 0.45 sd, emotional stability by 0.44 sd (real applicant settings, meta-analysis).",
+   "value": 0.45,
+   "unit": "sd (Cohen's d), conscientiousness",
+   "validFor": "2006-2026",
+   "sources": [
+    {
+     "citation": "Birkeland, Manson, Kisamore, Brannick and Smith, A meta-analytic investigation of job applicant faking on personality measures, International Journal of Selection and Assessment 14(4) 317-335, 2006 (abstract at https://digitalcommons.usf.edu/psy_facpub/2324)",
+     "locator": "abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "birkeland2006",
+     "primary": false,
+     "quote": "extraversion (d=.11), emotional stability (d=.44), conscientiousness (d=.45), and openness (d=.13)"
+    },
+    {
+     "citation": "Martinez and Salgado, Frontiers in Psychology, 2021-09-29 (https://www.frontiersin.org/articles/10.3389/fpsyg.2021.732241)",
+     "locator": "introduction, citing Birkeland 2006",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "birkeland2006",
+     "primary": false,
+     "quote": "job applicants scored higher than non-applicants, particularly on conscientiousness and emotional stability"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Martinez and Salgado restate Birkeland 2006, so both rows are one independence group. Their other figures (Hooper 2007 mean d 0.53, Salgado 2016 mean d 0.70) are averages over all five traits, not per trait; per-trait values from those studies were not read. Used for D5.1.1 rule 5 (prospects present themselves well on work habits, coachability, maturity), DC-10.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0007",
+   "level": "pro",
+   "domain": "career",
+   "statement": "A local prospect for unlimited pre-draft visits is one who grew up in or played college football in the club's metropolitan area (contiguous suburbs); there is no mileage radius.",
+   "value": 0,
+   "unit": "miles (no radius rule)",
+   "validFor": "2011-2026",
+   "sources": [
+    {
+     "citation": "NBC Sports ProFootballTalk, Breaking down the rules regarding pre-draft rookie visits (https://www.nbcsports.com/nfl/profootballtalk/rumor-mill/news/breaking-down-the-rules-regarding-pre-draft-rookie-visits)",
+     "locator": "metropolitan area",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pft",
+     "primary": false,
+     "quote": "'Metropolitan area' is defined as contiguous suburbs. There isn't a 25-mile, 50-mile, or any other type of mileage radius rule."
+    },
+    {
+     "citation": "Sports Illustrated (Cowboys), What are Dallas Cowboys' Dallas Day visits before NFL draft, 2025-03-12 (https://www.si.com/nfl/cowboys/news/what-are-dallas-cowboys-dallas-day-visits-before-nfl-draft)",
+     "locator": "rule",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Teams across the NFL can bring in an unlimited number of prospects who either grew up in, or played college football ... their metropolitan Area."
+    },
+    {
+     "citation": "Tampa Bay Buccaneers (buccaneers.com), Local prospects get workout at One Buc, 2014-04-11 (https://www.buccaneers.com/news/local-prospects-get-workout-at-one-buc-12865605)",
+     "locator": "lead",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "buccaneers",
+     "primary": false,
+     "quote": "draft prospects who played high school or college ball locally"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Corrects the 50-mile reading in the first handoff. PFT says the league office decides the metro area from the 2011 Rand-McNally Road Atlas. Not yet in the game: the world has no city geography (DC-03).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
   }
  ]
 }

@@ -1,7 +1,7 @@
 {
  "version": "g55.1",
  "leaf": "S3.1.1 to S3.7.1",
- "numbersBasis": "Due slots follow the H1.1.1 default week; hoursEst and due times are module starting values (Assumption), not real-world facts.",
+ "numbersBasis": "Due slots follow the H1.1.1 default week. hoursEst is a module starting value (Assumption) except where a duty names hoursFact: S3.3.1 (4 h per game, F-staff-week-0007, x film.breakdownGames 4), S3.4.2 (F-staff-week-0009) and S3.5.3 (F-staff-week-0008).",
  "duties": [
   {
    "id": "duty:S3.2.1",
@@ -81,7 +81,8 @@
     "day": "G-5",
     "time": "08:00"
    },
-   "hoursEst": 10,
+   "hoursEst": 16,
+   "hoursFact": "F-staff-week-0007",
    "grader": "truth",
    "consumer": "H2.3 tendency tables, K3",
    "kind": "tagging",
@@ -185,7 +186,8 @@
     "day": "G-6",
     "time": "16:00"
    },
-   "hoursEst": 4,
+   "hoursEst": 1,
+   "hoursFact": "F-staff-week-0009",
    "grader": "truth",
    "consumer": "G8 self-scout, coordinator",
    "kind": "self_scout",
@@ -312,6 +314,7 @@
     "time": "09:00"
    },
    "hoursEst": 4,
+   "hoursFact": "F-staff-week-0008",
    "grader": "truth",
    "consumer": "coordinator, M2 depth chart",
    "kind": "snap_grades",

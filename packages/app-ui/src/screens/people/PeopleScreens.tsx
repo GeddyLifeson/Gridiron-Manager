@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
 import {
   CARD_TABS, dateText, pt, type CardTab, type PeopleIntent, type TextOf, type UiCard, type UiCoachCard, type UiHealthRow, type UiLockerRoom,
-  type UiOwner, type UiRead, type UiRoster, type UiStaff,
+  type UiOwner, type UiOwnerOffice, type UiRead, type UiRoster, type UiStaff,
 } from './view.ts';
 
 const box = { border: `1px solid ${v('line.default')}`, background: v('surface.panel'), padding: '8px', margin: '8px 0' };
@@ -345,6 +345,7 @@ export function OwnerScreen({ view, text = idText, readOnly, onIntent }: { view:
         {o.nextMeeting ? <p>{pt('pp.owner.next', { date: dateText(o.nextMeeting) })}</p> : null}
         {!readOnly && o.personId !== null ? <button type="button" onClick={() => onIntent({ kind: 'meeting', personId: o.personId!, subjectKey: 'meeting.owner' })}>{pt('pp.owner.askMeeting')}</button> : null}
       </Section>
+      {view.office ? <OwnerOfficePanel office={view.office} readOnly={readOnly} onIntent={onIntent} /> : null}
       <Section title={pt('pp.gm.title')}>
         {g.personId === null ? <p>{pt('pp.gm.none')}</p> : <p>{g.name}</p>}
         <Read label={pt('pp.gm.relationship')} read={g.relationship} text={text} />
@@ -361,5 +362,47 @@ export function OwnerScreen({ view, text = idText, readOnly, onIntent }: { view:
         {!readOnly && g.personId !== null ? <button type="button" onClick={() => onIntent({ kind: 'meeting', personId: g.personId!, subjectKey: 'meeting.gm' })}>{pt('pp.owner.askMeeting')}</button> : null}
       </Section>
     </div>
+  );
+}
+
+/** The owner screen over a host that changes: answering an item or a request re-reads the office. */
+export function OwnerLive({ load, text = idText, readOnly, onIntent }: { load(): UiOwner | null; text?: TextOf; readOnly: boolean; onIntent(i: PeopleIntent): void }) {
+  const [, setTick] = useState(0);
+  return <OwnerScreen view={load()} text={text} readOnly={readOnly} onIntent={(i) => { onIntent(i); setTick((n) => n + 1); }} />;
+}
+
+// --- L5.1.2 meetings and L5.1.3 requests ------------------------------------------------------------------
+
+function OwnerOfficePanel({ office, readOnly, onIntent }: { office: UiOwnerOffice; readOnly: boolean; onIntent(i: PeopleIntent): void }) {
+  const m = office.meeting;
+  const r = office.request;
+  return (
+    <Section title={pt(`pp.office.title.${office.bossKind}`, { name: office.bossName })}>
+      <p data-cadence={office.cadence}>{pt(`pp.office.cadence.${office.cadence}`)} · {pt('pp.office.nextWeek', { week: String(office.nextMeetingWeek) })}</p>
+      <p data-standing>{office.standing}</p>
+      <h3>{pt('pp.office.agenda')}</h3>
+      {m === null || m.items.length === 0 ? <p>{pt('pp.office.noAgenda')}</p> : (
+        <ul>
+          {m.items.map((it) => (
+            <li key={it.itemId} data-item={it.kind}>
+              {pt(`pp.office.item.${it.kind}`, { game: String(it.gameId) })}
+              {it.answer !== null ? ` · ${pt(`pp.office.answer.${it.answer}`)}` : null}
+              {it.answer === null && !readOnly ? (
+                <span>{office.answers.map((a) => <button key={a} type="button" data-answer={a} onClick={() => onIntent({ kind: 'ownerAnswer', itemId: it.itemId, answer: a })}>{pt(`pp.office.answer.${a}`)}</button>)}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {r !== null ? (
+        <div data-request={r.kind}>
+          <h3>{pt('pp.office.request')}</h3>
+          <p>{pt(`pp.office.ask.${r.kind}`, { name: r.subjectName ?? '' })}</p>
+          {!readOnly ? <span>{office.responses.map((x) => <button key={x} type="button" data-response={x} onClick={() => onIntent({ kind: 'ownerRespond', response: x })}>{pt(`pp.office.response.${x}`)}</button>)}</span> : null}
+        </div>
+      ) : null}
+      {office.learned.length ? <><h3>{pt('pp.office.learned')}</h3><ul>{office.learned.map((l) => <li key={l}>{l}</li>)}</ul></> : null}
+      {office.history.length ? <><h3>{pt('pp.office.history')}</h3><ul>{office.history.slice(0, 8).map((h, i) => <li key={i} data-kind={h.kind}>{pt(`pp.office.hist.${h.kind}`, { key: h.key })}</li>)}</ul></> : null}
+    </Section>
   );
 }
