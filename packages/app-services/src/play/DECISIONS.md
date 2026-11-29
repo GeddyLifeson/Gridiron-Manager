@@ -31,3 +31,4 @@ takes it over.
 | RB-01 | The recruiting board reads the context of the world's last recruiting day for the user's program, kept on the desk and not saved; after a start or load the board waits for the next recruiting day. | The world exposes its recruiting context outside the pass. |
 | RB-02 | Board rights from T4.4.1: the head coach holds every verb; from rung 4 the user's own are evaluate, contact and visit, offers and plans are suggestions; below rung 4 all are suggestions. | - |
 | RB-03 | Withdraw, committable changes and the queue tab are not taken by the desk yet; the host ignores them. | The desk takes T4.4.4 acts. |
+| RB-04 | The Area tab reads the world's area map for the user's program. The head coach moves pieces at once; anyone else's move comes back as a request with no head-coach inbox yet, so it changes nothing. | Requests to the head coach get an inbox (K6 answers). |
