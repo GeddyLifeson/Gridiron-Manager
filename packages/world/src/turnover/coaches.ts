@@ -440,7 +440,10 @@ function inSeason(c: Cycle): void {
     }
     const quarter = Math.max(1, Math.round(spec.seasonGames / 4));
     const qp = games.some((g) => g.kind === 'regular') && h.games % quarter === 0 ? { winShareSoFar: h.wins / h.games, expectedWinShare: h.expected / h.games } : null;
-    const week = { ...quietWeek(`${c.season}:${c.world.week}`), games: readings, quarterPoint: qp };
+    // E4.2.2 monthly relationship term: the decider's L1.1.1 record of the head coach, where one is kept (OO-4).
+    const monthly = c.world.week % param('coach.relationshipEveryWeeks') === 0;
+    const relationship = monthly ? (c.b.relationship?.(c.world, dm.personId, h.personId) ?? null) : null;
+    const week = { ...quietWeek(`${c.season}:${c.world.week}`), games: readings, quarterPoint: qp, relationship };
     h.conf = stakeholders.updateConfidence(h.conf, dm, model, week).state;
     userSigns(c, teamId, h, dm, false, false);
     if (games.length === 0 || h.games >= spec.seasonGames || games.every((g) => g.kind !== 'regular')) continue;

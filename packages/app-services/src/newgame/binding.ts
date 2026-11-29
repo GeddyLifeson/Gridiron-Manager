@@ -68,6 +68,8 @@ export interface SystemsOptions {
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
+  /** E4.2.2 monthly relationship term (turnover `RelationshipPort`): a career binds its relationship store. */
+  readonly relationship?: turnover.RelationshipPort;
 }
 
 export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding }
@@ -85,7 +87,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
-  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb }) };
+  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb }), ...(opts.relationship ? { relationship: opts.relationship } : {}) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;

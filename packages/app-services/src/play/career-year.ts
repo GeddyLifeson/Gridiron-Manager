@@ -21,6 +21,7 @@ import { loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
+import { ownerRelationship, ownerWeek } from './owner-office.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import { worldLogInput } from '../newgame/event-types.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
@@ -124,6 +125,8 @@ export class CareerYear {
       games: o.games ?? seasons.historyGamePort(),
       recruiting: true,
       livingWorld: true,
+      // E4.2.2 monthly relationship term: the boss's L1.1.1 record of the coach (owner meetings, L5.1.2).
+      relationship: ownerRelationship,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
       ...(o.worldContent ? { content: o.worldContent } : {}),
@@ -310,6 +313,8 @@ export class CareerYear {
     const seen = this.inject();
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
     this.lastPass = { practices, gamesSeen: seen.length };
+    // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
+    ownerWeek(this.world);
     if (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
   }
 
