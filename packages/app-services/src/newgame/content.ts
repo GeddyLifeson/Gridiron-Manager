@@ -18,6 +18,8 @@ export interface AppWorldContent {
   readonly leagueKeys: Readonly<Record<Level, readonly string[]>>;
   /** Season year of the league-rules files every league year reads (MO-02: today's rules throughout). */
   readonly rulesYear: number;
+  /** Every league-rules value of a level by key, switches and options too (the medical rules read them, D11.3.1). */
+  readonly leagueValue: Readonly<Record<Level, (key: string) => number | string | boolean | undefined>>;
 }
 
 const RULE_SET_OF: Readonly<Record<Level, string>> = { pro: 'pro_2026', college: 'college_2026' };
@@ -44,7 +46,11 @@ export function appWorldContent(): AppWorldContent {
     recruitTrackedPerSignee: cohorts.param('recruitTrackedPerSignee'), seasonGamesByLevelId: cfg.college.gamesByLevel,
   });
   const proRules = leagueRules.resolveLeagueRules(LEAGUE_RULES_OF.pro);
-  const leagueKeys = { pro: proRules.keys(), college: leagueRules.resolveLeagueRules(LEAGUE_RULES_OF.college).keys() };
-  cached = { content, names: generation.makeNameSource(raw), lookup: { pro, college }, leagueKeys, rulesYear: proRules.seasonYear };
+  const collegeRules = leagueRules.resolveLeagueRules(LEAGUE_RULES_OF.college);
+  const leagueKeys = { pro: proRules.keys(), college: collegeRules.keys() };
+  cached = {
+    content, names: generation.makeNameSource(raw), lookup: { pro, college }, leagueKeys, rulesYear: proRules.seasonYear,
+    leagueValue: { pro: proRules.lookup, college: collegeRules.lookup },
+  };
   return cached;
 }

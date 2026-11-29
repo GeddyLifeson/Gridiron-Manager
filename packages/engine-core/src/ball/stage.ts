@@ -123,6 +123,8 @@ export interface KickStart {
   readonly highHop: boolean;
   /** Whether the kick crossed the line of scrimmage (B6.3.2). Free kicks: always true. */
   readonly crossedLine: boolean;
+  /** A rusher got a hand on it at the foot (J9.4.3): the event names him and the caller turns the ball loose. */
+  readonly blockedBySlot?: Slot;
 }
 
 /**
@@ -139,14 +141,16 @@ export function launchKick(w: TickWorld, k: KickStart): void {
   w.ball.kind = 'kickInFlight'; w.ball.kickKind = k.kickKind; w.ball.passForward = null;
   const l = k.launch;
   setBall(w, l.x, l.y, l.h, l.vx, l.vy, l.vh);
+  const blocked = k.blockedBySlot !== undefined && k.blockedBySlot >= 0;
   const s = airState(l.x, l.y, l.h, l.vx, l.vy, l.vh);
-  const landing = l.h <= 0 && l.vh <= 0 ? { t: 0, x: l.x, y: l.y } : flyToHeight(s, airDrag(k.kPerYd, w.environment), windFromEnvironment(w.environment), 0);
+  const landing = blocked || (l.h <= 0 && l.vh <= 0) ? { t: 0, x: l.x, y: l.y } : flyToHeight(s, airDrag(k.kPerYd, w.environment), windFromEnvironment(w.environment), 0);
   const t = w.tick * TICK_S;
   w.emit({
     type: 'kick', t: roundSimS(t), kickKind: k.kickKind, kickerId: w.slots[k.kickerSlot]!.playerId,
     kickSpot: { x: roundYd(l.x), y: roundYd(l.y) },
     landingSpot: { x: roundYd(landing ? landing.x : l.x), y: roundYd(landing ? landing.y : l.y) },
-    hangTimeS: roundSimS(landing ? landing.t : 0), crossedLine: k.crossedLine, blockedById: null,
+    hangTimeS: roundSimS(landing ? landing.t : 0), crossedLine: blocked ? false : k.crossedLine,
+    blockedById: blocked ? w.slots[k.blockedBySlot!]!.playerId : null,
   });
 }
 
