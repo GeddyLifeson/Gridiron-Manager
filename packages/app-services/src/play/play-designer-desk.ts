@@ -18,7 +18,11 @@
 // Parts list: personnel the designer can seat, every content formation (football-content full ALL_FORMATIONS, with
 // its alignments), the team book's protections and tags, and the QB's drop.
 // Hours: the E7 ledger does not feed the strip yet. PLACEHOLDER: hours left are the coach's awake hours of the
-// week less the design hours charged here.
+// week less the design hours charged here. The hours belong to the week they were charged in (`weekKey`): a new
+// week starts them again (E7.1.1), and the career save keeps them with their week.
+// Career save (Marlon, 2026-11-29): the published versions, the open draft (published or not, with its version
+// history, so a half-drawn play is still there after a load) and the week's design hours. The undo list is not
+// kept: a loaded draft starts with no undo steps, as any editor reopened.
 import { defenseDesigner as dd, full } from '@gm/football-content';
 import { designer, legality } from '@gm/football-lang';
 import { resolveRuleSet } from '@gm/rules-data';
@@ -36,6 +40,7 @@ import { runBench, type BenchReport, type BenchSide } from '../play-bench/bench.
 import type { BenchForm, BenchReportLike } from '../play-designer/types.ts';
 import { designedPlayDef } from './designed-play.ts';
 import { decodeDeskValue, encodeDeskValue } from './desk-save.ts';
+import type * as editor from '../editor/index.ts';
 
 type Draft = designer.PlayDraft;
 type BenchDepsBase = Parameters<typeof runBench>[1]['base'];
@@ -64,6 +69,8 @@ export interface PlayDesignerDeskOptions {
   readonly onPublish?: (play: designer.PlayDraft, version: number) => void;
   /** What the test bench runs on: the next seat game (SeasonPlay.benchSetup); null when the seat has no game coming. */
   readonly benchSetup?: () => BenchSetup | null;
+  /** The game week the hours are charged in ("2026:regular:3"); a new key starts the week's design hours again. */
+  readonly weekKey?: () => string;
 }
 
 /** The season side of a bench session (SeasonPlay.benchSetup). */
@@ -80,7 +87,17 @@ export interface BenchSetup {
 export interface PublishedPlay { readonly play: Draft; readonly version: number; readonly label: string }
 
 /** The designer in a career save: the versions published and the draft counter, so a new draft never reuses the id of a published play. */
-export interface PlayDesignerSave { readonly seq: number; readonly published: unknown }
+export interface PlayDesignerSave {
+  readonly seq: number;
+  readonly published: unknown;
+  /** The open draft: its id, value (canonical JSON), versions and base. Absent in saves made before 2026-11-29. */
+  readonly draft?: DesignerDraftSave;
+  /** Design hours charged this week and the week they belong to. Absent in older saves (none charged). */
+  readonly hours?: { readonly week: string | null; readonly usedH: number };
+}
+
+/** The open draft in the save (editor Draft without its undo and redo lists). */
+export interface DesignerDraftSave { readonly id: string; readonly json: string; readonly versions: readonly editor.Version[]; readonly base: number }
 
 export class PlayDesignerDesk {
   readonly rules: RuleSet;
@@ -89,6 +106,10 @@ export class PlayDesignerDesk {
   private state: DesignerState<P>;
   private seq = 0;
   private usedH = 0;
+  /** The week `usedH` was charged in (null before any week key is known). */
+  private hoursWeek: string | null = null;
+  /** Bumped when something the career save keeps changed (the draft, the hours, a version), not on a selection or pen stroke. */
+  saveVersion = 0;
   private lookCache: { readonly key: string; readonly looks: LookOption[] } | null = null;
   /** Bumped on every command, so the screen redraws. */
   version = 0;
@@ -144,7 +165,7 @@ export class PlayDesignerDesk {
         benchDefenses: [...contentBook().defense.values()].map((x) => ({ id: x.id, label: x.name })),
         runBench: (play: P, form: BenchForm, inGame: boolean): BenchReportLike => this.runBench(play, form, inGame),
       } : {}),
-      hours: (): HoursStrip => ({ usedThisWeekH: this.usedH, leftThisWeekH: Math.max(0, awakeWeekHours() - this.usedH), owner: { kind: 'coach' }, assistants: [] }),
+      hours: (): HoursStrip => ({ usedThisWeekH: this.hoursUsed(), leftThisWeekH: Math.max(0, awakeWeekHours() - this.hoursUsed()), owner: { kind: 'coach' }, assistants: [] }),
       calendarLabel: () => this.o.calendarLabel(),
       inGame: () => this.o.inGame?.() ?? false,
     };
@@ -241,34 +262,63 @@ export class PlayDesignerDesk {
   send(cmd: DesignerCommand<CoreEdit | Edit>): void {
     const step = send<P, Edit>(this.state, cmd as DesignerCommand<Edit>, this.ports);
     this.state = step.state;
+    // Bumped first, so a host saving from inside onPublish already sees the change.
+    if (step.effects.some((e) => e.kind !== 'delegate')) this.saveVersion++;
     for (const e of step.effects) {
-      if (e.kind === 'charge_hours') this.usedH += e.hours;
+      if (e.kind === 'charge_hours') this.charge(e.hours);
       else if (e.kind === 'published') { this.published.push({ play: e.play, version: e.version, label: e.label }); this.o.onPublish?.(e.play, e.version); }
     }
     this.version++;
+  }
+
+  /** Design hours charged in the current week (0 once the week has turned). */
+  hoursUsed(): number {
+    const k = this.o.weekKey?.();
+    return k === undefined || k === this.hoursWeek ? this.usedH : 0;
+  }
+
+  private charge(hours: number): void {
+    const k = this.o.weekKey?.();
+    if (k !== undefined && k !== this.hoursWeek) { this.hoursWeek = k; this.usedH = 0; }
+    this.usedH += hours;
   }
 
   /** A new blank draft for a personnel group (the designer's starting picture). */
   newPlay(personnel = '11'): void {
     this.state = openSession(this.fresh(designer.slotsForPersonnel(personnel) ? personnel : '11'));
     this.version++;
+    this.saveVersion++;
   }
 
-  /** The published versions and the draft counter, for the career save (the open, unpublished draft is not kept). */
-  save(): PlayDesignerSave { return { seq: this.seq, published: encodeDeskValue(this.published) }; }
+  /** The published versions, the draft counter, the open draft and the week's design hours, for the career save. */
+  save(): PlayDesignerSave {
+    const d = this.state.draft;
+    return {
+      seq: this.seq, published: encodeDeskValue(this.published),
+      draft: { id: d.id, json: d.json, versions: d.versions.map((v) => ({ n: v.n, label: v.label, json: v.json })), base: d.base },
+      hours: { week: this.o.weekKey?.() ?? this.hoursWeek, usedH: this.hoursUsed() },
+    };
+  }
 
   /**
-   * Puts the saved versions back without publishing them again (the football desk restores its own copies) and
-   * opens a fresh draft numbered after every saved one.
+   * Puts the saved versions back without publishing them again (the football desk restores its own copies), then
+   * reopens the saved draft as it was (value, versions, base; no undo steps), or, in a save without one, a fresh
+   * draft numbered after every saved one. The week's design hours come back with their week.
    */
   restore(save: PlayDesignerSave): void {
     const published = decodeDeskValue(save.published) as PublishedPlay[];
     this.published.splice(0, this.published.length, ...published);
     this.seq = Math.max(this.seq, save.seq);
-    this.newPlay();
+    const d = save.draft;
+    if (d) {
+      const open = openSession(JSON.parse(d.json) as P);
+      this.state = { ...open, draft: { id: d.id, json: d.json, past: [], future: [], versions: d.versions.map((v) => ({ ...v })), base: d.base } };
+      this.version++;
+    } else this.newPlay();
+    if (save.hours) { this.usedH = save.hours.usedH; this.hoursWeek = save.hours.week; }
   }
 
   /** The week turned: design hours start again (E7.1.1 a week's hours). */
-  newWeek(): void { this.usedH = 0; }
+  newWeek(): void { this.usedH = 0; this.hoursWeek = this.o.weekKey?.() ?? null; this.saveVersion++; }
 }
 
