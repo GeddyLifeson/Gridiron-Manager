@@ -713,7 +713,9 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       const u = opts.user?.(pc.world);
       if (u && u.teamId === teamId) return [];
       const rules = ruleSetFor(cb, levelOfTeam(pc.world, teamId));
-      const mr = market.marketRules(rules, pc.season);
+      // Art. 9 s.2(b)(iv): tender amounts follow the cap from the last sourced table (the world cap is generated after 2026).
+      const capAt = capFromRules(cb.rule, cb.rulesYear);
+      const mr = market.marketRules(rules, pc.season, (y) => (capAt(pc.world, teamId, pc.season) ?? 1) / (capAt(pc.world, teamId, y) ?? 1));
       const t = teamOf(pc, teamId);
       const tags = rules.keys().includes('tag.franchise_top_n');
       let tagsLeft = tags ? 1 : 0;
@@ -743,7 +745,7 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
         // AK-02: a restricted or exclusive-rights player gets the highest tender his club's walk-away number pays for.
         // The founding window (X10.2, first 5 seasons) has everyone at 0 accrued seasons, so exclusive-rights tenders
         // crowd those years; measures read only the seasons after it (AK-04).
-        if (k.cls === 'exclusive_rights' && mr.tenders) {
+        if (k.cls === 'exclusive_rights') {
           const sal = market.tenderSalary('erfa', k.x, mr, rules);
           if (k.walk >= sal) out.push({ personId: k.id, how: 'erfa_tender', apyCents: sal, years: 1, guaranteedYears: 0 });
         } else if (k.cls === 'restricted' && mr.tenders) {
