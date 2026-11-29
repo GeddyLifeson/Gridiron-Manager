@@ -359,7 +359,7 @@
    "belongsTo": "league.development",
    "basis": "bible",
    "leaf": "D7.3.1",
-   "constrainedBy": "D7.3.1 acceptance: best coach adds at most 15 percent to a room's yearly gain (no Q2 target, R33)",
+   "constrainedBy": "D7.3.1 acceptance: best coach adds at most 15 percent to a room's yearly gain (no Q2 target). Bounded by sources (facts/coach-effect.json): one SD of school-teacher quality is about 0.3 of a year's gain (F-coach-effect-0001/0002, Verified), an upper bound for pros; most pro and college coaches show no reliable effect on their players (F-coach-effect-0003, Verified); OCs do change QB development (F-coach-effect-0004, 1 of 3). With zAtScaleEdge 2.5 one coach SD is 0.06 of a year's gain, inside both",
    "status": "starting"
   },
   {

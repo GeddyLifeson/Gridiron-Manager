@@ -18,6 +18,7 @@ import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import { reactivate } from '../loop/leaving.ts';
 import { param as loopParam } from '../loop/params.ts';
+import { runSidePass } from '../loop/order.ts';
 import type { GameResult, LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './binding.ts';
 import { LEFT_UNSIGNED } from './events.ts';
@@ -71,7 +72,11 @@ interface HeadState {
   expected: number;
 }
 
-interface CareerNote { lastRung: number; side: Side; outSince: number | null }
+interface CareerNote {
+  lastRung: number; side: Side; outSince: number | null;
+  /** The team whose chair he left to open it for the user's first job (first-job.ts): that staff does not take him back this season. */
+  leftTeam?: number;
+}
 
 /** What the step carries from pass to pass (`LiveWorld.systemState`). Plain data and maps. */
 export interface CoachState {
@@ -565,7 +570,7 @@ function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | unde
   const team = c.world.teams.find((t) => t.id === teamId);
   if (!team) return;
   noteSeason(c.world, {
-    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD,
+    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD, side: sideOf(mine),
     games: l.games, wins: l.wins, expectedWins: h.expected, postseasonWins: l.postWins, title: l.title,
   });
 }
@@ -1105,7 +1110,9 @@ function seatPool(c: Cycle, s: positions.Staff, seatId: number, headId: number, 
     vias.set(id, r.via);
     fresh.push(id);
   }
-  const outside = [...poolIds(c).filter((id) => rung <= 2 || (c.st.careers.get(id)?.lastRung ?? 0) >= rung - param('coach.stepsBelow')), ...fresh].filter((id) => !taken.has(id));
+  // A coach who left this staff's chair to open it for the user's first job moved on: he is not its candidate this season.
+  const leftHere = (id: number): boolean => { const n = c.st.careers.get(id); return n?.leftTeam === job.teamId && n.outSince === c.season; };
+  const outside = [...poolIds(c).filter((id) => (rung <= 2 || (c.st.careers.get(id)?.lastRung ?? 0) >= rung - param('coach.stepsBelow')) && !leftHere(id)), ...fresh].filter((id) => !taken.has(id));
   const ids = [...new Set([...inside, ...outside])].sort((a, b) => a - b);
   if (ids.length === 0) return null;
   // Referrals, shortlist, interview with the seat's own panel, offers (career/interviews).
@@ -1483,6 +1490,8 @@ export function answerJobOffer(world: LiveWorld, seatId: number, accept: boolean
   const a = liveApp(userJobsOf(world), seatId);
   if (!a || a.stage !== 'offered') return { ok: false, key: 'apply.no_offer' };
   setApp(world, seatId, (x) => ({ ...x, stage: accept ? 'accepted' : 'declined' }));
+  // Taking one job withdraws him from every other search he is still in (their chairs go back to the field).
+  if (accept) for (const o of userJobsOf(world).applications) if (o.seatId !== seatId && LIVE.has(o.stage) && o.stage !== 'declined') setApp(world, o.seatId, (x) => ({ ...x, stage: 'declined' }));
   return { ok: true };
 }
 
@@ -1771,6 +1780,12 @@ function needsHead(c: Cycle, teamId: number): boolean {
   return job.holderPersonId === null || job.holding === 'interim';
 }
 
+/** A head coach seated outside a pass (the user's named first job, E1.6.2) starts as hired, as at the first run (E4.2.1 rule 1). */
+export function startHeadState(world: LiveWorld, teamId: number, personId: number): void {
+  const st = coachState(world);
+  st.heads.set(teamId, newHead(personId, 'hired', 'steady', st.heads.get(teamId)));
+}
+
 /** The first time the step runs: every sitting head coach starts as hired (E4.2.1 rule 1). */
 function seed(c: Cycle): void {
   for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
@@ -1809,6 +1824,25 @@ export function coachMovesStep(b: TurnoverBinding): StepHandler {
     for (const h of st.heads.values()) conf += h.conf.value;
     return { coachOffseason: offseasonRan, heads: st.heads.size, confidenceSum: Math.round(conf * 1000) / 1000, ...c.counts };
   };
+}
+
+/**
+ * His job hunt before his first season (S2, S6): the user-jobs part of the coach cycle run on its own, with the
+ * calendar standing still. Each call is one turn of the hiring winter: the panels shortlist his applications, the
+ * searches he sat run with him in the room, an accepted offer seats him, and holds that ran out end (the chair
+ * then fills from the pool like any other). The rest of the coach cycle and the roster cycle wait for the first
+ * weekly pass, as they always do. Returns the pass's counts.
+ */
+export function runJobHuntPass(world: LiveWorld, b: TurnoverBinding): Readonly<Record<string, number>> {
+  const counts: Record<string, number> = {};
+  runSidePass(world, 'moves', 'job_hunt', (ctx) => {
+    const st = coachState(world);
+    const c: Cycle = { ix: new JobIndex(world), ctx, world, b, st, season: world.date.seasonYear, counts, deciders: new Map() };
+    if (st.heads.size === 0) seed(c);
+    userJobsPass(c);
+    return { ...counts };
+  });
+  return counts;
 }
 
 /** The whole K7 `moves` step: coaching changes first, then the roster cycle (C4 order). */
