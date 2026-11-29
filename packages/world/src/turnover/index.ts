@@ -20,15 +20,15 @@ export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBo
 export {
   COACH_STATE, STREAM_COACHES, STREAM_INTERVIEWS, coachViews, coachCraft, ENTRY_POOL, COACH_EVENT_TYPES, coachState, coachEntrants, coachOpenings, coachMovesStep, movesStep, runJobHuntPass,
   USER_STAFF_KEY, userStaffOf, actOnStaffSeat,
-  USER_JOBS_KEY, USER_HOLD_PASSES, USER_REACH, userJobsOf, applyForJob, submitInterview, nameStaffPlan, answerJobOffer,
+  USER_JOBS_KEY, USER_HOLD_PASSES, USER_REACH, userJobsOf, applyForJob, submitInterview, nameStaffPlan, staffPlanOptions, answerJobOffer,
   type CoachState, type StaffAct, type StaffSearchSeat, type UserStaffState, type StaffActResult,
-  type ApplicationStage, type UserApplication, type HeldChair, type UserJobsState,
+  type ApplicationStage, type UserApplication, type HeldChair, type UserJobsState, type StaffHire, type StaffHireOutcome, type PlanChair, type PlanChoice,
 } from './coaches.ts';
 export {
   USER_SECURITY_KEY, NEUTRAL_MEDIA_MOOD, userSecurityOf, seatStateOf, noteSigns, noteExit, noteReview, noteSeason,
   type UserSign, type UserExit, type UserReview, type UserSeason, type UserSecurityState, type SeatRead,
 } from './user-security.ts';
-export { hiringRulesOf, userPermission, type PermissionRead } from './permission.ts';
+export { hiringRulesOf, permissionFor, userPermission, type PermissionRead } from './permission.ts';
 export { seasonAreas, bossJobOf, reviewingBoss, reviewAssistant, jobStandard, driftedAreas, spreadOf, placed, STANDARD_MIN_GROUP, STANDARD_MIN_TEAMS, UNIT_JUDGED, foundingLastOverall, type WorkTotals, type WorkRecordPort, type StaffReview, type Spread, type StandardEntry, type JobStandard } from './staff-review.ts';
 export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,

@@ -23,7 +23,7 @@ function stand(personId: number | null): careerScreens.CareerHost {
       rights: R, jobTitle: 'Quality control coach (offense)', bossName: 'Ada Price', freeHours: 12,
       rows: [{ dutyId: 'film.tags', title: 'Tag film', leaf: 'H2', assignedBy: 'boss', due: null, hoursEst: 4, state: 'assigned', status: 'open', screenId: 'coach.record', command: null }],
     }),
-    notebook: () => null, ledger: () => ({ own: null, boss: null }), notebookAct: () => ({ ok: true }), notebookText: () => 'notes',
+    notebook: () => null, ledger: () => ({ own: null, boss: null }), notebookAct: () => ({ ok: true }), notebookText: () => 'notes', answerFinanceOffer: () => ({ ok: false, key: 'none' }),
   };
 }
 

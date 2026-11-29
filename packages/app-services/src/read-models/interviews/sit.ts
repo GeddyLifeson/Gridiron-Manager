@@ -7,7 +7,7 @@ import { interviews, positions } from '@gm/career';
 import { turnover, type loop } from '@gm/world';
 import { ROOM_TASKS, chairContext, chairRules, markSheet, workSheet, type SheetContext, type WorkSheet } from './work.ts';
 import type { TeachingRules } from '../../teaching/rules.ts';
-import { applySitAction, buildSitView, NEW_SIT, sitApplicant, type ActResult, type SitAction, type SitState, type SitView, type UiOpening } from './model.ts';
+import { applySitAction, buildSitView, NEW_SIT, sitApplicant, type ActResult, type SitAction, type SitState, type SitView, type StaffPlanView, type UiOpening } from './model.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -61,6 +61,8 @@ export interface SitHost {
   work(taskId: string): WorkSheet | null;
   /** Hand in his answers to an in-room sheet (item order; null = left blank). Marked and recorded once. */
   handIn(taskId: string, answers: readonly (boolean | null)[]): GradeResult;
+  /** Head chair interview: name the coaches he would bring, in chair order (the staff plan form's order). */
+  nameStaff(personIds: readonly number[]): { readonly ok: true } | { readonly ok: false; readonly key: string };
 }
 
 const SHOWN: ReadonlySet<turnover.ApplicationStage> = new Set(['interview', 'submitted', 'offered', 'not_offered', 'accepted', 'declined']);
@@ -92,6 +94,19 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
     const sheet = workSheet(world, taskId, a.seatId, a.season, rules, ctx);
     return sheet ? { sheet, rules, ctx } : null;
   };
+  /** The staff plan form for a head chair interview (E2.4.3), from the world's chairs and his colleagues. */
+  const staffPlanOf = (a: turnover.UserApplication): { staffPlan?: StaffPlanView } => {
+    const o = turnover.staffPlanOptions(world, a.seatId);
+    if (!o) return {};
+    const named = a.staffPlan ?? [];
+    return {
+      staffPlan: {
+        chairs: o.chairs.map((c, i) => ({ seatId: c.seatId, title: titleOf(c.catalogueId), namedId: named[i] ?? null, named: named[i] === undefined ? null : personName(named[i]!) })),
+        choices: o.choices.map((c) => ({ personId: c.personId, name: personName(c.personId), where: c.teamId === null ? '' : teamName(c.teamId), tie: c.tie })),
+        editable: a.stage === 'interview',
+      },
+    };
+  };
   const host: SitHost = {
     apply: (seatId) => turnover.applyForJob(world, seatId),
     view: () => {
@@ -100,7 +115,7 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
       const job = world.jobs.get(a.seatId);
       const opening: UiOpening = { title: job ? titleOf(job.catalogueId) : '', team: teamName(a.teamId), date: String(a.season), group: a.opening.group };
       const outcome = a.stage === 'offered' || a.stage === 'accepted' ? 'offered' : a.stage === 'not_offered' ? 'not_offered' : null;
-      return buildSitView({ opening, panel: a.panel.map(personName), slate: a.slate, grades: grades(a), state: stateOf(a), outcome });
+      return buildSitView({ opening, panel: a.panel.map(personName), slate: a.slate, grades: grades(a), state: stateOf(a), outcome, ...staffPlanOf(a) });
     },
     act: (x) => {
       const a = current();
@@ -130,6 +145,11 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
       const all = (world.systemState.get(GRADES_KEY) as Record<string, Record<string, number>> | undefined) ?? {};
       world.systemState.set(GRADES_KEY, { ...all, [String(a.seatId)]: { ...savedGrades(world, a.seatId), [taskId]: g } });
       return { ok: true, grade: g };
+    },
+    nameStaff: (personIds) => {
+      const a = current();
+      if (!a || a.stage !== 'interview') return { ok: false, key: 'interview.none' };
+      return turnover.nameStaffPlan(world, a.seatId, personIds);
     },
     work: (taskId) => sheetFor(taskId)?.sheet ?? null,
     handIn: (taskId, answers) => {

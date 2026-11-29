@@ -26,6 +26,45 @@ export interface SitSource {
   work?(taskId: string): interviewRoom.WorkSheet | null;
   /** Hand in his answers to an in-room sheet, in item order (null = left blank). */
   handIn?(taskId: string, answers: readonly (boolean | null)[]): void;
+  /** Head chair interview: name the coaches he would bring, in chair order. */
+  nameStaff?(personIds: readonly number[]): void;
+}
+
+/**
+ * The staff plan form (E2.4.3): one pick per chair, highest chair first. Names fill chairs in order, so a
+ * chair left empty ends the list; a name picked for one chair leaves the others.
+ */
+function StaffPlan({ plan, onName }: { plan: interviewRoom.StaffPlanView; onName?: (ids: readonly number[]) => void }) {
+  const ids = plan.chairs.map((c) => c.namedId);
+  const pick = (i: number, value: string): void => {
+    const next = [...ids];
+    const id = value === '' ? null : Number(value);
+    for (let k = 0; k < next.length; k++) if (id !== null && next[k] === id) next[k] = null;
+    next[i] = id;
+    const out: number[] = [];
+    for (const x of next) { if (x === null) break; out.push(x); }
+    onName?.(out);
+  };
+  return (
+    <div data-staff-plan style={box}>
+      <h3>{it('iv.staff')}</h3>
+      <p className="gm-line">{it('iv.staff.note')}</p>
+      {plan.chairs.length === 0 ? <p>{it('iv.staff.noChairs')}</p> : (
+        <ol>{plan.chairs.map((c, i) => (
+          <li key={c.seatId} data-chair={c.seatId}>
+            {c.title}:{' '}
+            {plan.editable && onName ? (
+              <select value={c.namedId === null ? '' : String(c.namedId)} onChange={(e) => pick(i, e.target.value)} disabled={i > 0 && ids[i - 1] === null}>
+                <option value="">{it('iv.staff.none')}</option>
+                {plan.choices.map((p) => <option key={p.personId} value={String(p.personId)}>{it('iv.staff.choice', { name: p.name, where: p.where || it('iv.staff.free'), tie: p.tie })}</option>)}
+              </select>
+            ) : (c.named ?? it('iv.staff.none'))}
+          </li>
+        ))}</ol>
+      )}
+      {plan.editable && plan.choices.length === 0 ? <p>{it('iv.staff.noChoices')}</p> : null}
+    </div>
+  );
 }
 export interface HireSource {
   /** The chair picked, else the first still open. */
@@ -129,6 +168,7 @@ export function InterviewScreen({ source, readOnly = false, onOpenTool }: Interv
       <h3>{it('iv.work')}</h3>
       <p className="gm-line">{it('iv.work.note')}</p>
       <Tasks tasks={view.tasks} onOpen={onOpenTool} readOnly={!open} source={source} />
+      {view.staffPlan ? <StaffPlan plan={view.staffPlan} {...(open && source.nameStaff ? { onName: (ids: readonly number[]) => source.nameStaff!(ids) } : {})} /> : null}
       <p className="gm-line">{it('iv.progress', { done: view.done, total: view.questions.length })}</p>
       {open ? <button type="button" disabled={!view.canSubmit} onClick={() => source.act({ kind: 'submit' })}>{it('iv.submit')}</button> : null}
       {view.stage === 'offered' && !readOnly && source.answerOffer ? (
