@@ -24,7 +24,7 @@ import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { seatStaffIdsOf } from './gameday-seat.ts';
 import { appendGameLog } from './decision-store.ts';
-import { ownerRelationship, ownerWeek } from './owner-office.ts';
+import { openSeasonReview, ownerRelationship, ownerWeek } from './owner-office.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import { coachStateOf, ensureCoachState } from '../read-models/career/coach-state.ts';
 import { worldLogInput } from '../newgame/event-types.ts';
@@ -697,6 +697,8 @@ export class CareerYear {
     if (this.season.stage !== 'final') throw new Error('career year: the season is not over');
     for (const id of this.inject()) this.scouting.observeGame(this.world, this.seatTeamId, id);
     while (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
+    // The owner's season review after the last game (L5.1.2, OO-15), before the season point turns the year.
+    openSeasonReview(this.world);
     const summary = loop.runSeasonPoint(this.world, this.systems, { weeksInSeason: this.schedule.weeksInSeason(this.world) });
     this.injected.clear();
     this.ahead.clear();

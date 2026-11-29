@@ -45,7 +45,17 @@ takes it over.
 | OO-2 | Results against expectation in the office is the seat's regular-season win share so far against .500, as -1 to 1 (Assumption). | E4's expectation read here. |
 | OO-3 | A fourth-down call is sound on the information held when the staff model view did not class it clearly wrong (N3.3.1); no view counts as sound. It turned out well when the play worked. Losses are raised as plain results (interest `wins_now`). | Quarterback choices and discipline cases enter the log (N3). |
 | OO-4 | The turnover's E4.2.2 relationship term (monthly, every 4th world week) reads the decider's L1.1.1 trust of the head coach only where a record exists; AI coaches have none yet, so only the user's chair moves. History runs bind no port: golden hashes unchanged. | Owner records for AI coaches (K8 abstract meetings). |
-| OO-5 | Complying with a request records it and its memories; the lineup or staff change itself is the user's own act. A request left a week is "say nothing". The season review meeting (after the last game) is not run yet. | Requests that change the depth chart or staff through the promise ledger (L1.3.1); season review. |
+| OO-5 | ~~Complying records the request only~~ (superseded 2026-11-29 by OO-6 to OO-8). A request left a week is "say nothing". | - |
+| OO-6 | Complying with "play this player" moves him to the top of the first depth list he is on; partly moves him up one place. The boss names a backup on the chart. | The boss's pick read from his favoured player and the staff's grades. |
+| OO-7 | Complying with "fire this assistant" vacates his seats on the club and sends him to the coach pool; complying partly is a promise to let him go by the season's end. | - |
+| OO-8 | Complying with "hire this coach" (a coach the boss names from the coach pool) seats him in the best open assistant seat, or a new seat (OO-9); partly, the lowest. | The boss's candidate drawn from his own ties. |
+| OO-9 | A staff seat is one more seat of a pooled, salaried catalogue row the club already has, inside the row's range, never on a row with a league limit key. | - |
+| OO-10 | A staff budget grant raises the club one resource band and opens the pooled seats the new band fills. Cost = sourced seat pay (world money `seatPay`) of the seats opened. | Facility asks once facilities have readers (costs researched: research/owner-asks-facility-costs-2026-11-29.json). |
+| OO-11 | A grant has shown a return once results against expectation are above their level on the grant day. Assumption. | A measured test. |
+| OO-12 | One ask per meeting; no meeting, no ask. | - |
+| OO-13 | "Yes with a condition" is a promise that results against expectation rise, tested at the next season review. | - |
+| OO-14 | Promises to the boss are judged at the season review with the L1.3.1 strengths (+15 kept, -30 broken) on his record of the coach. | - |
+| OO-15 | The season review opens in CareerYear.runOffseason before the season point: a season item plus up to two logged items; the season's requests and answers are listed (L5.2.6). | - |
 
 ## Live draft and free agent market (thread "Run a live draft and real free agent market", 2026-11-29)
 

@@ -59,6 +59,7 @@ export function peopleHostFor(seat: SeatWorld, onChange?: () => void): PeopleHos
     dispatch: (i) => {
       if (i.kind === 'ownerAnswer') play.answerOwnerItem(seat.world, i.itemId, i.answer as Parameters<typeof play.answerOwnerItem>[2]);
       else if (i.kind === 'ownerRespond') play.respondToOwner(seat.world, i.response as Parameters<typeof play.respondToOwner>[1]);
+      else if (i.kind === 'ownerAsk') play.askOwner(seat.world, i.item as Parameters<typeof play.askOwner>[1]);
     },
     ...roomHostFor(seat, onChange),
   };
@@ -75,7 +76,14 @@ function officeOf(seat: SeatWorld): UiOwnerOffice | null {
   };
   return {
     bossName: name(v.bossPersonId) ?? '', bossKind: v.bossKind, cadence: v.cadence, nextMeetingWeek: v.nextMeetingWeek, standing: v.standing,
-    meeting: v.meeting ? { id: v.meeting.id, items: v.meeting.items.map((it) => ({ itemId: it.itemId, kind: it.kind, gameId: it.gameId, answer: it.answer })) } : null,
+    meeting: v.meeting ? {
+      id: v.meeting.id, review: v.meeting.review, ask: v.meeting.ask ? { item: v.meeting.ask.item, outcome: v.meeting.ask.outcome, reason: v.meeting.ask.reason } : null,
+      items: v.meeting.items.map((it) => ({ itemId: it.itemId, kind: it.kind, gameId: it.gameId, answer: it.answer })),
+    } : null,
+    asks: v.asks.map((a) => ({ item: a.item, costUsd: a.costCents === null ? null : a.costCents / 100, available: a.available, band: a.band })),
+    unreturnedGrants: v.unreturnedGrants,
+    promises: v.promises.map((x) => ({ id: x.id, kind: x.kind, subjectName: name(x.subjectPersonId), status: x.status })),
+    seasonRequests: v.seasonRequests.map((h) => ({ kind: h.kind, key: h.key })),
     request: v.request ? { id: v.request.id, kind: v.request.kind, subjectName: name(v.request.subjectPersonId) } : null,
     answers: v.answers, responses: v.responses, learned: v.learned.map((l) => l.text),
     history: v.history.map((h) => ({ kind: h.kind, key: h.key, because: h.because })),
