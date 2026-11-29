@@ -4,7 +4,7 @@
 //
 // Run on a many-core PC (Node 22+, from the repo root):
 //   npx tsx packages/world/test/loop/tools/master-history.ts --out=master-run [--seed=HEX] [--workers=N]
-//       [--seasons=157] [--size=full] [--games=real|test] [--lost=1] [--code=bundle|source] [--checkpoint-every=N] [--resume] [--today=YEAR]
+//       [--seasons=157] [--size=full] [--games=real|test] [--lost=1] [--code=bundle|source] [--checkpoint-every=N] [--resume] [--today=YEAR] [--worker-young-mb=N]
 //
 // --workers defaults to the core count minus one; the calling thread plays games too. --dev-workers (default
 // the same count, also in a --games=test dry run) runs each offseason's development years on worker threads;
@@ -46,6 +46,11 @@ const CODE = arg('code', 'bundle');
 if (CODE !== 'bundle' && CODE !== 'source') throw new Error(`--code must be bundle or source, not ${CODE}`);
 const WORKERS = Number(arg('workers', String(Math.max(0, availableParallelism() - 1))));
 const DEV_WORKERS = Number(arg('dev-workers', String(WORKERS)));
+// Young generation (MB) of each game and development worker thread. Workers take the process's heap flags,
+// so a large --max-semi-space-size for the main thread (it cuts the moves step's garbage collection) would be
+// paid again by every worker; 0 keeps Node's default. 48 is V8's default young generation on 64-bit.
+const WORKER_YOUNG_MB = Number(arg('worker-young-mb', '0'));
+const workerLimits = WORKER_YOUNG_MB > 0 ? { resourceLimits: { maxYoungGenerationSizeMb: WORKER_YOUNG_MB } } : {};
 const TODAY = Number(arg('today', String(new Date().getUTCFullYear())));
 // Checkpoints (for machines that can be reclaimed): the whole world after every N seasons, written to
 // <out>/checkpoint.v8 through a temp file and a rename. --resume carries on from it; the restore checks the
@@ -91,7 +96,7 @@ if (GAMES === 'real') {
   const ref = bundle?.module ?? source;
   const main = await wp.loadJobRunner(ref);
   pool = wp.createSyncPool({
-    module: ref, workers: WORKERS, mainRunner: main, ...(bundle ? { workerPath: bundle.workerPath, execArgv: [] } : {}),
+    module: ref, workers: WORKERS, mainRunner: main, ...(bundle ? { workerPath: bundle.workerPath, execArgv: [] } : {}), ...workerLimits,
   }) as Pool;
   gamePort = wp.realWeekPort((jobs: readonly unknown[]) => pool!.run(jobs)) as loop.GameBatchPort;
 } else if (GAMES === 'test') {
@@ -110,7 +115,7 @@ if (DEV_WORKERS > 0) {
   const wp = await import(new URL('../../../../headless/src/week-pool/index.ts', import.meta.url).href);
   const dp = await import(new URL('../../../../headless/src/world-pool/index.ts', import.meta.url).href);
   const ref = dp.developmentRef();
-  devPool = wp.createSyncPool({ module: ref, workers: DEV_WORKERS, mainRunner: await wp.loadJobRunner(ref) }) as Pool;
+  devPool = wp.createSyncPool({ module: ref, workers: DEV_WORKERS, mainRunner: await wp.loadJobRunner(ref), ...workerLimits }) as Pool;
   developBatch = dp.developmentBatchPort((chunks: readonly unknown[]) => devPool!.run(chunks));
 }
 
