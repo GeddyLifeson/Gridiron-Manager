@@ -26,6 +26,10 @@ export const PARAMS: ParamFile = {
     p('box.halfWidthYd', 5, 3, 8, 'yd', 'J4.1.2'),
     p('box.depthYd', 6, 3, 9, 'yd', 'J4.1.2'),
     p('front.onLineDepthYd', 1.5, 0.5, 3, 'yd', 'J4.1.2'),
+    p('fill.depthYd', 1, 0, 3, 'yd', 'J4.2.2'),
+    p('fill.lateralYd', 2, 0, 5, 'yd', 'J4.2.2'),
+    p('fill.releaseYd', 1, 0, 3, 'yd', 'J4.2.2'),
+    p('fit.penetrateYd', 1.5, 0, 4, 'yd', 'F8'),
     p('front.headUpYd', 0.175, 0.05, 0.4, 'yd', 'J5.2.2'),
     p('front.shadeYd', 0.525, 0.2, 0.9, 'yd', 'J5.2.2'),
     p('front.gapYd', 1.0, 0.5, 2, 'yd', 'J5.2.2'),
@@ -59,6 +63,11 @@ export const PARAMS: ParamFile = {
     p('chip.holdS', 0.4, 0.1, 1.2, 's', 'J4.1.3'),
     p('scan.rangeYd', 6, 3, 12, 'yd', 'J4.1.3'),
     p('climb.minDepthYd', 3, 1.5, 6, 'yd', 'J4.1.3'),
+    p('align.latchS', 0.1, 0, 0.5, 's', 'J4.1.2'),
+    p('climb.closingYps', 8, 3, 14, 'yd/s', 'J6.3.2'),
+    p('combo.commitYd', 3, 1, 5, 'yd', 'J6.3.2'),
+    p('climb.breakdownYd', 2, 0, 4, 'yd', 'J6.3.2'),
+    p('combo.commitSpeedYps', 1, 0, 4, 'yd/s', 'J6.3.2'),
     p('pursue.leadS', 0.5, 0, 1.5, 's', 'J4.1.3'),
     // Longest time ahead a pursuer aims when he solves for where he can meet the carrier. Design value.
     p('pursue.maxLeadS', 3, 0.5, 6, 's', 'J4.1.3'),
@@ -79,11 +88,11 @@ export interface Consts {
   readonly hysteresisTicks: number; readonly passRadius: number; readonly extend: number; readonly arriveRadius: number;
   readonly verticalDepth: number; readonly flatDepth: number; readonly lateralSpeed: number; readonly blockSpeed: number; readonly releaseDecideS: number;
   readonly leverageMargin: number; readonly zoneHalfWidth: number; readonly zoneHalfDepth: number; readonly boxHalfWidth: number; readonly boxDepth: number;
-  readonly onLineDepth: number; readonly headUp: number; readonly shade: number; readonly gap: number; readonly walkedUpDepth: number; readonly engageRange: number; readonly holdUpLead: number;
+  readonly onLineDepth: number; readonly fitPenetrate: number; readonly fillDepthYd: number; readonly fillLateralYd: number; readonly fillReleaseYd: number; readonly headUp: number; readonly shade: number; readonly gap: number; readonly walkedUpDepth: number; readonly engageRange: number; readonly holdUpLead: number;
   readonly moveSpeed: number; readonly deepDepth: number; readonly pocketHalfWidth: number; readonly scrambleSpeed: number; readonly ballArea: number; readonly eyesConeCos: number;
   readonly bunchWidth: number; readonly backfieldDepth: number; readonly trailOffset: number; readonly offLeadS: number; readonly offCushion: number; readonly deepZoneHalfWidth: number; readonly shoulderOffset: number; readonly containWidth: number;
   readonly rushTrackOffset: number; readonly spyDepth: number; readonly passSetDepth: number; readonly passSetPocketDepth: number; readonly passSetMirrorGap: number; readonly comboHoldS: number; readonly chipHoldS: number;
-  readonly scanRange: number; readonly climbMinDepth: number; readonly pursueLeadS: number; readonly pursueMaxLeadS: number; readonly pursueAnticipateS: number; readonly pursueAttackYd: number; readonly pursueCutback: number; readonly kickClearance: number;
+  readonly scanRange: number; readonly climbMinDepth: number; readonly alignLatchS: number; readonly climbClosingYps: number; readonly comboCommitYd: number; readonly climbBreakdownYd: number; readonly comboCommitSpeed: number; readonly pursueLeadS: number; readonly pursueMaxLeadS: number; readonly pursueAnticipateS: number; readonly pursueAttackYd: number; readonly pursueCutback: number; readonly kickClearance: number;
   readonly secureEffort: number; readonly sidelineRun: number; readonly sidelineRoom: number;
 }
 
@@ -93,11 +102,11 @@ export function constsOf(t: ParamTable): Consts {
     hysteresisTicks: n('decide.hysteresisTicks'), passRadius: n('path.passRadiusYd'), extend: n('path.extendYd'), arriveRadius: n('arrive.radiusYd'),
     verticalDepth: n('release.verticalDepthYd'), flatDepth: n('release.flatDepthYd'), lateralSpeed: n('release.lateralSpeedYps'), blockSpeed: n('release.blockSpeedYps'), releaseDecideS: n('release.decideS'),
     leverageMargin: n('leverage.marginYd'), zoneHalfWidth: n('zone.halfWidthYd'), zoneHalfDepth: n('zone.halfDepthYd'), boxHalfWidth: n('box.halfWidthYd'), boxDepth: n('box.depthYd'),
-    onLineDepth: n('front.onLineDepthYd'), headUp: n('front.headUpYd'), shade: n('front.shadeYd'), gap: n('front.gapYd'), walkedUpDepth: n('front.walkedUpDepthYd'), engageRange: n('front.engageRangeYd'), holdUpLead: n('front.holdUpLeadYd'),
+    onLineDepth: n('front.onLineDepthYd'), fitPenetrate: n('fit.penetrateYd'), fillDepthYd: n('fill.depthYd'), fillLateralYd: n('fill.lateralYd'), fillReleaseYd: n('fill.releaseYd'), headUp: n('front.headUpYd'), shade: n('front.shadeYd'), gap: n('front.gapYd'), walkedUpDepth: n('front.walkedUpDepthYd'), engageRange: n('front.engageRangeYd'), holdUpLead: n('front.holdUpLeadYd'),
     moveSpeed: n('read.moveSpeedYps'), deepDepth: n('safety.deepDepthYd'), pocketHalfWidth: n('pocket.halfWidthYd'), scrambleSpeed: n('qb.scrambleSpeedYps'), ballArea: n('ball.areaRadiusYd'), eyesConeCos: n('eyes.coneCos'),
     bunchWidth: n('bunch.widthYd'), backfieldDepth: n('backfield.depthYd'), trailOffset: n('trail.offsetYd'), offLeadS: n('trail.offLeadS'), offCushion: n('trail.offCushionYd'), deepZoneHalfWidth: n('deepZone.halfWidthYd'), shoulderOffset: n('shoulder.offsetYd'), containWidth: n('contain.widthYd'),
     rushTrackOffset: n('rush.trackOffsetYd'), spyDepth: n('spy.depthYd'), passSetDepth: n('passSet.depthYd'), passSetPocketDepth: n('passSet.pocketDepthYd'), passSetMirrorGap: n('passSet.mirrorGapYd'), comboHoldS: n('combo.holdS'), chipHoldS: n('chip.holdS'),
-    scanRange: n('scan.rangeYd'), climbMinDepth: n('climb.minDepthYd'), pursueLeadS: n('pursue.leadS'), pursueMaxLeadS: n('pursue.maxLeadS'), pursueAnticipateS: n('pursue.anticipateS'), pursueAttackYd: n('pursue.attackYd'), pursueCutback: n('pursue.cutbackYd'), kickClearance: n('kick.clearanceYd'),
+    scanRange: n('scan.rangeYd'), climbMinDepth: n('climb.minDepthYd'), alignLatchS: n('align.latchS'), climbClosingYps: n('climb.closingYps'), comboCommitYd: n('combo.commitYd'), climbBreakdownYd: n('climb.breakdownYd'), comboCommitSpeed: n('combo.commitSpeedYps'), pursueLeadS: n('pursue.leadS'), pursueMaxLeadS: n('pursue.maxLeadS'), pursueAnticipateS: n('pursue.anticipateS'), pursueAttackYd: n('pursue.attackYd'), pursueCutback: n('pursue.cutbackYd'), kickClearance: n('kick.clearanceYd'),
     secureEffort: n('secure.effort'), sidelineRun: n('sideline.runYd'), sidelineRoom: n('route.sidelineRoomYd'),
   };
 }

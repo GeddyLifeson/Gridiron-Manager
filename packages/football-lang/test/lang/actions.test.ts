@@ -165,6 +165,24 @@ describe('actions: movement', () => {
     expect(runAction(act('fit', { gap: 'A' }), w, D, { behavior: { type: 'runFit', params: {}, path: [] } }).behaviorState).toBe(3);
   });
 
+  it('fit: a lineman goes upfield through his gap, a linebacker fills it at the line (F8 one-gap)', () => {
+    const line = { 2: [0, 0], 3: [0, 1.2] } as Record<number, [number, number]>;
+    const at = (px: number) => ({ preSnap: { align: { px, py: 1, rule: null }, onLine: px < 1.5, stance: 'two' as const, motion: [] } });
+    expect(target(runAction(act('fit', { gap: 'A' }), world({ self: [1, 1], seen: line }), D, at(1)))[0]).toBe(-K.fitPenetrate);
+    expect(target(runAction(act('fit', { gap: 'A' }), world({ self: [4, 1], seen: line }), D, at(4)))[0]).toBe(0);
+  });
+
+  it('fill: comes downhill toward the ball on a run read, then plays the runner at the line', () => {
+    const at = { preSnap: { align: { px: 4.5, py: 3, rule: null }, onLine: false, stance: 'two' as const, motion: [] } };
+    // The runner is still deep in the backfield: he goes to the line, toward the ball but no more than fill.lateralYd.
+    const deep = runAction(A('fill'), world({ self: [4.5, 3], carrier: 5, seen: { 5: [-5, -4, 0, 0] } }), D, at);
+    expect(target(deep)).toEqual([K.fillDepthYd, 3 - K.fillLateralYd]);
+    expect(deep.intent.arrival).toBe('breakdown');
+    // The runner has reached the line: he plays him.
+    const near = runAction(act('fill'), world({ self: [4.5, 3], carrier: 5, seen: { 5: [0, 3, 0, 0] } }), D, at);
+    expect(near.intent.moveMode).toBe('sprint');
+  });
+
   it('spill and box: meet the lead blocker on the inside or the outside shoulder', () => {
     const w = world({ self: [2, 5], seen: { 6: [-1, 4, 5, 1] } });
     const s = runAction(A('spill'), w), b = runAction(A('box'), w);

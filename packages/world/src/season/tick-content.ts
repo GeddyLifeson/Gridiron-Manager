@@ -145,13 +145,13 @@ const ZONE_EYES: ReadonlySet<string> = new Set(['zoneDrop', 'deepZone']);
 const RUN_READ: Assignment['rules'][number] = {
   // Only once a runner has declared: a quarterback still holding the ball behind the line (a mesh, a fake, a rollout)
   // holds the defender where he is, it does not send him at the quarterback.
-  when: { op: 'all', of: [{ op: 'test', name: 'read', args: { kind: 'run', dir: 'any' } }, { op: 'test', name: 'ballCarrierDeclared', args: {} }] }, guard: null,
-  then: [{ name: 'pursue', args: { angle: 'intercept' } }], text: 'Run read: come up and play the ball',
+  when: { op: 'test', name: 'read', args: { kind: 'run', dir: 'any' } }, guard: null,
+  then: [{ name: 'fill', args: {} }], text: 'Run read: come downhill and fill, then play the runner',
 };
 export const READ_STEP_S = 1.0;
 const readsRun = (a: Assignment): boolean => JSON.stringify(a.rules).includes('"read"');
 function withRally(a: Assignment): Assignment {
-  return readsRun(a) ? { ...a, rules: [...a.rules, RALLY] } : { ...a, rules: [RALLY, RUN_READ, ...a.rules] };
+  return readsRun(a) ? { ...a, rules: [...a.rules, RALLY] } : { ...a, rules: [RUN_READ, RALLY, ...a.rules] };
 }
 
 /**
