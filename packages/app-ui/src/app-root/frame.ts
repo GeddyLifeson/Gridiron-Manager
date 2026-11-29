@@ -14,7 +14,7 @@ export function newFrame(session: GameSession, port: Pick<CareerPort, 'names' | 
 }
 
 /** The route source of the frame screens: views from the frame, commands back into it, then a redraw. */
-export function frameSource(frame: LiveFrame, session: GameSession, port: Pick<CareerPort, 'names'>, redraw: () => void, done?: () => void): Required<Pick<GameFrameSource, 'extras'>> & GameFrameSource {
+export function frameSource(frame: LiveFrame, session: GameSession, port: Pick<CareerPort, 'names'>, redraw: () => void, done?: () => void): Omit<GameFrameSource, 'extras'> & { extras(): FrameExtras } {
   const names = port.names(session);
   return {
     pregame: () => frame.view().pregame,

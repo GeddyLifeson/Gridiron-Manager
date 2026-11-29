@@ -1,7 +1,7 @@
 // What the career root needs from the season (handoff item D). The host (App.tsx) adapts the app-services
 // season session to this port, so the screens never hold football logic (P1.2.2) and tests can drive the
 // root with a scripted season.
-import type { gameCallingCommands, newgame, play, presentationLive } from '@gm/app-services';
+import type { gameCallingCommands, gameFrame, newgame, play, presentationLive } from '@gm/app-services';
 import type { RouteSources } from '../routes.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
 
@@ -79,6 +79,11 @@ export interface CareerPort {
   startGame(): GameSession;
   /** Records the finished game in the season and the world. */
   finishGame(session: GameSession, onProgress?: OnWeekProgress): void | Promise<void>;
+  /**
+   * Keeps the game day's frame record (pregame, halftime, postgame choices and their effects) in the career's
+   * world before `finishGame` saves it (play/game-day.ts). Absent where the career has no world (quick start).
+   */
+  keepFrame?(session: GameSession, record: gameFrame.FrameRecord): void;
   /** The staff coaches the seat's game (K6); the season moves on. */
   delegateGame(onProgress?: OnWeekProgress): void | Promise<void>;
   /**

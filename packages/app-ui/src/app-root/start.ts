@@ -168,7 +168,9 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     return ls ? play.seatSeasonLine(live.world, s.seasonYear, ls.role, ls.finish(session)) : null;
   };
   const finishGame: CareerPort['finishGame'] = (session, p) => { keepSeat(session); return hub.finishGame(session, p); };
-  return { ...hub, finishGame, seatWorld: () => seat, liveSeat, seatSeasonLine };
+  // The game day's frame record goes into the world with the seat records, before the season moves and saves.
+  const keepFrame: NonNullable<CareerPort['keepFrame']> = (_session, record) => { play.appendGameDay(live.world, record, { seasonYear: s.seasonYear, week: live.world.week }); };
+  return { ...hub, finishGame, keepFrame, seatWorld: () => seat, liveSeat, seatSeasonLine };
 }
 
 /** The new-game picker's seat world is the whole generated world; a bare team list is not. */

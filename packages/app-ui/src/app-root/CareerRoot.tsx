@@ -175,6 +175,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     const s = session;
     if (!s) return;
     frame?.close();
+    if (frame && s.final) port.keepFrame?.(s, frame.record());
     move((p) => port.finishGame(s, p), () => { setSession(null); nextShell(); });
   }, [port, session, frame, move]);
   const delegate = useCallback(() => move((p) => port.delegateGame(p)), [port, move]);

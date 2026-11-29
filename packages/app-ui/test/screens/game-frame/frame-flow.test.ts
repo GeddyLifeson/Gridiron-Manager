@@ -96,6 +96,60 @@ describe('game-day frame screens over the frame host', () => {
     expect(frame.phase()).toBe('done');
   });
 
+  it('halftime new call: a plan call off the sheet goes onto the live sheet and leaves the menu', () => {
+    const g = fakeGame() as ReturnType<typeof fakeGame> & Record<string, unknown>;
+    const entry = (id: string, label: string) => ({ id, label, call: { unit: 'offense', tags: [] }, spokenTenths: 10, readiness: 'repped', tags: [], onBand: true, signal: false, replacement: null });
+    const sheets: Record<string, { boxes: { id: string; entries: ReturnType<typeof entry>[] }[] }> = { offense: { boxes: [{ id: 'open', entries: [entry('a', 'Spider 2 Y Banana')] }] } };
+    g['driver'] = { state: { cfg: { sheets, pool: { offense: [entry('a', 'Spider 2 Y Banana'), entry('b', 'Gun Trey Mesh'), entry('c', 'Duo Weak')] } } } };
+    g['addCall'] = (unit: string, e: ReturnType<typeof entry>) => {
+      const s = sheets[unit]!; let box = s.boxes.find((b) => b.id === 'in_game');
+      if (!box) { box = { id: 'in_game', entries: [] }; s.boxes.push(box); }
+      box.entries.push(e); return true;
+    };
+    const frame = gameFrame.frameForSession(g as never);
+    frame.send({ type: 'pregame.run_to_kickoff' }); g.period = 3;
+    frame.send({ type: 'halftime.open', attending: 'offense' });
+    const src = frameSource(frame, g as never, names, () => {});
+    expect(src.extras().choices.newCalls?.map((c) => c.label)).toEqual(['Gun Trey Mesh', 'Duo Weak']);
+    const press = () => buttons(HalftimeScreen({ view: src.halftime(), send: src.send, readOnly: false, extras: src.extras() })).filter((x) => x.props['data-frame-cmd'] === 'halftime.new_call');
+    expect(press().length).toBe(2);
+    press().find((x) => x.props['data-call'] === 'b')!.props.onClick!();
+    expect(src.extras().refused).toBeNull();
+    expect(sheets['offense']!.boxes.find((b) => b.id === 'in_game')!.entries.map((e) => [e.id, e.label])).toEqual([['in_game/h1', 'Gun Trey Mesh']]);
+    expect(frame.halftimeNewCalls).toBe(1);
+    expect(press().map((x) => x.props['data-call'])).toEqual(['c']);
+    // A call that is not in the plan is refused and nothing moves.
+    expect(frame.send({ type: 'halftime.add', item: { kind: 'adjustment', adjustment: { id: 'x', unit: 'offense', kind: 'new_call', target: 'zzz', citedProblem: '', players: [], chosenBy: 'user' } } })).toBe(false);
+    expect(src.extras().refused).toBe('call_not_in_plan');
+  });
+
+  it('the frame record replays: the same log over the same game gives the same record', () => {
+    const play = (log?: readonly unknown[]) => {
+      const g = fakeGame();
+      const frame = gameFrame.frameForSession(g as never);
+      // A replay steps the game with the log: halftime commands at the third quarter, postgame ones after the final.
+      if (log) for (const c of log as { type: string }[]) {
+        if (c.type.startsWith('halftime')) g.period = 3;
+        if (c.type.startsWith('postgame')) { g.period = 3; g.score = [24, 17]; g.final = true; }
+        expect(frame.send(c as never)).toBe(true);
+      }
+      else {
+        for (let k = 0; k < 40 && !frame.send({ type: 'pregame.do_task', task: 'talk', theme: 'calm_detailed' } as never); k++) frame.send({ type: 'pregame.advance' });
+        frame.send({ type: 'pregame.run_to_kickoff' });
+      }
+      g.period = 3;
+      if (!log) frame.send({ type: 'halftime.end' });
+      g.score = [24, 17]; g.final = true;
+      if (!log) { frame.send({ type: 'postgame.talk', tone: 'proud', points: [] }); frame.send({ type: 'postgame.day_after', choice: frame.view().choices.dayAfter[0]! } as never); frame.send({ type: 'postgame.skip_media' }); }
+      return frame.record();
+    };
+    const first = play();
+    expect(first.log.length).toBeGreaterThanOrEqual(5);
+    expect(first.effects.acts.map((a) => a.classId)).toEqual(['media_policy']);
+    expect(first.pregameTalk).not.toBeNull();
+    expect(JSON.stringify(play(first.log))).toBe(JSON.stringify(first));
+  });
+
   it('skipping the news conference is logged as a media policy act', () => {
     const g = fakeGame();
     const frame = gameFrame.frameForSession(g as never);

@@ -93,6 +93,7 @@
     "gf.half.end": "End halftime",
     "gf.half.menu": "Adjustment menu",
     "gf.half.add": "Add",
+    "gf.half.noCalls": "Every installed call is already on the sheet.",
     "gf.half.talk": "Team talk",
     "gf.half.openers": "Script the openers",
     "gf.half.sendBack": "Send the {unit} plan back",

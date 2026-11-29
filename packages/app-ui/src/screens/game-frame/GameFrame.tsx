@@ -57,6 +57,8 @@ export interface FrameExtras {
   choices: {
     talkThemes: readonly string[]; adjustmentKinds: readonly string[]; tones: readonly string[]; answerStyles: readonly string[];
     dayAfter: readonly string[]; ballCandidates: readonly { id: string; name: string; reason: string }[]; question: { n: number; topic: string } | null;
+    /** Plan calls off the sheet that a halftime new call can put on it. */
+    newCalls?: readonly { id: string; label: string }[];
   };
   box: { side: 0 | 1; points: number; totals: Record<string, number> }[];
   players: { side: 0 | 1; playerId: number; name: string; line: string }[];
@@ -141,7 +143,7 @@ export function HalftimeScreen({ view, send, readOnly = true, extras = null }: {
   return (
     <section className="gf-halftime" aria-label={gt('gf.half.items')} data-frame-phase={extras?.phase ?? ''}>
       {extras ? <FrameStatus extras={extras} /> : null}
-      {acting ? <HalftimeActions view={view} send={send!} kinds={extras!.choices.adjustmentKinds} /> : null}
+      {acting ? <HalftimeActions view={view} send={send!} kinds={extras!.choices.adjustmentKinds} calls={extras!.choices.newCalls ?? []} /> : null}
       <p role="timer">{gt('gf.half.working', { min: fmt(view.workingMin) })}</p>
       <p>{gt('gf.half.staff', { left: fmt(view.staffLeft), total: fmt(view.staffMin) })}</p>
       <p>{gt('gf.half.player', { left: fmt(view.playerLeft), total: fmt(view.playerMin) })}</p>
@@ -237,9 +239,14 @@ export function BoxScore({ extras }: { extras: FrameExtras }): ReactNode {
 }
 
 /** Halftime menu (I8.2.2): pick an adjustment kind for a unit, a team talk, send the other side back, openers, end. */
-function HalftimeActions({ view, send, kinds }: { view: HalftimeView; send: (c: FrameCommand) => void; kinds: readonly string[] }): ReactNode {
+function HalftimeActions({ view, send, kinds, calls }: { view: HalftimeView; send: (c: FrameCommand) => void; kinds: readonly string[]; calls: readonly { id: string; label: string }[] }): ReactNode {
   const n = view.items.length;
-  const adj = (unit: string, kind: string) => ({ type: 'halftime.add', item: { kind: 'adjustment', adjustment: { id: `ht${n + 1}`, unit, kind, target: `${unit}:${kind}`, citedProblem: 'first_half', players: [], chosenBy: 'user' } } });
+  const adj = (unit: string, kind: string, target = `${unit}:${kind}`) => ({ type: 'halftime.add', item: { kind: 'adjustment', adjustment: { id: `ht${n + 1}`, unit, kind, target, citedProblem: 'first_half', players: [], chosenBy: 'user' } } });
+  // A new call is one installed plan call put on the sheet (I8.2.2): one button per call, none when the plan has none left.
+  const cell = (k: string, u: string): ReactNode => k !== 'new_call'
+    ? <button key={u} type="button" data-frame-cmd="halftime.add" data-adj={k} data-unit={u} onClick={() => send(adj(u, k))}>{gt('gf.half.add')}</button>
+    : calls.length === 0 ? <span key={u}>{gt('gf.half.noCalls')}</span>
+    : calls.map((c) => <button key={c.id} type="button" data-frame-cmd="halftime.new_call" data-call={c.id} data-unit={u} onClick={() => send(adj(u, k, c.id))}>{c.label}</button>);
   return (
     <div data-halftime-actions>
       <h2>{gt('gf.half.menu')}</h2>
@@ -248,7 +255,7 @@ function HalftimeActions({ view, send, kinds }: { view: HalftimeView; send: (c: 
           {kinds.map((k) => (
             <tr key={k}>
               <th scope="row">{gt(`gf.adj.${k}`)}</th>
-              <td>{UNITS.filter((u) => u === view.attending).map((u) => <button key={u} type="button" data-frame-cmd="halftime.add" data-adj={k} data-unit={u} onClick={() => send(adj(u, k))}>{gt('gf.half.add')}</button>)}</td>
+              <td>{UNITS.filter((u) => u === view.attending).map((u) => cell(k, u))}</td>
             </tr>
           ))}
         </tbody>

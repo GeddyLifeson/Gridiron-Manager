@@ -12,6 +12,9 @@ import { stats } from '@gm/engine-game';
 import { resolveRuleSet, leagueNumbers } from '@gm/rules-data';
 import type { GameDeps, PlayRecord, Side } from '@gm/schema';
 import type { GameFrameCommand } from '../../commands/game-frame/index.ts';
+import { drawCall, IN_GAME_BOX, reachableCalls } from '../../commands/game-calling/in-game.ts';
+import type { ConsoleState } from '../../commands/game-calling/console.ts';
+import type { SheetEntry, Unit } from '../../commands/game-calling/sheet.ts';
 import { halftimeView, postgameView, pregameView, type HalftimeViewData, type PostgameViewData, type PregameViewData } from './index.ts';
 
 /** Values `GameDayRules` needs with no rule key yet (Assumption; same values the gameday tests type in). */
@@ -80,6 +83,14 @@ export interface FrameChoices {
   ballCandidates: readonly { id: string; name: string; reason: string }[];
   /** The open media question, if any. */
   question: { n: number; topic: string } | null;
+  /** Installed plan calls of the attending unit not yet on its sheet, which a halftime new call can add (I8.2.2). */
+  newCalls: readonly { id: string; label: string }[];
+}
+
+/** The live sheet as the halftime menu reaches it: plan calls off the sheet, and putting one on (I8.1.2, G7). */
+export interface FrameCalls {
+  options(unit: Unit): { id: string; label: string }[];
+  add(unit: Unit, id: string): boolean;
 }
 
 export interface FrameView {
@@ -104,6 +115,8 @@ export interface GameFrameOptions {
   readonly ownsTasks?: boolean;
   /** Rival or elimination game (C3). */
   readonly stakes?: gameday.Stakes;
+  /** The live call sheet; absent where no sheet exists (a staff-only console), and then no new call can be added. */
+  readonly calls?: FrameCalls;
 }
 
 /** The frame state of one game. Commands are applied in order, so a save replays them (Q1.3.1). */
@@ -181,10 +194,13 @@ export class GameFrame {
       case 'halftime.add': {
         if (this.phase() !== 'halftime') return this.refuse('not_halftime');
         if (!this.halftime) this.apply({ type: 'halftime.open', attending: 'offense' });
+        const a = (c.item as { adjustment?: gameday.Adjustment }).adjustment;
+        // A new call must be an installed plan call of the unit that is not on its sheet yet (I8.2.2: never a new design).
+        if (a?.kind === 'new_call' && !this.o.calls?.options(a.unit).some((x) => x.id === a.target)) return this.refuse('call_not_in_plan');
         const h = gameday.addHalftimeItem(this.halftime!, c.item as unknown as gameday.HalftimeItem);
         if (typeof h === 'string') return this.refuse(h);
+        if (a?.kind === 'new_call' && !this.o.calls!.add(a.unit, a.target)) return this.refuse('call_not_added');
         this.halftime = h;
-        const a = (c.item as { adjustment?: gameday.Adjustment }).adjustment;
         if (a?.kind === 'new_call') this.newCalls++;
         return true;
       }
@@ -351,12 +367,61 @@ export class GameFrame {
         dayAfter: post ? gameday.dayAfterOptions('normal', r.won) : [],
         ballCandidates: post ? this.ballCandidates() : [],
         question: asked ? { n: asked.n, topic: asked.topic } : null,
+        newCalls: phase === 'halftime' && this.o.calls ? this.o.calls.options(this.halftime?.attending ?? 'offense') : [],
       },
     };
   }
 
   /** New calls added at halftime (they go onto the live sheet through the host). */
   get halftimeNewCalls(): number { return this.newCalls; }
+
+  /**
+   * What the game day leaves in the career (I10.6 game record): the command log, so a replay over the same game
+   * gives the same record (Q1.3.1), the choices made, and the team-level effects they carry into the week.
+   */
+  record(): FrameRecord {
+    const r = this.result();
+    const talk = this.postgameEffect.talk, day = this.postgameEffect.dayAfter, media = this.postgameEffect.media;
+    return {
+      gameId: this.o.gameId, won: r.won, tied: r.tied, margin: r.margin,
+      log: this.log.map((c) => JSON.parse(JSON.stringify(c)) as GameFrameCommand),
+      pregameTalk: this.pregameTalk,
+      halftime: this.halftime ? { attending: this.halftime.attending, items: this.halftime.items.map((i) => i.kind === 'adjustment' ? `${i.adjustment.kind}:${i.adjustment.target}` : i.kind), newCalls: this.newCalls } : null,
+      postgame: this.postgame,
+      effects: {
+        moraleZ: (talk?.moraleZ ?? 0) + (day?.moraleZ ?? 0),
+        credibilityDelta: (talk?.credibilityDelta ?? 0) + (day?.credibilityDelta ?? 0),
+        recoveryDays: day?.recoveryDays ?? 0,
+        correctionsEfficiency: day?.correctionsEfficiency ?? 1,
+        media: media?.effects ?? [],
+        acts: media?.acts ?? [],
+        recognitions: this.postgame.gameBalls,
+      },
+    };
+  }
+}
+
+/** The career's copy of one game day (play/game-day.ts stores it in the world). */
+export interface FrameRecord {
+  readonly gameId: string;
+  readonly won: boolean;
+  readonly tied: boolean;
+  readonly margin: number;
+  readonly log: readonly GameFrameCommand[];
+  readonly pregameTalk: gameday.PregameTalkEffect | null;
+  readonly halftime: { readonly attending: string; readonly items: readonly string[]; readonly newCalls: number } | null;
+  readonly postgame: gameday.PostgameRecord;
+  readonly effects: {
+    /** Team morale change in z from the postgame talk and the day after (I10.2.1, I10.6.1). */
+    readonly moraleZ: number;
+    /** Head coach credibility change with the room (L2) from the talk and the day after. */
+    readonly credibilityDelta: number;
+    readonly recoveryDays: number;
+    readonly correctionsEfficiency: number;
+    readonly media: readonly gameday.MediaEffect[];
+    readonly acts: readonly gameday.BreakableAct[];
+    readonly recognitions: readonly gameday.RecognitionEvent[];
+  };
 }
 
 /** The live session as the frame factory reads it (GameCallingSession satisfies it). */
@@ -364,6 +429,29 @@ export interface FrameSession extends FrameGame {
   readonly rules: { readonly id: string };
   readonly gameId: number;
   readonly streams: GameDeps['streams'];
+  /** The console's driver (GameCallingSession): its sheets take the halftime new calls. */
+  readonly driver?: { readonly state: ConsoleState };
+  addCall?(unit: Unit, entry: SheetEntry): boolean;
+}
+
+/**
+ * The live sheet of a session: plan-pool calls of a unit that are installed and not on any of its boxes, put on the
+ * sheet's in-game box with ids `in_game/h<n>` so a replayed log gives the same sheet (Q1.3.1).
+ */
+export function sessionCalls(session: FrameSession): FrameCalls | undefined {
+  const d = session.driver, add = session.addCall?.bind(session);
+  if (!d || !add) return undefined;
+  const offSheet = (unit: Unit) => reachableCalls(d.state, unit).filter((x) => x.boxId === null && x.entry.readiness !== 'not_installed');
+  return {
+    options: (unit) => offSheet(unit).map((x) => ({ id: x.entry.id, label: x.entry.label })),
+    add: (unit, id) => {
+      const hit = offSheet(unit).find((x) => x.entry.id === id);
+      if (!hit) return false;
+      const n = (d.state.cfg.sheets[unit]?.boxes.find((b) => b.id === IN_GAME_BOX)?.entries.length ?? 0) + 1;
+      const r = drawCall(hit.entry, { id: `${IN_GAME_BOX}/h${n}` });
+      return r.ok && add(unit, r.entry);
+    },
+  };
 }
 
 /**
@@ -373,7 +461,8 @@ export interface FrameSession extends FrameGame {
 export function frameForSession(session: FrameSession, o: Pick<GameFrameOptions, 'playerName' | 'ownsTasks' | 'stakes'> = {}): GameFrame {
   const gameId = String(session.gameId);
   const s = session.streams('coachAI', ['game_frame', gameId]); // its own scope: no other draw sequence moves
-  const f = new GameFrame({ gameId, ruleSetId: session.rules.id, draw: () => s.uniform(), ...o });
+  const calls = sessionCalls(session);
+  const f = new GameFrame({ gameId, ruleSetId: session.rules.id, draw: () => s.uniform(), ...o, ...(calls ? { calls } : {}) });
   f.attach(session);
   return f;
 }
