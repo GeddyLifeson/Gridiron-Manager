@@ -19,16 +19,30 @@
      "primary": false,
      "quote": "S&C head changed, yearly 99/466 = 0.212",
      "value": 0.21
+    },
+    {
+     "citation": "NFL club websites, coaches-roster pages of all 32 clubs (https://www.<club>.com/team/coaches-roster/), read 2026-11-29, compared with each club's 2025 Wikipedia template head-of-strength name",
+     "locator": "research/staff-turnover-clubsites/snapshot-2026-11-29.tsv; page text in research/staff-turnover-clubsites/pages/",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-club-sites",
+     "primary": false,
+     "quote": "2025 to 2026: head of strength changed at 7 of the 23 clubs whose pages list the strength staff (0.30; 95% interval about 0.13 to 0.53), which brackets 0.21"
     }
    ],
    "usedBy": [],
-   "notes": "Same data give a head-coach change rate of 103/467 = 0.22, close to the real NFL rate (about 6-7 new head coaches a year, ~0.20), a sanity check that the templates are kept current. Needs a second group: Wayback snapshots of club coaches pages or team media guides a year apart (plan in plans/handoffs). Head athletic trainer, physician, analytics and game-management lines are too sparse in the templates to count.",
-   "status": "1 of 3",
+   "notes": "Same data give a head-coach change rate of 103/467 = 0.22, close to the real NFL rate (about 6-7 new head coaches a year, ~0.20), a sanity check that the templates are kept current. Needs a second group: Wayback snapshots of club coaches pages or team media guides a year apart (plan in plans/handoffs). Head athletic trainer, physician, analytics and game-management lines are too sparse in the templates to count. 2026-11-29 second group: a one-year check against the 32 club websites (2025 template name vs the 2026 coaches page) gives 7 changes in 23 readable clubs (0.30). With n=23 that interval holds 0.21, so it is entered as support without a value; it hints the true rate may sit nearer 0.25. Still needs a third group (Wayback club pages, media guides); Wayback and Wikipedia are unreachable from the cloud and the PC browser needs Marlon at the PC to allow the site.",
+   "status": "2 of 3",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "First load from the Wikipedia template-history count read in the PC browser."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Club-website one-year check (7 of 23) added as an independent second group."
     }
    ]
   },
@@ -53,7 +67,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "This is the followHead probability. Two Texans pairs (2021 misparse) and the 49ers 2015 vacancy are corrected or dropped in rates.py.",
+   "notes": "This is the followHead probability. Two Texans pairs (2021 misparse) and the 49ers 2015 vacancy are corrected or dropped in rates.py. 2026-11-29 club-website one-year check does NOT agree: when the head coach changed (9 readable clubs), the head of strength changed at 2 (0.22); when the head coach stayed (14), it changed at 5 (0.36). Small samples (n=9, n=14), but the split stays 1 of 3 and is flagged; do not wire followHead=0.51 as final until a third read settles it.",
    "status": "1 of 3",
    "statusHistory": [
     {
@@ -84,7 +98,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "Base exit rate for the strength chair outside head-coach turnover (leaves for another job, fired, retires).",
+   "notes": "Base exit rate for the strength chair outside head-coach turnover (leaves for another job, fired, retires). 2026-11-29 club-website one-year check does NOT agree: when the head coach changed (9 readable clubs), the head of strength changed at 2 (0.22); when the head coach stayed (14), it changed at 5 (0.36). Small samples (n=9, n=14), but the split stays 1 of 3 and is flagged; do not wire followHead=0.51 as final until a third read settles it.",
    "status": "1 of 3",
    "statusHistory": [
     {
