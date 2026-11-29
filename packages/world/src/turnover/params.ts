@@ -41,6 +41,9 @@ const ROWS: readonly Row[] = [
   ['coach.stepsBelow', 2, 0, 5, 'rungs', 'assumption', 'K7.6.1', 'An assistant opening considers people whose last rung is at most this far below it (market value paths, E2.4.1). No source read'],
   ['coach.followMinRung', 5, 0, 9, 'rung', 'assumption', 'E2.3.4', 'A new head coach offers chairs from this rung up to former colleagues (rule 2). No source read'],
   ['coach.unitBelowPoints', 3, 0, 14, 'points per game', 'assumption', 'K7.6.1', "A coordinator's unit is below the AI head coach's standard when it is this far worse than the competition's mean (points scored or allowed). No source read"],
+  // E4.2.2: the relationship term is read monthly. A month is 30.4 days (365.25 / 12), 4.3 weeks; the weekly loop
+  // reads it every 4th world week (the nearest whole number of weeks).
+  ['coach.relationshipEveryWeeks', 4, 1, 52, 'weeks', 'bible', 'E4.2.2', 'E4.2.2 says monthly; 4 weeks is the whole-week month'],
   ['coach.aliveWinShare', 0.5, 0, 1, 'win share', 'assumption', 'E4.3.3', 'A team that can still finish at this win share is alive for the postseason. No source read'],
   ['coach.formerPlayerMaxAge', 45, 22, 60, 'years', 'assumption', 'E2.1.1', 'Oldest former player who starts at the bottom rungs (pipeline.ts). World pro retirements run 31 to 42 (full-world calibration, 2026-11-26); ex-NFL players start coaching into their late 30s (ESPN 2019, Lions ground-floor piece). No rate source read'],
   ['coach.needsMiddle', 0.5, 0, 1, 'weight', 'assumption', 'L4.2.3', 'X5 need weights of an off-screen candidate until needs are bound (every need at the middle). No source read'],
