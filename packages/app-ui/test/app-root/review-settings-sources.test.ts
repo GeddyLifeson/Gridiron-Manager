@@ -53,3 +53,27 @@ describe('settings sources', () => {
     expect(shellDisplayOf({ 'display.theme': 'neon' }).theme).toBe('classic');
   });
 });
+
+describe('depth chart source', () => {
+  it('binds the depth chart from the seat world and hands each accepted edit to the season', async () => {
+    const { depthChartHostFor } = await import('../../src/app-root/sources/team.ts');
+    const people = new Map<number, unknown>();
+    const roster: number[] = [];
+    let id = 1;
+    for (const [pos, n] of [['QB', 2], ['RB', 2], ['WR', 4], ['TE', 2], ['OT', 3], ['IOL', 4], ['EDGE', 3], ['DT', 3], ['LB', 4], ['CB', 4], ['S', 3], ['K', 1], ['P', 1], ['LS', 1]] as const) {
+      for (let i = 0; i < n; i++, id++) { roster.push(id); people.set(id, { id, name: { first: pos, last: String(i) }, playing: { position: pos } }); }
+    }
+    const world = { people, rosters: new Map([[1, roster]]), systemState: new Map(), date: { seasonYear: 2026, dayIndex: 1 }, week: 1 };
+    const handed: unknown[] = [];
+    const seat: SeatWorld = { world: world as never, teamId: 1, userPersonId: null, level: 'pro', leagueRules: undefined, ruleSetId: 'pro_2026', setDepthChart: (d) => handed.push(d) };
+    expect(depthChartHostFor({ ...seat, ruleSetId: undefined } as SeatWorld)).toBeNull();
+    const host = depthChartHostFor(seat)!;
+    expect(buildRoutes({ depthChart: host })['team.depth_chart']).toBeDefined();
+    expect(host.roster()).toHaveLength(roster.length);
+    expect(host.dispatch({ kind: 'move', unitId: 'off:11', job: 'QB', personId: 2, toIndex: 0 })).toBeNull();
+    expect(handed).toHaveLength(1);
+    expect(host.dispatch({ kind: 'add', unitId: 'off:11', job: 'NOPE', personId: 2 })).not.toBeNull();
+    expect(host.lastRefusal!()).not.toBeNull();
+    expect(handed).toHaveLength(1);
+  });
+});

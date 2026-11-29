@@ -1,7 +1,7 @@
 // What the career root needs from the season (handoff item D). The host (App.tsx) adapts the app-services
 // season session to this port, so the screens never hold football logic (P1.2.2) and tests can drive the
 // root with a scripted season.
-import type { gameCallingCommands, newgame, presentationLive } from '@gm/app-services';
+import type { gameCallingCommands, newgame, play, presentationLive } from '@gm/app-services';
 import type { RouteSources } from '../routes.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
 
@@ -106,4 +106,8 @@ export interface SeatWorld {
   readonly level: 'pro' | 'college';
   /** The league rules file the season was built from (roster limits, C5). */
   readonly leagueRules: { readonly values?: readonly { readonly key: string; readonly value: unknown; readonly factId?: string }[] } | undefined;
+  /** The season's rule set id (B2 players on the field for the depth chart); absent leaves the depth chart unbound. */
+  readonly ruleSetId?: string;
+  /** Hands the user's depth chart to the season session, which plays the seat's games from it (M2, I6.1). */
+  setDepthChart?(d: play.SeatDepth | null): void;
 }
