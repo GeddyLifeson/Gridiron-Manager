@@ -151,7 +151,7 @@
     "pp.room.captains": "Captains",
     "pp.room.captains.none": "The players have not voted for captains yet this season.",
     "pp.room.captains.how": "{season} captains, {method}",
-    "pp.room.captains.row": "{name}, {unit}: {votes} votes",
+    "pp.room.captains.row": "{name} ({unit}), votes: {votes}",
     "pp.room.captains.veto": "Veto",
     "pp.room.captains.replace": "Replace {name} with",
     "pp.room.captains.appoint": "Appoint your own captains instead",

@@ -137,7 +137,7 @@ export function roomPanels(y: CareerYear): RoomPanels | null {
   const room = y.lockerRoom();
   const caps = y.captains();
   const session = y.season.openSession;
-  const halftimeOpen = !!session && !session.final && (session.atHalftime || session.halftime !== null) && session.halftimeTalkGiven === null;
+  const halftimeOpen = !!session && !session.final && (session.atHalftime || session.halftime) && session.halftimeTalkGiven === null;
   const subjectsOf = (ids: readonly number[]) => ids.map((id) => ({ id, name: nameOf(world, id) }));
   const crises = y.crisisOptions().map((c) => {
     const open = room.openCrises.find((x) => x.id === c.crisisId);
@@ -172,6 +172,12 @@ function openActs(world: LiveWorld, _teamId: number, crisisId: number): readonly
   return lockerRoomState(world).crisis.open.find((c) => c.id === crisisId)?.actIds ?? [];
 }
 
+/** A career refusal in its own words, without the module prefix, as a sentence. */
+export function refusalText(e: unknown): string {
+  const m = e instanceof Error ? e.message.replace(/^[a-z ]+: /, '') : String(e);
+  return `${m.charAt(0).toUpperCase()}${m.slice(1)}${/[.!?]$/.test(m) ? '' : '.'}`;
+}
+
 /** What a room panel button asks for. */
 export type RoomCommand =
   | { readonly kind: 'queuePregame'; readonly theme: string | null }
@@ -200,6 +206,6 @@ export function runRoomCommand(y: CareerYear, c: RoomCommand): { readonly ok: bo
       case 'appointCaptains': y.changeCaptains({ method: 'appoint', ids: c.ids }); return { ok: true, line: 'Captains appointed. The room will remember it.' };
     }
   } catch (e) {
-    return { ok: false, line: e instanceof Error ? e.message.replace(/^[a-z ]+: /, '') : String(e) };
+    return { ok: false, line: refusalText(e) };
   }
 }

@@ -103,8 +103,7 @@ export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): Peopl
   };
 }
 
-/** A career refusal in its own words, without the module prefix. */
-const refusal = (e: unknown): string => (e instanceof Error ? e.message.replace(/^[a-z ]+: /, '') : String(e));
+const refusal = (e: unknown): string => play.refusalText(e);
 
 /** The locker room's talks picker, crisis panel and captains panel over the career year (none on a quick start). */
 export function roomHostFor(seat: SeatWorld, onChange?: () => void): Pick<PeopleHost, 'room' | 'roomLine' | 'roomDispatch'> {
