@@ -22,6 +22,7 @@ export {
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
 } from './pipeline.ts';
 export {
-  STREAM_BOOKS, STREAM_FAMILY, BOOK_MENTORS, bookLevelOf, familiesOf, mentorsOf, personBook, systemBook, callersOf, sideBookOf, teamBookOf, teamBook,
+  STREAM_BOOKS, STREAM_FAMILY, BOOK_MENTORS, bookLevelOf, familiesOf, mentorsOf, personBook, systemBook, callersOf, sideBookOf, teamBookOf, teamBook, bookToLearn,
   type BookLevel, type CallSide, type TeamCallers,
 } from './books.ts';
+export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, competitionsLowestFirst, firstJobChairs, openFirstJobs } from './first-job.ts';

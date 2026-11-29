@@ -158,3 +158,18 @@ export function teamBookOf(world: LiveWorld, c: TeamCallers): full.StarterBook |
 export function teamBook(world: LiveWorld, teamId: number): full.StarterBook | null {
   return teamBookOf(world, callersOf(world, teamId));
 }
+
+/**
+ * The book the user works in and must learn (F14.1.1, G5): for each side he calls, the side book of his team (his
+ * head coach's system). Empty when he holds no play-calling chair or is the head coach himself (his own book).
+ */
+export function bookToLearn(world: LiveWorld, personId: number): { readonly side: CallSide; readonly teamId: number; readonly book: full.CoachBook }[] {
+  const out: { side: CallSide; teamId: number; book: full.CoachBook }[] = [];
+  for (const j of [...world.jobs.values()].filter((x) => x.holderPersonId === personId && x.callsPlays && x.positionId !== HEAD).sort((a, b) => a.id - b.id)) {
+    if (j.side !== 'offense' && j.side !== 'defense') continue;
+    const c = callersOf(world, j.teamId);
+    if (c.head === null || c.head === personId) continue;
+    out.push({ side: j.side, teamId: j.teamId, book: personBook(world, c.head, c.level) });
+  }
+  return out;
+}

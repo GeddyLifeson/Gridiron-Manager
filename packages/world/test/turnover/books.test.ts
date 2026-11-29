@@ -66,6 +66,15 @@ describe('coach books in the world', () => {
     expect(keys.size).toBeGreaterThan(heads.length / 2);
   });
 
+  it('a coordinator must learn his head coach\'s own book', () => {
+    const w = world();
+    const { c } = staffedTeam(w);
+    const learn = turnover.bookToLearn(w, c.offense!);
+    expect(learn.length).toBeGreaterThan(0);
+    expect(learn[0]!.book.ownerPersonId).toBe(c.head);
+    expect(turnover.bookToLearn(w, c.head!)).toEqual([]);
+  });
+
   it('mentors are the head coaches he served under, most recent first', () => {
     const w = world();
     w.staffSeasons.push({ seasonYear: 1, teamId: 1, headCoachId: 900, staffIds: [5, 6] });
