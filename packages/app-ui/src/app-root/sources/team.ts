@@ -6,9 +6,8 @@
 // serves the other people screens too (staff, coach card, locker room, owner), since one source binds all six.
 // Cap sheet (pro): the world's player contracts through play.seatCapView. Staff job ids read as catalogue titles through the host's text lookup.
 // Depth chart: the standard units and the staff's opening chart over the world roster, saved in the world (play team-depth).
-// Not fed yet, so those screens stay placeholders: roster moves (league roster state, G-15), draft room and free
-// agency (offseason state of the career year), recruiting board (no app-services barrel line yet), health
-// (no screen route). See the PR description for the list.
+// Roster moves, the practice planner and the recruiting board read the career year's desks (team-moves.ts).
+// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Not fed: health (no screen route).
 // Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
 // the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
@@ -22,8 +21,10 @@ import type { UiDelegation } from '../../screens/people/work-view.ts';
 import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
+import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
+import { draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'freeAgency'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -102,7 +103,11 @@ export function depthChartHostFor(seat: SeatWorld, onChange?: () => void): Depth
     lastRefusal: () => refusal,
     dispatch: (i) => {
       refusal = play.editSeatDepth(seat.world, seat.teamId, seat.level, ruleSetId, i);
-      if (refusal === null) seat.setDepthChart?.(play.seatDepthOf(seat.world, seat.teamId));
+      if (refusal === null) {
+        // Keep the coach's submitted game-day list for the coming game (roster moves) beside the edited chart.
+        const list = seat.year ? play.submittedList(seat.year, seat.teamId) : null;
+        seat.setDepthChart?.({ ...play.seatDepthOf(seat.world, seat.teamId), actives: list ? [...list.actives] : null });
+      }
       onChange?.();
       return refusal;
     },
@@ -118,7 +123,16 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
     const depthHost = seat ? depthChartHostFor(seat, onChange) : null;
-    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}), ...reviewSources(seat) } : {};
+    const movesHost = seat ? rosterMovesHostFor(seat, onChange) : null;
+    const practice = seat ? practiceSourceFor(seat) : null;
+    const recruiting = seat ? recruitingHostFor(seat, onChange) : null;
+    const draftRoom = seat ? draftRoomHostFor(seat, onChange) : null;
+    const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
+    s = seat ? {
+      people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
+      ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
+      ...(draftRoom ? { draftRoom } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
+    } : {};
     made.set(port, s);
   }
   return s;
