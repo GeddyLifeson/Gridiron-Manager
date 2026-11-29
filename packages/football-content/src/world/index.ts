@@ -27,8 +27,15 @@ export interface MetroAreas {
   readonly metros: Readonly<Record<string, string>>;
   readonly places: Readonly<Record<string, string | null>>;
   readonly sites: Readonly<Record<string, string | null>>;
+  /** Hometown ("City, ST", names/hometowns.json) to its metro; null outside any metro or where the three reads disagree. */
+  readonly towns: Readonly<Record<string, string | null>>;
 }
 export const metroAreas: MetroAreas = metroAreasJson;
+
+/** The metro a hometown ("City, ST") stands in, or null (not in a metro, not resolved, or not a shipped town). */
+export function metroOfTown(town: string): string | null {
+  return metroAreas.towns[town] ?? null;
+}
 
 /** The coordinate key `metroAreas.places` uses. */
 export function metroPlaceKey(latitude: number, longitude: number): string {

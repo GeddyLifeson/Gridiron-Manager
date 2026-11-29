@@ -6,6 +6,7 @@ import { positions } from '@gm/career';
 import { culture, generator } from '@gm/people';
 import type { CultureRecord, JobRecord, PersonRecord, RandomStream, TeamRecord, WorldDate } from '@gm/schema';
 import type { LevelSpec, PersonNameSource, WorldContent } from './content.ts';
+import type { HometownSource } from './default-content.ts';
 import { param } from './params.ts';
 import type { SetupRecord } from './setup.ts';
 import type { BuiltStructures } from './structures.ts';
@@ -107,7 +108,12 @@ export interface FoundOptions {
   readonly teamIds?: ReadonlySet<number>;
   readonly year?: number;
   readonly firstIds?: { readonly person: number; readonly job: number };
+  /** Town inside the person's state (G-18 hometowns), from STREAM_FOUNDING_HOMETOWN. Absent: no town. */
+  readonly hometown?: HometownSource;
 }
+
+/** A founding person's town, its own stream so the founding draws do not move. */
+export const STREAM_FOUNDING_HOMETOWN = 'world.founding_hometown';
 
 /**
  * Program strength z of every team on a level that ranks programs (T12.2.1). Teams rank by competition (the
@@ -176,11 +182,13 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
     const spec = content.levels[level];
     const place = regionOfPlace.get(built.placeOfTeam.get(team.id)!)!;
     const draw = (kind: string, slot: number): RandomStream => stream(seed, STREAM_FOUNDING, [team.id, kind, slot]);
+    const home = homeOf(place);
+    const townOf = (kind: string, slot: number): string | null => (opts.hometown ? opts.hometown(home, stream(seed, STREAM_FOUNDING_HOMETOWN, [team.id, kind, slot])) : null);
     const nonPlayer = (kind: string, slot: number, role: PersonRecord['roles'][number], group: generator.PopulationGroup, age: number, s: RandomStream): PersonRecord => {
       const p = generator.generateNonPlayer({
         personId: next.person++, roles: [role], group, ageYears: age, seasonYear: year,
         classKey: { classYear: year, classType: `founding:${team.id}:${kind}`, slotIndex: slot },
-        homeRegion: homeOf(place), hometown: null, name: names(s, year - age),
+        homeRegion: home, hometown: townOf(kind, slot), name: names(s, year - age),
       }, rnd);
       people.push(p);
       return p;
@@ -224,7 +232,7 @@ export function foundPeople(setup: SetupRecord, seed: WorldSeed, content: WorldC
         const g = generator.generatePlayer({
           personId: next.person++, position, ageYears: age, seasonYear: year, talent: spec.talent(s, strength.get(team.id)),
           classKey: { classYear: year, classType: `founding:${team.id}:player`, slotIndex: slot },
-          group: spec.playerGroup as generator.PopulationGroup, homeRegion: homeOf(place), hometown: null,
+          group: spec.playerGroup as generator.PopulationGroup, homeRegion: home, hometown: townOf('player', slot),
         }, rnd, (ns) => names(ns, year - age));
         people.push(g.record);
         roster.push(g.record.id);

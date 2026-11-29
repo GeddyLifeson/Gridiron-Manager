@@ -8,6 +8,7 @@ export {
   type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type GradeContext, type GradeContextOptions, type Phase, type PolicyContext,
 } from './binding.ts';
 export { CIRCUIT_GROUP_OF, circuitGroupsOf, proDayOf, circuitCalendar, clubCircuitLooks, userClub, type CircuitCalendar } from './circuit.ts';
+export { metroOfTeam, metroOfPerson, isLocalTo } from './metro.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
 export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, draftingClubs, freeAgentPreview, pendingFreeAgents, type DraftPreview } from './moves.ts';
 export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice } from './front-office.ts';
