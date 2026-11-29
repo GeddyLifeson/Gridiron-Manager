@@ -27,7 +27,7 @@
      "howRead": "secondary summary",
      "independenceGroup": "si",
      "primary": false,
-     "quote": "From 1990\u20132019, 12 teams made the playoffs, six from each conference.",
+     "quote": "From 1990–2019, 12 teams made the playoffs, six from each conference.",
      "value": 6
     },
     {
@@ -37,7 +37,7 @@
      "howRead": "secondary summary",
      "independenceGroup": "wikipedia",
      "primary": false,
-     "quote": "the four division winners and two wild cards in both conferences are seeded 1\u20136, respectively,",
+     "quote": "the four division winners and two wild cards in both conferences are seeded 1–6, respectively,",
      "value": 6
     },
     {
@@ -405,16 +405,31 @@
      "independenceGroup": "wikipedia",
      "primary": false,
      "quote": "was a separate game from the 2006 to 2013 seasons"
+    },
+    {
+     "citation": "Encyclopaedia Britannica, BCS (https://www.britannica.com/sports/BCS)",
+     "locator": "page text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "britannica",
+     "primary": false,
+     "quote": "rotated its location between the sites of the four bowls",
+     "value": 0
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Wikipedia pages count as one independence group.",
-   "status": "2 of 3",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Wikipedia pages count as one independence group. Third source added 2026-11-29 (quote as returned by the cloud web fetch).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "2 of 3",
      "reason": "First load by the tiebreaks, seeds, rankings and bowls thread from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third source added (Britannica)"
     }
    ]
   },
@@ -524,16 +539,31 @@
      "independenceGroup": "nbc",
      "primary": false,
      "quote": "The winners of the two semifinals would then match up in the CFP National Championship."
+    },
+    {
+     "citation": "NCAA.com, How College Football Playoff works (2019-12-28, https://www.ncaa.com/news/football/article/2019-12-28/how-college-football-playoff-works)",
+     "locator": "page text",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "the top four teams in the country will play in two semifinal games",
+     "value": 0
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
-   "status": "2 of 3",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Third source added 2026-11-29 (quote as returned by the cloud web fetch).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "2 of 3",
      "reason": "First load by the tiebreaks, seeds, rankings and bowls thread from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third source added (NCAA.com primary text)"
     }
    ]
   },
@@ -610,16 +640,41 @@
      "independenceGroup": "britannica",
      "primary": false,
      "quote": "The national championship game is held at a predetermined site that is chosen from bids"
+    },
+    {
+     "citation": "NCAA.com, How College Football Playoff works (2019-12-28, https://www.ncaa.com/news/football/article/2019-12-28/how-college-football-playoff-works)",
+     "locator": "page text",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "ncaa",
+     "primary": true,
+     "quote": "The bowls that will host the semifinals rotate on a three-year cycle",
+     "value": 0
+    },
+    {
+     "citation": "CBS News Detroit, Fast Facts: College Football Playoff (https://www.cbsnews.com/detroit/news/fast-facts-college-football-playoff)",
+     "locator": "page text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbsnews",
+     "primary": false,
+     "quote": "Semifinal playoff games rotate between the Sugar Bowl, Rose Bowl, Orange Bowl, Cotton Bowl, Peach Bowl and Fiesta Bowl.",
+     "value": 0
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it).",
-   "status": "2 of 3",
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). Third source added 2026-11-29 (quote as returned by the cloud web fetch).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "2 of 3",
      "reason": "First load by the tiebreaks, seeds, rankings and bowls thread from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third source added (NCAA.com primary text)"
     }
    ]
   },
@@ -659,7 +714,7 @@
      "howRead": "secondary summary",
      "independenceGroup": "britannica",
      "primary": false,
-     "quote": "The original format featured 4 teams, but it expanded to 12 teams with the 2024\u201325 season.",
+     "quote": "The original format featured 4 teams, but it expanded to 12 teams with the 2024–25 season.",
      "value": 12
     }
    ],
@@ -1101,39 +1156,35 @@
    "id": "F-post-0023",
    "level": "college",
    "domain": "league-rule",
-   "statement": "The 2027 at-large teams are not limited to a ranked cut-off (no top-25 pool stated).",
-   "value": 0,
+   "statement": "The 2027 at-large teams are the highest-ranked remaining teams in the committee's final top 25.",
+   "value": 25,
    "unit": "rank",
    "validFor": "2027-",
    "sources": [
     {
-     "citation": "ESPN via ABC7, CFP 24-team format: What you need to know about the new playoff (Heather Dinich, 2026-11-09, https://abc7.com/post/cfp-24-team-format-what-need-know-new-playoff/20027109/)",
+     "citation": "NCAA.com, Everything to know about 24-team College Football Playoff bracket (2026-11-11, https://www.ncaa.com/news/football/article/2026-11-11/everything-know-about-24-team-college-football-playoff-bracket)",
      "locator": "page text",
-     "dateRead": "2026-11-26",
-     "howRead": "secondary summary",
-     "independenceGroup": "espn-news",
-     "primary": false,
-     "quote": "will consist of the Power 4 conference champions -- ACC, Big 12, Big Ten, SEC -- plus the highest-ranked Group of 6 team and 19 at-large selections"
-    },
-    {
-     "citation": "College Football Playoff, About the 24-Team CFP Format (Beginning 2027-28) (https://collegefootballplayoff.com/sports/2026/11/9/24-team-format)",
-     "locator": "page text",
-     "dateRead": "2026-11-26",
+     "dateRead": "2026-11-29",
      "howRead": "primary text",
-     "independenceGroup": "cfp-official",
+     "independenceGroup": "ncaa",
      "primary": true,
-     "quote": "1 Automatic Bid Highest-ranked team from the American, Conference USA, MAC, Mountain West, Pac-12 or Sun Belt"
+     "quote": "The 19 highest-ranked remaining teams in the CFP Selection Committee's final top 25 rankings will qualify.",
+     "value": 25
     }
    ],
    "usedBy": [],
-   "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). F-college-0024 notes that neither page states a top-25 pool; the bible T3.5.1 table says \"from the committee's top 25\". Kept at 0 (any position) until a source states the pool.",
-   "assumption": true,
-   "status": "Assumption",
+   "notes": "2026-11-29: NCAA.com states the top-25 pool (matches bible T3.5.1). The ESPN/ABC7 and collegefootballplayoff.com 24-team pages read on 2026-11-26 name 19 at-large selections but state no pool, so they do not count for the value. Earlier the row held 0 (no pool) as an Assumption.",
+   "status": "Rulebook only",
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "Assumption",
      "reason": "First load by the tiebreaks, seeds, rankings and bowls thread from sources read this session."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "Third source added (NCAA.com primary text)"
     }
    ]
   },
@@ -1243,6 +1294,37 @@
      "date": "2026-11-26",
      "status": "Rulebook only",
      "reason": "First load by the tiebreaks, seeds, rankings and bowls thread from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-post-0027",
+   "level": "college",
+   "domain": "league-rule",
+   "statement": "The USA TODAY Sports AFCA coaches' poll board has 65 FBS head coaches.",
+   "value": 65,
+   "unit": "count",
+   "validFor": "2021",
+   "sources": [
+    {
+     "citation": "WTOP (USA TODAY Sports release), USA TODAY Sports AFCA College Football Coaches Poll (2021-08, https://wtop.com/ncaa-football/2021/08/usa-today-sports-afca-college-football-coaches-poll/)",
+     "locator": "page text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "usatoday-afca",
+     "primary": false,
+     "quote": "The USA TODAY Sports AFCA Board of Coaches is made up of 65 head coaches at Football Bowl Subdivision schools.",
+     "value": 65
+    }
+   ],
+   "usedBy": [],
+   "notes": "Quote as returned by the cloud web fetch on 2026-11-29. Reprinted USA TODAY/AFCA release text. afca.com/polls gives no FBS board count.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Added by the tiebreaks, seeds, rankings and bowls thread."
     }
    ]
   }

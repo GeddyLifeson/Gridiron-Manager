@@ -48,7 +48,7 @@ describe('era data and fact rows (Q6)', () => {
     const report = POSTSEASON_ERAS.map((e) => ({ id: e.id, ...eraOffered(e, statusOf) }));
     for (const r of report) console.log(`era ${r.id}: ${r.offered ? 'offered' : `not offered (${r.short.map((s) => `${s.key} ${s.factId} ${s.status}`).join('; ')})`}`);
     const offered = report.filter((r) => r.offered).map((r) => r.id);
-    expect(offered).toEqual(expect.arrayContaining(['pro_2020', 'college_2024', 'college_2025', 'college_2026']));
+    expect(offered).toEqual(expect.arrayContaining(['pro_2020', 'college_2014', 'college_2024', 'college_2025', 'college_2026', 'college_2027']));
     expect(offered).not.toContain('college_1998'); // the BCS standings are an assumption (committee ranking stands in)
   });
 });
