@@ -44,11 +44,12 @@ export {
   DRAFT_CIRCUIT_KEY, FACILITY_VISITS, VISIT_DEADLINE_DAYS, PRO_DAY_FIRST_DAYS, PRO_DAY_LAST_DAYS,
   type CircuitState, type CircuitContext, type CircuitResult, type ProDay, type Trip, type TripKind, type Look, type ProDayLine, type UserCircuitView, type VisitReport, type CircuitScreenView, type CircuitProspectLine,
 } from './draft-circuit.ts';
+export { LOCKER_ROOM_KEY, CRISIS_CATALOGUE, lockerRoomState, lockerRoomView, lockerRoomWeek, queueTalks, roomGameMods, halftimeTalk, crisisOptions, takeCrisisAct, applyOrders, userPowers, changeCaptains, captainsView, rosterStandings, type CaptainChange, type CaptainsView, CRISIS_ACTS, teamDisciplineNow, disciplineModelOf, type DisciplineModel, type RoomGameMods, giveTalks, talkMoraleNow, credibility, type QueuedTalks, type TalkRecord, type LockerRoomState, type LockerRoomView, type LockerWeek } from './locker-room.ts';
+export { electCaptains, standings as playerStandings, rosterTies, SLOT_OF_POSITION, type CaptainsRecord, type PlayerStanding } from './captains.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
 export { cutdownView, cutdownGrade, applyCutdownCommand, type CutdownView, type CutdownLine, type CutdownGrade, type CutdownCommand, type CutdownSeat } from './cutdown-view.ts';
-export { LOCKER_ROOM_KEY, CRISIS_CATALOGUE, lockerRoomState, lockerRoomView, lockerRoomWeek, queueTalks, roomGameMods, halftimeTalk, crisisOptions, takeCrisisAct, applyOrders, userPowers, CRISIS_ACTS, teamDisciplineNow, disciplineModelOf, type DisciplineModel, type RoomGameMods, giveTalks, talkMoraleNow, credibility, type QueuedTalks, type TalkRecord, type LockerRoomState, type LockerRoomView, type LockerWeek } from './locker-room.ts';
 export { ownerWeek, answerOwnerItem, respondToOwner, ownerOfficeView, ownerOfficeOf, ownerRelationship, userHeadChair, loggedItems, resultsVsExpectation, bossRecord, OWNER_OFFICE_KEY, type OwnerOfficeView, type OwnerOfficeState, type OfficeItem, type OfficeMeeting, type OfficeRequest, type OfficeHistoryRow } from './owner-office.ts';
 export { seatOptionsOf } from './seat-options.ts';
 export { SEAT_RECORDS_KEY, seatRecordsOf, appendSeatGame, seatRecordsFor, seatSeasonLine, seatCareerReport, type SeatRecordStore, type StoredSeatGame } from './seat-records.ts';
