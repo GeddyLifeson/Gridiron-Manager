@@ -63,6 +63,13 @@ Window status per cycle is kept on the cycle (`windowStatus`). Entry-chance weig
 - T6.2.1 unsigned share: 26 to 36 percent against 30 percent (Assumption) and the 35 to 40 percent
   mid-window snapshot (2 of 3).
 - Cost: 4 seasons of the trimmed world with the portal take about 15 s in total (most of it the rest of the loop).
+- Speed (2026-11-29): each market Wednesday every program grades every entrant, so the pass keeps rooms
+  sorted once per grade context, counts who is ahead by binary search, and shares raw looks (`GradeShare`,
+  turnover/binding.ts) between its contexts and, per world and season, between weekly passes. Each raw look
+  carries its inputs (truth, pooled seasons, leniency, season) and is redrawn when one differs, so results are
+  byte-identical. Small world (`offseason-bench --portal=1`): portal 168 s -> 18 s in season 2, hashes
+  77b0d5e6a6c96118 / 042ea991c3cac93c unchanged; career week loop (`living-world-timing`): season 1 world hash
+  faef3cd0b834ab8c with old and new code, 189 s -> 85 s. Bound in careers (`bindSystems`, livingWorld on).
 
 ## Not bound yet
 

@@ -563,6 +563,46 @@
    "key": "cfp.byes_champions_only",
    "value": false,
    "factId": "F-college-0030"
+  },
+  {
+   "key": "medical.independent_authority",
+   "value": true,
+   "factId": "F-medrule-0005"
+  },
+  {
+   "key": "medical.concussion_consultant_confirms",
+   "value": false,
+   "factId": "F-medrule-0006"
+  },
+  {
+   "key": "medical.injury_report_rule",
+   "value": "none",
+   "factId": "F-medrule-0007"
+  },
+  {
+   "key": "work.preseason_practices_max",
+   "value": 25,
+   "unit": "count",
+   "factId": "F-camp-0017"
+  },
+  {
+   "key": "work.camp_acclimation_days",
+   "value": 7,
+   "unit": "days",
+   "factId": "F-camp-0018"
+  },
+  {
+   "key": "work.live_contact_days_max",
+   "value": 9,
+   "unit": "days",
+   "factId": "F-camp-0019",
+   "note": "PROVISIONAL: 2 of 3 (NCAA reports and National Football Post; no third group found)."
+  },
+  {
+   "key": "work.live_contact_window_days",
+   "value": 31,
+   "unit": "days",
+   "factId": "F-camp-0020"
   }
  ]
 }

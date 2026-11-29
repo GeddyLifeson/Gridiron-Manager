@@ -54,6 +54,12 @@ export interface RecruitingBinding {
    * `act` on each recruiting Wednesday before the week resolves. Absent (history runs), every program is AI.
    */
   readonly user?: (world: LiveWorld) => UserRecruiting | undefined;
+  /**
+   * State code of each reference location (reference-locations.json `state`). A program's region is the state of
+   * the location its place borrows its climate from, the code prospects' home regions and area pieces use; absent,
+   * or a location without a state, the place's broad region.
+   */
+  readonly stateOfLocation?: ReadonlyMap<string, string>;
 }
 
 /** What the composition root gives for the user's program in one pass. */
@@ -144,7 +150,8 @@ export function passBinding(ctx: StepContext, b: RecruitingBinding, levels: read
   const regionOfTeam = new Map<number, string>();
   for (const t of teams) {
     const placeId = world.placeOfTeam.get(t.id);
-    regionOfTeam.set(t.id, world.places.find((p) => p.id === placeId)?.region ?? '');
+    const place = world.places.find((p) => p.id === placeId);
+    regionOfTeam.set(t.id, place ? b.stateOfLocation?.get(place.climateId) ?? place.region : '');
   }
   const staffOf = new Map<number, { head: number | null; staff: number[] }>();
   for (const j of [...world.jobs.values()].sort((x, y) => x.id - y.id)) {

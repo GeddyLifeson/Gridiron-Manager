@@ -13,6 +13,7 @@ import guard from '../../data/names/real-name-guard.json' with { type: 'json' };
 import hometowns from '../../data/names/hometowns.json' with { type: 'json' };
 import metroAreasJson from '../../data/world/metro-areas.json' with { type: 'json' };
 import * as namesLib from '../../data/names/lib.ts';
+import injuryCatalogue from '../../data/injuries/catalogue.json' with { type: 'json' };
 
 export { namesLib };
 
@@ -33,3 +34,8 @@ export const metroAreas: MetroAreas = metroAreasJson;
 export function metroPlaceKey(latitude: number, longitude: number): string {
   return `${latitude.toFixed(4)},${longitude.toFixed(4)}`;
 }
+/**
+ * D11.2.1 injury catalogue rows (data/injuries/catalogue.json, each row citing its fact rows): the world's
+ * health step reads them through league `medical.catalogueFrom` (written structurally: no league import here).
+ */
+export const INJURY_CATALOGUE_ROWS: readonly unknown[] = injuryCatalogue.rows;
