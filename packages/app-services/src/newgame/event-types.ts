@@ -1,3 +1,4 @@
+import { ladder } from '@gm/career';
 import { people, portal, records, turnover } from '@gm/world';
 
 /**
@@ -8,7 +9,9 @@ import { people, portal, records, turnover } from '@gm/world';
  * without the world content.
  */
 const BASE = [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...records.RECORDS_EVENT_TYPES, ...portal.PORTAL_EVENT_TYPES];
-export const WORLD_EVENT_TYPES = [...BASE, ...people.peopleEventTypes(BASE.map((t) => t.id))];
+/** BASE plus the staff work week's duty record (ladder, S3.1.1). */
+const LADDER = [...BASE, ...ladder.LADDER_EVENT_TYPES];
+export const WORLD_EVENT_TYPES = [...LADDER, ...people.peopleEventTypes(LADDER.map((t) => t.id))];
 
 /** The log options every app world is created and unpacked with: its event types and the X4 notability score. */
 export function worldLogInput(): { readonly eventTypes: typeof WORLD_EVENT_TYPES; readonly notabilityOf: ReturnType<typeof records.worldNotability> } {
