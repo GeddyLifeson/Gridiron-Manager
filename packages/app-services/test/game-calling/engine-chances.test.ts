@@ -121,10 +121,12 @@ describe('engine chances (the truth view)', () => {
       const up = engineChances({ ...ctx(withGap(0, 5, 5)), resolver, book }, s);
       const t = tableFor(core.rules, resolver);
       expect(base.convert(3, 40)).toBe(engineConvert(t, 3));
-      expect(up.convert(3, 40)).toBeCloseTo(shiftShare(engineConvert(t, 3), 5 * m.convertLogitPerIss), 12);
-      expect(up.twoPoint).toBeCloseTo(shiftShare(t.twoPoint[0], 5 * m.convertLogitPerIss), 12);
+      expect(up.convert(3, 40)).toBeCloseTo(shiftShare(engineConvert(t, 3), 5 * m.convertLogitPerIss[2]!), 12);
+      expect(up.convert(12, 40)).toBeCloseTo(shiftShare(engineConvert(t, 12), 5 * m.convertLogitPerIss[6]!), 12);
+      expect(up.twoPoint).toBeCloseTo(shiftShare(t.twoPoint[0], 5 * m.convertLogitPerIss[1]!), 12); // snapped from the 2
       expect(endOf(base.punt(60)) - endOf(up.punt(60))).toBeCloseTo(5 * m.puntEndYdPerIss, 9);
-      if (m.convertLogitPerIss > 0) expect(up.convert(3, 40)).toBeGreaterThan(base.convert(3, 40));
+      if (m.convertLogitPerIss[2]! > 0) expect(up.convert(3, 40)).toBeGreaterThan(base.convert(3, 40));
+      expect(m.convertLogitPerIss.length).toBe(t.toGoBands.length);
       if (m.puntEndYdPerIss > 0) expect(up.punt(60)!).toBeGreaterThan(base.punt(60)!);
     }
   });

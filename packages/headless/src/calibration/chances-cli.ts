@@ -4,10 +4,11 @@
 //   run in parallel processes and their counts added (`--counts` prints raw counts for that).
 // Merge: --merge a.json,b.json (raw counts files) prints the summed table; with --ts the table as the JSON body of an
 // app-services engine-chances-table.ts entry.
-// Matchup (thread "Add matchup effects to conversions and punts"): --gap d [--gap-side s] raises side s's offense unit
+// Matchup (thread "Add matchup effects to conversions and punts"): --gap d [--gap-side s] [--off-gap o] [--punt-gap p] raises side s's offense unit
 // (every grade but decision_risk) and its punter's punting grades by d ISS and lowers the other side's by d; the
 // defense, kick and return units stay at the level. Counts come back per side ({ plus, minus }, --counts only), so
 // one batch gives the engine's conversion and punt response at +d and -d; run --gap-side 0 and 1 to cancel the home edge.
+// --off-gap and --punt-gap set the offense and punter gaps apart (default d each; --gap must still be non-zero).
 import { readFileSync, writeFileSync } from 'node:fs';
 import { field } from '@gm/engine-core';
 import { flow, stats } from '@gm/engine-game';
@@ -31,18 +32,18 @@ const seed = arg('seed', '00000000c4a2ce01')!;
 const which = arg('resolver', season.DEFAULT_REAL_RESOLVER) as 'tick' | 'reference';
 const core = season.createRealGameCore(rulesId, { resolver: which });
 const st = stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params });
-const gap = Number(arg('gap', '0')), gapSide = Number(arg('gap-side', '0')) as 0 | 1;
+const gap = Number(arg('gap', '0')), puntGap = Number(arg('punt-gap', String(gap))), offGap = Number(arg('off-gap', String(gap))), gapSide = Number(arg('gap-side', '0')) as 0 | 1;
 /** Punting grades the tick kick operation reads (kick-op.ts). */
 const PUNT_GRADES = ['leg_strength_punt', 'hang_time', 'directional_punting', 'punt_get_off_time'];
 const shift = (p: SimPlayer, d: number, only?: readonly string[]): SimPlayer => ({
   ...p, attributes: Object.fromEntries(Object.entries(p.attributes).map(([k, v]) => [k, (only ? only.includes(k) : k !== 'decision_risk') ? Math.min(100, Math.max(0, v + d)) : v])),
 });
-const gapTeam = (t: SimTeam, d: number): SimTeam => {
+const gapTeam = (t: SimTeam, sign: number): SimTeam => {
   const off = new Set(t.depth['offense'] ?? []), punter = (t.depth['kick:punt'] ?? t.depth['kick'])?.[10];
-  return { ...t, players: t.players.map((p) => (off.has(p.playerId) ? shift(p, d) : p.playerId === punter ? shift(p, d, PUNT_GRADES) : p)) };
+  return { ...t, players: t.players.map((p) => (off.has(p.playerId) ? shift(p, sign * offGap) : p.playerId === punter ? shift(p, sign * puntGap, PUNT_GRADES) : p)) };
 };
 const withGap = (input: GameInput): GameInput => (gap === 0 ? input : {
-  ...input, teams: input.teams.map((t, s) => gapTeam(t, s === gapSide ? gap : -gap)) as unknown as GameInput['teams'],
+  ...input, teams: input.teams.map((t, s) => gapTeam(t, s === gapSide ? 1 : -1)) as unknown as GameInput['teams'],
 });
 const counts = emptyCounts(), plus = emptyCounts(), minus = emptyCounts();
 const t0 = Date.now();
@@ -54,7 +55,7 @@ for (let i = from; i < from + games; i++) {
   if (gap !== 0) { countGame(plus, rows, gapSide); countGame(minus, rows, (1 - gapSide) as 0 | 1); }
   if ((i - from + 1) % 50 === 0) console.error(`  ${i - from + 1} of ${games} games, ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 }
-const raw = gap !== 0 ? { gap, gapSide, plus, minus } : counts;
+const raw = gap !== 0 ? { gap, offGap, puntGap, gapSide, plus, minus } : counts;
 const text = JSON.stringify(argv.includes('--counts') ? raw : { rules: rulesId, resolver: which, seed, from, ...tableOf(counts) }, null, 1);
 const out = arg('out');
 if (out) writeFileSync(out, text); else console.log(text);

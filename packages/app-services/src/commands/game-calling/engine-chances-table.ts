@@ -34,21 +34,22 @@ export const ENGINE_CHANCES: Readonly<Record<string, EngineChanceTable>> = {
 
 /**
  * The engine's measured response of those chances to a matchup (thread "Add matchup effects to conversions and
- * punts"). `convertLogitPerIss`: the shift in a conversion share's logit per ISS point of the side's offense unit over
- * the defense unit across (third and fourth downs pooled; two-point tries read it too). `puntEndYdPerIss`: yards the
+ * punts"). `convertLogitPerIss`: by the table's yards-to-go bands, the shift in a conversion share's logit per ISS
+ * point of the side's offense unit over the defense unit across (third and fourth downs pooled; two-point tries read
+ * the 2-yard band). `puntEndYdPerIss`: yards the
  * receiver's next snap moves toward his own goal per ISS point of the punter over `rosterIss`, the roster level the
  * table above was measured at. Measured with the headless chances command's --gap mode: one side's offense and punter
  * raised by the gap, the other's lowered, defense and other units at the level, sides swapped to cancel the home edge.
  */
 export interface EngineMatchupSlopes {
   readonly rosterIss: number;
-  readonly convertLogitPerIss: number;
+  readonly convertLogitPerIss: readonly number[];
   readonly puntEndYdPerIss: number;
 }
 
 export const ENGINE_MATCHUP: Readonly<Record<string, EngineMatchupSlopes>> = {
-  'pro:tick': { rosterIss: 50, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
-  'pro:reference': { rosterIss: 50, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
-  'college:tick': { rosterIss: 30.4, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
-  'college:reference': { rosterIss: 30.4, convertLogitPerIss: 0, puntEndYdPerIss: 0 },
+  'pro:tick': { rosterIss: 50, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
+  'pro:reference': { rosterIss: 50, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
+  'college:tick': { rosterIss: 30.4, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
+  'college:reference': { rosterIss: 30.4, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
 };

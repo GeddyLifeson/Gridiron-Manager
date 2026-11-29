@@ -112,9 +112,11 @@ export function tableFor(rules: RuleSet, resolver: EngineResolver): EngineChance
   return t;
 }
 
+const toGoBand = (t: EngineChanceTable, distanceYd: number): number => bandIndex(t.toGoBands, Math.max(1, Math.ceil(distanceYd - 1e-9)));
+
 /** Engine conversion share at a distance: the fourth-down band, or the third-down band when that is thin. */
 export function engineConvert(t: EngineChanceTable, distanceYd: number): number {
-  const i = bandIndex(t.toGoBands, Math.max(1, Math.ceil(distanceYd - 1e-9)));
+  const i = toGoBand(t, distanceYd);
   const [share, n] = t.fourth[i]!;
   return n >= MIN_BAND_SNAPS ? share : t.third[i]![0];
 }
@@ -180,10 +182,10 @@ export function engineChances(o: EngineChanceOptions, s: GameSituation): strengt
   const kickTryYtg = o.rules.num('try.kick_snap_yardline');
   const m = matchupFor(o.rules, o.resolver);
   const gaps = matchupGaps(o.input, o.side, m);
-  const dConvert = m.convertLogitPerIss * gaps.offense;
+  const dConvert = (d: number): number => (m.convertLogitPerIss[toGoBand(t, d)] ?? 0) * gaps.offense;
   const dPunt = m.puntEndYdPerIss * gaps.punter;
   return {
-    convert: (d) => shiftShare(engineConvert(t, d), dConvert),
+    convert: (d) => shiftShare(engineConvert(t, d), dConvert(d)),
     fieldGoal: (ytg) => (tick ? placeKickChance(o, s, ytg) : t.fieldGoal[bandIndex(t.kickBands, ytg + 17)]![0]),
     missedFieldGoalSpot: o.book.missedFieldGoalSpot,
     punt: (ytg) => {
@@ -192,6 +194,6 @@ export function engineChances(o: EngineChanceOptions, s: GameSituation): strengt
       return ytg - end < PUNT_MIN_NET_YD ? null : field - end;
     },
     kickTry: tick ? placeKickChance(o, s, kickTryYtg, 'try_kick') : t.kickTry[0],
-    twoPoint: shiftShare(t.twoPoint[0], dConvert),
+    twoPoint: shiftShare(t.twoPoint[0], dConvert(o.rules.num('try.two_point_snap_yardline'))),
   };
 }
