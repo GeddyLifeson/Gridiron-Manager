@@ -43,6 +43,23 @@ describe('the career save keeps the season', () => {
     expect(back.w + back.l + back.t).toBe(2);
   }, 300_000);
 
+  it('with a week pool, saves once the pooled step settles and hands its promise on (the root clears its progress line then)', async () => {
+    const key = CONTENT.proLeague.league.clubs[0].id as string;
+    const writes: play.SeasonPlaySave[] = [];
+    const host = { consoleConfig: () => { throw new Error('no console in this test'); }, resolve: resolverFor(DEFAULT_KEYMAP.bindings), onSeasonChange: (s: play.SeasonPlaySave) => writes.push(s), pool: play.inlinePool() };
+    // The reference resolver keeps the week fast; a fresh season saved and restored carries it.
+    const fresh = JSON.parse(JSON.stringify(play.SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seatTeamKey: key, resolver: 'reference' }).save())) as play.SeasonPlaySave;
+    const port = startCareerSeason(CONTENT, { level: 'pro', ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seat: { key }, restore: fresh }, host);
+    const r = port.delegateGame();
+    expect(r).toBeInstanceOf(Promise);
+    expect(writes).toHaveLength(0);
+    await r;
+    expect(writes).toHaveLength(1);
+    expect(writes[0]!.seatOutcomes.length).toBe(1);
+    const t = port.today().record;
+    expect(t.w + t.l + t.t).toBe(1);
+  }, 300_000);
+
   it('keeps the call sheet edits: a desk edit is handed to the host, and a loaded career opens with it', () => {
     const key = CONTENT.proLeague.league.clubs[0].id as string;
     const desks: CareerDeskSave[] = [];

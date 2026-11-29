@@ -343,8 +343,9 @@ export class SeasonPlay {
    */
   stepJobs(o: { readonly seat?: boolean } = {}): OtherGameJob[] {
     const d = this.dryRun();
-    // With a depth chart the seat's game is not the all-AI input, so it stays out of the pool (delegateGame plays it here).
-    const withSeat = o.seat && this.seatDepth === null && this.teamSource === null && this.seatMods === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
+    // With a depth chart or call sheets the seat's game is not the all-AI input, so it stays out of the pool
+    // (delegateGame plays it here through the staff session; supplying it too failed the step).
+    const withSeat = o.seat && this.seatDepth === null && this.seatConsole === null && this.teamSource === null && this.seatMods === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
     const ctxs = withSeat && d.game ? [...d.others, d.game.context] : d.others;
     return ctxs.filter((c) => !this.ready.has(c.fixture.gameId)).map((c) => this.jobOf(c));
   }
