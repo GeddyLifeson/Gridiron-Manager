@@ -6,9 +6,8 @@
 // serves the other people screens too (staff, coach card, locker room, owner), since one source binds all six.
 // Cap sheet (pro): the world's player contracts through play.seatCapView. Staff job ids read as catalogue titles through the host's text lookup.
 // Depth chart: the standard units and the staff's opening chart over the world roster, saved in the world (play team-depth).
-// Not fed yet, so those screens stay placeholders: roster moves (league roster state, G-15), draft room and free
-// agency (offseason state of the career year), recruiting board (no app-services barrel line yet), health
-// (no screen route). See the PR description for the list.
+// Roster moves, the practice planner and the recruiting board read the career year's desks (team-moves.ts).
+// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Not fed: health (no screen route).
 // Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
 // the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
@@ -19,11 +18,13 @@ import type { DepthChartHost } from '../../screens/depth-chart/index.ts';
 import type { DepthChartUi, UiRosterCard } from '../../screens/depth-chart/view.ts';
 import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
 import type { UiDelegation } from '../../screens/people/work-view.ts';
-import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiRoster, UiStaff } from '../../screens/people/view.ts';
+import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiOwnerOffice, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
+import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
+import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -43,15 +44,37 @@ export function peopleHostFor(seat: SeatWorld): PeopleHost {
     staff: () => peopleModels.buildStaff(world(), club) as unknown as UiStaff,
     coach: (personId) => (personId > 0 ? (peopleModels.buildCoachCard(world(), club, personId) as unknown as UiCoachCard | null) : null),
     lockerRoom: () => (coachId === null ? null : (peopleModels.buildLockerRoom(world(), club, coachId) as unknown as UiLockerRoom)),
-    owner: () => peopleModels.buildOwnerView(world(), club) as unknown as UiOwner,
+    owner: () => ({ ...(peopleModels.buildOwnerView(world(), club) as unknown as UiOwner), office: officeOf(seat) }),
     name: (personId) => {
       const p = seat.world.people.get(personId) as { name?: { first?: string; last?: string; suffix?: string | null } } | undefined;
       return peopleModels.displayName(p?.name, personId);
     },
     // Content keys the screens show through the host: staff job ids read as their catalogue titles.
     text: (key) => peopleModels.jobTitle(key) ?? key,
-    // Re-evaluation, notes and meeting requests are world commands the career root does not run yet.
-    dispatch: () => undefined,
+    // Owner meetings and requests run on the seat world (L5.1.2, L5.1.3). Re-evaluation, notes and meeting
+    // requests are world commands the career root does not run yet.
+    dispatch: (i) => {
+      if (i.kind === 'ownerAnswer') play.answerOwnerItem(seat.world, i.itemId, i.answer as Parameters<typeof play.answerOwnerItem>[2]);
+      else if (i.kind === 'ownerRespond') play.respondToOwner(seat.world, i.response as Parameters<typeof play.respondToOwner>[1]);
+    },
+  };
+}
+
+/** The owner office of the user's head chair, with names read from the world (null below head coach). */
+function officeOf(seat: SeatWorld): UiOwnerOffice | null {
+  const v = play.ownerOfficeView(seat.world);
+  if (!v) return null;
+  const name = (id: number | null): string | null => {
+    if (id === null) return null;
+    const p = seat.world.people.get(id) as { name?: { first?: string; last?: string; suffix?: string | null } } | undefined;
+    return peopleModels.displayName(p?.name, id);
+  };
+  return {
+    bossName: name(v.bossPersonId) ?? '', bossKind: v.bossKind, cadence: v.cadence, nextMeetingWeek: v.nextMeetingWeek, standing: v.standing,
+    meeting: v.meeting ? { id: v.meeting.id, items: v.meeting.items.map((it) => ({ itemId: it.itemId, kind: it.kind, gameId: it.gameId, answer: it.answer })) } : null,
+    request: v.request ? { id: v.request.id, kind: v.request.kind, subjectName: name(v.request.subjectPersonId) } : null,
+    answers: v.answers, responses: v.responses, learned: v.learned.map((l) => l.text),
+    history: v.history.map((h) => ({ kind: h.kind, key: h.key, because: h.because })),
   };
 }
 
@@ -102,7 +125,11 @@ export function depthChartHostFor(seat: SeatWorld, onChange?: () => void): Depth
     lastRefusal: () => refusal,
     dispatch: (i) => {
       refusal = play.editSeatDepth(seat.world, seat.teamId, seat.level, ruleSetId, i);
-      if (refusal === null) seat.setDepthChart?.(play.seatDepthOf(seat.world, seat.teamId));
+      if (refusal === null) {
+        // Keep the coach's submitted game-day list for the coming game (roster moves) beside the edited chart.
+        const list = seat.year ? play.submittedList(seat.year, seat.teamId) : null;
+        seat.setDepthChart?.({ ...play.seatDepthOf(seat.world, seat.teamId), actives: list ? [...list.actives] : null });
+      }
       onChange?.();
       return refusal;
     },
@@ -118,7 +145,17 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
     const depthHost = seat ? depthChartHostFor(seat, onChange) : null;
-    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}), ...reviewSources(seat) } : {};
+    const movesHost = seat ? rosterMovesHostFor(seat, onChange) : null;
+    const practice = seat ? practiceSourceFor(seat) : null;
+    const recruiting = seat ? recruitingHostFor(seat, onChange) : null;
+    const draftRoom = seat ? draftRoomHostFor(seat, onChange) : null;
+    const draftCircuit = seat ? draftCircuitHostFor(seat, onChange) : null;
+    const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
+    s = seat ? {
+      people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
+      ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
+      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
+    } : {};
     made.set(port, s);
   }
   return s;

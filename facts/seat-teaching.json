@@ -1,0 +1,87 @@
+{
+ "domain": "measured-rate",
+ "rows": [
+  {
+   "id": "F-seat-0001",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "A choice list built to diagnose works best with three options per item: the right answer and two wrong ones (decoys). More options add almost nothing because plausible wrong answers run out.",
+   "value": 2,
+   "unit": "count",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Vyas R, Supe A. Multiple choice questions: a literature review on the optimal number of options. Natl Med J India 2008;21(3):130-3 (https://pubmed.ncbi.nlm.nih.gov/19004145/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "vyas-supe-2008",
+     "primary": true,
+     "quote": "We suggest that MCQs with 3 options should be preferred.",
+     "value": 2
+    },
+    {
+     "citation": "Tarrant M, Ware J, Mohammed AM. An assessment of functioning and non-functioning distractors in multiple-choice questions. BMC Medical Education 2009;9:40 (https://link.springer.com/content/pdf/10.1186/1472-6920-9-40.pdf)",
+     "locator": "Abstract, conclusions",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "tarrant-2009",
+     "primary": true,
+     "quote": "in most cases this would be three.",
+     "value": 2
+    },
+    {
+     "citation": "Kilgour JM, Tayyaba S. An investigation into the optimal number of distractors in single-best answer exams. Adv Health Sci Educ 2016;21:571-585, citing Rodriguez MC 2005, Three options are optimal for multiple-choice items: a meta-analysis of 80 years of research, Educ Meas Issues Pract (https://pmc.ncbi.nlm.nih.gov/articles/PMC4923093)",
+     "locator": "Discussion",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rodriguez-2005",
+     "primary": false,
+     "quote": "in most circumstances, three-option questions should be sufficient (Rodriguez [2005]; Tarrant et al. [2009])",
+     "value": 2
+    }
+   ],
+   "usedBy": [],
+   "notes": "Read 2026-11-29 through the cloud web fetch.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the below-HC seat thread from sources read this session."
+    }
+   ]
+  },
+  {
+   "id": "F-seat-0002",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "There is no adequate evidence that matching the way something is taught to a learner's preferred learning style improves learning (the meshing hypothesis).",
+   "value": 0,
+   "unit": "ratio",
+   "validFor": "any",
+   "sources": [
+    {
+     "citation": "Pashler H, McDaniel M, Rohrer D, Bjork R. Learning Styles: Concepts and Evidence. Psychol Sci Public Interest 2008;9(3):105-19 (https://pubmed.ncbi.nlm.nih.gov/26162104/)",
+     "locator": "Abstract",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "pashler-2008",
+     "primary": true,
+     "quote": "there is no adequate evidence base to justify incorporating learning-styles assessments into general educational practice.",
+     "value": 0
+    }
+   ],
+   "usedBy": [],
+   "notes": "Read 2026-11-29 through the cloud web fetch. One primary review read; a second (Rogowsky et al. 2015 or Husmann & O'Loughlin 2019) is still to read for Verified.",
+   "status": "Rulebook only",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Rulebook only",
+     "reason": "First load by the below-HC seat thread from sources read this session."
+    }
+   ]
+  }
+ ]
+}

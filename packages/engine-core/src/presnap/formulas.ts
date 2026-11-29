@@ -4,7 +4,7 @@
 import { possible, issToZ, type DeterministicMath } from '@gm/schema';
 import type { PresnapParams } from './params.ts';
 
-const clip = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
+export const clip = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
 
 export type Tempo = 'huddle' | 'no_huddle' | 'hurry_up';
 

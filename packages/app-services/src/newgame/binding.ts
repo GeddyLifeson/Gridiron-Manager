@@ -60,6 +60,8 @@ export interface SystemsOptions {
   readonly recruiting?: boolean;
   /** The user's own program in the recruiting week (a college career): left out of the AI programs, his queued acts taken. */
   readonly recruitingUser?: (world: loop.LiveWorld) => recruiting.UserRecruiting | undefined;
+  /** The user's draft board and signing list for his club (a career's offseason desk), read by the front office. */
+  readonly rosterUser?: (world: loop.LiveWorld) => turnover.UserBoards | null | undefined;
   /**
    * The rest of the living world (wiring audit item 2): statistics, notability and labels (X3, X4, X2.2.2),
    * memory, ties, needs and culture (X5 to X9), compliance (L8.2.5) and news routing (X12.2.1). On for a
@@ -76,6 +78,8 @@ export interface SystemsOptions {
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
+  /** E4.2.2 monthly relationship term (turnover `RelationshipPort`): a career binds its relationship store. */
+  readonly relationship?: turnover.RelationshipPort;
   /** The staff work record for the S4.3.2 boss reviews of assistants (a career binds the staff work week's). */
   readonly workRecord?: turnover.WorkRecordPort;
 }
@@ -105,7 +109,7 @@ export function withUserCutdown(policy: turnover.RosterPolicy, user: (world: loo
   };
 }
 
-export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding }
+export interface BoundSystems { readonly systems: loop.WorldSystems; readonly schedule: loop.SchedulePort; readonly binding: turnover.TurnoverBinding; readonly contracts: contracts.ContractsBinding }
 
 /** Every built system bound to an existing world: the draft binding, and the career's after its start. */
 export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundSystems {
@@ -120,10 +124,10 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
-  const gmPolicy = turnover.gmPolicy({ contracts: cb });
-  const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}) };
+  const gmPolicy = turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}) });
+  const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}), ...(opts.relationship ? { relationship: opts.relationship } : {}) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
-    ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
+    ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), stateOfLocation: stateOfLocation(content), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
   const roster = rb
     ? recruiting.movesWithRecruiting(rb, turnover.rosterMovesStep({ ...binding, policy: recruiting.lettersPolicy(binding.policy) }))
@@ -162,14 +166,19 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
         const pro = alive.filter((t) => turnover.levelOfTeam(w, t.id) === 'pro').length;
         return { topCollegeTeams: alive.length - pro, draftedCount: pro * (lookup.pro(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: turnover.coachEntrants(w), retiredWouldBeCoaches: 0 };
       },
-      names, positionMix: content.levels.pro.rosterMix, homeRegion: () => 'region', kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
+      names, positionMix: content.levels.pro.rosterMix, homeRegion: app.homeState, kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
       ...(rb ? { recruitLeadYears: recruiting.param('cohort.leadYears') } : {}),
     }),
     development: turnover.developmentStep(binding),
     moves,
     ...living,
   }, opts.unboundReason ?? 'owning system not built yet');
-  return { systems, schedule, binding };
+  return { systems, schedule, binding, contracts: cb };
+}
+
+/** State code of each reference location (recruiting program regions read it; area pieces are state codes). */
+export function stateOfLocation(content: generation.WorldContent): ReadonlyMap<string, string> {
+  return new Map(content.locations.filter((l) => l.state).map((l) => [l.id, l.state!]));
 }
 
 let catalogue: medical.Catalogue | null = null;

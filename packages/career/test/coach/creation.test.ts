@@ -288,7 +288,7 @@ describe('E1.7.1 rule 5 on a short history: a missing mentor is a note, not a re
         if (!r.ok) continue;
         expect(auditCoach(r.coach, w, RULES)).toEqual([]);
         for (const m of r.coach.mentors) expect(r.coach.seats.filter((s) => s.mentorId === m).length).toBeGreaterThanOrEqual(2);
-        if (seasons < 2) expect(r.coach.notices.some((n) => n.key === 'coach.create.no_eligible_mentor')).toBe(true);
+        if (seasons < 2) expect(r.coach.notices.some((n) => n.key === 'coach.create.mentors_before_records')).toBe(true);
       }
     });
   }

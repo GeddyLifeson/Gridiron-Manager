@@ -49,7 +49,7 @@ export function competitionsLowestFirst(world: LiveWorld): number[] {
  * then low-band teams first. Widens to the next band, then the next competition up, until at least
  * `min` chairs (or every play-calling chair at that rung) are found.
  */
-export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): JobRecord[] {
+export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS, exclude: ReadonlySet<number> = new Set()): JobRecord[] {
   const out: JobRecord[] = [];
   const ties = userTies(world, lastSeasonOf(world));
   const reachBy = new Map<number, number>();
@@ -65,7 +65,7 @@ export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): Jo
   for (const compId of competitionsLowestFirst(world)) {
     const comp = world.competitions.find((c) => c.id === compId)!;
     const teamIds = new Set(comp.teamIds.filter((id) => isActive(world, id)));
-    const callers = [...world.jobs.values()].filter((j) => teamIds.has(j.teamId) && j.callsPlays && j.positionId !== HEAD);
+    const callers = [...world.jobs.values()].filter((j) => teamIds.has(j.teamId) && j.callsPlays && j.positionId !== HEAD && !exclude.has(j.id));
     if (callers.length === 0) continue;
     const rung = Math.min(...callers.map((j) => j.rung));
     const atRung = callers.filter((j) => j.rung === rung);
@@ -84,15 +84,16 @@ export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): Jo
 /**
  * Opens his first-job chairs and holds them for him: each holder moves on to the coach pool (his last rung noted,
  * as when any coach leaves a chair), and the chair waits for the user's application. Call once, after the user is
- * placed in the world and before the first pass. Returns the held chairs.
+ * placed in the world and before the first pass. Returns the held chairs. When a hunt has run dry (every panel said
+ * no), call it again with the chairs he already tried in `exclude`: the next chairs up the list open for him.
  */
-export function openFirstJobs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): HeldChair[] {
+export function openFirstJobs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS, exclude: ReadonlySet<number> = new Set()): HeldChair[] {
   const user = world.userPersonId;
   if (user === null) throw new Error('openFirstJobs: the world has no user');
   if ([...world.jobs.values()].some((j) => j.holderPersonId === user)) throw new Error('openFirstJobs: the user already holds a job');
   const st = coachState(world);
   const s = userJobsOf(world);
-  const chairs = firstJobChairs(world, min);
+  const chairs = firstJobChairs(world, min, exclude);
   const pool = world.pools.get(COACH_POOL) ?? [];
   for (const j of chairs) {
     const out = j.holderPersonId;
@@ -101,7 +102,7 @@ export function openFirstJobs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): Hel
     // A coach who held other chairs keeps them; one left with none goes to the pool like any coach between jobs.
     if ([...world.jobs.values()].some((x) => x.holderPersonId === out)) continue;
     if (!pool.includes(out)) pool.push(out);
-    st.careers.set(out, { lastRung: j.rung, side: j.side === 'defense' ? 'defense' : 'offense', outSince: world.date.seasonYear });
+    st.careers.set(out, { lastRung: j.rung, side: j.side === 'defense' ? 'defense' : 'offense', outSince: world.date.seasonYear, leftTeam: j.teamId });
   }
   world.pools.set(COACH_POOL, pool);
   const held: HeldChair[] = chairs.map((j) => ({ seatId: j.id, teamId: j.teamId, untilTick: s.tick + FIRST_JOB_HOLD_PASSES }));

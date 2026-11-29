@@ -41,7 +41,7 @@ const PARTS = ['meta', 'world', 'season', 'injected'] as const;
  * A part CareerYear.save() returns but this list leaves out is lost on reload (the season's games then call from the
  * starter book and the world drifts a week later), so keep the two lists in step.
  */
-const OPTIONAL_PARTS = ['practice', 'scouting', 'recruiting', 'bookCallers', 'rosters'] as const;
+const OPTIONAL_PARTS = ['practice', 'scouting', 'recruiting', 'bookCallers', 'rosters', 'cutdown'] as const;
 
 /** Entries per row of a big world field. One JSON string per field overflows the engine's string limit after a season. */
 export const LIVE_WORLD_CHUNK = 2000;
