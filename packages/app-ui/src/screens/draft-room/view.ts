@@ -42,16 +42,32 @@ export interface DraftRoomUi {
   board: readonly UiBoardLine[]; lean: readonly { personId: number; name: string; position: string }[];
   picks: readonly UiPickLine[]; held: readonly UiHeldPick[]; needs: readonly UiNeed[]; offers: readonly UiOffer[];
   ticker: readonly UiTicker[]; log: readonly UiLog[]; stance: UiStance | null; insistsMade: number; nextInsist: 'full' | 'reduced';
+  /**
+   * Before the draft (the offseason window, C7.3.1 preparation): the user's own board order, person ids first to
+   * last. Present only while the draft has not started; the board then takes list moves, not picks or stances.
+   */
+  myList?: readonly number[];
+  /** Before the draft: the draft may be started live, pick by pick, in the room (C7.3.1). */
+  mayStart?: boolean;
+  /** Before the draft: why it cannot start yet (the league year has not opened), in words. */
+  startBlocked?: string | null;
 }
 
 /** What the screen asks the host to do. The host turns each into an app-services draft room command. */
 export type DraftIntent =
+  | DraftListIntent
   | { kind: 'pick'; personId: number }
   | { kind: 'voice'; strength: 'mention' | 'recommend' | 'insist'; personId: number; trade: boolean }
   | { kind: 'silent' }
   | { kind: 'answer_offer'; offerId: string; take: boolean }
   /** C7.3.1: between the club's picks, advance to the next relevant moment (the clock keeps running). */
-  | { kind: 'advance' };
+  | { kind: 'advance' }
+  /** Before the draft: start it live in the room (C7.3.1). */
+  | { kind: 'start' }
+  /** The clock always runs (C7.3.1 rule 5): seconds that went by while the user's club was on the clock. */
+  | { kind: 'tick'; seconds: number };
+/** Before the draft: put a prospect on the user's board at `at` (0 = top), or take him off it (`at` null). */
+export type DraftListIntent = { kind: 'list'; personId: number; at: number | null };
 
 export const TABS = ['board', 'picks', 'offers'] as const;
 export type Tab = (typeof TABS)[number];
