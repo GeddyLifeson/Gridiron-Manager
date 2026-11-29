@@ -205,6 +205,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
                 <p>{rt('root.window')}</p>
                 <button type="button" data-go-draft onClick={() => p.navigate('/team/draft')}>{rt('root.window.draft')}</button>{' '}
                 <button type="button" data-go-free-agency onClick={() => p.navigate('/team/free-agency')}>{rt('root.window.fa')}</button>
+                {' '}<button type="button" data-go-draft-circuit onClick={() => p.navigate('/team/draft-circuit')}>{rt('root.window.circuit')}</button>
               </section>
             ) : null}
             {todayRoute.render(p)}

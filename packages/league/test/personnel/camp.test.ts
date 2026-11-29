@@ -3,7 +3,11 @@ import {
   campCounters, campInstallPace, campRules, checkCampPlan, installOverloads, installState, keepViolations, missingFromInstall, perDiemCents, RULE_KEYS,
   situationsUncovered, staffCalendar, type CampDay, type CampPlan, type DayType,
 } from '../../src/personnel/index.ts';
-import { CAMP_COLLEGE_RS, CAMP_PRO_RS } from './helpers.ts';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { CAMP_COLLEGE_RS, CAMP_PRO_RS, fixtureRuleSet } from './helpers.ts';
+
+const collegeLeague = JSON.parse(readFileSync(fileURLToPath(new URL('../../../rules-data/data/league/collegeleague_2026.json', import.meta.url)), 'utf8')) as unknown;
 
 const PRO = campRules(CAMP_PRO_RS);
 const COLLEGE = campRules(CAMP_COLLEGE_RS);
@@ -121,5 +125,28 @@ describe('M6.1.2 install schedule', () => {
     expect(situationsUncovered(['red_zone', 'two_minute'], days, 24)).toEqual(['two_minute']);
     expect(campInstallPace(4, true)).toBe(8);
     expect(campInstallPace(4, false)).toBe(4);
+  });
+});
+
+describe('M6.1.1 college rules as shipped (NCAA Proposal 2021-5, F-camp-0017..0021)', () => {
+  const file = collegeLeague as { values: { key: string; value: number | boolean | string }[] };
+  const values = Object.fromEntries(file.values.filter((v) => v.key.startsWith('work.')).map((v) => [v.key, [v.value, 'rules-data']]));
+  const NCAA = campRules(fixtureRuleSet({ id: 'college_2026_camp', values } as never));
+  const days = (n: number): DayType[] => Array.from({ length: n }, (_, i) => (i === 0 ? 'report' : i < 7 ? 'acclimation' : 'full_speed'));
+
+  it('reads full pads from acclimation day 6 and a nine-day cap over the preseason', () => {
+    expect(NCAA.acclimationDays).toBe(7);
+    expect(NCAA.fullPadsFromDay).toBe(6);
+    expect(NCAA.liveContact).toEqual({ max: 9, windowDays: 31 });
+    expect(NCAA.practicesMax).toBe(25);
+  });
+  it('pads on day 6 of acclimation are legal; pads on day 5 are not', () => {
+    expect(rulesOf(withDay(plan(days(20)), 5, { type: 'padded' }), NCAA)).not.toContain('pads_in_acclimation');
+    expect(rulesOf(withDay(plan(days(20)), 4, { type: 'padded' }), NCAA)).toContain('pads_in_acclimation');
+  });
+  it('nine full-pad days pass and a tenth is marked, counting the acclimation full-pad day', () => {
+    const nine = Object.fromEntries([5, 8, 10, 12, 14, 16, 18, 20, 22].map((d) => [d, { liveContact: true }]));
+    expect(rulesOf(plan(days(25), nine), NCAA)).not.toContain('live_contact');
+    expect(rulesOf(plan(days(25), { ...nine, 24: { liveContact: true } }), NCAA)).toContain('live_contact');
   });
 });
