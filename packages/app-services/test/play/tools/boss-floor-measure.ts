@@ -11,7 +11,7 @@
 //      swept offline (`--sweep=1`) without replaying seasons.
 //
 //   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts [--seasons=4] [--seed=HEX] [--out=FILE]
-//   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts --sweep=FILE
+//   npx tsx packages/app-services/test/play/tools/boss-floor-measure.ts --sweep=FILE [--standard=0 for the raw overall]
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve as resolvePath } from 'node:path';
 import { boss as bossAi } from '@gm/coach-ai';
@@ -22,37 +22,53 @@ import { worldLogInput } from '../../../src/newgame/event-types.ts';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
 
-interface Row { season: number; personId: number; teamId: number; bossId: number; losing: boolean; areas: Record<string, number> }
+interface Row { season: number; personId: number; teamId: number; bossId: number; losing: boolean; areas: Record<string, number>; rung?: number; positionId?: string; side?: string | null }
 
-/** Offline replay of the S4.5.1 rule over recorded reviews for one floor: not-renewed share per review. */
-function sweep(rows: readonly Row[], floor: number): { reviews: number; reduced: number; notRenewed: number } {
-  const trust = bossAi.B('trust_start_stranger');
+/**
+ * Offline replay of the S4.5.1 rule over recorded reviews for one floor: not-renewed share per review, overall and
+ * by rung. With `standard` each season's overall is marked against the job's standard (staff-review.ts SR-6), the
+ * way world/turnover/coaches.ts staffReviews does it.
+ */
+function sweep(rows: readonly Row[], floor: number, standard: boolean): { reviews: number; reduced: number; notRenewed: number; byRung: Record<number, [number, number]> } {
+  const marks = new Map<Row, number>();
+  for (const season of new Set(rows.map((r) => r.season))) {
+    const these = rows.filter((r) => r.season === season);
+    const std = turnover.jobStandard(these.map((r) => ({ teamId: r.teamId, job: r.positionId ?? '', areas: turnover.driftedAreas(r.areas, r.losing) })));
+    for (const r of these) {
+      const d = turnover.driftedAreas(r.areas, r.losing);
+      const raw = Object.values(d).reduce((s, x) => s + x, 0) / Object.keys(d).length;
+      marks.set(r, standard ? std.overall(r.positionId ?? '', raw) : raw);
+    }
+  }
   const last = new Map<number, { bossId: number; overall: number }>();
   const gone = new Set<number>();
+  const byRung: Record<number, [number, number]> = {};
   let reviews = 0, reduced = 0, notRenewed = 0;
   for (const r of [...rows].sort((a, b) => a.season - b.season || a.personId - b.personId)) {
     if (gone.has(r.personId)) continue;
-    const drift = bossAi.blameDrift(trust, r.losing);
-    const fams = Object.keys(r.areas);
-    const overall = fams.reduce((s, f) => s + bossAi.clamp(r.areas[f]! - drift, 0, 100), 0) / fams.length;
+    const overall = marks.get(r)!;
     const prev = last.get(r.personId);
     const lastOverall = prev && prev.bossId === r.bossId ? prev.overall : null;
     last.set(r.personId, { bossId: r.bossId, overall });
     reviews++;
-    if (overall < floor && lastOverall !== null && lastOverall < floor) { notRenewed++; gone.add(r.personId); } else if (overall < floor) reduced++;
+    const k = byRung[r.rung ?? -1] ??= [0, 0];
+    k[1]++;
+    if (overall < floor && lastOverall !== null && lastOverall < floor) { notRenewed++; k[0]++; gone.add(r.personId); } else if (overall < floor) reduced++;
   }
-  return { reviews, reduced, notRenewed };
+  return { reviews, reduced, notRenewed, byRung };
 }
 
 const sweepFile = arg('sweep', '');
+const STANDARD = arg('standard', '1') !== '0';
 if (sweepFile) {
   const rows: Row[] = readFileSync(sweepFile, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Row);
   const overall = rows.map((r) => { const v = Object.values(r.areas); return v.reduce((s, x) => s + x, 0) / v.length; }).sort((a, b) => a - b);
   const q = (p: number): number => +overall[Math.min(overall.length - 1, Math.floor(p * overall.length))]!.toFixed(1);
   console.log(JSON.stringify({ rows: rows.length, seasons: [...new Set(rows.map((r) => r.season))], overallQuantiles: { p01: q(0.01), p05: q(0.05), p10: q(0.1), p25: q(0.25), p50: q(0.5), p75: q(0.75), p90: q(0.9) } }));
   for (let floor = 20; floor <= 70; floor += 1) {
-    const s = sweep(rows, floor);
-    console.log(JSON.stringify({ floor, ...s, notRenewedShare: +(s.notRenewed / s.reviews).toFixed(4), reducedShare: +(s.reduced / s.reviews).toFixed(4) }));
+    const s = sweep(rows, floor, STANDARD);
+    const byRung = Object.fromEntries(Object.entries(s.byRung).map(([k, [a, b]]) => [k, +(a / b).toFixed(3)]));
+    console.log(JSON.stringify({ floor, reviews: s.reviews, reduced: s.reduced, notRenewed: s.notRenewed, notRenewedShare: +(s.notRenewed / s.reviews).toFixed(4), reducedShare: +(s.reduced / s.reviews).toFixed(4), byRung }));
   }
   process.exit(0);
 }
@@ -115,7 +131,7 @@ function rowsOfSeason(): Row[] {
       if (Object.keys(areas).length === 0) continue;
       const b = turnover.bossJobOf(job, byId);
       if (!b || b.holderPersonId === null) continue;
-      out.push({ season: world.date.seasonYear, personId: id, teamId: t.id, bossId: b.holderPersonId, losing: l !== undefined && l.g > 0 && l.w / l.g < 0.5, areas });
+      out.push({ season: world.date.seasonYear, personId: id, teamId: t.id, bossId: b.holderPersonId, losing: l !== undefined && l.g > 0 && l.w / l.g < 0.5, areas, rung: job.rung, positionId: job.positionId, side: job.side ?? null });
     }
   }
   return out;

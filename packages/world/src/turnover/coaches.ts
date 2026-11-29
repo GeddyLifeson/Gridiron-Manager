@@ -24,7 +24,7 @@ import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
-import { bossJobOf, reviewAssistant, reviewingBoss, seasonAreas, type WorkTotals } from './staff-review.ts';
+import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, type StandardEntry, type WorkTotals } from './staff-review.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -607,6 +607,10 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
   const seen = (c.st.workSeen ??= new Map());
   const last = (c.st.reviewLast ??= new Map());
   const u = c.world.userPersonId;
+  // Pass 1: every assistant's season, so the job's standard (SR-6) reads the whole competition before anyone is judged.
+  type Season = { teamId: number; jobId: number; personId: number; level: 'pro' | 'college'; losing: boolean; areas: Record<string, number> };
+  const seasons: Season[] = [];
+  const byLevel = new Map<string, StandardEntry[]>();
   for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
     if (!isActive(c.world, t.id)) continue;
     // Only staffs that worked the career's staff week have graded work (its seat's competition).
@@ -623,22 +627,31 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       const areas = seasonAreas(now, seen.get(id));
       seen.set(id, Object.fromEntries(Object.entries(now).map(([f, x]) => [f, { n: x.n, sum: x.sum }])));
       if (Object.keys(areas).length === 0) continue;
-      const byId = new Map(jobsOf(c, t.id).map((j) => [j.id, j] as const));
-      const bossJob = bossJobOf(job, byId);
-      if (!bossJob || bossJob.holderPersonId === null || bossJob.holderPersonId === u) continue;
-      const bossId = bossJob.holderPersonId;
-      const prev = last.get(id);
-      const boss = reviewingBoss(c.world, level, bossJob, bossId);
-      const r = reviewAssistant(boss, id, areas, losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]));
-      last.set(id, { bossId, overall: r.overall });
-      if (id === u) noteReview(c.world, { season: c.season - 1, teamId: t.id, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
-      bump(c, `staff_review_${r.decision.kind}`);
-      if (r.decision.kind !== 'not_renewed') continue;
-      for (const j of vacatePerson(c, id)) open(c, j.teamId, j.rung, 'released');
-      if (id === u) noteExit(c.world, { teamId: t.id, seatId: job.id, rung: job.rung, midSeason: false, role: 'assistant' });
-      else toPool(c, id);
-      record(c, staffSearch.EVENT.fired, t.id, id, { seatId: job.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
+      seasons.push({ teamId: t.id, jobId: job.id, personId: id, level, losing, areas });
+      (byLevel.get(level) ?? byLevel.set(level, []).get(level)!).push({ teamId: t.id, job: job.positionId, areas: driftedAreas(areas, losing) });
     }
+  }
+  const standards = new Map([...byLevel].map(([k, v]) => [k, jobStandard(v)] as const));
+  // Pass 2: the reviews, in team and seat order; a seat vacated earlier in the pass moves the boss up (bossJobOf).
+  for (const s of seasons) {
+    const job = c.world.jobs.get(s.jobId)!;
+    const id = s.personId;
+    if (job.holderPersonId !== id) continue;
+    const byId = new Map(jobsOf(c, s.teamId).map((j) => [j.id, j] as const));
+    const bossJob = bossJobOf(job, byId);
+    if (!bossJob || bossJob.holderPersonId === null || bossJob.holderPersonId === u) continue;
+    const bossId = bossJob.holderPersonId;
+    const prev = last.get(id);
+    const boss = reviewingBoss(c.world, s.level, bossJob, bossId);
+    const r = reviewAssistant(boss, id, s.areas, s.losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
+    last.set(id, { bossId, overall: r.overall });
+    if (id === u) noteReview(c.world, { season: c.season - 1, teamId: s.teamId, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
+    bump(c, `staff_review_${r.decision.kind}`);
+    if (r.decision.kind !== 'not_renewed') continue;
+    for (const j of vacatePerson(c, id)) open(c, j.teamId, j.rung, 'released');
+    if (id === u) noteExit(c.world, { teamId: s.teamId, seatId: job.id, rung: job.rung, midSeason: false, role: 'assistant' });
+    else toPool(c, id);
+    record(c, staffSearch.EVENT.fired, s.teamId, id, { seatId: job.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
   }
 }
 
