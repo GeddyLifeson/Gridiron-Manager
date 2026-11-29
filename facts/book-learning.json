@@ -1,0 +1,92 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-book-learn-0001",
+   "level": "both",
+   "domain": "career",
+   "statement": "A coach joining a staff with a new system learns its language and plays over months, not days: assistants are still learning it through spring practice, OTAs and training camp, and even an experienced coordinator calls it faster in his second year than his first. The game reads this as: a new chair below the head coach starts knowing none of the head coach's book, a week's install makes only that week's plays callable, and the whole book takes about a season of study to know.",
+   "value": "months_to_a_year",
+   "unit": "qualitative",
+   "validFor": "2012-2022",
+   "sources": [
+    {
+     "citation": "The Atlanta Journal-Constitution, Jason Butt, 'Dirk Koetter feels caught up on calling Kyle Shanahan's scheme', 2020-09-09 (https://www.ajc.com/sports/atlanta-falcons/dirk-koetter-feels-caught-up-on-calling-kyle-shanahans-scheme/RZZRVTMEUBC6VPYLBHNDETA6TM)",
+     "locator": "Falcons offensive coordinator Dirk Koetter quoted",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ajc",
+     "primary": false,
+     "quote": "in my second year in this system, I can definitely call things up faster than I could a year ago at this time"
+    },
+    {
+     "citation": "NBC Sports Philadelphia (CSN), Geoff Mosher, 'Candid Billy Davis admits Eagles D has sharp learning curve', 2013-05-24 (https://www.nbcsportsphiladelphia.com/news/candid-billy-davis-admits-eagles-d-has-sharp-learning-curve/278566/)",
+     "locator": "Eagles defensive coordinator Billy Davis quoted, May OTAs",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nbc-sports-philadelphia",
+     "primary": false,
+     "quote": "So this year is absolutely the hardest transition year we're going to have."
+    },
+    {
+     "citation": "Sports Illustrated (Oklahoma Sooners On SI), Josh Callaway, 'Oklahoma Assistants Adjusting to New Offensive Terminology Under Jeff Lebby', 2022-03-08 (https://www.si.com/college/oklahoma/football/oklahoma-assistants-adjusting-to-new-offensive-terminology-under-jeff-lebby)",
+     "locator": "Oklahoma assistant Cale Gundy quoted, before spring practice",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "It's definitely been a month of a lot of grind and a lot of strain."
+    },
+    {
+     "citation": "Atlanta Falcons (team site), 'Learning New Schemes Central to Falcons' Success', 2012-07-13 (https://www.atlantafalcons.com/news/learning-new-schemes-central-to-falcons-success-7842748)",
+     "locator": "assistant Pat Hill quoted",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "falcons-team-site",
+     "primary": false,
+     "quote": "It takes me a while to snap into the new chips, so we're all learning a new language."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Qualitative only. No source found gives weeks or months for a new assistant to learn a new head coach's playbook, nor hours or counts of staff install meetings, so USER_BOOK_* gains stay Assumption design values tuned to this direction (one week's full install makes a play callable; film alone covers the book in about two seasons of game weeks). Web quotes as returned by the cloud web fetch on 2026-11-29 (a model extract of the page, page text not saved locally); re-read on the live page before quoting further. Research notes: /mnt/project-files/plans/research/playbook-learning-time-2026-11-29.md.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Four independent outlets quoting four coaches agree that learning a new staff's system runs over months and into the second year."
+    }
+   ]
+  },
+  {
+   "id": "F-book-learn-0002",
+   "level": "college",
+   "domain": "career",
+   "statement": "A play or scheme is installed in a fixed order: a position meeting on it (chalkboard and teaching tape), a walk-through before practice, then running it at full speed in practice. The game reads this as: a play reaches the call line after a meeting, a walk-through and practice reps in the same week.",
+   "value": "meeting_walkthrough_reps",
+   "unit": "qualitative",
+   "validFor": "2021-2022",
+   "sources": [
+    {
+     "citation": "On3 Kentucky, 'The Install: How Liam Coen will introduce Kentucky's new offense' (author and date not shown) (https://www.on3.com/teams/kentucky-wildcats/news/the-install-how-liam-coen-will-introduce-kentuckys-new-offense)",
+     "locator": "install plan for 15 spring practices",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "on3",
+     "primary": false,
+     "quote": "The final segment of the process is running the play or scheme in practice at full speed."
+    }
+   ],
+   "usedBy": [],
+   "notes": "One source; needs two more (clinic talks on install, a coach's install manual). Research notes: /mnt/project-files/plans/research/playbook-learning-time-2026-11-29.md.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "One outlet describes the install order."
+    }
+   ]
+  }
+ ]
+}

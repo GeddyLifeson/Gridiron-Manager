@@ -6,7 +6,7 @@
 // ruling 21). The specs are registered with the observer once the game-day state sits in the observed world
 // (integrator request in DECISIONS.md).
 import {
-  markers, playClockAt, selectedEntry, gridOrder, param,
+  markers, playClockAt, selectedEntry, gridOrder, param, entryLearned,
   type ConsoleState, type Unit,
 } from '../../commands/game-calling/index.ts';
 
@@ -46,7 +46,9 @@ export interface ConsoleViewInput {
   readonly callText?: (label: string, tagLabels: readonly string[], personnel: string | null) => string;
 }
 
-export interface EntryView { readonly id: string; readonly label: string; readonly key: string | null; readonly readiness: 'ready' | 'shaky' | 'not_installed'; readonly replacement: string | null; readonly selected: boolean }
+export interface EntryView { readonly id: string; readonly label: string; readonly key: string | null; readonly readiness: 'ready' | 'shaky' | 'not_installed'; readonly replacement: string | null; readonly selected: boolean;
+  /** False when the boss's book gate refuses it: he has not learned this play of his head coach's book (user-book.ts). */
+  readonly learned: boolean }
 export interface BoxView { readonly id: string; readonly title: string; readonly row: number; readonly col: number; readonly letter: string; readonly focused: boolean; readonly empty: boolean; readonly count: number; readonly entries: readonly EntryView[]; readonly tooMany: boolean }
 export interface ControlView { readonly left: number; readonly enabled: boolean; readonly reason: string | null; readonly key: string | null }
 
@@ -108,7 +110,7 @@ export function buildConsoleView(i: ConsoleViewInput): ConsoleView {
     return {
       id: b.id, title: b.title, row: b.row, col: b.col, letter: (keys.box[b.id] ?? []).map((k) => k.slice(3)).join(''), focused,
       empty: b.entries.length === 0, count: b.entries.length, tooMany: b.entries.length > param('boxWarnEntries', c.cfg.table),
-      entries: shown.map((e) => ({ id: e.id, label: e.label, key: keys.entry[e.id]?.replace(/^(Digit|Key)/, '') ?? null, readiness: e.readiness, replacement: e.replacement, selected: sel?.entryId === e.id })),
+      entries: shown.map((e) => ({ id: e.id, label: e.label, key: keys.entry[e.id]?.replace(/^(Digit|Key)/, '') ?? null, readiness: e.readiness, replacement: e.replacement, selected: sel?.entryId === e.id, learned: entryLearned(c.cfg, e) })),
     };
   }) : [];
   const e = selectedEntry(c);

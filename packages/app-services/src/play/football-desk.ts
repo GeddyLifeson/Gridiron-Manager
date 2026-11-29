@@ -195,6 +195,30 @@ export class FootballDesk {
     this.version++;
   }
 
+  /**
+   * Works from this content book (library ids): below the head coach, his head coach's own book (the book gate,
+   * world turnover/user-book.ts). The clock plays come with any book. Plays published in the designer stay. A book
+   * that differs from the one held redrafts the week's sheets and clears the install board (a new system is
+   * installed from the start); the same book changes nothing. Returns true when the book changed.
+   */
+  adoptBook(ids: readonly string[]): boolean {
+    const next = pb.contentPlaybook(String(this.options.teamId), ids).book;
+    const own = (b: pb.Playbook) => [...b.plays.values()].filter((e) => !this.designed.has(e.id) && e.status !== 'retired').map((e) => e.id).sort().join(',');
+    if (own(next) === own(this.book.book)) return false;
+    let book = next;
+    for (const e of this.book.book.plays.values()) if (this.designed.has(e.id)) {
+      const used = [...Object.values(e.parts), ...e.tags].filter((id): id is string => typeof id === 'string');
+      const missing = used.flatMap((id) => { const part = this.book.book.parts.get(id); return part && !book.parts.has(id) ? [part] : []; });
+      book = pb.withParts(book, missing);
+      book = pb.addPlay(book, e);
+    }
+    this.book = { book, words: pb.defaultWordList(book, 'descriptive'), links: [], history: pb.emptyHistory() };
+    for (const side of Object.keys(this.install) as DeskSide[]) this.install[side] = { placed: {}, alwaysUp: [], listed: [] };
+    this.week = this.freshWeek(this.week.gameId);
+    this.version++;
+    return true;
+  }
+
   get playbook(): pb.Playbook { return this.book.book; }
   get gameId(): string | null { return this.week.gameId; }
 

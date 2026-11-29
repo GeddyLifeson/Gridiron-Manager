@@ -47,6 +47,7 @@ export {
   type StaffWorkView, type StaffFormView, type StaffWorkCommand, type StaffTaskRow, type StaffGradeRow, type StaffFormKind,
 } from './staff-work-view.ts';
 export { LiveSeat, shownLook, chartTruth, CHART_PAD, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, fieldedDecision, repeatMap, type SeatDay, type LiveSeatOptions, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
+export { learnedOf, bossBookOf, gatedConsole, weekBookLearning, learnFromWeek, type BookLesson, type WeekExposure } from './book-gate.ts';
 // The pro staff's draft circuit (gap audit 2026-11-29 item 4): pro days, private workouts, facility visits, staff grades.
 export {
   openCircuit, circuitState, attendProDay, privateWorkout, facilityVisit, handInGrade, visitsUsed, metroOfTeam, isLocalProspect, staffDraftOrder, staffDraftVoice, circuitGradeCell, userCircuit, visitReport, circuitScreenView,
