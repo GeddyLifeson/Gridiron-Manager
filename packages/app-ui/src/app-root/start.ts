@@ -49,7 +49,7 @@ export type CareerHost = Omit<SeasonPortHost, 'level' | 'seasonYear' | 'consoleC
    * The offseason, once the season is over (career year only): the host runs the world's season point and opens
    * the next season with a fresh port. The coach's desk of this season comes with it.
    */
-  readonly onOffseason?: (desk: CareerDeskSave) => void | Promise<void>;
+  readonly onOffseason?: (desk: CareerDeskSave, onProgress?: (p: { readonly done: number; readonly total: number }) => void) => void | Promise<void>;
 };
 
 export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, host: CareerHost): CareerPort {
@@ -125,9 +125,9 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.() });
   // The offseason: only once the season is final, and only for a career year (a bare season has no world to run on).
   const offseason = s.year && onOffseason ? {
-    offseason: () => {
+    offseason: (onProgress?: (p: { readonly done: number; readonly total: number }) => void) => {
       if (sp.stage !== 'final') throw new Error('The season is not over yet.');
-      return onOffseason({ football: football.save(), designer: designer.save() });
+      return onOffseason({ football: football.save(), designer: designer.save() }, onProgress);
     },
   } : {};
   const hub = { ...port, ...offseason, sources: () => sources, subscribe: (f: () => void) => { redraws.add(f); return () => { redraws.delete(f); }; } };
@@ -136,6 +136,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const seat: SeatWorld = {
     world: live.world, teamId: s.seat.teamId, userPersonId: live.userPersonId, level: s.level,
     leagueRules: s.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules,
+    ...(s.year ? { year: s.year } : {}),
   };
   return { ...hub, seatWorld: () => seat };
 }

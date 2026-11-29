@@ -59,7 +59,7 @@ export function SeasonPanel({ today, canDelegate, onDelegate, onOffseason }: { t
 export function WeekProgressLine({ progress, label }: { progress: WeekProgress; label?: string | null }): ReactNode {
   return (
     <p data-week-progress role="status" aria-live="polite" className="gm-line">
-      {label ? label : progress.total > 0 ? rt('root.weekProgress', { done: progress.done, total: progress.total }) : rt('root.weekStarting')}{' '}
+      {label ? `${label} ` : null}{label && progress.total === 0 ? null : progress.total > 0 ? rt('root.weekProgress', { done: progress.done, total: progress.total }) : rt('root.weekStarting')}{' '}
       <progress max={Math.max(1, progress.total)} value={progress.done} />
     </p>
   );
@@ -153,7 +153,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   }, [port, session, move]);
   const delegate = useCallback(() => move((p) => port.delegateGame(p)), [port, move]);
   // The offseason hands the career a new port (the next season); the panel offers it once the season is over.
-  const offseason = useMemo(() => (port.offseason ? () => { setBusy(rt('root.offseasonRunning')); move(() => port.offseason!()); } : undefined), [port, move]);
+  const offseason = useMemo(() => (port.offseason ? () => { setBusy(rt('root.offseasonRunning')); move((p) => port.offseason!(p)); } : undefined), [port, move]);
   const status = progress ? <WeekProgressLine progress={progress} label={busy} /> : failure ? <p data-week-error role="alert" className="gm-line">{rt('root.weekError', { message: failure })}</p> : null;
 
   const routes: RouteTable = useMemo(() => {

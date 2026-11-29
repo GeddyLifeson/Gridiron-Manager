@@ -1,7 +1,7 @@
 // What the career root needs from the season (handoff item D). The host (App.tsx) adapts the app-services
 // season session to this port, so the screens never hold football logic (P1.2.2) and tests can drive the
 // root with a scripted season.
-import type { gameCallingCommands, newgame, presentationLive } from '@gm/app-services';
+import type { gameCallingCommands, newgame, play, presentationLive } from '@gm/app-services';
 import type { RouteSources } from '../routes.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
 
@@ -82,7 +82,7 @@ export interface CareerPort {
    * The offseason, once the season is over: the world's season point (development, aging, retirements, the
    * draft, free agency, recruiting), then the next season opens. Absent where the career has no live world.
    */
-  offseason?(): void | Promise<void>;
+  offseason?(onProgress?: OnWeekProgress): void | Promise<void>;
   /** The live field of the open game, or null when none is open. */
   liveField(session: GameSession): LiveField | null;
   /**
@@ -111,4 +111,9 @@ export interface SeatWorld {
   readonly level: 'pro' | 'college';
   /** The league rules file the season was built from (roster limits, C5). */
   readonly leagueRules: { readonly values?: readonly { readonly key: string; readonly value: unknown; readonly factId?: string }[] } | undefined;
+  /**
+   * The career year running the world (absent on a quick start): its practice, scouting and recruiting desks, the
+   * world's week, and the season's stage. The team screens read and command these desks; the office runs the year.
+   */
+  readonly year?: play.CareerYear;
 }

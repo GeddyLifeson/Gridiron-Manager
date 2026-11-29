@@ -116,10 +116,11 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
   const openYear = (y: play.CareerYear, userPersonId: number | null, save: WorldService | null, restoreDesk?: CareerDeskSave) => {
     if (!leagueContent) { setMsg('This build has no league content, so the career cannot open.'); return; }
     const ruleSetId = y.ruleSetId;
-    const offseason = async (desk: CareerDeskSave) => {
-      // Let the office draw the running line before the season point holds the thread.
+    const offseason = async (desk: CareerDeskSave, onProgress?: (p: play.WeekProgress) => void) => {
+      // Let the office draw the running line before the season point holds the thread. The world's last weeks
+      // play their games in the worker pool; the season point itself (development, the draft, signings) runs here.
       await new Promise((r) => setTimeout(r, 0));
-      y.runOffseason();
+      if (weekPool) await y.runOffseasonIn(weekPool, onProgress); else y.runOffseason();
       if (save) { saveYear(save, y); saveDesk(save, desk); await writes.current; }
       openYear(y, userPersonId, save, desk);
     };

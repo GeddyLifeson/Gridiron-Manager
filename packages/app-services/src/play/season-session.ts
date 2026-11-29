@@ -371,8 +371,17 @@ export class SeasonPlay {
     const results = await pool.run(jobs, o.onProgress);
     if (this.state !== at) throw new Error('season session: the season moved while the pool played its step');
     this.supply(results);
+    // What else the coming step runs (the career year's world week) gets its games played in the pool too.
+    if (this.onPrepare) await this.onPrepare(pool, o.onProgress);
+    if (this.state !== at) throw new Error('season session: the season moved while the pool played its step');
     return results.length;
   }
+
+  /**
+   * Called by `prepareStep` after the step's own games are in: the career year plays the world's games of the
+   * coming week in the same pool, so the step's world pass only records them. Not saved.
+   */
+  onPrepare: ((pool: WeekPool, onProgress?: (p: WeekProgress) => void) => Promise<void>) | null = null;
 
   /** `advance` with the step's other games played in `pool` first. */
   async advanceIn(pool: WeekPool, onProgress?: (p: WeekProgress) => void): Promise<SeasonState> {
