@@ -172,6 +172,8 @@ const ROWS = [
   // real returners differ by 1.4 and 2.0 yd per sd (nflverse play-by-play 2018 to 2025, 1 of 3).
   ['ret.visionZScale', 0.55, 0.1, 1, 'ratio', 'assumption', 'J8.6.2', RETURN_SPREAD],
   ['ret.callSideYd', 1.5, 0, 4, 'yd', 'assumption', 'J8.6.2', RETURN],
+  ['ret.landmarkYd', 15, 5, 30, 'yd', 'assumption', 'J8.6.2', RETURN + '; how far upfield of the catch the called return\'s landmark is'],
+  ['ret.landmarkWidthYd', 8, 0, 20, 'yd', 'assumption', 'J8.6.2', RETURN + '; how far toward the called side the landmark is'],
 
   // J6.6.1 contact (the carrier module runs the tackle contest on bodies)
   ['tackle.windowS', 0.3, 0.2, 0.5, 's', 'bible', 'J6.6.1', TACKLE],

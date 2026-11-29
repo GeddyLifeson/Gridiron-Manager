@@ -22,6 +22,10 @@ export interface SitSource {
   answerOffer?(accept: boolean): void;
   /** A job tool hands back a finished graded session for one interview task (items right or wrong). */
   recordTask?(taskId: string, items: readonly { readonly correct: boolean }[]): void;
+  /** The in-room sheet for a task (clock situations, protection and coverage board work), or null when the task opens a job tool. */
+  work?(taskId: string): interviewRoom.WorkSheet | null;
+  /** Hand in his answers to an in-room sheet, in item order (null = left blank). */
+  handIn?(taskId: string, answers: readonly (boolean | null)[]): void;
 }
 export interface HireSource {
   /** The chair picked, else the first still open. */
@@ -31,16 +35,51 @@ export interface HireSource {
   chairs?(): readonly interviewRoom.HiringChair[];
 }
 
-function Tasks({ tasks, onOpen, readOnly }: { tasks: readonly UiTask[]; onOpen?: (tool: string, taskId: string) => void; readOnly: boolean }) {
+function mmss(s: number): string { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+
+/** One item's line on the sheet, by kind. */
+function itemText(x: interviewRoom.WorkItem): string {
+  if (x.kind === 'kneel') return it('iv.sheet.kneel.item', { clock: mmss(x.clockS), down: it(`iv.down.${x.down}`), timeouts: x.opponentTimeouts });
+  if (x.kind === 'protection') return it('iv.sheet.protection.item', { blockers: x.blockers, rushers: x.rushers });
+  return it('iv.sheet.shell.item', { coverage: it(`iv.coverage.${x.coverage}`), shell: it(`iv.shell.${x.shell}`) });
+}
+
+/** An in-room sheet: each item answered yes or no, handed in once (the first try stands). */
+function Sheet({ sheet, onHandIn }: { sheet: interviewRoom.WorkSheet; onHandIn: (answers: readonly (boolean | null)[]) => void }) {
+  const [answers, setAnswers] = useState<readonly (boolean | null)[]>(() => sheet.items.map(() => null));
+  const set = (i: number, x: boolean): void => setAnswers(answers.map((a, j) => (j === i ? x : a)));
+  const kinds = [...new Set(sheet.items.map((x) => x.kind))];
+  return (
+    <div data-sheet={sheet.taskId} style={box}>
+      {kinds.map((k) => <p key={k} className="gm-line">{it(`iv.sheet.${k}.note`)}</p>)}
+      <ol>
+        {sheet.items.map((x, i) => (
+          <li key={x.id} data-item={x.id}>
+            {itemText(x)}{' '}
+            <label><input type="radio" name={x.id} checked={answers[i] === true} onChange={() => set(i, true)} /> {it('iv.sheet.yes')}</label>{' '}
+            <label><input type="radio" name={x.id} checked={answers[i] === false} onChange={() => set(i, false)} /> {it('iv.sheet.no')}</label>
+          </li>
+        ))}
+      </ol>
+      <button type="button" onClick={() => onHandIn(answers)}>{it('iv.sheet.hand_in')}</button>
+    </div>
+  );
+}
+
+function Tasks({ tasks, onOpen, readOnly, source }: { tasks: readonly UiTask[]; onOpen?: (tool: string, taskId: string) => void; readOnly: boolean; source?: SitSource }) {
   return (
     <ul>
-      {tasks.map((t) => (
-        <li key={t.id} data-task={t.id} data-tool={t.tool}>
-          {t.text}{' · '}
-          {t.grade === null ? it('iv.task.todo') : it('iv.task.done', { grade: it(`grade.${t.grade}`) })}
-          {!readOnly && onOpen && t.grade === null ? <>{' '}<button type="button" onClick={() => onOpen(t.tool, t.id)}>{it('iv.task.open')}</button></> : null}
-        </li>
-      ))}
+      {tasks.map((t) => {
+        const sheet = !readOnly && t.grade === null ? source?.work?.(t.id) ?? null : null;
+        return (
+          <li key={t.id} data-task={t.id} data-tool={t.tool}>
+            {t.text}{' · '}
+            {t.grade === null ? it('iv.task.todo') : it('iv.task.done', { grade: it(`grade.${t.grade}`) })}
+            {sheet && source?.handIn ? <Sheet sheet={sheet} onHandIn={(a) => source.handIn!(t.id, a)} />
+              : !readOnly && onOpen && t.grade === null ? <>{' '}<button type="button" onClick={() => onOpen(t.tool, t.id)}>{it('iv.task.open')}</button></> : null}
+          </li>
+        );
+      })}
     </ul>
   );
 }
@@ -73,7 +112,7 @@ export function InterviewScreen({ source, readOnly = false, onOpenTool }: Interv
       ))}
       <h3>{it('iv.work')}</h3>
       <p className="gm-line">{it('iv.work.note')}</p>
-      <Tasks tasks={view.tasks} onOpen={onOpenTool} readOnly={!open} />
+      <Tasks tasks={view.tasks} onOpen={onOpenTool} readOnly={!open} source={source} />
       <p className="gm-line">{it('iv.progress', { done: view.done, total: view.questions.length })}</p>
       {open ? <button type="button" disabled={!view.canSubmit} onClick={() => source.act({ kind: 'submit' })}>{it('iv.submit')}</button> : null}
       {view.stage === 'offered' && !readOnly && source.answerOffer ? (
@@ -110,7 +149,7 @@ export function HiringScreen({ source, readOnly = false }: HiringScreenProps) {
       ) : null}
       <h2>{it('hr.title', { title: view.opening.title, team: view.opening.team })}</h2>
       <p className="gm-line">{it(`hr.stage.${view.stage}`, { name: view.delegateTo ?? '' })}</p>
-      {open && view.delegateTo !== null ? <button type="button" onClick={() => act({ kind: 'delegate' })}>{it('hr.delegate', { name: view.delegateTo })}</button> : null}
+      {open && view.delegateTo !== null ? <button type="button" onClick={() => act({ kind: 'delegate' })}>{it(view.recommend ? 'hr.leave' : 'hr.delegate', { name: view.delegateTo })}</button> : null}
       {view.candidates.length === 0 ? <p>{it('hr.none')}</p> : null}
       {view.candidates.map((c) => (
         <article key={c.personId} data-candidate={c.personId} data-passed={c.passed ? '1' : undefined} style={box}>
@@ -139,9 +178,9 @@ export function HiringScreen({ source, readOnly = false }: HiringScreenProps) {
           <p className="gm-line">{it('hr.tally', { with: c.withYou, against: c.against })}</p>
           <h4>{it('hr.work')}</h4>
           <Tasks tasks={c.tasks} readOnly />
-          {c.passed ? <p className="gm-line">{it('hr.passed')}</p> : c.offered ? <p className="gm-line">{it('hr.offered')}</p> : open ? (
+          {c.passed ? <p className="gm-line">{it('hr.passed')}</p> : c.offered ? <p className="gm-line">{it(view.recommend ? 'hr.recommended' : 'hr.offered')}</p> : open ? (
             <div role="group">
-              <button type="button" onClick={() => act({ kind: 'offer', personId: c.personId })}>{it('hr.offer')}</button>{' '}
+              <button type="button" onClick={() => act({ kind: 'offer', personId: c.personId })}>{it(view.recommend ? 'hr.recommend' : 'hr.offer')}</button>{' '}
               <button type="button" onClick={() => act({ kind: 'pass', personId: c.personId })}>{it('hr.pass')}</button>
             </div>
           ) : null}

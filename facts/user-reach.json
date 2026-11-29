@@ -1,0 +1,152 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-user-reach-0001",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Assistants who move up usually go one to two title steps at a time: NFL coordinator hires come mostly from position coach and passing game coordinator jobs, and head coach hires mostly from coordinator jobs. Mapped to the game ladder this is a reach of 2 rungs above the current chair.",
+   "value": 2,
+   "unit": "rungs",
+   "validFor": "2002-2023",
+   "sources": [
+    {
+     "citation": "NFL Football Operations, Occupational Mobility Report Volume X, February 2021 (https://operations.nfl.com/media/4989/nfl-occupational-mobility-report-volume-x-february-2021.pdf)",
+     "locator": "head coach pipeline section; Figures 9 and 10 (2020-21 OC hires: 4 QB coach, 3 passing game coordinator, 2 OC elsewhere, 2 TE coach, 1 RB coach, 1 HC; DC hires: 4 DB, 4 LB, 3 DC elsewhere, 1 DL, 1 college HC, 1 NFL HC)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-football-ops",
+     "primary": false,
+     "quote": "31 out of the 62 head coaches hired since the start of the 2012 NFL regular season were previously an offensive coordinator in the NFL"
+    },
+    {
+     "citation": "NFL Football Operations, 2023 Diversity and Inclusion Mobility Report, March 2023 (https://operations.nfl.com/media/5qwhe0ba/2023-nfl-diversity-inclusion-mobility-report-march-2023.pdf)",
+     "locator": "head coach and coordinator hires Feb 2022 to Feb 2023 (16 OC hires: 4 QB coach, 3 passing game coordinator, 4 OC elsewhere, 2 college OC, 1 HC, 1 TE/AHC, 1 analyst)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-football-ops",
+     "primary": false,
+     "quote": "All six recently hired head coaches have prior NFL experience as either an offensive coordinator (three recently hired coaches) or defensive coordinator (three recently hired coaches)."
+    },
+    {
+     "citation": "Arizona State University Global Sport Institute, Field Studies: NFL head coach hiring and pathways in the Rooney Rule era, 2021-02-05 (https://live-global-sport-matter.ws.asu.edu/from-our-lab/2021/02/05/field-studies-nfl-head-coach-hiring-and-pathways-in-the-rooney-rule-era)",
+     "locator": "prior job of 115 head coaches hired 2002-03 to 2019-20 (OC 39, DC 30 of 115)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "asu-global-sport",
+     "primary": false,
+     "quote": "White head coaches (92) were most often offensive coordinators (35), followed by defensive coordinators (20)"
+    },
+    {
+     "citation": "CBS Sports, Jared Dubin, NFL coaching carousel: which coaching archetype fares best, 2014-12-29 (https://www.cbssports.com/nfl/news/nfl-coaching-carousel-which-coaching-archetype-fares-best)",
+     "locator": "body counts of 83 head coach changes since 2002 (subtitle says 80 hires)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbs-sports",
+     "primary": false,
+     "quote": "22 were offensive coordinators, 23 were defensive coordinators, 11 were position coaches"
+    }
+   ],
+   "usedBy": [],
+   "notes": "The rung mapping is the game's own (position coach 3-5, coordinator 7, head coach 8-9); no source counts rungs. Longer leaps exist and are not modelled: position coach straight to head coach was 11 of 83 hires 2002-2014 (CBS), analyst straight to offensive coordinator 1 of 28 coordinator hires in 2022-23 (NFL 2023 report). The two NFL reports share one independence group. Figure counts in the 2021 report were read through a summarizing fetch (only part of the PDF came back verbatim); the quoted sentences are verbatim. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find them).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Design value (Assumption)."
+    }
+   ]
+  },
+  {
+   "id": "F-user-reach-0002",
+   "level": "both",
+   "domain": "career",
+   "statement": "A head coach search usually runs about two to three weeks from the vacancy to the hire: the eight NFL vacancies of January 2026 took 8 to 27 days (median 14, five of eight within 21), and college searches in the 2017-18 cycle averaged 16.9 days. The game holds a reachable chair 3 weekly passes for the user's application.",
+   "value": 3,
+   "unit": "weeks",
+   "validFor": "2017-2026",
+   "sources": [
+    {
+     "citation": "Sports Illustrated, NFL coaching cycle timeline: every coaching change of the 2025 season (published 2026-01-14, modified 2026-02-02, https://www.si.com/nfl/coaching-cycle-timeline-every-coaching-change-2025-season)",
+     "locator": "dated entries: Falcons Jan 5 to Jan 17 (12 days), Browns Jan 5 to Jan 28 (23), Raiders Jan 5 to Feb 1 (27), Cardinals Jan 5 to Feb 1 (27), Ravens Jan 6 to Jan 22 (16), Dolphins Jan 8 to Jan 19 (11), Bills Jan 19 to Jan 27 (8), Steelers Jan 13 to Jan 24 (11)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "it can't be finalized until after the Super Bowl"
+    },
+    {
+     "citation": "Arizona Daily Star (This Is Tucson), Will Arizona's coaching search wrap soon or drag out? It depends on these four factors, January 2018 (https://thisistucson.com/sports/arizonawildcats/football/will-arizonas-coaching-search-wrap-soon-or-drag-out-it-depends-on-these-four-factors/collection_ce419860-f3e7-11e7-aa0c-cf4fe0280fc5.html)",
+     "locator": "opening paragraphs; examples 3 days (Mississippi State), 6 (UCLA), 23 (Tennessee); sample size not stated",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "arizona-daily-star",
+     "primary": false,
+     "quote": "The average college football coaching search has taken exactly 16.9 days this hiring season."
+    },
+    {
+     "citation": "Atlanta Journal-Constitution, D. Orlando Ledbetter, Falcons search could accelerate after Rooney Rule compliance, 2026-01-17 (https://www.ajc.com/sports/2026/01/falcons-search-could-accelerate-after-rooney-rule-compliance)",
+     "locator": "lead paragraph; nine interviews Jan 10 to Jan 16",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ajc",
+     "primary": false,
+     "quote": "The Falcons' coaching search is two weeks old, but is expected to accelerate."
+    }
+   ],
+   "usedBy": [],
+   "notes": "DERIVED day counts from SI's dated headings (the page states no day counts); AJC dates the Falcons firing Jan 4, SI Jan 5 (one day, not material). The AJC row is one search, so it supports the two-to-three-week shape only. Not covered: a candidate on a Super Bowl team cannot sign until after the game (about 4 to 5 weeks after Black Monday), and mid-season vacancies ran 65 to 99 days in 2025; the game does not model either. Assistant chairs use the same hold with no source (F-user-reach-0004). Web quotes as returned by the cloud web fetch on 2026-11-29.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Design value (Assumption)."
+    }
+   ]
+  },
+  {
+   "id": "F-user-reach-0003",
+   "level": "both",
+   "domain": "career",
+   "statement": "A chair whose hiring panel the user leads as a coordinator waits 2 weekly passes for his recommendation before the head coach hires without it.",
+   "value": 2,
+   "unit": "passes",
+   "validFor": "design",
+   "sources": [],
+   "assumption": true,
+   "usedBy": [],
+   "notes": "No source gives how long a head coach waits on a coordinator's pick. Marlon 2026-11-26 14:27: the head coach need not sit in on every hire.",
+   "status": "Assumption",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Assumption",
+     "reason": "Design value (Assumption)."
+    }
+   ]
+  },
+  {
+   "id": "F-user-reach-0004",
+   "level": "both",
+   "domain": "career",
+   "statement": "Assistant chairs the user can reach are held for the same 3 weekly passes as head coach chairs.",
+   "value": 3,
+   "unit": "weeks",
+   "validFor": "design",
+   "sources": [],
+   "assumption": true,
+   "usedBy": [],
+   "notes": "No source gives assistant search lengths; rules say coordinator searches follow the head coach timing rules (CBS 2025), with no day counts.",
+   "status": "Assumption",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Assumption",
+     "reason": "Design value (Assumption)."
+    }
+   ]
+  }
+ ]
+}

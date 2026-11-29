@@ -226,7 +226,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
   // Designed run phases: 0 none, 1 press, 2 committed.
   let runPhase = 0, pressUntil = 0, commitTick = 0, choicePx = 0, choicePy = 0, hasChoice = false;
   // The track the assignment gave him when the carry began (fallback designed lane).
-  let trackPx = 0, trackPy = 0, hasTrack = false;
+  let trackPx = 0, trackPy = 0, hasTrack = false, landmark = false;
   // Escape heading after a cut move, play frame.
   let escapeHeading = 0, escapeUntil = 0;
   let prevBallKind = '';
@@ -337,6 +337,16 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const it = w.intents[c]!;
     hasTrack = it.target !== null;
     if (it.target !== null) { trackPx = it.target.px; trackPy = it.target.py; }
+    // J8.6.2 return call (F12): a kickoff returner runs the called return up to its landmark, then reads. The landmark
+    // is straight upfield for a middle return and out toward the called side otherwise. A punt returner, with the
+    // coverage on him at the catch, reads from the catch.
+    const rp = play.returnPlan ?? null;
+    landmark = how === 'kick' && rp !== null && w.situation.playKind === 'kickoff';
+    if (landmark && rp !== null) {
+      const gd = goalDir(w, c);
+      hasTrack = true; trackPx = px(w, c) + gd * q['ret.landmarkYd'];
+      trackPy = py(w, c) + (rp.side === 'middle' ? 0 : (rp.side === 'left' ? 1 : -1) * gd * q['ret.landmarkWidthYd']);
+    }
     // J8.6.1 turn-up after a catch.
     turnUntil = w.tick;
     if (how === 'catch') {
@@ -413,7 +423,9 @@ export function createCarrier(options: CarrierOptions): Carrier {
     let designedIdx = -1, escapeIdx = -1;
     if (noisy && (hasChoice || (runPhase !== 1 && hasTrack))) {
       const tx = hasChoice ? choicePx : trackPx, ty = hasChoice ? choicePy : trackPy;
-      if (hyp(tx - cx, ty - cy) > 0.5) { designedIdx = n; laneHead[n++] = dAtan2(ty - cy, tx - cx); }
+      // A returner past his landmark is on his own read (J8.6.2).
+      const passed = landmark && !hasChoice && (tx - cx) * gd < 1;
+      if (!passed && hyp(tx - cx, ty - cy) > 0.5) { designedIdx = n; laneHead[n++] = dAtan2(ty - cy, tx - cx); }
     }
     if (noisy && w.tick < escapeUntil) { escapeIdx = n; laneHead[n++] = escapeHeading; }
     lastDesigned = designedIdx;
@@ -497,7 +509,8 @@ export function createCarrier(options: CarrierOptions): Carrier {
         if (fourthShort && ex >= ltgPx) score += q['style.sticksYd'];
         if (i === designedIdx) {
           const since = runPhase === 2 ? (w.tick - commitTick) * TICK_S : (w.tick - carryTick) * TICK_S;
-          score += q['read.designedBonusYd'] * clip(1 - since / q['read.fadeS'], 0, 1);
+          // A returner keeps to the called return until its landmark (J8.6.2); a designed run fades after the read.
+          score += landmark ? q['ret.callSideYd'] : q['read.designedBonusYd'] * clip(1 - since / q['read.fadeS'], 0, 1);
         }
         if (i === escapeIdx) score += q['move.winYd'];
         if (dnsAware && offense && ex >= goalPx) score -= q['aware.sidelineTermYd'];

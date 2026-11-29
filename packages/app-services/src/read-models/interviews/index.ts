@@ -3,3 +3,4 @@
 export * from './model.ts';
 export * from './hiring.ts';
 export * from './sit.ts';
+export * from './work.ts';

@@ -204,6 +204,8 @@ export interface HireInput {
   readonly delegateTo: string | null;
   /** Set once an offer is answered. */
   readonly answer: 'accepted' | 'declined' | null;
+  /** True when he leads the panel for a chair on an AI head coach's staff: his pick is a recommendation the head coach offers on. */
+  readonly recommend?: boolean;
 }
 
 export interface CandidateView {
@@ -227,6 +229,8 @@ export interface HireView {
   readonly candidates: readonly CandidateView[];
   readonly stage: HireStage;
   readonly delegateTo: string | null;
+  /** His pick is a recommendation to the head coach, not his own offer. */
+  readonly recommend: boolean;
 }
 
 export function buildHireView(x: HireInput): HireView {
@@ -250,7 +254,7 @@ export function buildHireView(x: HireInput): HireView {
     };
   });
   const stage: HireStage = x.state.delegated ? 'delegated' : x.answer ?? (x.state.offered !== null ? 'offer_out' : 'reviewing');
-  return { opening: x.opening, candidates, stage, delegateTo: x.delegateTo };
+  return { opening: x.opening, candidates, stage, delegateTo: x.delegateTo, recommend: x.recommend === true };
 }
 
 export type HireAction =

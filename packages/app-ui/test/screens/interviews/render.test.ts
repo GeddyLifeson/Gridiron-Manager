@@ -36,6 +36,37 @@ describe('coach.interview screen', () => {
     expect(html).not.toContain('Finish the interview');
     expect(html).toContain('You declined to answer.');
   });
+  it('shows an in-room game-management sheet in place of the tool link', () => {
+    const head = { ...opening, title: 'Head coach', group: 'head' as const };
+    const sheet: interviewRoom.WorkSheet = { taskId: 'game_management', items: [{ id: 'kneel.1', kind: 'kneel', clockS: 98, down: 2, opponentTimeouts: 1, pastTwoMinute: true }] };
+    const src: SitSource = {
+      view: () => interviewRoom.buildSitView({ opening: head, panel: ['Earl Mason'], slate, grades: {}, state: interviewRoom.NEW_SIT, outcome: null }),
+      act: () => {}, work: (id) => (id === 'game_management' ? sheet : null), handIn: () => {},
+    };
+    const html = renderToStaticMarkup(createElement(InterviewScreen, { source: src, onOpenTool: () => {} }));
+    expect(html).toContain('data-sheet="game_management"');
+    expect(html).toContain('1:38 left, 2nd down, their timeouts left: 1.');
+    expect(html).toContain('Hand it in');
+    expect(html.match(/Open the tool|data-tool="school.drills"/g)?.length).toBeGreaterThan(0);
+  });
+  it('shows board work: protection counts and coverage checks, each with its own note', () => {
+    const head = { ...opening, title: 'Head coach', group: 'head' as const };
+    const sheet: interviewRoom.WorkSheet = { taskId: 'board_work', items: [
+      { id: 'protection.1', kind: 'protection', blockers: 6, rushers: 7 },
+      { id: 'shell.2', kind: 'shell', coverage: 'cover3', shell: 'two_high' },
+    ] };
+    const src: SitSource = {
+      view: () => interviewRoom.buildSitView({ opening: head, panel: ['Earl Mason'], slate, grades: {}, state: interviewRoom.NEW_SIT, outcome: null }),
+      act: () => {}, work: (id) => (id === 'board_work' ? sheet : null), handIn: () => {},
+    };
+    const html = renderToStaticMarkup(createElement(InterviewScreen, { source: src, onOpenTool: () => {} }));
+    expect(html).toContain('data-sheet="board_work"');
+    expect(html).toContain('6-man protection, they rush 7.');
+    expect(html).toContain('Cover 3: two-high?');
+    expect(html).toContain('Is the quarterback hot?');
+    expect(html).toContain('Coverage check');
+    expect(html).not.toMatch(/iv\.(coverage|shell|sheet)\./);
+  });
 });
 
 describe('people.hiring screen', () => {

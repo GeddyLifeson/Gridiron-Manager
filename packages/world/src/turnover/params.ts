@@ -72,6 +72,10 @@ const ROWS: readonly Row[] = [
   ['pipeline.playedUnderTiePerSeason', 15, 0, 100, 'edge points', 'assumption', 'D13.3.5', 'Rule 4: a coach knows the players he coached; per season together, capped at 100. Below a staff season (coach.tiePerSeason 25). No source read'],
   ['pipeline.coldConsideredPro', 0.1, 0, 1, 'chance per opening', 'assumption', 'D13.3.5', 'A former pro player is a known name: his cold application is read more often (former athletes enjoy an advantage, Coaching Portfolio 2023). No rate found'],
   ['pipeline.coldConsidered', 0.02, 0, 1, 'chance per opening', 'assumption', 'D13.3.5', 'A former player with no coach to vouch for him is read for an opening with this chance (cold application). Real entry jobs go mostly to people the coach knows or who are referred (Coaching Portfolio 2023, EYES UP 2026); no rate found'],
+  // The user's own career moves (E2.3.3, S6.4.1). Facts in facts/user-reach.json.
+  ['user.reach', 2, 0, 9, 'rungs', 'bible', 'E2.3.3', 'Rungs above his own chair he may apply for: coordinators come mostly from position coaches, head coaches mostly from coordinators (F-user-reach-0001, Verified; the rung mapping is ours)'],
+  ['user.holdPasses', 3, 1, 10, 'weekly passes', 'bible', 'E2.3.3', 'A reachable chair waits this long for his application: head coach searches run about two to three weeks (F-user-reach-0002, Verified); assistant chairs use the same hold (F-user-reach-0004, Assumption)'],
+  ['user.panelPasses', 2, 1, 10, 'weekly passes', 'assumption', 'K7.6.1', 'A chair whose panel he leads as a coordinator waits this long for his pick before the head coach goes ahead (F-user-reach-0003, Assumption)'],
 ];
 
 export const PARAMS: ParamFile = {

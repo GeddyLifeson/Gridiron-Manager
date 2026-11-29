@@ -89,6 +89,8 @@ export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHo
       view: () => sit.view(), act: (a) => { if (sit.act(a).ok) redraw?.(); },
       answerOffer: (accept) => { if (sit.answerOffer(accept).ok) redraw?.(); },
       recordTask: (taskId, items) => { if (sit.recordTask(taskId, items).ok) redraw?.(); },
+      work: (taskId) => sit.work(taskId),
+      handIn: (taskId, answers) => { if (sit.handIn(taskId, answers).ok) redraw?.(); },
     };
   }
   return out.hire || out.sit ? { interviews: out } : {};

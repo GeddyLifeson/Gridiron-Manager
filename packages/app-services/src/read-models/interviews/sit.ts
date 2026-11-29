@@ -5,6 +5,8 @@
 // world, which runs the search with him in the room on its next pass and writes back offered or not.
 import { interviews, positions } from '@gm/career';
 import { turnover, type loop } from '@gm/world';
+import { ROOM_TASKS, chairRules, markSheet, workSheet, type WorkSheet } from './work.ts';
+import type { TeachingRules } from '../../teaching/rules.ts';
 import { applySitAction, buildSitView, NEW_SIT, sitApplicant, type ActResult, type SitAction, type SitState, type SitView, type UiOpening } from './model.ts';
 
 type LiveWorld = loop.LiveWorld;
@@ -35,6 +37,8 @@ export interface SitHostOptions {
   readonly catalogue?: positions.Catalogue;
   /** His graded results 0..1 by task id for one chair, from the job's own tools. Unfinished work scores 0. */
   grades?(seatId: number): Readonly<Record<string, number>>;
+  /** The school's rule view for a team's games (default: its competition's rule set). */
+  rules?(teamId: number): TeachingRules | null;
 }
 
 export type GradeResult = { readonly ok: true; readonly grade: number } | { readonly ok: false; readonly key: string };
@@ -53,6 +57,10 @@ export interface SitHost {
    * task: the first finished session stands, as in a real room.
    */
   recordTask(taskId: string, items: readonly GradedItem[]): GradeResult;
+  /** The in-room sheet for a task of the interview he is in (clock situations, protection and coverage board work), or null. */
+  work(taskId: string): WorkSheet | null;
+  /** Hand in his answers to an in-room sheet (item order; null = left blank). Marked and recorded once. */
+  handIn(taskId: string, answers: readonly (boolean | null)[]): GradeResult;
 }
 
 const SHOWN: ReadonlySet<turnover.ApplicationStage> = new Set(['interview', 'submitted', 'offered', 'not_offered', 'accepted', 'declined']);
@@ -73,7 +81,17 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
     return a.stage === 'interview' ? s : { ...s, submitted: true };
   };
   const grades = (a: turnover.UserApplication): Readonly<Record<string, number>> => (a.stage === 'interview' ? { ...savedGrades(world, a.seatId), ...(opts.grades?.(a.seatId) ?? {}) } : a.practical);
-  return {
+  const rulesOf = opts.rules ?? ((teamId: number) => chairRules(world, teamId));
+  const sheetFor = (taskId: string): { sheet: WorkSheet; rules: TeachingRules | null } | null => {
+    const a = current();
+    if (!a || a.stage !== 'interview' || !a.opening || ROOM_TASKS[taskId] === undefined) return null;
+    if (!interviews.PRACTICAL_TASKS[a.opening.group].some((t) => t.id === taskId)) return null;
+    if (savedGrades(world, a.seatId)[taskId] !== undefined) return null;
+    const rules = rulesOf(a.teamId);
+    const sheet = workSheet(world, taskId, a.seatId, a.season, rules);
+    return sheet ? { sheet, rules } : null;
+  };
+  const host: SitHost = {
     apply: (seatId) => turnover.applyForJob(world, seatId),
     view: () => {
       const a = current();
@@ -112,5 +130,12 @@ export function sitHost(world: LiveWorld, opts: SitHostOptions = {}): SitHost {
       world.systemState.set(GRADES_KEY, { ...all, [String(a.seatId)]: { ...savedGrades(world, a.seatId), [taskId]: g } });
       return { ok: true, grade: g };
     },
+    work: (taskId) => sheetFor(taskId)?.sheet ?? null,
+    handIn: (taskId, answers) => {
+      const w = sheetFor(taskId);
+      if (!w) return { ok: false, key: 'interview.no_task' };
+      return host.recordTask(taskId, markSheet(w.sheet, w.rules, answers));
+    },
   };
+  return host;
 }
