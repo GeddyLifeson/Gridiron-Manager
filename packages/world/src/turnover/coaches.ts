@@ -300,6 +300,7 @@ function views(world: LiveWorld): Views {
   }
   const champs = new Set<number>(world.seasons.length === 0 ? [] : Object.values(world.seasons[world.seasons.length - 1]!.champions));
   const tieCache = new Map<number, Map<number, number>>();
+  const colleagueCache = new Map<number, readonly number[]>();
   const tiesOf = (a: number): Map<number, number> => {
     const hit = tieCache.get(a);
     if (hit) return hit;
@@ -314,7 +315,12 @@ function views(world: LiveWorld): Views {
       return xs.length === 0 ? null : xs.reduce((a, x) => a + x, 0) / xs.length;
     },
     tie: (a, b) => tiesOf(a).get(b) ?? 0,
-    colleagues: (a) => [...tiesOf(a)].sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(([id]) => id),
+    // Read once per candidate per open seat: sorted once per person (a full world has thousands of each).
+    colleagues: (a) => {
+      let hit = colleagueCache.get(a);
+      if (!hit) { hit = [...tiesOf(a)].sort((x, y) => y[1] - x[1] || x[0] - y[0]).map(([id]) => id); colleagueCache.set(a, hit); }
+      return hit;
+    },
     fromTopStaff: (id) => (served.get(id) ?? []).some((s) => s.season === last && champs.has(s.team)),
   };
 }
