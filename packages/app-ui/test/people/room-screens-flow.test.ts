@@ -81,12 +81,29 @@ describe('room screens click-through (career year)', () => {
     const responses = attrs(open.html, 'data-response');
     expect(responses.length).toBeGreaterThan(3);
     expect(responses.every((r) => !r.endsWith(':delegate'))).toBe(true);
-    expect(responses.filter((r) => r.includes(':promise:')).every((r) => r.endsWith(':promise:start'))).toBe(true);
+    const promised = responses.filter((r) => r.includes(':promise:')).map((r) => r.split(':')[2]);
+    expect(promised.every((t) => ['start', 'snap_share', 'touches', 'targets', 'position'].includes(t!))).toBe(true);
+    expect(new Set(promised)).toEqual(new Set(['start', 'snap_share', 'touches', 'targets', 'position']));
 
     // Press every response button: each holds a talk (or he declines, in words), never an error, and the reply shows.
+    // A usage promise's button sends the size its controls show (games, share or per game, position), as its onClick does.
     const talksBefore = play.playerTalksState(world).talks.length;
     for (const r of responses) {
-      host.dispatch({ kind: 'say', personId: starter.id, responseId: unescape(r) });
+      const li = open.html.slice(open.html.indexOf(`data-response="${r}"`)).split('</li>')[0]!;
+      const sizer = /data-promise-size="([a-z_]+)"/.exec(li)?.[1];
+      const num = (k: string) => Number(new RegExp(`value="([0-9.]+)"[^>]*data-size="${k}"|data-size="${k}"[^>]*value="([0-9.]+)"`).exec(li)?.slice(1).find(Boolean));
+      const pos = /<option value="([A-Z]+)" selected/.exec(li)?.[1];
+      const size = sizer === undefined ? undefined
+        : sizer === 'snap_share' ? { games: num('games'), snapPct: num('amount') }
+          : sizer === 'position' ? { games: num('games'), position: pos! } : { games: num('games'), perGame: num('amount') };
+      if (sizer) {
+        expect(size!.games, r).toBe(1);
+        if ('snapPct' in size!) expect(size.snapPct).toBeGreaterThanOrEqual(5);
+        if ('perGame' in size!) expect(size.perGame).toBeGreaterThanOrEqual(1);
+        if ('position' in size!) expect(size.position).toBe(starter.slot);
+      }
+      host.dispatch({ kind: 'say', personId: starter.id, responseId: unescape(r), ...(size ? { size } : {}) });
+      expect(host.lastLine!(), r).not.toMatch(/needs a|threshold/);
       const line = host.lastLine!()!;
       expect(line, r).not.toMatch(/not on the roster|does not hold|not judged|is not one you can give/);
       expect(line.length).toBeGreaterThan(5);
@@ -100,6 +117,8 @@ describe('room screens click-through (career year)', () => {
     const promises = play.playerTalksState(world).promises.filter((p) => p.toPersonId === starter.id);
     if (responses.some((r) => r.includes(':promise:'))) {
       expect(promises.length).toBeGreaterThan(0);
+      // Each sized promise carries the size its controls sent.
+      for (const p of promises.filter((x) => x.type !== 'start')) expect(p.measure.games).toBe(1);
       expect(show(routes, PEOPLE_WORK_SCREEN_IDS.meeting, { person: String(starter.id), tab: 'promises' }).html).toContain(`data-promise="${promises[0]!.id}"`);
     }
 

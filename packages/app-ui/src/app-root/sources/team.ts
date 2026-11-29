@@ -118,7 +118,7 @@ export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): Peopl
       if (i.kind === 'preset') play.saveSeatDelegation(...args, { preset: i.preset });
       else if (i.kind === 'saveDelegation') play.saveSeatDelegation(...args, { assignments: i.assignments as never });
       else if (i.kind === 'say' && year) {
-        const req = play.talkRequestOf(i.personId, i.responseId);
+        const req = play.talkRequestOf(i.personId, i.responseId, i.size);
         try { line = req ? play.talkOutcomeText(year.talkTo(req)) : 'That answer is not one you can give.'; } catch (e) { line = refusal(e); }
       } else if (i.kind === 'answerDemotion' && year) {
         try { year.answerDemotion(i.playerId, i.choice); line = `Done: ${play.roomText(`demotion.${i.choice}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }

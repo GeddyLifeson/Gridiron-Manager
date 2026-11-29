@@ -39,6 +39,7 @@ import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
 import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks, rosterStandings } from './locker-room.ts';
+import { fileParticipation } from './participation.ts';
 import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
 import { buildMeeting, type MeetingView } from '../read-models/meeting/model.ts';
 import type { players as careerPlayers } from '@gm/career';
@@ -590,6 +591,8 @@ export class CareerYear {
     practices.forEach((r, i) => this.scouting.observePractice(this.world, this.seatTeamId, r, i));
     this.recordJudgments();
     const seen = this.inject();
+    // What each of his players did in the seat's games (snaps, touches, targets, spots), for the usage promises.
+    fileParticipation(this.world, this.season.takeParticipation(), (id) => this.worldTeamOf(id));
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
     // The locker room (audit item 8): the talks queued for each seat game are given and scored, then the
     // room's week (losing the room, L2.5.2) and the crisis engine's week (L9.1) run on the user's team.

@@ -18,8 +18,11 @@
 //
 // Every number is a core PARAM (with status) or a bible rule; this file adds none. State lives in the world's
 // system state under `career.playerTalks`, so it is saved with the world and folded into the world hash.
-// Not wired yet (stated, not guessed): the half-strength broken-promise memory for witnesses with ties, delegated talks (no position coach lookup by room), the snap-share,
-// touches, targets, compete, position, speak-to-GM and redshirt promises (their facts are not kept in careers),
+// Usage promises (part 8): snap share, touches and targets per game over N games, and a position (lines up there on
+// at least half his scrimmage snaps, promise.positionShare) over N games, judged on the career's participation
+// record (participation.ts; definitions sourced there) once his team has played the N games after the promise.
+// Not wired yet (stated, not guessed): the half-strength broken-promise memory for witnesses with ties, delegated talks (no position coach lookup by room),
+// the compete, speak-to-GM and redshirt promises (their facts are not kept in careers),
 // and the "hear it from me first" promise (role changes are not posted anywhere before the weekly pass).
 import { stream } from '@gm/engine-core';
 import { players } from '@gm/career';
@@ -28,13 +31,18 @@ import { health, type loop } from '@gm/world';
 import { RELATIONSHIPS_KEY, relationshipStore, type RelationshipStore } from '../relationships/index.ts';
 import type { MeetingInputs, MeetingSubject } from '../read-models/meeting/model.ts';
 import type { PlayerStanding } from './captains.ts';
+import { playerGamesSince, positionShare } from './participation.ts';
 
 type LiveWorld = loop.LiveWorld;
 
 export const PLAYER_TALKS_KEY = 'career.playerTalks';
 const STREAM_TALKS = 'career.talks';
 /** Promise types the career can judge from its own facts (see the header). */
-export const CAREER_PROMISE_TYPES: readonly players.PromiseType[] = ['start'];
+export const CAREER_PROMISE_TYPES: readonly players.PromiseType[] = ['start', 'snap_share', 'touches', 'targets', 'position'];
+/** Promise types measured over a number of the team's games (participation.ts). */
+export const USAGE_PROMISE_TYPES: readonly players.PromiseType[] = ['snap_share', 'touches', 'targets', 'position'];
+/** Scrimmage position slots a position promise may name (captains.ts slots without the specialists). */
+export const PROMISE_POSITIONS: readonly string[] = ['QB', 'RB', 'WR', 'TE', 'T', 'G', 'C', 'DE', 'DT', 'LB', 'CB', 'S'];
 
 export interface TalkLog {
   readonly seq: number;
@@ -115,7 +123,21 @@ export interface TalkRequest {
   readonly approach: Exclude<players.Approach, 'delegate'>;
   readonly reason?: 'none' | 'true' | 'false';
   /** A promise attached to the talk (L1.3.1); only `CAREER_PROMISE_TYPES`. */
-  readonly promise?: { readonly type: players.PromiseType } | null;
+  readonly promise?: { readonly type: players.PromiseType; readonly measure?: players.PromiseMeasure } | null;
+}
+
+/** Checks a promise's measure (L1.3.1): usage promises need whole games, a threshold or a position. Returns the measure kept. */
+export function promiseMeasure(type: players.PromiseType, m: players.PromiseMeasure | undefined): players.PromiseMeasure {
+  if (!USAGE_PROMISE_TYPES.includes(type)) return {};
+  const games = m?.games;
+  if (games === undefined || !Number.isInteger(games) || games < 1) throw new Error(`player talks: a ${type} promise needs a whole number of games, 1 or more`);
+  if (type === 'position') {
+    if (!m?.position || !PROMISE_POSITIONS.includes(m.position)) throw new Error(`player talks: a position promise needs one of ${PROMISE_POSITIONS.join(', ')}`);
+    return { games, position: m.position };
+  }
+  const t = m?.threshold;
+  if (t === undefined || !Number.isFinite(t) || t <= 0 || (type === 'snap_share' && t > 1)) throw new Error(`player talks: a ${type} promise needs a threshold above 0${type === 'snap_share' ? ' and at most 1' : ''}`);
+  return { games, threshold: t };
 }
 
 export interface TalkOutcome {
@@ -137,6 +159,7 @@ export function talkTo(world: LiveWorld, teamId: number, level: 'pro' | 'college
   if (!players.typesOffered(seat.rung, playerContracts(level)).includes(req.typeId)) throw new Error(`player talks: a ${seat.rung} does not hold a ${req.typeId} talk (L1.5.2)`);
   if (seat.rung === 'coordinator' && seat.side !== null && !sideHas(seat.side, me.unit)) throw new Error(`player talks: ${req.playerId} is not on the coordinator's side (L1.5.2)`);
   if (req.promise && !CAREER_PROMISE_TYPES.includes(req.promise.type)) throw new Error(`player talks: a ${req.promise.type} promise is not judged in careers yet`);
+  const measure = req.promise ? promiseMeasure(req.promise.type, req.promise.measure) : {};
   const s = playerTalksState(world);
   const store = { ...relationshipStore(world).records };
   const rec = recordOf(world, req.playerId, coachId, store);
@@ -157,8 +180,9 @@ export function talkTo(world: LiveWorld, teamId: number, level: 'pro' | 'college
     world.systemState.set(RELATIONSHIPS_KEY, { records: store } satisfies RelationshipStore);
     if (req.promise) {
       promise = {
-        id: s.nextPromiseId++, fromPersonId: coachId, toPersonId: req.playerId, type: req.promise.type, measure: {},
-        madeOn: world.date, due: addDays(world.date, DAYS_TO_NEXT_GAME), status: 'open', room: me.slot, onBehalfOf: null,
+        id: s.nextPromiseId++, fromPersonId: coachId, toPersonId: req.playerId, type: req.promise.type, measure,
+        // A usage promise is due once its games are played (the facts run short until then); `start` at the next game.
+        madeOn: world.date, due: USAGE_PROMISE_TYPES.includes(req.promise.type) ? world.date : addDays(world.date, DAYS_TO_NEXT_GAME), status: 'open', room: me.slot, onBehalfOf: null,
         rung: seat.rung, beyondAuthority: !players.mayPromise(seat.rung), fromRecruiting: false, pathBack: false,
       };
       s.promises.push(promise);
@@ -175,6 +199,25 @@ function sideHas(side: string, unit: string): boolean {
   if (side === 'defense') return unit === 'defense';
   if (side === 'special_teams') return unit === 'special_teams';
   return true;
+}
+
+/**
+ * The usage facts of a promise (L1.3.1 tests): the first `games` games of his team after it was made, from the
+ * career's participation record. Fewer games played: no facts, so the promise stays pending. A position promise
+ * over games in which he took no scrimmage snap was not kept (he did not line up there).
+ */
+function usageFacts(world: LiveWorld, teamId: number, p: players.LedgerPromise): Partial<players.PromiseFacts> {
+  if (!USAGE_PROMISE_TYPES.includes(p.type)) return {};
+  const n = p.measure.games ?? 1;
+  const games = playerGamesSince(world, teamId, p.toPersonId, p.madeOn);
+  if (games.length < n) return {};
+  const window = games.slice(0, n);
+  return {
+    snapShares: window.map((g) => g.snapShare),
+    touchesPerGame: window.map((g) => g.touches),
+    targetsPerGame: window.map((g) => g.targets),
+    positionSnapShare: positionShare(window, p.measure.position ?? '') ?? 0,
+  };
 }
 
 export interface TalksWeek {
@@ -198,7 +241,7 @@ export function playerTalksWeek(world: LiveWorld, teamId: number, standings: rea
       const role = roleNow.get(p.toPersonId);
       // He left the roster: L1.3.1 names no outcome for that, so the promise closes as "left" with no memory.
       if (role === undefined) { judged.push({ promiseId: p.id, outcome: 'left' }); return { ...p, status: 'left' as const }; }
-      const facts: players.PromiseFacts = { startedOpeningSnap: role === 'starter', injured: health.isOut(world, p.toPersonId) };
+      const facts: players.PromiseFacts = { startedOpeningSnap: role === 'starter', injured: health.isOut(world, p.toPersonId), ...usageFacts(world, teamId, p) };
       const o = players.judgePromise(p, facts, world.date);
       if (o.outcome === 'pending') return p;
       judged.push({ promiseId: p.id, outcome: o.outcome });

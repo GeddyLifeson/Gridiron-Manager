@@ -8,7 +8,7 @@ import { v } from '../../tokens/index.ts';
 import { TermText } from '../glossary/TermText.tsx';
 import {
   AUTONOMIES, DEMOTION_CHOICES, MEETING_TABS, dayText, wt, type UiDemotion, type UiTalkable, type Autonomy, type DelegationIntent, type MeetingIntent, type MeetingTab, type UiAssignment, type UiDelegation,
-  type UiDelegationRow, type UiMeeting, type UiPromiseRow, type UiStaffOneOnOne,
+  type UiDelegationRow, type UiMeeting, type UiPromiseRow, type UiStaffOneOnOne, type UiPromiseSize, type UiPromiseStart, SIZED_PROMISES,
 } from './work-view.ts';
 
 type TextOf = (key: string) => string;
@@ -128,6 +128,30 @@ function PromiseLine({ p, text }: { p: UiPromiseRow; text: TextOf }) {
   );
 }
 
+/**
+ * The size of a usage promise (L1.3.1): over how many of his team's games, and the snap share, touches or targets a
+ * game, or the position. Starts at his last game's numbers (the read model's `promiseStart`); the user sets it.
+ */
+function PromiseSizer({ type, start, text, readOnly, label, onSay }: { type: string; start: UiPromiseStart; text: TextOf; readOnly: boolean; label: string; onSay(size: UiPromiseSize): void }) {
+  const [games, setGames] = useState(start.games);
+  const [amount, setAmount] = useState(type === 'snap_share' ? start.snapPct : type === 'touches' ? start.touches : start.targets);
+  const [position, setPosition] = useState(start.position);
+  const size: UiPromiseSize = type === 'snap_share' ? { games, snapPct: amount } : type === 'position' ? { games, position } : { games, perGame: amount };
+  return (
+    <span data-promise-size={type}>
+      <label>{text('promise.size.games')} <input type="number" min={1} step={1} value={games} disabled={readOnly} data-size="games" onChange={(e) => setGames(Math.max(1, Math.round(Number(e.target.value) || 1)))} /></label>{' '}
+      {type === 'position' ? (
+        <label>{text('promise.size.position')} <select value={position} disabled={readOnly} data-size="position" onChange={(e) => setPosition(e.target.value)}>
+          {start.positions.map((p) => <option key={p} value={p}>{text(`position.${p}`)}</option>)}
+        </select></label>
+      ) : (
+        <label>{text(type === 'snap_share' ? 'promise.size.snapPct' : 'promise.size.perGame')} <input type="number" min={type === 'snap_share' ? 5 : 1} max={type === 'snap_share' ? 100 : undefined} step={type === 'snap_share' ? 5 : 1} value={amount} disabled={readOnly} data-size="amount" onChange={(e) => setAmount(Math.max(type === 'snap_share' ? 5 : 1, Math.min(type === 'snap_share' ? 100 : Infinity, Math.round(Number(e.target.value) || 0))))} /></label>
+      )}{' '}
+      <button type="button" disabled={readOnly} aria-label={label} onClick={() => onSay(size)}>{wt('mt.say')}</button>
+    </span>
+  );
+}
+
 function PlayerTalk({ m, text, readOnly, onIntent }: { m: UiMeeting; text: TextOf; readOnly: boolean; onIntent(i: MeetingIntent): void }) {
   const s = m.subject;
   if (!s) return <p className="gm-line">{wt('mt.pick')}</p>;
@@ -155,9 +179,14 @@ function PlayerTalk({ m, text, readOnly, onIntent }: { m: UiMeeting; text: TextO
               <li key={r.responseId} data-response={r.responseId} data-stance={r.stance}>
                 {/* A term link is a control of its own, so it never sits inside the button (no nested controls). */}
                 <TermText text={text(r.sayKey)} />{' '}
-                <button type="button" disabled={readOnly} aria-label={text(r.sayKey)} onClick={() => onIntent({ kind: 'say', personId: s.personId, responseId: r.responseId })}>
-                  {wt('mt.say')}
-                </button>{' '}
+                {r.promiseType && SIZED_PROMISES.includes(r.promiseType) && m.promiseStart ? (
+                  <PromiseSizer key={`${s.personId}|${r.responseId}`} type={r.promiseType} start={m.promiseStart} text={text} readOnly={readOnly} label={text(r.sayKey)}
+                    onSay={(size) => onIntent({ kind: 'say', personId: s.personId, responseId: r.responseId, size })} />
+                ) : (
+                  <button type="button" disabled={readOnly} aria-label={text(r.sayKey)} onClick={() => onIntent({ kind: 'say', personId: s.personId, responseId: r.responseId })}>
+                    {wt('mt.say')}
+                  </button>
+                )}{' '}
                 <span className="gm-line">({wt(`mt.stance.${r.stance}`)}{r.minutes ? `, ${wt('mt.minutes', { minutes: r.minutes })}` : ''})</span>
                 {r.lieRisk ? <strong data-lie-risk> {wt('mt.lieRisk')}</strong> : null}
                 {r.beyondAuthority ? <span data-beyond> {wt('mt.beyond')}</span> : null}
