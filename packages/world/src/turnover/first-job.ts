@@ -16,6 +16,12 @@ import { COACH_POOL } from '../generation/placement.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import type { LiveWorld } from '../loop/types.ts';
 import { USER_HOLD_PASSES, USER_JOBS_KEY, coachState, userJobsOf, type HeldChair } from './coaches.ts';
+import { userTies } from './user-ties.ts';
+
+/** The last finished season of the world's record (the year before the current one when none is kept). */
+function lastSeasonOf(world: LiveWorld): number {
+  return world.seasons.length === 0 ? world.date.seasonYear - 1 : world.seasons[world.seasons.length - 1]!.seasonYear;
+}
 
 const HEAD = 'pos:head_coach';
 const BANDS = ['low', 'middle', 'top'] as const;
@@ -37,11 +43,23 @@ export function competitionsLowestFirst(world: LiveWorld): number[] {
 
 /**
  * The chairs a new coach can be hired into: play-calling chairs (not the head chair) at the lowest rung found in the
- * lowest competition, low-band teams first. Widens to the next band, then the next competition up, until at least
+ * lowest competition; first those on a staff where someone he played for or worked with sits (strongest tie first),
+ * then low-band teams first. Widens to the next band, then the next competition up, until at least
  * `min` chairs (or every play-calling chair at that rung) are found.
  */
 export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): JobRecord[] {
   const out: JobRecord[] = [];
+  const ties = userTies(world, lastSeasonOf(world));
+  const reachBy = new Map<number, number>();
+  const reach = (teamId: number): number => {
+    let r = reachBy.get(teamId);
+    if (r === undefined) {
+      r = 0;
+      for (const j of world.jobs.values()) if (j.teamId === teamId && j.holderPersonId !== null) r = Math.max(r, ties.get(j.holderPersonId) ?? 0);
+      reachBy.set(teamId, r);
+    }
+    return r;
+  };
   for (const compId of competitionsLowestFirst(world)) {
     const comp = world.competitions.find((c) => c.id === compId)!;
     const teamIds = new Set(comp.teamIds.filter((id) => isActive(world, id)));
@@ -50,8 +68,11 @@ export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): Jo
     const rung = Math.min(...callers.map((j) => j.rung));
     const atRung = callers.filter((j) => j.rung === rung);
     const bandOf = (teamId: number): number => BANDS.indexOf(world.teams.find((t) => t.id === teamId)!.resourceBand);
+    // Who he knows first (facts/first-hire.json): chairs on a staff where someone he played for or worked with sits.
+    const known = atRung.filter((j) => reach(j.teamId) > 0).sort((a, b) => reach(b.teamId) - reach(a.teamId) || bandOf(a.teamId) - bandOf(b.teamId) || a.teamId - b.teamId || a.id - b.id);
+    out.push(...known);
     for (let band = 0; band < BANDS.length && out.length < min; band++) {
-      out.push(...atRung.filter((j) => bandOf(j.teamId) === band).sort((a, b) => a.teamId - b.teamId || a.id - b.id));
+      out.push(...atRung.filter((j) => bandOf(j.teamId) === band && !known.includes(j)).sort((a, b) => a.teamId - b.teamId || a.id - b.id));
     }
     if (out.length >= min) break;
   }
