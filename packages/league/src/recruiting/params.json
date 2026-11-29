@@ -2157,9 +2157,8 @@
 "K2.8.2",
 "Perceived penalty of a contact breach"
 ],
-["area.homeParts", 4, 1, 8, "count", "assumption", "T4.6.1", "Slices of the home state, split among several assistants (F-recruiting-area-0006). Assumption pending counts from published assignment lists: flagged"],
-["area.maxParts", 3, 1, 6, "count", "assumption", "T4.6.1", "Most slices any other state is split into (big talent states split among several coaches, F-recruiting-area-0006). Assumption: flagged"],
-["area.pieceShareMax", 0.03, 0.01, 0.2, "ratio", "assumption", "T4.6.1", "A state above this share of college players is split into slices (Texas, Florida, Georgia, California, F-recruiting-area-0006). Assumption: flagged"],
-["area.homeWeight", 3, 1, 6, "ratio", "assumption", "T4.6.1", "Workload weight of a home state slice against its talent share: the program recruits home hardest. Assumption: flagged"]
+["area.homeStaffShare", 0.77, 0.3, 1, "ratio", "assumption", "T4.6.1", "Measured, not assumed: 75 of 97 area assistants hold a home-state piece across 10 published staff lists from 7 publishers (F-recruiting-area-0008, research/recruiting-area-lists.json)"],
+["area.statesCovered", 12, 5, 28, "count", "assumption", "T4.6.1", "Measured: median states a staff covers in 10 published lists, range 5 to 28 (F-recruiting-area-0009)"],
+["area.maxCoachesPerState", 5, 1, 10, "count", "assumption", "T4.6.1", "Measured: median over 10 published lists of the most coaches sharing one state away from home, range 1 to 9 (F-recruiting-area-0010)"]
 ]
 }
