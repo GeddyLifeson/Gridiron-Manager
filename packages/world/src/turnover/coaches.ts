@@ -925,6 +925,9 @@ function seatPool(c: Cycle, s: positions.Staff, seatId: number, headId: number, 
 const onStaff = (s: positions.Staff, id: number): boolean => s.seats.some((x) => x.holderPersonId === id);
 const isHeadAnywhere = (c: Cycle, id: number): boolean => c.ix.heldBy(id).some((j) => j.positionId === HEAD);
 
+/** Chairs held this offseason for the user's applications (userJobsPass fills them later). */
+const HELD = new WeakMap<Cycle, ReadonlySet<number>>();
+
 /** X8.4.2 and K7.6.1: fill each open chair, inside first or from the pool, by the head coach's own ranking. */
 function fillStaff(c: Cycle, teamId: number, v: Views, only?: ReadonlySet<number>): void {
   const head = headJob(c, teamId);
@@ -933,7 +936,8 @@ function fillStaff(c: Cycle, teamId: number, v: Views, only?: ReadonlySet<number
   if (headId === null || (headId === c.world.userPersonId && only === undefined)) return;
   const prospects = prospectsOf(c, teamId);
   let staff = staffOf(c, teamId);
-  const openSeats = staff.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD && (only === undefined || only.has(x.seatId))).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId);
+  const held = only === undefined ? HELD.get(c) : undefined;
+  const openSeats = staff.seats.filter((x) => x.holderPersonId === null && x.positionId !== HEAD && (only === undefined || only.has(x.seatId)) && !held?.has(x.seatId)).sort((a, b) => (b.rung ?? 0) - (a.rung ?? 0) || a.seatId - b.seatId);
   const taken = new Set<number>();
   const staffIdsOf = staff.seats.filter((x) => x.holderPersonId !== null && x.holderPersonId !== headId).map((x) => x.holderPersonId!);
   for (const seat0 of openSeats) {
@@ -941,7 +945,7 @@ function fillStaff(c: Cycle, teamId: number, v: Views, only?: ReadonlySet<number
     const routes = new Map<number, pipeline.Route>();
     const vias = new Map<number, number | null>();
     const decide = (s: positions.Staff, seatId: number): positions.VacancyDecision => {
-      if (only !== undefined && !only.has(seatId)) return { kind: 'post' };
+      if ((only !== undefined && !only.has(seatId)) || held?.has(seatId)) return { kind: 'post' };
       const sp = seatPool(c, s, seatId, headId, staffIdsOf, taken, v, routes, vias);
       if (sp === null) return { kind: 'post' };
       const { opening, panel, listed, inside, job } = sp;
@@ -1117,6 +1121,201 @@ function userStaffPass(c: Cycle): void {
   writeUserStaff(c.world, [...live.values()]);
 }
 
+// ---------- the user applies for jobs (E2.3.3, E2.4.3, S6.4.1; Marlon 2026-11-26 14:26, 14:52) ----------
+// At the offseason pass the chairs he could step into (his rung up to USER_REACH above it, a ladder chair a
+// user may hold, on another team) are held open for USER_HOLD_PASSES weekly passes instead of filling at
+// once, so he sees them on the job market. He applies (`applyForJob`); on the next pass the hiring panel
+// shortlists the field with him in it. Shortlisted, he sits the interview on his screen: the panel's view
+// questions (judged on fit only) and the graded work in the job's own tools. He submits (`submitInterview`);
+// on the next pass the search runs with his answers and grades beside the AI candidates, in the same order
+// and on the same stream every replay. Offered, he accepts or declines (`answerJobOffer`). A held chair he
+// did not apply for fills as usual once the hold ends. All of it is user-only: a world with no user, or a
+// user who never applies, runs as before apart from the held chairs' later fill.
+
+/** Assumption (no source for a user hold): weekly passes a reachable chair waits for his application. */
+export const USER_HOLD_PASSES = 3;
+/** Assumption: rungs above his own he may apply for (S1 ladder: coaches step up one or two rungs at a time). */
+export const USER_REACH = 2;
+/** `LiveWorld.systemState` key of his applications and the held chairs. */
+export const USER_JOBS_KEY = 'world.turnover.userJobs';
+const STREAM_USER_JOBS = 'world.turnover.userJobs';
+
+export type ApplicationStage = 'applied' | 'interview' | 'submitted' | 'offered' | 'accepted' | 'declined' | 'not_shortlisted' | 'not_offered' | 'closed';
+
+export interface UserApplication {
+  readonly seatId: number;
+  readonly teamId: number;
+  readonly season: number;
+  readonly stage: ApplicationStage;
+  /** Set once shortlisted: the opening, the panel (lead first) and the questions it asks. */
+  readonly opening: interviews.Opening | null;
+  readonly panel: readonly number[];
+  readonly slate: readonly string[];
+  /** What he said and his graded work, once submitted. */
+  readonly answers: interviews.Answers;
+  readonly practical: Readonly<Record<string, number>>;
+  /** Pass by which he must submit; an unsubmitted interview goes in as it stands (unfinished work scores 0). */
+  readonly dueTick: number;
+}
+
+export interface HeldChair { readonly seatId: number; readonly teamId: number; readonly untilTick: number }
+export interface UserJobsState { readonly tick: number; readonly held: readonly HeldChair[]; readonly applications: readonly UserApplication[] }
+
+const LIVE: ReadonlySet<ApplicationStage> = new Set(['applied', 'interview', 'submitted', 'offered', 'accepted', 'declined']);
+
+export function userJobsOf(world: LiveWorld): UserJobsState {
+  return (world.systemState.get(USER_JOBS_KEY) as UserJobsState | undefined) ?? { tick: 0, held: [], applications: [] };
+}
+function writeUserJobs(world: LiveWorld, s: UserJobsState): void {
+  world.systemState.set(USER_JOBS_KEY, { tick: s.tick, held: [...s.held].sort((a, b) => a.seatId - b.seatId), applications: [...s.applications].sort((a, b) => a.seatId - b.seatId || a.season - b.season) });
+}
+function setApp(world: LiveWorld, seatId: number, f: (a: UserApplication) => UserApplication): void {
+  const s = userJobsOf(world);
+  writeUserJobs(world, { ...s, applications: s.applications.map((a) => (a.seatId === seatId && LIVE.has(a.stage) ? f(a) : a)) });
+}
+const liveApp = (s: UserJobsState, seatId: number): UserApplication | undefined => s.applications.find((a) => a.seatId === seatId && LIVE.has(a.stage));
+
+/** Apply for a held chair. Taken up on the next pass. */
+export function applyForJob(world: LiveWorld, seatId: number): StaffActResult {
+  const s = userJobsOf(world);
+  const held = s.held.find((h) => h.seatId === seatId);
+  if (world.userPersonId === null) return { ok: false, key: 'apply.no_coach' };
+  if (!held || world.jobs.get(seatId)?.holderPersonId !== null) return { ok: false, key: 'apply.not_open' };
+  if (liveApp(s, seatId)) return { ok: false, key: 'apply.already' };
+  const app: UserApplication = { seatId, teamId: held.teamId, season: world.date.seasonYear, stage: 'applied', opening: null, panel: [], slate: [], answers: {}, practical: {}, dueTick: s.tick + 2 * USER_HOLD_PASSES };
+  writeUserJobs(world, { ...s, applications: [...s.applications, app] });
+  return { ok: true };
+}
+
+/** Hand in his interview: his answer per question (a question left out is declined) and his graded work by task id. */
+export function submitInterview(world: LiveWorld, seatId: number, answers: interviews.Answers, practical: Readonly<Record<string, number>>): StaffActResult {
+  const a = liveApp(userJobsOf(world), seatId);
+  if (!a || a.stage !== 'interview') return { ok: false, key: 'apply.no_interview' };
+  const keep = Object.fromEntries(Object.entries(answers).filter(([q]) => a.slate.includes(q)));
+  setApp(world, seatId, (x) => ({ ...x, stage: 'submitted', answers: keep, practical: { ...practical } }));
+  return { ok: true };
+}
+
+/** Accept or decline an offer; the move happens on the next pass. */
+export function answerJobOffer(world: LiveWorld, seatId: number, accept: boolean): StaffActResult {
+  const a = liveApp(userJobsOf(world), seatId);
+  if (!a || a.stage !== 'offered') return { ok: false, key: 'apply.no_offer' };
+  setApp(world, seatId, (x) => ({ ...x, stage: accept ? 'accepted' : 'declined' }));
+  return { ok: true };
+}
+
+
+/** The chairs he could step into now: open, a ladder chair a user may hold, on another team, his rung up to USER_REACH above. */
+function reachable(c: Cycle, user: number): JobRecord[] {
+  const mine = currentRung(c, user);
+  const ownTeams = new Set(c.ix.heldBy(user).map((j) => j.teamId));
+  const out: JobRecord[] = [];
+  for (const j of c.world.jobs.values()) {
+    if (j.holderPersonId !== null || j.positionId === HEAD || ownTeams.has(j.teamId) || !isActive(c.world, j.teamId)) continue;
+    if (j.rung < mine || j.rung > mine + USER_REACH) continue;
+    const row = positions.CATALOGUE.jobs.find((r) => r.id === j.catalogueId);
+    if (!row || !row.userHoldable || !row.onLadder) continue;
+    out.push(j);
+  }
+  return out.sort((a, b) => a.id - b.id);
+}
+
+/** Offseason, before the staffs fill: hold the chairs he could apply for. */
+function holdForUser(c: Cycle): Set<number> {
+  const user = c.world.userPersonId;
+  if (user === null) return new Set();
+  const s = userJobsOf(c.world);
+  const held = new Map(s.held.map((h) => [h.seatId, h]));
+  for (const j of reachable(c, user)) if (!held.has(j.id)) held.set(j.id, { seatId: j.id, teamId: j.teamId, untilTick: s.tick + USER_HOLD_PASSES });
+  writeUserJobs(c.world, { ...s, held: [...held.values()] });
+  return new Set(held.keys());
+}
+
+/** He as an applicant for one chair: no views to draw (null beliefs), his record and ties as anyone's. */
+function userApplicant(c: Cycle, v: Views, user: number, leadId: number, a: UserApplication | null): interviews.Applicant {
+  return {
+    personId: user, beliefs: null, record: v.record(user) ?? 0.5, tie: v.tie(leadId, user), referrals: referralsOf(v, user, leadId, null),
+    ...(a && a.stage !== 'applied' ? { answers: a.answers, practical: a.practical } : {}),
+  };
+}
+
+/** Every pass: shortlist his applications, run the searches he sat, move him on an accepted offer, release expired holds. */
+function userJobsPass(c: Cycle): void {
+  const user = c.world.userPersonId;
+  const s0 = userJobsOf(c.world);
+  if (user === null || (s0.held.length === 0 && s0.applications.length === 0)) return;
+  const tick = s0.tick + 1;
+  writeUserJobs(c.world, { ...s0, tick });
+  const v = views(c.world);
+  const releases = new Map<number, Set<number>>();
+  const release = (teamId: number, seatId: number): void => { const m = releases.get(teamId) ?? new Set(); m.add(seatId); releases.set(teamId, m); };
+  for (const a of userJobsOf(c.world).applications.filter((x) => LIVE.has(x.stage))) {
+    const job = c.world.jobs.get(a.seatId);
+    if (!job || job.holderPersonId !== null) { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); continue; }
+    const staff = staffOf(c, a.teamId);
+    const headId = headJob(c, a.teamId)?.holderPersonId ?? null;
+    if (headId === null) continue;
+    const staffIds = staff.seats.filter((x) => x.holderPersonId !== null && x.holderPersonId !== headId).map((x) => x.holderPersonId!);
+    if (a.stage === 'applied') {
+      const sp = seatPool(c, staff, a.seatId, headId, staffIds, new Set([user]), v);
+      const panel = panelOf(c, staff, a.seatId);
+      const leadId = panel[0]?.personId ?? headId;
+      const opening = sp?.opening ?? openingOf(staff, positions.seat(staff, a.seatId));
+      const me = userApplicant(c, v, user, leadId, null);
+      const listed = interviews.shortlist(opening, [...(sp?.listed ?? []), me]);
+      if (!listed.some((x) => x.personId === user)) { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'not_shortlisted' })); continue; }
+      setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'interview', opening, panel: panel.map((m) => m.personId), slate: interviews.slate(opening, panel).map((q) => q.id), dueTick: tick + USER_HOLD_PASSES }));
+      continue;
+    }
+    if (a.stage === 'interview' && tick < a.dueTick) continue;
+    if (a.stage === 'interview' || a.stage === 'submitted') {
+      const sp = seatPool(c, staff, a.seatId, headId, staffIds, new Set([user]), v);
+      const panel = panelOf(c, staff, a.seatId);
+      const leadId = panel[0]?.personId ?? headId;
+      const opening = a.opening ?? sp?.opening ?? openingOf(staff, positions.seat(staff, a.seatId));
+      const me: interviews.Applicant = { ...userApplicant(c, v, user, leadId, null), answers: a.answers, practical: a.practical };
+      // He was shortlisted: he stays in the room even if the field has changed since.
+      let room = [...interviews.shortlist(opening, [...(sp?.listed ?? []), me])];
+      if (!room.some((x) => x.personId === user)) room = [...room.slice(0, room.length - 1), me];
+      const sr = stream(c.world.seed, STREAM_USER_JOBS, ['search', a.seatId, a.season]);
+      const prospects = prospectsOf(c, a.teamId);
+      let offeredUser = false;
+      const res = interviews.runSearch({
+        opening, panel, pool: room, stream: sr,
+        offer: (id, read) => {
+          if (id === user) { offeredUser = true; return true; }
+          const o = offerTo(c, job, id, prospects);
+          return sr.chance(possible(interviews.acceptWithFit(staffSearch.acceptChance(o.offer, o.view), read)));
+        },
+      });
+      if (offeredUser) { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'offered' })); continue; }
+      setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'not_offered' }));
+      const who = res.hired;
+      if (who !== null && !onStaff(staff, who)) { hire(c, a.teamId, job, who, offerTo(c, job, who, prospects).offer.years); bump(c, 'staff_hired'); }
+      else release(a.teamId, a.seatId);
+      continue;
+    }
+    if (a.stage === 'accepted') {
+      hire(c, a.teamId, job, user, offerTo(c, job, user, prospectsOf(c, a.teamId)).offer.years);
+      setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' }));
+      continue;
+    }
+    if (a.stage === 'declined') { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); release(a.teamId, a.seatId); }
+  }
+  // Holds that ran out with no live application, or whose chair filled, end.
+  const st = userJobsOf(c.world);
+  const keep: HeldChair[] = [];
+  for (const h of st.held) {
+    const open = c.world.jobs.get(h.seatId)?.holderPersonId === null;
+    if (!open) continue;
+    const app = liveApp(st, h.seatId);
+    if (app || tick < h.untilTick) { keep.push(h); continue; }
+    release(h.teamId, h.seatId);
+  }
+  writeUserJobs(c.world, { ...st, held: keep.filter((h) => !releases.get(h.teamId)?.has(h.seatId)) });
+  for (const [teamId, seats] of [...releases].sort((a, b) => a[0] - b[0])) fillStaff(c, teamId, v, seats);
+}
+
 function offseason(c: Cycle, last: readonly GameResult[]): void {
   const lines = seasonLines(last);
   mainReviews(c, lines);
@@ -1143,6 +1342,7 @@ function offseason(c: Cycle, last: readonly GameResult[]): void {
     const job = headJob(c, teamId);
     if (job?.holderPersonId != null) c.st.heads.set(teamId, newHead(job.holderPersonId, 'hired', 'steady', undefined));
   }
+  HELD.set(c, holdForUser(c));
   for (const teamId of order) fillStaff(c, teamId, v);
   // A second pass catches chairs a later team's hire emptied.
   for (const teamId of order) fillStaff(c, teamId, v);
@@ -1183,6 +1383,7 @@ export function coachMovesStep(b: TurnoverBinding): StepHandler {
     if (st.results === null) { st.results = world.results; st.seen = 0; }
     inSeason(c);
     userStaffPass(c);
+    userJobsPass(c);
     let conf = 0;
     for (const h of st.heads.values()) conf += h.conf.value;
     return { coachOffseason: offseasonRan, heads: st.heads.size, confidenceSum: Math.round(conf * 1000) / 1000, ...c.counts };
