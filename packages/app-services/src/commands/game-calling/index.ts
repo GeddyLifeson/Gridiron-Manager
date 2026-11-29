@@ -13,3 +13,6 @@ export * from './in-game.ts';
 export { specialTeamsSheet, type SpecialMenuGroup, type SpecialMenuItem, type SpecialSheetInputs } from './special-sheet.ts';
 export * from './staff-seat.ts';
 export * from './sheet-caller.ts';
+export * from './adviser.ts';
+export * from './chances.ts';
+export * from './decision-record.ts';
