@@ -37,6 +37,10 @@ export interface FreeAgencyUi {
   phase: 'before_window' | 'negotiating_window' | 'open'; firstWave: boolean; mayExecute: boolean;
   capRoomCents: number; committedCents: number; roomAfterOffersCents: number; rosterCount: number; rosterLimit: number;
   windowCallsUsed: number; windowCalls: number | null; market: readonly UiMarketRow[]; own: readonly UiOwnRow[]; tagsUsed: number;
+  /** The offseason window's market: the stage can be moved on from the screen. */
+  mayAdvance?: boolean;
+  /** The last answer to the user's act (an agent's counter, a refusal), in words. */
+  lastReply?: string | null;
 }
 
 /** What the screen asks the host to do. The host turns each into an app-services free agency command. */
@@ -44,7 +48,9 @@ export type FaIntent =
   | { kind: 'offer'; personId: number; years: number; apyCents: number; guaranteedCents: number }
   | { kind: 'call'; personId: number; emphasis: Emphasis; specificPromise: boolean }
   | { kind: 'tender'; personId: number; level: string }
-  | { kind: 'tag'; personId: number; tag: string };
+  | { kind: 'tag'; personId: number; tag: string }
+  /** The window's next stage: tag window, negotiating window, league year open (C4.2, C8.2.1). */
+  | { kind: 'advance' };
 
 /**
  * The offseason signing list (C8, L5.2.1 roster field; app-services `seatSigningsView`): the free agents the

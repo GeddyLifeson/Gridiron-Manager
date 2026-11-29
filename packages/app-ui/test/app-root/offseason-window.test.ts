@@ -102,9 +102,9 @@ describe('the offseason window in the app', () => {
     room.dispatch({ kind: 'list', personId: b, at: null });
     expect(y.offseason.list('draft', season)).toEqual([a]);
 
-    // Free agency: the signing list over the coming market.
+    // Free agency: the market of the window (tag window first); the signing list stays as the fallback.
     const fa = s.freeAgency!;
-    expect(fa.view()).toBeNull();
+    expect(fa.view()!.phase).toBe('before_window');
     const sv = fa.signings!()!;
     expect(sv.season).toBe(season);
     expect(sv.market.length).toBeGreaterThan(0);
@@ -117,8 +117,7 @@ describe('the offseason window in the app', () => {
     expect(y.offseason.list('signings', season)).toEqual([target]);
     expect(fa.signings!()!.list.map((l) => l.personId)).toEqual([target]);
     const faHtml = renderToStaticMarkup(createElement(Shell, { initialPath: '/team/free-agency', routes: { 'team.free_agency': freeAgencyRoute(fa) } }));
-    expect(faHtml).toContain(`data-signings="${season}"`);
-    expect(faHtml).toContain(`data-listed="${target}"`);
+    expect(faHtml).toContain('data-phase="before_window"');
 
     // The lists reach the world's front office for the seat club, and the first step closes the window.
     expect(y.offseason.boards(world, seat, null)?.draft?.order ?? []).toEqual(say === 'delegated' ? [] : [a]);

@@ -13,7 +13,7 @@ export const PARAMS: ParamFile = {
   module: 'app-services.live-market',
   version: 'ld.1',
   params: [
-    p('live_draft.ai_clock_share', 0.5, 0.05, 1, 'ratio', 'C7.3.1', 'LD-04; test live-draft: AI clubs pick inside their clock'),
+    p('live_draft.ai_clock_share', 0.675, 0.05, 1, 'ratio', 'C7.3.1', 'LD-04; F-dmkt-0011 (2026 round 1: 173 min / 32 picks / 8 min clock), F-dmkt-0012 (2025: 0.65), both 1 of 3; test live-draft: AI clubs pick inside their clock'),
     p('live_draft.gm_voice_weight', 0.5, 0, 1, 'ratio', 'M3.6.2', 'LD-07; the holder GM weighs the user voice (until the GM profile reaches the room)'),
     p('live_draft.chart_floor_value', 0.01, 0.0001, 1, 'grade', 'C7.5.1', 'LD-02; every slot keeps a positive value so totals compare'),
     p('live_draft.offer_horizon_picks', 3, 0, 32, 'count', 'C7.2.3', 'LD-06; offers arrive "while the club is near its pick" (C7.2.3 what the user sees)'),
