@@ -24,7 +24,7 @@ import { world as worldContent } from '@gm/football-content';
 import type { WorldDate, WorldTier } from '@gm/schema';
 import { league as leagueRules } from '@gm/rules-data';
 import type { loop } from '@gm/world';
-import { relationshipStore } from '../relationships/index.ts';
+import { RELATIONSHIPS_KEY, relationshipStore, type RelationshipStore } from '../relationships/index.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -374,7 +374,92 @@ export function lockerRoomWeek(world: LiveWorld, teamId: number, level: string):
   crisis.proposeTriggers(s.crisis, triggers, ctx);
   const r = crisis.crisisWeek(s.crisis, teamId, world.date, ctx);
   s.orders.push(...r.orders);
+  applyOrders(world, teamId);
   return { room, crisesOpened: r.opened, crisesClosed: r.closedIds, triggersDrawn: triggers.length };
+}
+
+// ------------------------------------------------------------------------------------------- the user's crisis acts
+
+/** The crisis act set (G-32 acts.json). */
+export const CRISIS_ACTS = worldContent.CRISIS_CONTENT.acts as unknown as crisis.ActsFile;
+
+/**
+ * The powers the user's head coach holds for crisis acts (L5.2.1, S3): team discipline always (L3, the head coach's
+ * rules), roster and staff when the club's final say for that domain is his job (TeamRecord `finalSay`).
+ */
+export function userPowers(world: LiveWorld, teamId: number): Set<string> {
+  const out = new Set<string>(['discipline']);
+  const me = world.userPersonId;
+  if (me === null) return out;
+  const job = [...world.jobs.values()].find((j) => j.teamId === teamId && j.holderPersonId === me);
+  const fs = world.teams.find((t) => t.id === teamId)?.finalSay;
+  if (job && fs) {
+    if (fs.roster === job.id) out.add('roster');
+    if (fs.staffHiring === job.id) out.add('staff');
+  }
+  return out;
+}
+
+/** The acts each open crisis on the user's team offers him now (L9.3.1): do, or ask the person who holds the power. */
+export function crisisOptions(world: LiveWorld, teamId: number, level: string): { readonly crisisId: number; readonly typeId: string; readonly acts: readonly crisis.OfferedAct[] }[] {
+  const s = lockerRoomState(world);
+  const ctx = crisisContext(world, teamId, level);
+  const powers = userPowers(world, teamId);
+  return crisis.openFor(s.crisis, teamId).map((c) => ({ crisisId: c.id, typeId: c.typeId, acts: crisis.offeredActs(c, ctx, CRISIS_ACTS, powers) }));
+}
+
+/**
+ * The user takes one act on an open crisis (L9.3.1). The engine returns the orders for the owning systems; the
+ * relationship orders are applied at once (`applyOrders`), the rest wait for their owners.
+ */
+export function takeCrisisAct(world: LiveWorld, teamId: number, level: string, crisisId: number, input: crisis.ActInput): { readonly orders: number; readonly applied: number } {
+  const s = lockerRoomState(world);
+  const orders = crisis.takeAct(s.crisis, crisisId, input, world.date, crisisContext(world, teamId, level), CRISIS_ACTS, userPowers(world, teamId));
+  s.orders.push(...orders);
+  return { orders: orders.length, applied: applyOrders(world, teamId) };
+}
+
+/**
+ * The relationship memory each crisis memory class writes (L1.1.2 rows of events.json): the crisis engine names its
+ * own classes; each is the L1 event the bible describes for the same thing (told first, found out, caught lying).
+ */
+const MEMORY_KIND: Readonly<Record<string, string>> = {
+  told_before_found_out: 'told_before_depth_chart',
+  found_out_elsewhere: 'found_out_depth_chart',
+  lied_to_found_out: 'lied_found_out',
+};
+
+/**
+ * Applies the kept orders whose owner is the relationship store (L1.1.1): a `memory` order on its holder's record
+ * about the coach, a `group_memory` order on every team member's (roster for `team`, the team's staff for `staff`).
+ * Orders for owners not kept in a career yet (hours, fan and booster mood, upstairs and knowers memories, owner
+ * events) stay in the queue. Returns how many records changed.
+ */
+export function applyOrders(world: LiveWorld, teamId: number): number {
+  const s = lockerRoomState(world);
+  const store = relationshipStore(world);
+  const records: Record<string, players.RelationshipRecord> = { ...store.records };
+  let changed = 0;
+  const write = (holderId: number, aboutId: number, memoryClass: string, amount: number | null, eventId: number | null): void => {
+    const kind = MEMORY_KIND[memoryClass] ?? memoryClass;
+    try { players.eventKind(kind); } catch { return; }
+    const k = `${holderId}:${aboutId}`;
+    const r = records[k] ?? players.newRecord({ holderId, aboutId, coachPlayerRegard: NEUTRAL_REGARD, season: world.date.seasonYear });
+    records[k] = players.applyEvent(r, { kind, date: world.date, ...(amount === null ? {} : { strength: amount }), eventId }, {}).record;
+    changed++;
+  };
+  const rest: crisis.Order[] = [];
+  for (const o of s.orders) {
+    if (o.kind === 'memory' && MEMORY_KIND[o.memoryClass] !== undefined) write(o.holderId, o.aboutId, o.memoryClass, o.amount, o.sourceEventId);
+    else if (o.kind === 'group_memory' && (o.group === 'team' || o.group === 'staff') && MEMORY_KIND[o.memoryClass] !== undefined) {
+      const ids = o.group === 'team' ? (world.rosters.get(o.teamId) ?? [])
+        : [...world.jobs.values()].filter((j) => j.teamId === o.teamId && j.holderPersonId !== null).map((j) => j.holderPersonId!);
+      for (const id of [...ids].sort((a, b) => a - b)) if (id !== o.aboutId) write(id, o.aboutId, o.memoryClass, o.amount, o.sourceEventId);
+    } else rest.push(o);
+  }
+  s.orders = rest;
+  if (changed) world.systemState.set(RELATIONSHIPS_KEY, { records } satisfies RelationshipStore);
+  return changed;
 }
 
 /** What the career screens may read: the talks given, open crises, and the morale shift today. Never the room flag (trouble.ts). */

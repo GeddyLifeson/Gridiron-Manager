@@ -6,10 +6,11 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { crisis, gameday } from '@gm/career';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
-import { CareerYear, lockerRoomState, lockerRoomWeek, roomGameMods, CRISIS_CATALOGUE, LOCKER_ROOM_KEY } from '../../src/play/index.ts';
+import { CareerYear, lockerRoomState, lockerRoomWeek, roomGameMods, userPowers, CRISIS_CATALOGUE, LOCKER_ROOM_KEY } from '../../src/play/index.ts';
 import { lockerRoom as locker } from '@gm/career';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { resolve, testConsoleConfig } from '../game-calling/fixtures.ts';
+import { relationshipStore } from '../../src/relationships/index.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
@@ -160,5 +161,27 @@ describe('career locker room', () => {
     expect(crisis.openFor(s.crisis, seat)[0]!.typeId).toBe('off_field_incident');
     expect(world.log.size).toBeGreaterThan(logBefore);
     expect(CRISIS_CATALOGUE.crises.length).toBeGreaterThan(0);
-  });
+
+    // L9.3.1: the user's acts. Addressing the team before it finds out writes a told-first memory on every roster
+    // record about him (the relationship store owns it); an act needing roster power he lacks is an ask.
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference' });
+    const opts = y.crisisOptions();
+    expect(opts).toHaveLength(1);
+    const ids = opts[0]!.acts.map((a) => a.act.id);
+    expect(ids).toContain('address_team');
+    const powers = userPowers(world, seat);
+    expect(powers.has('discipline')).toBe(true);
+    for (const a of opts[0]!.acts) if (a.power !== null) expect(a.mode).toBe(powers.has(a.power) ? 'do' : 'ask');
+    const coach = world.userPersonId!;
+    const someone = (world.rosters.get(seat) ?? []).find((id) => id !== coach)!;
+    const before = relationshipStore(world).records[`${someone}:${coach}`]?.trust ?? null;
+    const r = y.takeCrisisAct(opts[0]!.crisisId, { actId: 'address_team', targetIds: [], truthful: true });
+    expect(r.orders).toBeGreaterThan(0);
+    expect(r.applied).toBeGreaterThan(0);
+    const rec = relationshipStore(world).records[`${someone}:${coach}`]!;
+    expect(rec.memories.at(-1)!.kind).toBe('told_before_depth_chart');
+    if (before !== null) expect(rec.trust).toBeGreaterThanOrEqual(before);
+    // Applied orders leave the queue; orders for owners not kept yet stay.
+    expect(lockerRoomState(world).orders.every((o) => !(o.kind === 'group_memory' && o.group === 'team'))).toBe(true);
+  }, 600_000);
 });

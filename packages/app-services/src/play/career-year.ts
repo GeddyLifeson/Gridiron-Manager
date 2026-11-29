@@ -17,7 +17,7 @@
 import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
-import type { gameday } from '@gm/career';
+import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
@@ -28,7 +28,7 @@ import { decodePlain, encodePlain } from './plain.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
-import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, lockerRoomWeek, queueTalks, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
+import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
 
 export interface CareerYearOptions {
   /** The world after the history run (newgame `startCareer`). It is kept and changed in place. */
@@ -309,6 +309,14 @@ export class CareerYear {
     const t = halftimeTalk(this.world, this.seatTeamId, theme, session.game.gameType === 'postseason', session.rules.num('clock.period_length_s'));
     session.halftimeTalk(t.z, t.untilGameMin);
     return t;
+  }
+
+  /** The acts each open crisis on the user's team offers him (L9.3.1). */
+  crisisOptions(): ReturnType<typeof crisisOptions> { return crisisOptions(this.world, this.seatTeamId, this.level); }
+
+  /** The user takes one act on an open crisis (L9.3.1); its relationship orders apply at once. */
+  takeCrisisAct(crisisId: number, input: crisis.ActInput): ReturnType<typeof takeCrisisAct> {
+    return takeCrisisAct(this.world, this.seatTeamId, this.level, crisisId, input);
   }
 
   /** Closes the seat's game played on the console (`season.openGame`): its step, then the world's pass. */
