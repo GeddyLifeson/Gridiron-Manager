@@ -13,7 +13,7 @@ import { isActive } from '../loop/lifecycle.ts';
 import type { LiveWorld, StepContext, StepDigest, StepHandler } from '../loop/types.ts';
 import { groupOf } from '../recruiting/binding.ts';
 import { dayOfWorld, wednesdayOnOrAfter } from '../recruiting/calendar.ts';
-import { gradeContext, levelOfTeam, rosteredSet, specOf, type GradeContext, type Level } from '../turnover/binding.ts';
+import { gradeContext, gradeShare, levelOfTeam, rosteredSet, specOf, type GradeContext, type GradeShare, type Level, type RawLooks } from '../turnover/binding.ts';
 import { PLAYER_SIGNED } from '../turnover/events.ts';
 import { RULE_KEY } from '../turnover/params.ts';
 import {
@@ -38,6 +38,16 @@ interface Pass {
   readonly rules: college.TransferRules;
   readonly counts: Record<string, number>;
   grades: GradeContext | null;
+  /** Rooms sorted by `grades` (team:group to ids), valid while `grades` is: cleared with it on every roster change. */
+  rooms: Map<string, number[]>;
+  /** The same rooms' grades by `grades`, best first (team:group), for counting who is ahead. */
+  roomGrades: Map<string, Float64Array>;
+  /** Person id to recruiting room (position group); positions do not change inside a pass. */
+  readonly groups: Map<number, string | null>;
+  /** Team id to prestige (fixed inside a pass). */
+  prestige: Map<number, number> | null;
+  /** Looks shared by this pass's grade contexts (only rosters move inside a pass); raw looks carry over from earlier passes. */
+  readonly share: GradeShare;
 }
 
 function bump(p: Pass, k: string, by = 1): void { p.counts[k] = (p.counts[k] ?? 0) + by; }
@@ -63,22 +73,73 @@ function eligibleFor(p: Pass, person: PersonRecord, year: number): boolean {
   return (seasons === undefined || e.seasonsOfCompetitionUsed < seasons) && (clock === undefined || year - start < clock);
 }
 
+/** Recruiting room of a player, or null (no position or no room). */
+function groupOfPerson(p: Pass, id: number): string | null {
+  let g = p.groups.get(id);
+  if (g === undefined) {
+    const pos = p.world.people.get(id)?.playing?.position;
+    g = pos === undefined ? null : groupOf(pos);
+    p.groups.set(id, g);
+  }
+  return g;
+}
+
+/** Drop the grade context and everything sorted by it (the rosters or the seen set changed). */
+function invalidate(p: Pass): void { p.grades = null; p.rooms.clear(); p.roomGrades.clear(); }
+
 function grades(p: Pass): GradeContext {
   if (p.grades) return p.grades;
+  p.rooms.clear();
+  p.roomGrades.clear();
   // Entrants are graded as players with college film (T6.3.1: narrower than a high school look), so they
   // count as rostered for the look even after they leave their roster.
   const seen = rosteredSet(p.world);
   for (const e of p.s.cycle?.entries ?? []) if (e.status !== 'pending') seen.add(e.personId);
-  p.grades = gradeContext(p.world, seen);
+  p.grades = gradeContext(p.world, seen, { share: p.share });
   return p.grades;
 }
 
-/** Players of a team in one recruiting room, best observed grade first (the team's own depth order). */
-function room(p: Pass, teamId: number, group: string): number[] {
+/** Players of a team in one recruiting room, roster order (no grades needed). */
+function members(p: Pass, teamId: number, group: string): number[] {
+  return (p.world.rosters.get(teamId) ?? []).filter((id) => groupOfPerson(p, id) === group);
+}
+
+/**
+ * Players of a team in one recruiting room, best observed grade first (the team's own depth order). Kept
+ * until the next roster change; callers must not change the array.
+ */
+function room(p: Pass, teamId: number, group: string): readonly number[] {
   const g = grades(p);
-  return (p.world.rosters.get(teamId) ?? [])
-    .filter((id) => { const pos = p.world.people.get(id)?.playing?.position; return pos !== undefined && groupOf(pos) === group; })
-    .sort((a, b) => g.grade(teamId, b) - g.grade(teamId, a) || a - b);
+  const k = `${teamId}:${group}`;
+  let r = p.rooms.get(k);
+  if (r === undefined) {
+    r = members(p, teamId, group).sort((a, b) => g.grade(teamId, b) - g.grade(teamId, a) || a - b);
+    p.rooms.set(k, r);
+  }
+  return r;
+}
+
+/** How many players of the team's room it grades strictly above `grade`, by binary search over the room's sorted grades. */
+function aheadInRoom(p: Pass, teamId: number, group: string, grade: number): number {
+  const k = `${teamId}:${group}`;
+  let gs = p.roomGrades.get(k);
+  if (gs === undefined) {
+    const g = grades(p);
+    const r = room(p, teamId, group);
+    gs = Float64Array.from(r, (id) => g.grade(teamId, id));
+    p.roomGrades.set(k, gs);
+  }
+  // gs is non-increasing: find the first index whose grade is not above `grade`.
+  let lo = 0, hi = gs.length;
+  while (lo < hi) { const mid = (lo + hi) >>> 1; if (gs[mid]! > grade) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+
+/** How many of `ids` the team grades strictly above `grade`. */
+function countAbove(g: GradeContext, teamId: number, ids: readonly number[], grade: number): number {
+  let n = 0;
+  for (const id of ids) if (g.grade(teamId, id) > grade) n++;
+  return n;
 }
 
 function starters(group: string): number { return param(`starters.${group}`); }
@@ -93,8 +154,7 @@ function winShare(world: LiveWorld, teamId: number, season: number): number | nu
 
 /** T6.2.1 factors for one player from what the world holds; stand-ins are PT-04. */
 function factors(p: Pass, teamId: number, id: number, coachLeft: boolean, year: number): college.RetentionFactors {
-  const pos = p.world.people.get(id)!.playing!.position;
-  const group = groupOf(pos);
+  const group = groupOfPerson(p, id);
   const blocked = group !== null && room(p, teamId, group).indexOf(id) >= starters(group);
   const share = winShare(p.world, teamId, year - 1);
   return {
@@ -180,13 +240,16 @@ function announce(p: Pass, c: PortalCycle, upTo: number): void {
     if (e.status !== 'pending' || e.enteredDay > upTo) continue;
     e.status = 'in_market';
     p.world.rosters.set(e.fromTeamId, (p.world.rosters.get(e.fromTeamId) ?? []).filter((x) => x !== e.personId));
-    p.grades = null;
+    invalidate(p);
     p.ctx.emit({ type: TRANSFER_ENTERED, date: p.world.date, subjects: [pid(e.personId)], payload: { team: e.fromTeamId, via: e.via, day: e.enteredDay }, witnesses: { kind: 'public' }, tier: p.ctx.tierOfTeam(e.fromTeamId) });
     bump(p, 'portal_entered');
   }
 }
 
-function prestigeOf(world: LiveWorld, teamId: number): number { return world.teams.find((t) => t.id === teamId)?.prestige ?? 0; }
+function prestigeOf(p: Pass, teamId: number): number {
+  if (!p.prestige) p.prestige = new Map(p.world.teams.map((t) => [t.id, t.prestige ?? 0]));
+  return p.prestige.get(teamId) ?? 0;
+}
 
 /**
  * PT-07, PT-08: one market Wednesday. Programs with roster room, best prestige first ("programs with money
@@ -197,10 +260,11 @@ function marketDay(p: Pass, c: PortalCycle, day: number): void {
   const market = c.entries.filter((e) => e.status === 'in_market').sort((a, b) => a.personId - b.personId);
   if (market.length === 0) return;
   const g = grades(p);
-  const teams = collegeTeams(p).sort((a, b) => prestigeOf(p.world, b) - prestigeOf(p.world, a) || a - b);
+  const teams = collegeTeams(p).sort((a, b) => prestigeOf(p, b) - prestigeOf(p, a) || a - b);
   const roomLeft = new Map<number, number>();
   for (const t of teams) roomLeft.set(t, specOf(p.b.turnover, p.world, t).rosterLimit - (p.world.rosters.get(t)?.length ?? 0));
   const offers = new Map<number, number[]>();
+  const depthToSign = param('market.depthToSign');
   for (const t of teams) {
     const r = roomLeft.get(t)!;
     if (r <= 0) continue;
@@ -212,8 +276,8 @@ function marketDay(p: Pass, c: PortalCycle, day: number): void {
       // PT-07: a program takes an entrant who would start in his room by its own grade (`market.depthToSign`
       // times starters); the rest of its room it leaves to the next class and walk-ons (T6.3.1).
       const grade = g.grade(t, e.personId);
-      const ahead = room(p, t, group).filter((id) => g.grade(t, id) > grade).length;
-      if (ahead < param('market.depthToSign') * starters(group)) wanted.push({ id: e.personId, grade });
+      const ahead = aheadInRoom(p, t, group, grade);
+      if (ahead < depthToSign * starters(group)) wanted.push({ id: e.personId, grade });
     }
     wanted.sort((a, b) => b.grade - a.grade || a.id - b.id);
     for (const w of wanted.slice(0, Math.min(r, param('market.offersPerWeek')))) offers.set(w.id, [...(offers.get(w.id) ?? []), t]);
@@ -226,9 +290,9 @@ function marketDay(p: Pass, c: PortalCycle, day: number): void {
       const noise = param('choice.noise') * rng.normal();
       if ((roomLeft.get(t) ?? 0) <= 0) continue;
       const group = groupOf(e.position);
-      const depth = group === null ? [] : room(p, t, group);
-      const startsThere = group !== null && depth.filter((id) => g.grade(t, id) > g.grade(t, e.personId)).length < starters(group);
-      const score = param('choice.prestigeWeight') * prestigeOf(p.world, t) + param('choice.roleWeight') * (startsThere ? 1 : 0) + noise;
+      // Only who is in the room counts here (its order is not used), so the room is read as it stands after this day's signings.
+      const startsThere = group !== null && countAbove(g, t, members(p, t, group), g.grade(t, e.personId)) < starters(group);
+      const score = param('choice.prestigeWeight') * prestigeOf(p, t) + param('choice.roleWeight') * (startsThere ? 1 : 0) + noise;
       if (score > bestScore) { best = t; bestScore = score; }
     }
     if (best === null) continue;
@@ -241,7 +305,7 @@ function sign(p: Pass, e: PortalEntry, teamId: number, day: number): void {
   p.world.rosters.set(teamId, [...(p.world.rosters.get(teamId) ?? []), e.personId]);
   e.status = 'signed'; e.toTeamId = teamId; e.signedDay = day;
   p.s.transfers[e.personId] = (p.s.transfers[e.personId] ?? 0) + 1;
-  p.grades = null;
+  invalidate(p);
   p.ctx.emit({ type: PLAYER_SIGNED, date: p.world.date, subjects: [pid(e.personId)], payload: { kind: 'transfer', team: teamId }, witnesses: { kind: 'public' }, tier: p.ctx.tierOfTeam(teamId) });
   bump(p, 'portal_signed');
 }
@@ -278,10 +342,24 @@ function closeCycle(p: Pass, c: PortalCycle): void {
   p.s.cycle = null;
 }
 
+/**
+ * Raw looks kept between passes of one season, per world (not world state: each look carries its inputs and
+ * is redrawn when one differs, so a cold store after a load gives the same grades). Dropped when the season
+ * turns, so it holds one season's looks at most.
+ */
+const RAW_LOOKS = new WeakMap<LiveWorld, { season: number; raw: RawLooks }>();
+
+function rawLooksOf(world: LiveWorld): RawLooks {
+  const season = world.date.seasonYear;
+  let s = RAW_LOOKS.get(world);
+  if (!s || s.season !== season) { s = { season, raw: new Map() }; RAW_LOOKS.set(world, s); }
+  return s.raw;
+}
+
 function passOf(ctx: StepContext, b: PortalBinding): Pass | null {
   const level = portalLevel(b);
   if (level === null) return null;
-  return { ctx, world: ctx.world, b, level, s: portalOf(ctx.world), rules: transferRules(b, level), counts: {}, grades: null };
+  return { ctx, world: ctx.world, b, level, s: portalOf(ctx.world), rules: transferRules(b, level), counts: {}, grades: null, rooms: new Map(), roomGrades: new Map(), groups: new Map(), prestige: null, share: gradeShare(rawLooksOf(ctx.world)) };
 }
 
 /** Before the roster cycle: close a cycle from an earlier season (its market has run out by the new season). */

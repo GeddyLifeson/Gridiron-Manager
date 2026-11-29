@@ -3,7 +3,7 @@
 // all arrive in the read model, and every action is an intent the host turns into a command. The clock is
 // shown, never paused (C7.3.1 rule 5). Grades are the ones the club's staff assigned (MA-48); a player
 // nobody watched shows no grade. Every action is a button, so all of it works by keyboard (Q1.5.2).
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
 import { clockText, dt, TABS, userMayAct, type DraftIntent, type DraftRoomUi, type Tab, type UiBoardLine, type UiPickLabel, type UiStance } from './view.ts';
 
@@ -37,7 +37,18 @@ function pickLabel(p: UiPickLabel): string {
   return p.overall === null ? dt('dr.pickLabel.future', { year: p.year, round: p.round }) : dt('dr.pickLabel.slot', { overall: p.overall });
 }
 
-function Clock({ view }: { view: DraftRoomUi }) {
+/** The clock always runs (C7.3.1 rule 5): while the user's club is on the clock each second goes back to the host. */
+const SECOND_MS = 1000;
+function useClockRuns(running: boolean, onIntent?: (i: DraftIntent) => void): void {
+  useEffect(() => {
+    if (!running || !onIntent) return undefined;
+    const t = setInterval(() => onIntent({ kind: 'tick', seconds: 1 }), SECOND_MS);
+    return () => clearInterval(t);
+  }, [running, onIntent]);
+}
+
+function Clock({ view, readOnly, onIntent }: { view: DraftRoomUi; readOnly?: boolean; onIntent?: (i: DraftIntent) => void }) {
+  useClockRuns(!readOnly && !view.myList && !view.complete && !!view.clock?.userOnClock, onIntent);
   // Before the draft no clock runs yet: the first pick's club is shown, and the user orders his board.
   if (view.myList) {
     const c = view.clock;
@@ -46,6 +57,8 @@ function Clock({ view }: { view: DraftRoomUi }) {
         <strong>{dt('dr.before.title')}</strong>
         {c ? <p className="gm-line">{dt('dr.before.first', { club: c.clubName })}</p> : null}
         <p className="gm-line">{dt(`dr.before.${view.authority.authority}`)}</p>
+        {view.mayStart && !readOnly && onIntent ? <button type="button" onClick={() => onIntent({ kind: 'start' })}>{dt('dr.before.start')}</button> : null}
+        {view.startBlocked ? <p className="gm-line">{view.startBlocked}</p> : null}
       </div>
     );
   }
@@ -250,7 +263,7 @@ export function DraftRoomScreen({ view, tab, readOnly, onTab, onIntent }: DraftR
   if (!view) return <p className="gm-line">{dt('dr.none')}</p>;
   return (
     <div className="dr-screen" data-club={view.clubId} data-authority={view.authority.authority}>
-      <Clock view={view} />
+      <Clock view={view} readOnly={readOnly} onIntent={onIntent} />
       <p data-authority-line="true">{authorityLine(view)}</p>
       {readOnly ? <p className="gm-line">{dt('dr.readOnly')}</p> : null}
       <div className="dr-columns" style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: '12px' }}>

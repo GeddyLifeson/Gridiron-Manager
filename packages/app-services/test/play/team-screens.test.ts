@@ -6,10 +6,10 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { generation, loop, recruiting as wrec, season as seasons, turnover } from '@gm/world';
 import { recruiting as lrec } from '@gm/league';
-import { CareerYear, OffseasonDesk, seatDraftRoomView, seatSigningsView, clubPower, seatPowerInput, seatRecruitingIntent, seatRecruitingView, seatRosterIntent, seatRosterMovesView, submittedList, recruitingRights } from '../../src/play/index.ts';
+import { CareerYear, OffseasonDesk, seatDraftRoomView, seatSigningsView, clubPower, seatPowerInput, seatRecruitingIntent, seatRecruitingView, seatRosterIntent, seatRosterMovesView, submittedList, recruitingRights, seatAssignArea, seatRecruitingAreasView } from '../../src/play/index.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
-import { WORLD_EVENT_TYPES } from '../../src/newgame/event-types.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,7 +31,7 @@ const setupOf = () => generation.createSetup({
 
 function freshWorld(): loop.LiveWorld {
   const app = appWorldContent();
-  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: WORLD_EVENT_TYPES });
+  return loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
 }
 
 /** The app's content cut to 8 pro clubs and 6 schools of one conference (the world tests' `trimmed`). */
@@ -83,7 +83,7 @@ describe('team screens over the career year', () => {
 
   it('shows the recruiting board after the first recruiting day and queues the board acts', () => {
     const app = trimmedApp();
-    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: WORLD_EVENT_TYPES });
+    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
     const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
     while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
     loop.runSeasonPoint(world, pre.systems);
@@ -96,6 +96,32 @@ describe('team screens over the career year', () => {
     expect(y.recruiting.lastDay).not.toBeNull();
     const pool = seatRecruitingView(args, 'pool')!;
     expect(pool.teamId).toBe(seat);
+    // The Area tab (RB-04): the world keeps the user's program planned; the head coach moves a piece at once.
+    const areas = seatRecruitingAreasView(args)!;
+    expect(areas.staff.length).toBeGreaterThan(1);
+    expect(areas.assign).toBe('do_it');
+    const from = areas.staff.find((s) => s.pieces.length > 0)!;
+    const to = areas.staff.find((s) => s.staffId !== from.staffId)!;
+    const piece = from.pieces[0]!.key;
+    expect(seatAssignArea(args, to.staffId, [piece])).toMatchObject({ ok: true, kind: 'done' });
+    expect(seatRecruitingAreasView(args)!.staff.find((s) => s.staffId === to.staffId)!.pieces.map((p) => p.key)).toContain(piece);
+    // An assistant's move is a suggestion: it goes to the head coach's inbox and the AI head coach answers it on the
+    // next recruiting day by the tie rule (RB-05): moved only when the piece is in the taker's home region.
+    const taker = areas.staff.find((s) => s.staffId !== to.staffId && recruitingRights(world, seat, s.staffId).plan === 'suggest')!;
+    const asst = { ...args, userPersonId: taker.staffId };
+    expect(seatRecruitingAreasView(asst)!.assign).toBe('suggest');
+    expect(seatAssignArea(asst, taker.staffId, [piece])).toMatchObject({ ok: true, kind: 'request' });
+    expect(seatRecruitingAreasView(asst)!.requests).toMatchObject([{ pieces: [piece], answer: 'pending' }]);
+    expect(seatRecruitingAreasView(asst)!.staff.find((s) => s.staffId === to.staffId)!.pieces.map((p) => p.key)).toContain(piece);
+    const asked = y.recruiting.lastDay!.day;
+    for (let i = 0; i < 20 && y.recruiting.areaRequests[0]!.answer === 'pending'; i++) y.delegateWeek();
+    const answered = seatRecruitingAreasView(asst)!.requests[0]!;
+    expect(answered.answeredDay!).toBeGreaterThan(asked);
+    const home = (world.people.get(taker.staffId) as { life?: { homeRegion?: string } } | undefined)?.life?.homeRegion;
+    const accepted = home === lrec.parsePiece(piece).region;
+    expect(answered).toMatchObject({ answer: accepted ? 'accepted' : 'declined', reason: accepted ? 'home_ties' : 'no_ties' });
+    const holder = accepted ? taker.staffId : to.staffId;
+    expect(wrec.recruitingOf(world).state.areas![seat]![holder]).toContain(piece);
     const r = wrec.recruitingOf(world);
     const open = Object.values(r.state.prospects).filter((p) => p.classYear === y.recruiting.lastDay!.classYear && r.state.status[p.personId]?.status === 'open');
     expect(open.length).toBeGreaterThan(0);
@@ -110,7 +136,7 @@ describe('team screens over the career year', () => {
 
   it('opens the offseason window at week 0: the user\'s board feeds the draft through the club\'s power arrangement', () => {
     const app = trimmedApp();
-    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, eventTypes: WORLD_EVENT_TYPES });
+    const world = loop.createWorld({ setup: setupOf(), content: app.content, names: app.names, ...worldLogInput() });
     const pre = bindSystems(world, { games: doubleGames, recruiting: true, content: app });
     while (world.week < pre.schedule.weeksInSeason(world)) loop.runWeek(world, pre.systems);
     loop.runSeasonPoint(world, pre.systems);

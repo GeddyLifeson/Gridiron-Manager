@@ -47,6 +47,10 @@ export interface DraftRoomUi {
    * last. Present only while the draft has not started; the board then takes list moves, not picks or stances.
    */
   myList?: readonly number[];
+  /** Before the draft: the draft may be started live, pick by pick, in the room (C7.3.1). */
+  mayStart?: boolean;
+  /** Before the draft: why it cannot start yet (the league year has not opened), in words. */
+  startBlocked?: string | null;
 }
 
 /** What the screen asks the host to do. The host turns each into an app-services draft room command. */
@@ -57,7 +61,11 @@ export type DraftIntent =
   | { kind: 'silent' }
   | { kind: 'answer_offer'; offerId: string; take: boolean }
   /** C7.3.1: between the club's picks, advance to the next relevant moment (the clock keeps running). */
-  | { kind: 'advance' };
+  | { kind: 'advance' }
+  /** Before the draft: start it live in the room (C7.3.1). */
+  | { kind: 'start' }
+  /** The clock always runs (C7.3.1 rule 5): seconds that went by while the user's club was on the clock. */
+  | { kind: 'tick'; seconds: number };
 /** Before the draft: put a prospect on the user's board at `at` (0 = top), or take him off it (`at` null). */
 export type DraftListIntent = { kind: 'list'; personId: number; at: number | null };
 
