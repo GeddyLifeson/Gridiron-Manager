@@ -16,9 +16,9 @@ const view = (over: Partial<CircuitUi> = {}): CircuitUi => ({
   visitsUsed: 4, visitsMax: 30,
   window: { proDayFirst: 52, proDayLast: 21, visitDeadline: 8 },
   prospects: [
-    { personId: 101, name: 'Al Reyes', position: 'CB', school: 'Carver State', mine: true, proDayDaysOut: 40, fortyS: 4.47, watchedByMe: true, staffGrade: '6.8 (some look), your staff, graded 2 workouts', myGrade: 7.1, visited: true,
+    { personId: 101, name: 'Al Reyes', position: 'CB', school: 'Carver State', mine: true, proDayDaysOut: 40, fortyS: 4.47, watchedByMe: true, staffGrade: '6.8 (some look), your staff, graded 2 workouts', myGrade: 7.1, visited: true, local: false,
       notes: ['Drew up his college protection calls on the board without notes', 'Blamed teammates for his bad plays on film'], mental: [{ attribute: 'football_intelligence', text: '7.0 (thin look)' }] },
-    { personId: 102, name: 'Bo Tate', position: 'WR', school: 'Lakeside', mine: false, proDayDaysOut: 33, fortyS: null, watchedByMe: false, staffGrade: null, myGrade: null, visited: false, notes: [], mental: [] },
+    { personId: 102, name: 'Bo Tate', position: 'WR', school: 'Lakeside', mine: false, proDayDaysOut: 33, fortyS: null, watchedByMe: false, staffGrade: null, myGrade: null, visited: false, local: true, notes: [], mental: [] },
   ],
   nextWorkoutDay: 20, nextVisitDay: 52,
   lines: ['board', 'film_review', 'incident', 'install', 'work', 'team'], linesPerInterview: 3, defaultLines: ['board', 'film_review', 'incident'],
