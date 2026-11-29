@@ -255,3 +255,160 @@ describe('one headset model', () => {
     expect(gameManagement.CHANNELS).toEqual(['offense', 'defense', 'special_teams', 'analyst', 'head_coach']);
   });
 });
+
+describe('game-management advice live', () => {
+  const analystWorld = () => {
+    const w = world();
+    const a = { ...job('job:college.analyst', 4, 'whole_team', 'booth', 110), id: 50 };
+    w.jobs.set(a.id, a);
+    return w;
+  };
+  const note = (requestId: number, best: string | null) => ({ requestId, situation: { down: 4 } as never, truth: best === null ? null : { best } });
+  const rules = { num: (k: string) => (k === 'clock.play_clock_s' ? 40 : 0), keys: () => ['clock.play_clock_s'] };
+  const made = (requestId: number, call: unknown) =>
+    ({ type: 'decision_made', decision: { requestId, type: 'snapping_call', side: 0, optionId: null, snappingCall: call, opposingCall: null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 100 } } }) as unknown as GameEvent;
+  const drive = (result: string) => ({ type: 'drive_ended', drive: { side: 0, result } }) as unknown as GameEvent;
+
+  class AdviceScript extends Script {
+    lastDownNotes = new Map<number, ReturnType<typeof note>>();
+    rules = rules;
+  }
+
+  it('opens a card for each last down, grades the confirmed choice against the true best, and fills worked out from the game', () => {
+    const day = seatDayOf(analystWorld(), TEAM, 110, NO_CAP)!;
+    expect(day.line.role).toBe('game_management');
+    const seat = new LiveSeat(day, 1, { headCoach: { analyticsTrust: 1, userTrust: 1 } });
+    const s = new AdviceScript().at(100);
+    s.lastDownNotes.set(7, note(7, 'go'));
+    seat.hear(s);
+    const v = seat.view(100);
+    expect(v.decision).toEqual({ momentId: 7, kind: 'fourth_down', options: ['go', 'punt', 'field_goal'], secondsLeft: 32, sent: null });
+    expect(JSON.stringify(v)).not.toContain('"best"');
+    expect(seat.apply({ type: 'seat.advise', momentId: 7, choice: 'go', reason: 'short' }, 110)).toEqual({ ok: true });
+    expect(seat.view(110).decision?.sent).toBe('go');
+    // The head coach goes for it and the drive ends in a touchdown.
+    s.push(made(7, offenseCall('11')), drive('touchdown'));
+    s.at(140);
+    seat.hear(s);
+    expect(seat.view(140).decision).toBeNull(); // timer ran out: card closed and graded
+    const r = seat.roleRecords.find((x) => x.kind === 'advice')!;
+    expect([r.entry, r.truth, r.grade, r.seconds, r.timeAvailableS, r.workedOut]).toEqual(['go', 'go', 1, 10, 32, true]);
+    expect(seat.followed.get(7)).toBe(true); // full trust: always follows
+  });
+
+  it('a late or missing confirmation is not delivered; a different call leaves worked out unknown', () => {
+    const seat = new LiveSeat(seatDayOf(analystWorld(), TEAM, 110, NO_CAP)!, 1);
+    const s = new AdviceScript().at(0);
+    s.lastDownNotes.set(3, note(3, 'punt'));
+    seat.hear(s);
+    seat.apply({ type: 'seat.advise', momentId: 3, choice: 'punt', reason: '' }, 40); // after the 32 s timer
+    s.lastDownNotes.set(9, note(9, 'go'));
+    s.at(50);
+    seat.hear(s);
+    seat.apply({ type: 'seat.advise', momentId: 9, choice: 'field_goal', reason: '' }, 55);
+    s.push(made(9, offenseCall('11')), drive('downs'));
+    s.final = true;
+    seat.finish(s);
+    const adv = seat.roleRecords.filter((x) => x.kind === 'advice');
+    expect(adv.map((x) => [x.playId, x.entry, x.grade, x.workedOut])).toEqual([[3, null, 0, null], [9, 'field_goal', 0, null]]);
+    expect(seat.followed.size).toBe(0); // no head coach profile given: not drawn
+  });
+
+  it('a seat without the advise right never opens a card', () => {
+    const seat = new LiveSeat(seatDayOf(analystWorld(), TEAM, 104, NO_CAP)!, 1);
+    const s = new AdviceScript().at(0);
+    s.lastDownNotes.set(1, note(1, 'go'));
+    seat.hear(s);
+    expect(seat.view(0).decision).toBeNull();
+  });
+});
+
+describe('substitutions live', () => {
+  const callWith = (personnel: string, players: [number, string][]) => ({ ...offenseCall(personnel), players: players.map(([playerId, role]) => ({ playerId, role })) });
+  const olWorld = () => { const w = world(); const ol = w.jobs.get(7)!; w.jobs.set(7, { ...ol, positionGroup: 'OL' }); return w; };
+  const wrWorld = () => { const w = world(); const wr = w.jobs.get(8)!; w.jobs.set(8, { ...wr, positionGroup: 'WR', holderPersonId: 120 }); return w; };
+  const madeReq = (requestId: number, call: unknown) =>
+    ({ type: 'decision_made', decision: { requestId, type: 'snapping_call', side: 0, optionId: null, snappingCall: call, opposingCall: null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 101 } } }) as unknown as GameEvent;
+  const eleven = (wrs: number[]): [number, string][] => [[1, 'LT'], [2, 'LG'], [3, 'C'], [4, 'RG'], [5, 'RT'], [10, 'Q'], [20, 'R'], [30, 'Y'], ...wrs.map((p, i) => [p, ['X', 'Z', 'H'][i]!] as [number, string])];
+
+  it('maps role labels onto the coach\'s group, opens a task only when his group changes, and grades it in the window', () => {
+    const day = seatDayOf(wrWorld(), TEAM, 120, NO_CAP)!;
+    expect(day.line.role).toBe('position_bench');
+    expect(day.group).toBe('WR');
+    // H is a receiver by label; the host knows 31 is a tight end and 21 a back.
+    const seat = new LiveSeat(day, 1, { groupOf: (p) => (p === 31 ? 'TE' : p === 21 || p === 22 ? 'RB' : undefined) });
+    const s = new Script().at(0).push(madeReq(1, callWith('11', eleven([80, 81, 82]))));
+    seat.hear(s);
+    // First call of the game: his group goes from nobody to three receivers.
+    expect(seat.view(0).sub).toMatchObject({ callId: 1, personnel: '11', onField: [], group: [80, 81, 82], sent: false });
+    seat.apply({ type: 'seat.substitute', sendIn: [80, 81, 82], takeOut: [] }, 2);
+    s.at(10).push(madeReq(2, callWith('11', eleven([80, 81, 82]))));
+    seat.hear(s); // same eleven: no task
+    expect(seat.view(10).sub).toBeNull();
+    // 12 personnel: one receiver comes off for a second tight end; he takes the wrong man off.
+    const twelve: [number, string][] = [...eleven([80, 81]), [31, 'H']];
+    s.at(20).push(madeReq(3, callWith('12', twelve)));
+    seat.hear(s);
+    expect(seat.view(20).sub?.onField).toEqual([80, 81, 82]);
+    seat.apply({ type: 'seat.substitute', sendIn: [], takeOut: [80] }, 22);
+    // 21 personnel and he says nothing: late, so two receivers stay on and the side has 12.
+    s.at(40).push(madeReq(4, callWith('21', [...eleven([80]), [21, 'H'], [22, 'Z']])));
+    s.final = true;
+    seat.finish(s);
+    const subs = seat.roleRecords.filter((r) => r.kind === 'substitution');
+    expect(subs.map((r) => [r.playId, r.grade, r.error, r.truth])).toEqual([[1, 1, null, '80,81,82'], [3, 0, 'wrong', '80,81'], [4, 0, 'late', '80']]);
+    expect(seat.subResults.map((r) => [r.consequence, r.count])).toEqual([['none', 11], ['wrong_player', 11], [expect.stringMatching(/^(foul_too_many|timeout_burned)$/), 12]]);
+    expect(JSON.stringify(seat.view(40))).not.toMatch(/"(required|truth)"/);
+  });
+
+  it('a seat of the other side or without the right gets no substitution task', () => {
+    const ol = new LiveSeat(seatDayOf(olWorld(), TEAM, 106, NO_CAP)!, 1);
+    const s = new Script().at(0).push(decision(0, null, defenseCall('cover3', 4), 'opposing_call'));
+    ol.hear(s);
+    expect(ol.view(0).sub).toBeNull();
+    const booth = new LiveSeat(seatDayOf(olWorld(), TEAM, 104, NO_CAP)!, 1);
+    booth.hear(new Script().at(0).push(madeReq(1, callWith('11', eleven([80, 81, 82])))));
+    expect(booth.view(0).sub).toBeNull();
+  });
+});
+
+describe('corrections between series live', () => {
+  const olWorld = () => { const w = world(); const ol = w.jobs.get(7)!; w.jobs.set(7, { ...ol, positionGroup: 'OL' }); return w; };
+  const line = [[1, 'LT'], [2, 'LG'], [3, 'C'], [4, 'RG'], [5, 'RT'], [10, 'Q'], [80, 'X']].map(([playerId, role]) => ({ playerId, role }));
+  const off = { ...offenseCall('11'), players: line };
+  const truthPlay = (index: number, events: unknown[]) =>
+    ({ type: 'play_resolved', record: { gameId: 1, index, situation: { offense: 0 }, calls: { snapping: off, opposing: defenseCall('cover3', 4) }, truth: { events } } }) as unknown as GameEvent;
+  const driveEnd = { type: 'drive_ended', drive: { side: 0, result: 'punt' } } as unknown as GameEvent;
+  const outAgain = (requestId: number) =>
+    ({ type: 'decision_made', decision: { requestId, type: 'snapping_call', side: 0, optionId: null, snappingCall: off, opposingCall: null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 101 } } }) as unknown as GameEvent;
+
+  it('lists the series\' true causes with decoys, grades corrections given in the window, and checks the failure did not come back', () => {
+    const seat = new LiveSeat(seatDayOf(olWorld(), TEAM, 106, NO_CAP)!, 1);
+    const s = new Script().at(0).push(
+      truthPlay(1, [{ type: 'contest', contest: 'pass_block', winnerId: 90, loserId: 1 }, { type: 'contest', contest: 'run_block', winnerId: 91, loserId: 80 }]),
+      truthPlay(2, [{ type: 'mental_error', playerId: 3, cause: 'communication', form: 'wrong_slide' }]),
+      truthPlay(3, [{ type: 'contest', contest: 'pass_block', winnerId: 92, loserId: 4 }]),
+    );
+    seat.hear(s);
+    expect(seat.view(0).corrections).toEqual([]); // still on the field
+    s.at(10).push(driveEnd);
+    seat.hear(s);
+    const v = seat.view(10);
+    // Three real causes in his group (the receiver's loss is not his), and decoys; no cause ids in the live view.
+    expect(v.corrections).toHaveLength(6);
+    expect(v.correctionsLeft).toBe(2);
+    expect(JSON.stringify(v)).not.toContain('causeId');
+    const lt = v.corrections.find((c) => c.playerId === 1 && c.kind === 'lost_pass_block')!;
+    const c = v.corrections.find((x) => x.playerId === 3 && x.kind === 'mental_communication')!;
+    seat.apply({ type: 'seat.correct', optionId: lt.id, way: 'picture' }, 12);
+    seat.apply({ type: 'seat.correct', optionId: c.id, way: 'words' }, 13);
+    expect(seat.view(13).correctionsLeft).toBe(0);
+    // The unit goes back out; later the left tackle loses again, the center does not repeat.
+    s.at(40).push(outAgain(5), truthPlay(4, [{ type: 'contest', contest: 'pass_block', winnerId: 90, loserId: 1 }]));
+    s.final = true;
+    seat.finish(s);
+    const corr = seat.roleRecords.filter((r) => r.kind === 'correction');
+    expect(corr.map((r) => [r.entry, r.grade, r.workedOut])).toEqual([['1 lost_pass_block (picture)', 1, false], ['3 mental_communication (words)', 1, true]]);
+    expect(seat.corrEffects.every((e) => e.right && e.factor < 1)).toBe(true);
+  });
+});
