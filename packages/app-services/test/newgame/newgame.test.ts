@@ -112,7 +112,7 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect([...started.world.jobs.values()].some((j) => j.holderPersonId === me)).toBe(false);
     const chairs = started.start.firstJobChairs ?? [];
     expect(chairs.length).toBeGreaterThan(0);
-    for (const c of chairs) { const j = started.world.jobs.get(c.seatId)!; expect(j.callsPlays).toBe(true); expect(j.holderPersonId).toBeNull(); }
+    for (const c of chairs) { const j = started.world.jobs.get(c.seatId)!; expect(career.positions.CATALOGUE.position(j.positionId).cascadeKind).toBe(turnover.FIRST_JOB_KIND); expect(j.holderPersonId).toBeNull(); }
     expect(turnover.userJobsOf(started.world).held.map((h) => h.seatId).sort()).toEqual(chairs.map((c) => c.seatId).sort());
     // His background (a college player who stayed on) is logged; facts inside this short history name real staffs and give ties.
     const facts = started.world.log.ofType(loop.USER_BACKGROUND);
