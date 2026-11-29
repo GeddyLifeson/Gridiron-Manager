@@ -361,6 +361,68 @@
      "reason": "First load by the assistant-review facts pass from sources read this session."
     }
    ]
+  },
+  {
+   "id": "F-assistant-review-0012",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Measured rate of assistant coaches fired or not retained per staff slot per offseason, for 12 NFL teams whose head coach stayed (2022->23, 2023->24, 2024->25): 34 of 790 assistant slots, about 4.3 percent a year (lower bound; 95 of 197 departures have no reason found).",
+   "value": 0.043,
+   "unit": "ratio",
+   "validFor": "2022-2025",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, assistant-departures summary.md and tally.csv (research/assistant-departures/, built 2026-11-29 from Wikipedia 2022-2025 season staff boxes for 12 NFL teams plus one news page per departure)",
+     "locator": "summary.md, Headline rates",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-assistant-departure-tally",
+     "primary": false,
+     "quote": "Fired per staff-slot-year: 34 / 790 = 0.043, about 4.3 percent of a staff per offseason.",
+     "value": 0.043
+    }
+   ],
+   "usedBy": [],
+   "notes": "DERIVED from the tally in research/assistant-departures/tally.csv (summary.md has the method). Staff list = Wikipedia end-of-season staff boxes, head coach and strength staff excluded; fired = a news page says fired, dismissed, not retained, contract not renewed or moved on from. LOWER BOUND: 95 of 197 offseason departures have reason unknown. Adding the 14 'separation unclear' rows gives 6.1 percent. By offseason 3.8, 3.8, 5.3 percent; by team 0 (Chiefs, Lions) to 10.9 percent (Browns). ONE derived source, small sample (12 teams x 3 years), page reads are fetch summaries. The share who left after two straight losing years is 0 of 34 because no sample team had two losing years in a row; 10 of 34 came after one losing year. Quote is a line from summary.md, not a web page.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: derived from the assistant-departures tally, one independence group."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0013",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Share of NFL assistant-coach departures that were firings, for 12 teams whose head coach stayed (2022->23 to 2024->25 offseasons): 34 of 197 departures, about 17 percent (33 percent of the 102 departures with a known reason).",
+   "value": 0.173,
+   "unit": "ratio",
+   "validFor": "2022-2025",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, assistant-departures summary.md and tally.csv (research/assistant-departures/, built 2026-11-29 from Wikipedia 2022-2025 season staff boxes for 12 NFL teams plus one news page per departure)",
+     "locator": "summary.md, Headline rates",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-assistant-departure-tally",
+     "primary": false,
+     "quote": "Share of departures that were firings: 34 / 197 = 17.3% of all departures.",
+     "value": 0.173
+    }
+   ],
+   "usedBy": [],
+   "notes": "DERIVED from the tally in research/assistant-departures/tally.csv. Denominator is all 197 offseason departures (3 in-season firings excluded). The 17 percent is a LOWER BOUND because 95 departures have an unknown reason; 34 of 102 known-reason departures is 33 percent. Other known outcomes: 32 promoted elsewhere, 13 lateral moves, 4 retired, 19 unclear or other job. Of the 34 firings, 6 had one year in the 2022-2025 staff-box window, 18 had two or more, 10 unknown (2022->23 boxes start the window). ONE derived source; classifications rest on fetch summaries and some headlines.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: derived from the assistant-departures tally, one independence group."
+    }
+   ]
   }
  ]
 }
