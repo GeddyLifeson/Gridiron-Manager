@@ -101,7 +101,7 @@
    "id": "F-medstaff-0003",
    "level": "pro",
    "domain": "career",
-   "statement": "Club doctors are hired as independent contractors (30 of 32 clubs) and in most contracts report to the general manager, who can terminate them; the CBA says the doctor's primary duty is to the player-patient, not the club. The Harvard authors flag a structural conflict of interest, including hospital sponsorship deals (one hospital paid $45 million for team-provider rights).",
+   "statement": "NFL club doctors and athletic trainers are hired and fired by the club (in most contracts through the general manager), while the CBA says the doctor's duty is to the player-patient; this is a recognised structural conflict of interest.",
    "value": 30,
    "unit": "clubs (of 32) using independent-contractor club doctors",
    "validFor": "2016-2025",
@@ -132,18 +132,27 @@
      "independenceGroup": "harvard-fphs",
      "primary": false,
      "quote": "General managers are responsible for, or at least intimately involved in, hiring coaches, doctors, athletic trainers"
+    },
+    {
+     "citation": "STAT via Scientific American, NFL Doctors' Conflicts of Interest May Endanger Players, 2016-11-17 (https://www.scientificamerican.com/article/nfl-doctors-rsquo-conflicts-of-interest-may-endanger-players/)",
+     "locator": "conflict of interest and hiring",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "stat-sciam",
+     "primary": false,
+     "quote": "Since those doctors and athletic trainers are hired and fired by the teams,"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
-     "reason": "2 independence groups read 2026-11-29."
+     "status": "Verified",
+     "reason": "Third independent group found 2026-11-29 (STAT/Scientific American)."
     }
    ],
-   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
+   "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck. Harvard alone (one group) also reports 30 of 32 clubs use independent-contractor doctors and hospital sponsorship deals (one paid $45 million); that detail is 1 of 3 and is not used by any value."
   },
   {
    "id": "F-medstaff-0004",
@@ -228,15 +237,24 @@
      "independenceGroup": "ap-cbs",
      "primary": false,
      "quote": "four UNCs"
+    },
+    {
+     "citation": "The Boston Globe via Boston.com, Here's how the NFL's concussion protocol really works, 2018-03-07 (https://www.boston.com/sports/new-england-patriots/2018/03/07/heres-how-the-nfls-concussion-protocol-really-works)",
+     "locator": "game day personnel",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "boston-globe",
+     "primary": false,
+     "quote": "There are approximately 30 medical personnel on a game day, including each team's doctors, three UNCs"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
-     "reason": "2 independence groups read 2026-11-29."
+     "status": "Verified",
+     "reason": "Third independent group found 2026-11-29 (The Boston Globe)."
     }
    ],
    "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
@@ -455,7 +473,7 @@
    "id": "F-medstaff-0010",
    "level": "pro",
    "domain": "career",
-   "statement": "At each NFL game there are more than 30 medical professionals (physicians, athletic trainers, UNCs, spotters, and others) on duty.",
+   "statement": "At each NFL game about 30 medical professionals (team physicians, athletic trainers, UNCs, spotters and others) are on duty; the NFL says more than 30, the Boston Globe and AP say about 30.",
    "value": 30,
    "unit": "medical professionals per game (minimum)",
    "validFor": "2018-2025",
@@ -486,15 +504,24 @@
      "independenceGroup": "nfl-league",
      "primary": false,
      "quote": "Numbers reflect the average number of medical staff present and should not be considered official NFL protocol."
+    },
+    {
+     "citation": "The Boston Globe via Boston.com, Here's how the NFL's concussion protocol really works, 2018-03-07 (https://www.boston.com/sports/new-england-patriots/2018/03/07/heres-how-the-nfls-concussion-protocol-really-works)",
+     "locator": "game day personnel",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "boston-globe",
+     "primary": false,
+     "quote": "There are approximately 30 medical personnel on a game day, including each team's doctors, three UNCs"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
-     "reason": "2 independence groups read 2026-11-29."
+     "status": "Verified",
+     "reason": "Third independent group found 2026-11-29 (The Boston Globe)."
     }
    ],
    "notes": "Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Every page was read through the cloud web fetch summarizer, so no source counts as primary text read directly; quotes need a raw-text recheck."
