@@ -375,11 +375,12 @@ export function freeAgentPreview(world: LiveWorld): number[] {
  * (`letWalk`, K7.4.1 rule 3); the ones it does not keep join the market. Empty in a world without contracts,
  * where nobody's contract runs out.
  */
-export function pendingFreeAgents(world: LiveWorld): { readonly personId: number; readonly teamId: number }[] {
+export function pendingFreeAgents(world: LiveWorld, b: TurnoverBinding): { readonly personId: number; readonly teamId: number }[] {
   const season = world.date.seasonYear;
   const out: { personId: number; teamId: number }[] = [];
   for (const c of contractsOf(world).active) {
-    if (lastYear(c) >= season || levelOfTeam(world, c.teamId) !== 'pro') continue;
+    // A league with a seasons-of-competition limit (college) has no free agency (P1.3.3: the rule key, not the level).
+    if (lastYear(c) >= season || b.rule(levelOfTeam(world, c.teamId), 'eligibility.seasons_of_competition') !== undefined) continue;
     if (!(world.rosters.get(c.teamId) ?? []).includes(c.personId) || !available(world, c.personId)) continue;
     out.push({ personId: c.personId, teamId: c.teamId });
   }

@@ -199,7 +199,7 @@ export function seatSigningsView(a: SeatDraftArgs): SeatSigningsView | null {
   const season = w.date.seasonYear;
   const fa = turnover.freeAgentPreview(w);
   // Pending free agents of other clubs: listed now, signed only if their club lets them walk when the pass runs.
-  const pending = new Map(turnover.pendingFreeAgents(w).filter((p) => p.teamId !== a.teamId).map((p) => [p.personId, p.teamId]));
+  const pending = new Map(turnover.pendingFreeAgents(w, a.binding).filter((p) => p.teamId !== a.teamId).map((p) => [p.personId, p.teamId]));
   const names = clubNames(w);
   const mine = a.desk.list('signings', season);
   const at = new Map(mine.map((id, i) => [id, i + 1]));

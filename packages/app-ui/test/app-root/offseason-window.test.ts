@@ -109,7 +109,7 @@ describe('the offseason window in the app', () => {
     expect(sv.season).toBe(season);
     expect(sv.market.length).toBeGreaterThan(0);
     // Pending free agents of other clubs show with the club that may still keep them (C8.1.1); none of the seat's own.
-    const pending = turnover.pendingFreeAgents(world);
+    const pending = turnover.pendingFreeAgents(world, y.turnoverBinding);
     expect(sv.market.some((m) => m.pendingFrom !== null)).toBe(true);
     for (const m of sv.market) if (m.pendingFrom !== null) expect(pending.find((p) => p.personId === m.personId)?.teamId).not.toBe(seat);
     const target = sv.market[0]!.personId;
