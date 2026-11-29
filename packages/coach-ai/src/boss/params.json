@@ -355,12 +355,12 @@
   ],
   [
    "floor_base",
-   30,
+   49,
    0,
    80,
    "points",
    "assumption",
-   "S4.5.1 (the boss's standards floor)",
+   "S4.5.1 (the boss's standards floor): calibrated so the career's not-renewed share per assistant review (seasons 2+, two-season rule) is 4.3 percent, F-assistant-review-0012 (1 of 3); floor 64 at standards 50. Measured with app-services/test/play/tools/boss-floor-measure.ts, research/assistant-departures/calibration.md",
    "boss test 'decision'"
   ],
   [
