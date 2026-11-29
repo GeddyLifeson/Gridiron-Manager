@@ -189,10 +189,10 @@
       "id": "F-coach-effect-0005",
       "level": "both",
       "domain": "measured-rate",
-      "statement": "Head coaches explain about 20 to 30 percent of variation in team results; the share is larger in college football (point margin 0.292) than in the NFL (0.231).",
+      "statement": "Head coaches explain a share of the season-to-season variation in team point margin, and the share is larger in college football than in the NFL: 0.292 vs 0.231 over 1900/1922-2016 (Berry and Fowler), 0.15 vs 0.09 over 2001-2017 by the same method on other data (computed here). In points, one coach SD is about 4.6 points a game in FBS and 1.9 in the NFL (2001-2017), partly because college margins vary twice as much.",
       "value": 1.12,
       "unit": "college/NFL ratio of coach effect SD (sqrt of 0.292/0.231)",
-      "validFor": "NFL 1922-2016, college football 1900-2016",
+      "validFor": "NFL 1922-2016 and 2001-2017, college football 1900-2016 and FBS 2001-2017",
       "sources": [
         {
           "citation": "Berry and Fowler, \"How Much Do Coaches Matter?,\" MIT Sloan Sports Analytics Conference 2019 research paper (https://cdn.prod.website-files.com/68d6be744d7efccc2207f571/68d6be744d7efccc2207faa9_Do-Coaches-Matter.pdf)",
@@ -202,16 +202,30 @@
           "independenceGroup": "berry-fowler",
           "primary": false,
           "quote": "the estimated effects are larger for college football than for professional football"
+        },
+        {
+          "citation": "Gridiron Manager recomputation: Berry and Fowler RIFLE method (rifle.py) on nflverse games.csv (https://github.com/nflverse/nfldata), cfbfastR-data FBS schedules (https://github.com/sportsdataverse/cfbfastR-data) and Wikidata head coach (P286) of college team-season items (query.wikidata.org), facts/coach-effect-build/college-vs-pro/measure.py, run 2026-11-29",
+          "locator": "results.json: RIFLE point margin, 2001-2017, 2000 permutations, effect size from 200 simulations per share step: FBS r2 .598 vs permuted .547, prop .147 (p < .001, 2011 team-seasons, 344 coaches); NFL r2 .463 vs .432, prop .093 (p .078, 543 team-seasons, 111 coaches); NFL 1999-2025 prop .108 (p .009). College/NFL SD ratio 1.26 (1.17 against NFL 1999-2025)",
+          "dateRead": "2026-11-29",
+          "howRead": "dataset computed",
+          "independenceGroup": "gridiron-rifle-recompute",
+          "primary": false,
+          "quote": "cfb_2001_2017 prop 0.147; nfl_2001_2017 prop 0.093"
         }
       ],
       "usedBy": [],
-      "notes": "One study (MIT Sloan Ideas Made to Matter, Coaching matters, reports the same paper, so it is not a second source; Berry and Fowler 2021, Science Advances, doi 10.1126/sciadv.abe3404, is the same authors). Searched OpenAlex, Consensus and the web on 2026-11-29 for an independent college versus pro comparison: none found (Adler, Berry and Doherty 2012 and Maxcy 2013 study college coaching changes and efficiency only, with no pro comparison). Team results, not player development; kept for the bible open question whether college coaches should have a wider range.",
-      "status": "1 of 3",
+      "notes": "One study (MIT Sloan Ideas Made to Matter, Coaching matters, reports the same paper, so it is not a second source; Berry and Fowler 2021, Science Advances, doi 10.1126/sciadv.abe3404, is the same authors). Searched OpenAlex, Consensus and the web on 2026-11-29 for an independent college versus pro comparison: none found (Adler, Berry and Doherty 2012 and Maxcy 2013 study college coaching changes and efficiency only, with no pro comparison). Team results, not player development; kept for the bible open question whether college coaches should have a wider range. Second source is OUR OWN derived estimate (facts/coach-effect-build/college-vs-pro/measure.py), not a published study: Berry and Fowler's method reimplemented on different data (nflverse games with head coach per game; cfbfastR-data FBS scores; Wikidata head coach P286 of each college team-season, 97 percent of FBS-vs-FBS team-seasons covered 2001-2017, thin after 2017 so later years are left out). It is a separate analysis of the same question, so a reader may discount it; it agrees on direction (college larger) but finds smaller shares than Berry and Fowler in the modern window (their 1922-2016 NFL sample is longer and older), and the NFL share alone is not significant at 5 percent in 2001-2017 (p .078; p .009 over 1999-2025). Value 1.12 (Berry and Fowler) is kept; our SD ratio is 1.17 to 1.26. Mid-season coach changes: the season goes to the coach with most games (NFL) or the single Wikidata coach (college); dropping NFL multi-coach seasons gives prop .099. Sports-Reference refused automated requests and the Wikipedia API rate-limited, so neither was used.",
+      "status": "2 of 3",
       "statusHistory": [
         {
           "date": "2026-11-29",
           "status": "1 of 3",
           "reason": "First entry: sources read in the open-network cloud environment."
+        },
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "Own recomputation added (Berry and Fowler method on nflverse, cfbfastR-data and Wikidata, 2001-2017); a derived estimate, not a published study."
         }
       ]
     },

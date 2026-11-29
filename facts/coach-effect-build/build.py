@@ -34,6 +34,7 @@ MSSW = 'Muehlheusser, Schneemann, Sliwka and Wallmeier, "The Contribution of Man
 KOSCH = 'Koschmann, "How Coaching Ability Moderates Player Incentives to Perform: A Hierarchical Bayesian Approach of the NFL," Journal of Sport Management 33(4), 2019, 331-342, doi 10.1123/jsm.2018-0117 (abstract via OpenAlex API: https://api.openalex.org/works/doi:10.1123/jsm.2018-0117)'
 BRAD = 'J.C. Bradbury, "The Mazzone Effect Revisited," The Baseball Analysts, 2005-03-17 (https://baseballanalysts.com/archives/2005/03/the_mazzone_eff_1.php)'
 BUZZ = 'Buzzacchi, Caviggioli, Milone and Scotti, "Impact and Efficiency Ranking of Football Managers in the Italian Serie A: Sport and Financial Performance," Journal of Sports Economics 22(7), 2021, 744-776, doi 10.1177/15270025211012053 (accepted manuscript: https://iris.polito.it/bitstream/11583/2897632/1/ItalianFootballManagers_accepted_share.pdf)'
+OWN = 'Gridiron Manager recomputation: Berry and Fowler RIFLE method (rifle.py) on nflverse games.csv (https://github.com/nflverse/nfldata), cfbfastR-data FBS schedules (https://github.com/sportsdataverse/cfbfastR-data) and Wikidata head coach (P286) of college team-season items (query.wikidata.org), facts/coach-effect-build/college-vs-pro/measure.py, run 2026-11-29'
 BELL = 'Bell, Brooks and Markham, "The performance of football club managers: skill or luck?," Economics & Finance Research 1(1), 2013, 19-30, doi 10.1080/21649480.2013.768829 (open copy: https://centaur.reading.ac.uk/30997/1/21649480%252E2013%252E768829.pdf)'
 MIT = 'MIT Sloan, "Coaching matters," Ideas Made to Matter (https://mitsloan.mit.edu/ideas-made-to-matter/coaching-matters)'
 
@@ -78,13 +79,14 @@ rows = [
   'usedBy': [],
   'notes': 'Two independent groups agree that NFL coaching changes individual player performance. The quarterback and offensive coordinator part rests on Pitts and Evans alone; their 2020 defensive coordinator paper (Journal of Sports Economics 21(5), doi 10.1177/1527002520916220) agrees but is the same group, and Evans et al. 2024 (American Economist, doi 10.1177/05694345241292611) studies other QB development factors. Searched OpenAlex, Consensus and the web on 2026-11-29: no other NFL coordinator or position coach study found. Berry and Fowler 2019 name coordinator and quarterback effects as untested future work. Pitts and Evans full text is behind the Wiley bot wall; effect sizes not read.'},
  {'id': 'F-coach-effect-0005', 'level': 'both', 'domain': 'measured-rate',
-  'statement': 'Head coaches explain about 20 to 30 percent of variation in team results; the share is larger in college football (point margin 0.292) than in the NFL (0.231).',
-  'value': 1.12, 'unit': 'college/NFL ratio of coach effect SD (sqrt of 0.292/0.231)', 'validFor': 'NFL 1922-2016, college football 1900-2016',
+  'statement': 'Head coaches explain a share of the season-to-season variation in team point margin, and the share is larger in college football than in the NFL: 0.292 vs 0.231 over 1900/1922-2016 (Berry and Fowler), 0.15 vs 0.09 over 2001-2017 by the same method on other data (computed here). In points, one coach SD is about 4.6 points a game in FBS and 1.9 in the NFL (2001-2017), partly because college margins vary twice as much.',
+  'value': 1.12, 'unit': 'college/NFL ratio of coach effect SD (sqrt of 0.292/0.231)', 'validFor': 'NFL 1922-2016 and 2001-2017, college football 1900-2016 and FBS 2001-2017',
   'sources': [
    src(BF, 'Tables 2 and 3, point margin prop: NFL .231, college football .292', 'berry-fowler', 'the estimated effects are larger for college football than for professional football'),
+   src(OWN, 'results.json: RIFLE point margin, 2001-2017, 2000 permutations, effect size from 200 simulations per share step: FBS r2 .598 vs permuted .547, prop .147 (p < .001, 2011 team-seasons, 344 coaches); NFL r2 .463 vs .432, prop .093 (p .078, 543 team-seasons, 111 coaches); NFL 1999-2025 prop .108 (p .009). College/NFL SD ratio 1.26 (1.17 against NFL 1999-2025)', 'gridiron-rifle-recompute', 'cfb_2001_2017 prop 0.147; nfl_2001_2017 prop 0.093', how='dataset computed'),
   ],
   'usedBy': [],
-  'notes': 'One study (MIT Sloan Ideas Made to Matter, Coaching matters, reports the same paper, so it is not a second source; Berry and Fowler 2021, Science Advances, doi 10.1126/sciadv.abe3404, is the same authors). Searched OpenAlex, Consensus and the web on 2026-11-29 for an independent college versus pro comparison: none found (Adler, Berry and Doherty 2012 and Maxcy 2013 study college coaching changes and efficiency only, with no pro comparison). Team results, not player development; kept for the bible open question whether college coaches should have a wider range.'},
+  'notes': 'One study (MIT Sloan Ideas Made to Matter, Coaching matters, reports the same paper, so it is not a second source; Berry and Fowler 2021, Science Advances, doi 10.1126/sciadv.abe3404, is the same authors). Searched OpenAlex, Consensus and the web on 2026-11-29 for an independent college versus pro comparison: none found (Adler, Berry and Doherty 2012 and Maxcy 2013 study college coaching changes and efficiency only, with no pro comparison). Team results, not player development; kept for the bible open question whether college coaches should have a wider range. Second source is OUR OWN derived estimate (facts/coach-effect-build/college-vs-pro/measure.py), not a published study: Berry and Fowler\'s method reimplemented on different data (nflverse games with head coach per game; cfbfastR-data FBS scores; Wikidata head coach P286 of each college team-season, 97 percent of FBS-vs-FBS team-seasons covered 2001-2017, thin after 2017 so later years are left out). It is a separate analysis of the same question, so a reader may discount it; it agrees on direction (college larger) but finds smaller shares than Berry and Fowler in the modern window (their 1922-2016 NFL sample is longer and older), and the NFL share alone is not significant at 5 percent in 2001-2017 (p .078; p .009 over 1999-2025). Value 1.12 (Berry and Fowler) is kept; our SD ratio is 1.17 to 1.26. Mid-season coach changes: the season goes to the coach with most games (NFL) or the single Wikidata coach (college); dropping NFL multi-coach seasons gives prop .099. Sports-Reference refused automated requests and the Wikipedia API rate-limited, so neither was used.'},
  {'id': 'F-coach-effect-0006', 'level': 'pro', 'domain': 'measured-rate',
   'statement': 'The best and worst MLB pitching coaches sit a few tenths of a run per nine innings from average: about 0.15 to 0.45 runs of FIP for the best and worst coaches 1993-2012, and about 0.4 (starters) to 0.6 (all pitchers) earned runs for the best-known one, Leo Mazzone (against league ERA and FIP near 4 to 4.4, so roughly 4 to 15 percent).',
   'validFor': 'MLB 1991-2012',
@@ -103,13 +105,15 @@ rows = [
   ],
   'usedBy': [], 'notes': 'Team results under head managers, not development. Three independent author groups and leagues. The raw Serie A and Premier League estimates carry sampling noise that widens the spread, so the Bundesliga 0.30 is kept as the value; Buzzacchi et al. say their result is in line with Muehlheusser et al.'},
 ]
+REASON = {'F-coach-effect-0005': 'Own recomputation added (Berry and Fowler method on nflverse, cfbfastR-data and Wikidata, 2001-2017); a derived estimate, not a published study.'}
 FIRST = {'F-coach-effect-0004': '1 of 3', 'F-coach-effect-0005': '1 of 3', 'F-coach-effect-0006': '1 of 3', 'F-coach-effect-0007': '1 of 3'}
 for r in rows:
     r['status'] = status(r)
     first = FIRST.get(r['id'], r['status'])
     r['statusHistory'] = [{'date': D, 'status': first, 'reason': 'First entry: sources read in the open-network cloud environment.'}]
     if first != r['status']:
-        r['statusHistory'].append({'date': D, 'status': r['status'], 'reason': 'Independent sources added (second sourcing pass).'})
+        reason = REASON.get(r['id'], 'Independent sources added (second sourcing pass).')
+        r['statusHistory'].append({'date': D, 'status': r['status'], 'reason': reason})
 out = os.path.join(os.path.dirname(__file__), '..', 'coach-effect.json')
 json.dump({'domain': 'measured-rate', 'rows': rows}, open(out, 'w'), indent=2, ensure_ascii=False)
 open(out, 'a').write('\n')
