@@ -14,7 +14,7 @@
 // Decisions (DC-01 to DC-07, DECISIONS.md):
 //   DC-01 one place a day per coach; a pro day takes the day, a private workout takes the day.
 //   DC-02 AI assistants on the user's club fill their days with the pro days richest in their group's
-//         prospects; other clubs' staffs keep the world's own look (gradeContext) and run no circuit.
+//         prospects; every other pro club's staff does the same in the world (turnover circuit.ts, TO-40).
 //   DC-03 local prospects (uncapped visits, F-draft-circuit-0002) wait for club and school geography.
 //   DC-04 private workouts run after the last pro day up to the eve of the draft (the NFL "at any location"
 //         date was not readable).
@@ -203,7 +203,7 @@ export function openCircuit(ctx: CircuitContext): CircuitState | null {
   }
   const proDays: ProDay[] = [...bySchool.keys()].sort((a, b) => a - b).map((schoolTeamId) => ({
     id: `pd:${schoolTeamId}`, schoolTeamId, schoolName: nameOfTeam(w, schoolTeamId),
-    daysOut: stream(w.seed, 'career', [STREAM, 'pro_day', pre.season, schoolTeamId]).int(PRO_DAY_LAST_DAYS, PRO_DAY_FIRST_DAYS),
+    daysOut: turnover.proDayOf(w, pre.season, schoolTeamId), // one calendar for every club (TO-40)
     prospectIds: bySchool.get(schoolTeamId)!,
   })).sort((a, b) => b.daysOut - a.daysOut || a.schoolTeamId - b.schoolTeamId);
   let st: CircuitState = { version: 1, season: pre.season, teamId: ctx.teamId, proDays, trips: [], looks: {}, forty: {}, userGrades: {} };

@@ -84,6 +84,22 @@ describe('the pro staff\'s draft circuit', () => {
       expect(new Set(days).size).toBe(days.length);
     }
     expect(openCircuit(y.circuitContext())).toBe(st); // opened once a year
+    // TO-40: every other pro club's staff works the circuit too, so its look at a prospect it saw is tighter; the user's club is left to its own circuit.
+    {
+      const pool = turnover.draftPreview(world, y.turnoverBinding, 'pro')!.pool;
+      const clubs = turnover.draftingClubs(world, y.turnoverBinding);
+      const bare = turnover.gradeContext(world, turnover.rosteredSet(world));
+      const withCircuit = turnover.gradeContext(world, turnover.rosteredSet(world), { prospects: pool, circuitTeams: clubs });
+      const other = [...clubs].find((t) => t !== seat)!;
+      const cal = turnover.circuitCalendar(world, world.date.seasonYear, pool);
+      expect(cal.days.every((d) => d.daysOut >= PRO_DAY_LAST_DAYS && d.daysOut <= PRO_DAY_FIRST_DAYS)).toBe(true);
+      const seen = turnover.clubCircuitLooks(world, other, cal);
+      expect(seen.size).toBeGreaterThan(0);
+      const pid = [...seen.keys()][0]!;
+      expect(withCircuit.belief(other, pid).variance).toBeLessThan(bare.belief(other, pid).variance);
+      expect(withCircuit.belief(seat, pid)).toEqual(bare.belief(seat, pid));
+      expect(st.proDays.map((d) => d.daysOut).sort()).toEqual(cal.days.map((d) => d.daysOut).sort());
+    }
     // The user's circuit: the pro day richest in his group's prospects.
     const view = userCircuit(y.circuitContext())!;
     const best = [...view.proDays].sort((a, b) => b.mine - a.mine)[0]!;

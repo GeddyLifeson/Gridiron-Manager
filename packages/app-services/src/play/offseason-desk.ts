@@ -162,7 +162,7 @@ export function seatDraftRoomView(a: SeatDraftArgs): DraftRoomView | null {
   const pre = turnover.draftPreview(w, a.binding, level);
   if (!pre) return null;
   const state = draft.openDraft({ ledger: pre.ledger, order: pre.selections, pool: pre.pool, userClubId: a.teamId, startSec: 0 }, pre.rules);
-  const grades = turnover.gradeContext(w, turnover.rosteredSet(w));
+  const grades = turnover.gradeContext(w, turnover.rosteredSet(w), { prospects: pre.pool, circuitTeams: turnover.draftingClubs(w, a.binding) });
   const consensus = ranks(pre.pool, (id) => grades.publicGrade(id));
   const consensusRank = new Map(consensus.map((id, i) => [id, i + 1]));
   const staff = ranks(pre.pool, (id) => grades.grade(a.teamId, id));
