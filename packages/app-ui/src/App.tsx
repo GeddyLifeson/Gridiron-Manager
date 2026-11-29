@@ -4,13 +4,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   WorldService, runGolden, compareGolden, goldenInputs, VERSIONS,
-  type Platform, type WorldSummaryModel, type GoldenReport, newgame,
+  type Platform, type WorldSummaryModel, type GoldenReport, newgame, type play,
 } from '@gm/app-services';
 import { NewGameFlow } from './screens/new-game/index.ts';
 import { SoundStageCaptions, type SoundStage } from './audio/stage/index.ts';
 import { CareerRoot, firstTeamKey, resolverFor, startCareerSeason, type CareerPort, type LeagueContent } from './app-root/index.ts';
 import { DEFAULT_KEYMAP } from './shell/keymap.ts';
-import { gameCalling, type gameCallingCommands } from '@gm/app-services';
+import type { gameCallingCommands } from '@gm/app-services';
 
 export interface AppProps {
   platform: Platform;
@@ -25,6 +25,8 @@ export interface AppProps {
   quickCareer?: 'pro' | 'college' | null;
   /** Shows the phase 0 developer panels (the shell sets it from ?dev=1). Off for players. */
   devTools?: boolean;
+  /** Where the season's other games are played: the shell's Web Worker pool (P2.1.2). Absent plays them in place. */
+  weekPool?: play.WeekPool;
   /**
    * The new-game flow (coach, history length, the past played, review, rerun, start). Absent keeps the
    * phase 0 new-career box. `onStart` belongs to the career root; without one the phase 0 world opens.
@@ -61,17 +63,17 @@ function randomSeedHex(): string {
   return a.toString(16).padStart(8, '0') + (b >>> 0).toString(16).padStart(8, '0');
 }
 
-export function App({ platform, golden, soundStage = null, newGame, leagueContent, consoleConfig, quickCareer = null, devTools = false }: AppProps) {
+export function App({ platform, golden, soundStage = null, newGame, leagueContent, consoleConfig, quickCareer = null, devTools = false, weekPool }: AppProps) {
   // A host without the new-game flow is the phase 0 build itself: its panels stay.
   const devPanels = devTools || !newGame;
   const [career, setCareer] = useState<CareerPort | null>(null);
   useEffect(() => {
     if (!quickCareer || !leagueContent || career) return;
-    const setup = consoleConfig ?? ((id: string, gameId: string) => gameCalling.staffConsoleConfig(id, gameId, DEFAULT_KEYMAP.bindings));
     const ruleSetId = RULE_SET_OF[quickCareer];
+    // Without a host override the console calls from the football desk's sheets (the staff's draft, as edited).
     setCareer(startCareerSeason(leagueContent, { level: quickCareer, ruleSetId, seasonYear: 2026, seedHex: randomSeedHex(), seat: { key: firstTeamKey(leagueContent, quickCareer) } },
-      { consoleConfig: (gameId) => setup(ruleSetId, gameId), resolve: resolverFor(DEFAULT_KEYMAP.bindings) }));
-  }, [quickCareer, leagueContent, consoleConfig, career]);
+      { ...(consoleConfig ? { consoleConfig: (gameId: string) => consoleConfig(ruleSetId, gameId) } : {}), resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings, ...(weekPool ? { pool: weekPool } : {}) }));
+  }, [quickCareer, leagueContent, consoleConfig, career, weekPool]);
   const [saves, setSaves] = useState<{ name: string; sizeBytes: number }[] | null>(null);
   const [svc, setSvc] = useState<WorldService | null>(null);
   const [summary, setSummary] = useState<WorldSummaryModel | null>(null);
@@ -95,10 +97,9 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
   // The career root: the season of the seat's level from the generated world, on the office and the console.
   const enterCareer = (start: newgame.CareerStart, world: newgame.StartedWorld) => {
     if (!leagueContent) { setMsg('This build has no league content, so the career cannot open.'); return; }
-    const setup = consoleConfig ?? ((id: string, gameId: string) => gameCalling.staffConsoleConfig(id, gameId, DEFAULT_KEYMAP.bindings));
     try {
       setCareer(startCareerSeason(leagueContent, { level: start.level, ruleSetId: start.ruleSetId, seasonYear: start.careerStartYear, seedHex: start.seedHex, seat: { world, teamId: start.seatTeamId }, live: { world, userPersonId: start.coach.personId } },
-        { consoleConfig: (gameId) => setup(start.ruleSetId, gameId), resolve: resolverFor(DEFAULT_KEYMAP.bindings) }));
+        { ...(consoleConfig ? { consoleConfig: (gameId: string) => consoleConfig(start.ruleSetId, gameId) } : {}), resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings, ...(weekPool ? { pool: weekPool } : {}) }));
     } catch (e) { setMsg((e as Error).message); }
   };
   const startFromNewGame = async (start: newgame.CareerStart, world: newgame.StartedWorld) => {

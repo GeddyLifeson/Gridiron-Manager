@@ -3,7 +3,7 @@
 // The world is a trimmed cut of the real content (4 clubs, 4 schools) so the real engine runs in seconds.
 import { describe, expect, it } from 'vitest';
 import * as career from '@gm/career';
-import { generation, loop } from '@gm/world';
+import { contracts, generation, loop, season } from '@gm/world';
 import { newgame } from '../../src/index.ts';
 
 function trimmed(clubs: number, schools: number): newgame.AppWorldContent {
@@ -47,7 +47,7 @@ describe('history length choices', () => {
 });
 
 describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () => {
-  const client = newgame.inlineClient({ binding: { content: CONTENT } });
+  const client = newgame.inlineClient({ binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
   it('plays every season with the real game, reports progress, reruns with a fresh seed, never touches baked data, and starts the career', async () => {
     const bakedBefore = newgame.bakedFingerprint(newgame.FALLBACK_BAKED);
     const progress: newgame.Progress[] = [];
@@ -101,6 +101,8 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(started.start.coach.name).toEqual({ first: 'Pat', last: 'Doe' });
     expect(started.world.date.seasonYear).toBe(2026);
     expect(started.world.teams.length).toBe(8);
+    // The contracts step runs in the history: the pro clubs hold player contracts (C6, PR 273 wired).
+    expect(contracts.contractsOf(started.world).active.length).toBeGreaterThan(0);
     expect(loop.worldHash(started.world)).toBe(started.start.worldHash);
     expect(generation.decodeWorldCode(started.start.worldCode).ok).toBe(true);
     // No team named: the coach takes an entry seat at a college program, drawn from the seeds.
@@ -122,8 +124,8 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
   });
 
   it('the same choice and rerun give the same world (the history is a pure function of its seed)', () => {
-    const one = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT } });
-    const two = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT } });
+    const one = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
+    const two = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
     expect(loop.worldHash(two.built.world)).toBe(loop.worldHash(one.built.world));
   });
 });
@@ -139,7 +141,7 @@ describe('the worker protocol', { timeout: 300_000 }, () => {
         terminate: () => { inside.onmessage = null; },
       };
       inside.postMessage = (m) => queueMicrotask(() => outside.onmessage?.({ data: structuredClone(m) }));
-      newgame.serveWorker(inside, { binding: { content: CONTENT } });
+      newgame.serveWorker(inside, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
       return outside;
     };
     const client = newgame.workerClient(spawn);
