@@ -156,6 +156,8 @@ export interface InjuryInputs {
   readonly ageYears: number;
   /** Position-group multiplier on contact mechanisms (kickers and punters below 1). */
   readonly group: number;
+  /** Club injury-load multiplier on every mechanism (SimTeam.injuryLoad: practice load and medical culture), 1 when absent. */
+  readonly club?: number;
 }
 
 /**
@@ -175,7 +177,7 @@ export function injuryChance(m: Mechanism, x: InjuryInputs, p: P): number {
     + (x.priorSameRegion ? p['injury.a4'] : 0) + (x.playingHurt ? p['injury.a5'] : 0) - p['injury.a6'] * x.zDurability
     + (LOWER_LIMB[m] ? p['injury.a7'] * x.surface : 0) + p['injury.a8'] * (ageOver > 0 ? ageOver : 0);
   // Per-exposure injury chances sit below the contest floor, so they take the project floor (prob.floor, MA-52).
-  return possible(h0 * (contact ? x.group : 1) * dExp(lin));
+  return possible(h0 * (contact ? x.group : 1) * (x.club ?? 1) * dExp(lin));
 }
 
 /** Picks a region from a weighted table with one uniform. */

@@ -70,6 +70,8 @@ export interface FoulsInjuriesOptions {
   readonly blockItCall?: ((side: 0 | 1) => boolean) | null;
   /** D10 load beyond tolerance for a player, 0 when unknown. */
   readonly loadExcess?: ((playerId: number) => number) | null;
+  /** Club injury-load multiplier for a side (SimTeam.injuryLoad), 1 = neutral. */
+  readonly clubLoad?: ((side: 0 | 1) => number) | null;
   /** J12 surface factor for the play (J10.6.1 `a7` starts at 0). */
   readonly surface?: ((world: TickWorld) => number) | null;
   /** L8.2.5: true when a coach ordered this act (rule-breaking by instruction). */
@@ -254,6 +256,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
       chances[i] = injuryChance(m, {
         energy, fatigue: w.players.fatigueNow[s]!, loadExcess: options.loadExcess?.(pl.playerId) ?? 0, priorSameRegion: prior || m === 'overuse',
         playingHurt: hurt.length > 0, zDurability: z(w, s, 'durability'), surface: options.surface?.(w) ?? 0, ageYears: pl.ageYears, group: groupOf(w, s, q),
+        club: options.clubLoad?.(w.slots[s]!.side as 0 | 1) ?? 1,
       }, q);
       total += chances[i]!;
     }

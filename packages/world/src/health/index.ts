@@ -7,3 +7,4 @@ export {
 } from './binding.ts';
 export { injuriesFromTruth, type EnginePlayer } from './from-engine.ts';
 export { campDraw } from './camp.ts';
+export { clubLoad, clubLoadOf, CLUB_LOAD_YEARS } from './club-load.ts';
