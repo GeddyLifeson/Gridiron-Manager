@@ -65,8 +65,8 @@ export interface ExitMoney {
 // ---- E3.3.5 settlement offer ----
 
 /**
- * Days from a firing to the signed lump-sum settlement in the negotiated cases that ended without a lawsuit:
- * Chryst 2, Muschamp 45, Bielema 67 (signed documents); the median is the offer date (F-coach-exit-0013).
+ * Days from a firing to the offer: every negotiated settlement found that ended without a lawsuit was agreed
+ * within 45 days (Chryst 1, Bielema 7, Muschamp 45 or 46; F-coach-exit-0013), so the offer comes by then.
  */
 export const SETTLEMENT_OFFER_DAYS = 45;
 /**

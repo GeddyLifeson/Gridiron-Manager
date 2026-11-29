@@ -73,7 +73,7 @@ describe('exit money (E3.3)', () => {
     const w = world(0, true);
     const e = settleExit(w, { jobId: 100, teamId: 10, ended: c }, null);
     const at = settlementOfferMonth(e.month);
-    expect(at - e.month).toBe(1); // F-coach-exit-0013: median 45 days
+    expect(at - e.month).toBe(1); // F-coach-exit-0013: agreements within 45 days
     expect(settlementOfferFor(e, 'college', at - 1, () => 0)).toBeNull();
     expect(settlementOfferFor(e, 'pro', at, () => 0)).toBeNull(); // F-coach-exit-0014
     const o = settlementOfferFor(e, 'college', at, () => 0)!;

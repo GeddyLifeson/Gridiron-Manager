@@ -1082,68 +1082,131 @@
    "id": "F-coach-exit-0013",
    "level": "college",
    "domain": "career",
-   "statement": "Days from a firing to the signed lump-sum settlement, in the negotiated fired-coach settlements found that ended without a lawsuit: Chryst/Wisconsin about 2 (fired 2022-10-02, 11 million agreed by 2022-10-04), Muschamp/South Carolina 45 (fired 2020-11-15, signed 2020-12-30), Bielema/Arkansas 67 (fired 2017-11-24, agreement reported 2017-12-02, documents 2018-01-30). Median 45. Cases ended after a lawsuit took far longer (Beaty/Kansas 579, Miles/LSU 781) or were full payouts (Kelly/LSU 31 days, after a suit).",
+   "statement": "Days from a firing to the negotiated settlement, in the fired-coach settlements found that ended without a lawsuit: Chryst/Wisconsin 1 (fired Sunday 2022-10-02, reduced 11 million agreed and announced Monday 2022-10-03), Bielema/Arkansas 7 (fired Friday 2017-11-24, 11.8 million agreed per ESPN 2017-12-01; documents signed 2018-01-30, day 67, monthly installments with offset), Muschamp/South Carolina 45 or 46 (fired Sunday 2020-11-15, 12.9 million lump sum signed 2020-12-30 per ABC Columbia and Saturday Down South, 2020-12-31 per The State). Every agreement came within 45 days of the firing. Cases settled after a lawsuit took far longer (Beaty/Kansas 579, Miles/LSU 781) or ended at full pay (Kelly/LSU, 2025).",
    "value": 45,
-   "unit": "days (median of 3 cases)",
+   "unit": "days (latest agreement among 3 cases)",
    "validFor": "2017-2025",
    "sources": [
     {
-     "citation": "ABC Columbia, 'Muschamp settlement details', 2021-01-22",
+     "citation": "Sports Illustrated, 'Wisconsin Coach Paul Chryst Fired After 2-3 Start, per Report', 2022-10-02 (https://www.si.com/college/2022/10/02/wisconsin-coach-paul-chryst-fired-after-eight-seasons-per-report)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Wisconsin coach Paul Chryst has been fired, per ESPN's Adam Rittenberg."
+    },
+    {
+     "citation": "Bleacher Report, 'Former Wisconsin HC Paul Chryst to Receive $11M Contract Buyout After Firing', 2022-10-03 (https://bleacherreport.com/articles/10051159-former-wisconsin-hc-paul-chryst-to-receive-11m-contract-buyout-after-firing)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bleacher-report",
+     "primary": false,
+     "quote": "accepted a reduced buyout of $11 million"
+    },
+    {
+     "citation": "Saturday Tradition, 'Paul Chryst buyout: Wisconsin releases settlement figures following Chryst's firing', 2022-10-03 (https://saturdaytradition.com/?p=152971)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "saturday-tradition",
+     "primary": false,
+     "quote": "a payment of $11 million, to be paid no later than Feb. 1, 2023"
+    },
+    {
+     "citation": "Larry Brown Sports, 'Details on Paul Chryst's buyout from Wisconsin revealed', 2022-10-04 (https://larrybrownsports.com/college-football/details-paul-chryst-buyout-wisconsin-revealed/605079)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "larry-brown-sports",
+     "primary": false,
+     "quote": "on Sunday, a day after his Badgers lost badly at home to Illinois 34-10 (paraphrase)"
+    },
+    {
+     "citation": "ESPN, 'South Carolina parts ways with football coach Will Muschamp', 2020-11-15 (https://www.espn.com/college-football/story/_/id/30325575/south-carolina-parts-ways-football-coach-muschamp-sources-say)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "athletic director Ray Tanner announced Sunday"
+    },
+    {
+     "citation": "Associated Press via Star Tribune, 'South Carolina fires football coach Will Muschamp', 2020-11-16 (https://www.startribune.com/south-carolina-fires-football-coach-will-muschamp/573084981/)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ap",
+     "primary": false,
+     "quote": "fired football coach Will Muschamp on Sunday"
+    },
+    {
+     "citation": "ABC Columbia, 'Will Muschamp and South Carolina come to terms on buyout settlement agreement', 2021-01-22 (https://www.abccolumbia.com/?p=487127)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
      "independenceGroup": "abc-columbia",
      "primary": false,
-     "quote": "The settlement was signed on Dec. 30, 2020"
+     "quote": "The agreement was signed on Dec. 30, 2020."
     },
     {
-     "citation": "Saturday Down South, 'Will Muschamp settlement', 2021-01-22",
+     "citation": "Saturday Down South, 'Report reveals details of Will Muschamp's South Carolina buyout settlement', 2021-01-22 (https://www.saturdaydownsouth.com/south-carolina-football/report-reveals-details-of-will-muschamps-south-carolina-buyout-settlement)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
      "independenceGroup": "saturday-down-south",
      "primary": false,
-     "quote": "fired on Nov. 15, 2020"
+     "quote": "Muschamp was fired on Nov. 15, 2020"
     },
     {
-     "citation": "Yahoo Sports, 'Paul Chryst agrees to reduced buyout', 2022-10-04",
+     "citation": "The State via Yahoo, 'What Gamecocks AD Ray Tanner said about Will Muschamp's lowered buyout', 2021-02-03 (https://www.yahoo.com/news/gamecocks-ad-ray-tanner-said-202221211.html)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
-     "independenceGroup": "yahoo-sports",
+     "independenceGroup": "the-state",
      "primary": false,
-     "quote": "We agreed to $11 million"
+     "quote": "a settlement signed Dec. 31 and released by the university on Jan. 22"
     },
     {
-     "citation": "Sportsnaut, 'Paul Chryst agreed to a reduced payment', 2022-10-04",
+     "citation": "Associated Press via WLUK Fox 11, 'Arkansas fires former Wisconsin Badgers coach Bret Bielema', 2017-11-24 (https://fox11online.com/sports/college/arkansas-fires-former-wisconsin-badgers-coach-bret-bielema)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
-     "independenceGroup": "sportsnaut",
+     "independenceGroup": "ap",
      "primary": false,
-     "quote": "agreed to a reduced payment"
+     "quote": "moments after a season-ending 48-45 loss to Missouri on Friday"
     },
     {
-     "citation": "Arkansas Democrat-Gazette, 'Final deal gives Bielema $11.9M over three years', 2018-01-31 (https://www.arkansasonline.com/news/2018/jan/31/final-deal-gives-bielema-11-9m-over-thr/)",
+     "citation": "NBC Sports, 'Arkansas dismisses Bret Bielema as head coach', 2017-11-24 (https://www.nbcsports.com/college-football/news/arkansas-fires-bret-bielema)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
-     "independenceGroup": "arkansas-online",
+     "independenceGroup": "nbc-sports",
      "primary": false,
-     "quote": "The UA fired Bielema on Nov. 24"
+     "quote": "The official announcement was made minutes after Arkansas ended their regular season with a home loss to Missouri."
     },
     {
-     "citation": "CBS Sports, 'Bret Bielema buyout documents', 2018-01-30",
+     "citation": "Saturday Down South citing ESPN (Mark Schlabach), 'Report: Arkansas, Bret Bielema settle on buyout figure', 2017-12-01 (https://www.saturdaydownsouth.com/arkansas-football/report-arkansas-bret-bielema-settle-buyout-figure)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "will receive an $11.8 million payout"
+    },
+    {
+     "citation": "CBS Sports, 'Former Arkansas coach Bret Bielema nets $12 million in massive buyout agreement', 2018-01-30 (https://www.cbssports.com/college-football/news/former-arkansas-coach-bret-bielema-nets-12-million-in-massive-buyout-agreement)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
      "independenceGroup": "cbs-sports",
      "primary": false,
-     "quote": "up to $11.935 million"
+     "quote": "up to $11.935 million in monthly installments through December 31, 2020"
     }
    ],
    "usedBy": [],
-   "notes": "Tally from a summarizing web search pass (quotes as the fetch tool reported them). Each date rests on two outlets; Chryst's firing date is inferred from 'fired Sunday' (Yahoo) and the Oct 1 game. Bielema 8 days if the first reported agreement is used; the signed documents date (67) is used. Three cases is a thin tally: the median is a game value fitted to them, flagged here.",
+   "notes": "Second research pass 2026-11-29. Chryst: firing date 3 outlets (SI timestamp, Larry Brown, Saturday Tradition 'Sunday'), settlement 3 (Bleacher Report, Saturday Tradition, ESPN mirror 'Monday'). Muschamp: firing 3 (ESPN, AP, SDS); settlement Dec 30 (ABC Columbia, SDS, published the same minute so likely one source) vs Dec 31 (The State): 45 or 46 days. Bielema: firing 3 (AP, SI, NBC); the Dec 1 agreement rests on ESPN alone (SDS and theScore rewrite it); the Jan 30 documents on CBS and the Foundation release. Bielema's deal kept offset and was paid monthly, so it is not a lump sum; he later sued the Razorback Foundation over it (2020). Also excluded: Herm Edwards/ASU 2022 (mutual separation, 50% of the remaining pay, agreement dated 10 days after; The State Press only for the date). Kelly/LSU 2025: Front Office Sports reports LSU's two lump-sum offers ($25M and $30M, about 46-56% of $54M) were rejected before it agreed to pay in full after his suit (one outlet). The game makes its offer 45 days after the release (one contract month): the latest of the three agreement dates, so every no-lawsuit case had settled by then. A tally of 3 cases is thin; more cases would sharpen it.",
    "status": "2 of 3",
    "statusHistory": [
     {
@@ -1163,35 +1226,44 @@
    "validFor": "2021-2026",
    "sources": [
     {
-     "citation": "Sports Illustrated, Andrew Brandt, 'Business of Football', 2022-01-19",
+     "citation": "Sports Illustrated, Andrew Brandt, 'Business of Football: How Fired Coaches' Contracts and the End of the NFL Season Work', 2022-01-19 (https://www.si.com/nfl/2022/01/19/business-of-football-end-of-season-coaches-fired)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
      "independenceGroup": "si",
      "primary": false,
-     "quote": "Guarantees in coaching contracts are offset guarantees."
+     "quote": "Guarantees in coaching contracts are offset guarantees (paraphrase)"
     },
     {
-     "citation": "Pro Football Network, coaching contracts explainer, 2026-01-05",
+     "citation": "Fox Business, 'NFL Black Monday: Why head coach firings can cost teams for years', 2019-12-30 coverage (https://www.foxbusiness.com/sports/nfl-black-monday-head-coach-firings-contracts)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fox-business",
+     "primary": false,
+     "quote": "In most cases, NFL coaches sign contracts that include offset clauses."
+    },
+    {
+     "citation": "Pro Football Network, 'Do NFL Coaches Get Paid the Rest of Their Contract If They're Fired?', 2026-01-05 (https://www.profootballnetwork.com/?p=1286835)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
      "independenceGroup": "pro-football-network",
      "primary": false,
-     "quote": "the guarantee becomes offsetting, meaning the original team has a lesser burden."
+     "quote": "the guarantee becomes offsetting, meaning the original team has a lesser burden"
     },
     {
-     "citation": "NBC Sports ProFootballTalk, 'Rhule files arbitration claim against Panthers', 2023-02-01",
+     "citation": "Front Office Sports, 'Jaguars win Urban Meyer arbitration', 2026-05-18 (https://frontofficesports.com/jaguars-win-urban-meyer-arbitration/)",
      "locator": "body",
      "dateRead": "2026-11-29",
      "howRead": "secondary summary",
-     "independenceGroup": "nbc-pft",
+     "independenceGroup": "front-office-sports",
      "primary": false,
-     "quote": "arbitration claim"
+     "quote": "arbitration ruling for the Jaguars (for-cause firing; no settlement)"
     }
    ],
    "usedBy": [],
-   "notes": "An absence finding: no case found, not a rule text. Gruden's 2021 settlement was after a resignation with no figure. Treat as provisional until a fuller NFL search is done.",
+   "notes": "An absence finding: two search passes found no NFL coach taking a negotiated reduced lump sum; NFL disputes go to offset fights or arbitration (Rhule 2023, Meyer 2026). Offset guarantees: 3 outlets (SI/Brandt, Fox Business, Pro Football Network), all explainers, not contract text. Gruden's 2021 settlement followed a resignation and has no figure.",
    "status": "2 of 3",
    "statusHistory": [
     {
