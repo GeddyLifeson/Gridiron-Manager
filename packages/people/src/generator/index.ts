@@ -4,6 +4,7 @@ export { PARAMS, param, TIER_SHARES, TIER_CEILING_MEAN, TIER_BODY_SHIFT_SD, TIER
 export { PROFILE_POSITIONS, MAIN_POSITIONS, POSITION_TO_PROFILE, GROUPS, PHYSICAL, POSITION_RELEVANCE, RELEVANCE_OFFSET_ISS, profileOf, groupOf, type ProfilePosition } from './catalogue.ts';
 export { proProfile, PROFILE_VARS, WORSE_DIRECTION, type Profile, type ProfileVar } from './profiles.ts';
 export { PROFILE_SOURCE } from './data/pro-profiles.ts';
+export { COLLEGE_BODIES, COLLEGE_BODY_SOURCE, type CollegeBody, type BodyStatus } from './data/college-bodies.ts';
 export { percentile, NORM_TESTS, TIMED, D25_QUANTILES, SKEWED_CELLS, type NormTest } from './norms.ts';
 export { plausibilityWarnings, RECORD_LIMITS, type PlausibilityWarning } from './plausibility.ts';
 export { growthShare, youthBody, type BodyVector, type Tier } from './body.ts';

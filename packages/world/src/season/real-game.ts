@@ -86,19 +86,26 @@ export const PLACEHOLDER_SLOT_PROFILE: Readonly<Record<(typeof UNITS)[number], r
 /**
  * Body of a placeholder slot. 'profile' (default since margins pass 22): the slot's
  * position mean from the generator's combine profiles (D13.2.2), ten split = forty / the generator's split ratio, so
- * placeholder rosters move like the generated people the world plays with. 'flat': every man 74 in, 220 lb, 4.6 forty,
+ * placeholder rosters move like the generated people the world plays with. At college level (`level` 'college') a slot
+ * takes the FBS body of its position instead (generator COLLEGE_BODIES, college bodies pass). 'flat': every man 74 in, 220 lb, 4.6 forty,
  * 1.6 ten split (the old default; kept for probes).
  */
 export type PlaceholderBodies = 'flat' | 'profile';
-function slotBody(unit: (typeof UNITS)[number], i: number, bodies: PlaceholderBodies): { heightIn: number; weightLb: number; fortyS: number; tenSplitS: number } {
+/** Competition level of a placeholder roster's bodies: 'college' takes the FBS bodies (generator COLLEGE_BODIES). */
+export type PlaceholderLevel = 'pro' | 'college';
+function slotBody(unit: (typeof UNITS)[number], i: number, bodies: PlaceholderBodies, level: PlaceholderLevel = 'pro'): { heightIn: number; weightLb: number; fortyS: number; tenSplitS: number } {
   if (bodies === 'flat') return { heightIn: 74, weightLb: 220, fortyS: 4.6, tenSplitS: 1.6 };
-  const pr = generator.proProfile(PLACEHOLDER_SLOT_PROFILE[unit][i]!);
-  const forty = Math.round(pr.mean('fortyS') * 100) / 100;
-  return { heightIn: Math.round(pr.mean('heightIn') * 10) / 10, weightLb: Math.round(pr.mean('weightLb')), fortyS: forty, tenSplitS: Math.round((forty / generator.param('splitRatio')) * 100) / 100 };
+  const pos = PLACEHOLDER_SLOT_PROFILE[unit][i]!;
+  const pr = generator.proProfile(pos);
+  const col = level === 'college' ? generator.COLLEGE_BODIES[pos] : undefined;
+  const forty = Math.round((col?.fortyS ?? pr.mean('fortyS')) * 100) / 100;
+  const heightIn = Math.round((col?.heightIn ?? pr.mean('heightIn')) * 10) / 10;
+  const weightLb = Math.round(col?.weightLb ?? pr.mean('weightLb'));
+  return { heightIn, weightLb, fortyS: forty, tenSplitS: Math.round((forty / generator.param('splitRatio')) * 100) / 100 };
 }
 
 /** PLACEHOLDER roster: four units of eleven, every grade at `iss`. Not real people, not generated people. */
-export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Record<string, readonly number[]>>, bodies: PlaceholderBodies = 'profile'): SimTeam {
+export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Record<string, readonly number[]>>, bodies: PlaceholderBodies = 'profile', level: PlaceholderLevel = 'pro'): SimTeam {
   const base = (side + 1) * 1000;
   const players: SimPlayer[] = [];
   const depth: Record<string, number[]> = {};
@@ -109,7 +116,7 @@ export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Reco
       const attributes: Record<string, number> = {};
       // `decision_risk` is a tendency (D4.5.1: 50 is neither careful nor bold), not a grade, so it does not follow the level.
       for (const a of ATTRIBUTE_IDS) attributes[a] = a === 'decision_risk' ? 50 : iss;
-      const b = slotBody(unit, i - 1, bodies);
+      const b = slotBody(unit, i - 1, bodies, level);
       players.push({
         playerId, position: unit, jersey: jerseys?.[unit]?.[i - 1] ?? (u * PER_UNIT + i) % 100, heightIn: b.heightIn, weightLb: b.weightLb, ageYears: 25, attributes,
         tests: { fortyS: b.fortyS, tenSplitS: b.tenSplitS, threeConeS: null, shuttleS: null, verticalIn: null, broadIn: null, changeOfDirectionZ: 0 },
@@ -237,11 +244,12 @@ export function createRealGameCore(ruleSetId: string, opts: RealGameOptions = {}
   const site = opts.site ?? 'home';
   const noiseBase = opts.noiseBase ?? (tick ? environment.gateNoiseBase(rules.level, params) : 0);
   const gameEnvironment = noiseBase === 0 ? NEUTRAL_ENVIRONMENT : { ...NEUTRAL_ENVIRONMENT, noiseBase };
+  const bodyLevel: PlaceholderLevel = rules.level === 'college' ? 'college' : 'pro';
   const input = (gameIndex: number, seedHex: string): GameInput => {
     const [home, away] = teamIss(gameIndex, seedHex);
     return {
       gameId: gameIndex + 1, ruleSetId, gameType: 'regular',
-      teams: [placeholderTeam(0, home, jerseys), placeholderTeam(1, away, jerseys)],
+      teams: [placeholderTeam(0, home, jerseys, 'profile', bodyLevel), placeholderTeam(1, away, jerseys, 'profile', bodyLevel)],
       crew: officiating.crew.neutralCrew(1), environment: gameEnvironment, seedHex, fidelityTier: 'B',
     };
   };
@@ -277,7 +285,7 @@ export function fixtureInput(game: RealGameCore, f: { gameId: number; phase: str
   const base = game.input(f.gameId - 1, seedHex);
   return {
     ...base, gameType: f.phase === 'postseason' ? 'postseason' as const : 'regular' as const,
-    ...(issOf ? { teams: [placeholderTeam(0, issOf(f.home), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined), placeholderTeam(1, issOf(f.away), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined)] as typeof base.teams } : {}),
+    ...(issOf ? { teams: [placeholderTeam(0, issOf(f.home), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined, 'profile', game.rules.level === 'college' ? 'college' : 'pro'), placeholderTeam(1, issOf(f.away), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined, 'profile', game.rules.level === 'college' ? 'college' : 'pro')] as typeof base.teams } : {}),
   };
 }
 
