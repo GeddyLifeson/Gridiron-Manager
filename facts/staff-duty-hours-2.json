@@ -1,0 +1,129 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-staffhours-0001",
+   "level": "pro",
+   "domain": "career",
+   "statement": "An NFL offensive quality-control coach spends about five hours on a game-week evening drawing the pass plays and building the next day's practice scripts.",
+   "value": 5,
+   "unit": "hours per evening",
+   "validFor": "2018-2026",
+   "sources": [
+    {
+     "citation": "John Keim, Long days, big dreams: The grind of an NFL quality-control coach, ESPN, 17 Nov 2018 (https://www.espn.com/blog/washington-commanders/post/_/id/37647/long-days-big-dreams-the-grind-of-a-quality-control-coach)",
+     "locator": "typical Tuesday section; page text research/staff-duty-hours-2/espn-2018-qc-coaches-grind.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "espn-keim-2018",
+     "primary": false,
+     "quote": "After dinner around 6 p.m. ... they stick around another five hours or so. Their jobs are clear: get the scripts ready for practice the next day. For O'Hara, that means drawing up all the pass plays on Microsoft Visio.",
+     "value": 5
+    }
+   ],
+   "usedBy": [],
+   "notes": "Candidate for duty S3.4.5 (playbook drawings, install sheets, practice scripts; now 4 h/wk Assumption). One Tuesday evening alone is ~5 h, so the weekly figure is likely above 4. Rams 2022 (ESPN, research/staff-duty-hours-2/espn-2022-rams-play-drawing.txt) confirms the drawing duty and that the list can arrive at 7 a.m. Wednesday, two hours before install, but gives no duration. Needs two more groups.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First read from ESPN 2018 page text."
+    }
+   ]
+  },
+  {
+   "id": "F-staffhours-0002",
+   "level": "college",
+   "domain": "career",
+   "statement": "Drawing every pass concept and route of an upcoming opponent for the scout look took a college graduate assistant about eight hours in one sitting.",
+   "value": 8,
+   "unit": "hours per opponent (full redraw)",
+   "validFor": "2020-2026",
+   "sources": [
+    {
+     "citation": "Michael Silver, Grunt work and a great deal of gratitude: A window into the life of Washington's quality control coaches, Commanders.com, 21 Oct 2021 (https://www.commanders.com/news/window-into-life-of-washington-quality-control-coaches)",
+     "locator": "Garcia quote on Georgia Tech 2020; page text research/staff-duty-hours-2/commanders-2021-qc-coaches.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "commanders-silver-2021",
+     "primary": false,
+     "quote": "I had to draw up every single pass concept, every route that they ran. I was sitting in my office for eight hours",
+     "value": 8
+    }
+   ],
+   "usedBy": [],
+   "notes": "Candidate for duty S3.3.2 (scout cards, now 4 h/wk Assumption). The case was a full redraw ordered after a 73-7 loss, so it is a high end, not a typical week. SI 2017 (research/staff-duty-hours-2/si-2017-qc-technology.txt) confirms QCs redraw the scout cards every week ('throw out last week's playcards and draw all new ones') and that digital tools cut a one-hour task of 1995 to five minutes by 2005, but gives no weekly total. Needs two more groups.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First read from Commanders.com page text."
+    }
+   ]
+  },
+  {
+   "id": "F-staffhours-0003",
+   "level": "pro",
+   "domain": "career",
+   "statement": "A hands-on NFL head coach logged about 24 hours of opponent film study Monday to Friday of one game week (John Harbaugh, Ravens, November 2013).",
+   "value": 24.5,
+   "unit": "hours per game week",
+   "validFor": "2013-2026",
+   "sources": [
+    {
+     "citation": "Kevin Van Valkenburg, A week in the life of a coach, ESPN The Magazine, 9 Dec 2013 issue (https://www.espn.com/espn/print?id=10012376)",
+     "locator": "Harbaugh's logged week Mon-Fri; sum of the 14 'Watch/Review opponent tape' blocks; page text research/staff-duty-hours-2/espn-2013-harbaugh-week.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "espn-vanvalkenburg-2013",
+     "primary": false,
+     "quote": "Mon 6-8, 10:15-11:15, 7-11:15; Tue 6:30-8:45, 9-10, 11:30-12, 1:30-3, 3:50-6:15, 8-11; Wed 7:45-10:35; Thu 10:15-11, 6:30-7:30, 8:30-9:35; Fri 2:15-3:10 'Watch opponent tape' = 24.5 h",
+     "value": 24.5
+    }
+   ],
+   "usedBy": [],
+   "notes": "Candidate for the head-coach game-plan slice (S3.6.2). One coach, one week; head coaches who leave film to coordinators will log less. The same log shows Tuesday 6:15-7:30 coordinators meeting (game plan) and Wednesday review of route drawings, scripts and the offensive game plan.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First read from ESPN The Magazine page text."
+    }
+   ]
+  },
+  {
+   "id": "F-staffhours-0004",
+   "level": "pro",
+   "domain": "career",
+   "statement": "An NFL quality-control coach works about 18-hour days Sunday through Thursday in season and about 10 hours on Friday.",
+   "value": 18,
+   "unit": "hours per day (Sun-Thu)",
+   "validFor": "2018-2026",
+   "sources": [
+    {
+     "citation": "John Keim, Long days, big dreams: The grind of an NFL quality-control coach, ESPN, 17 Nov 2018 (https://www.espn.com/blog/washington-commanders/post/_/id/37647/long-days-big-dreams-the-grind-of-a-quality-control-coach)",
+     "locator": "typical Tuesday section; page text research/staff-duty-hours-2/espn-2018-qc-coaches-grind.txt",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "espn-keim-2018",
+     "primary": false,
+     "quote": "push through another 18-hour day as the Washington Redskins' offensive quality-control coach ... They work long hours every day, but especially Sunday through Thursday. On Friday? It's a relative day off, considering they work around only 10 hours.",
+     "value": 18
+    }
+   ],
+   "usedBy": [],
+   "notes": "Fits F-staff-week-0006 (~100 h/wk): 5 x 18 + 10 = 100. ESPN 2020 (research/staff-duty-hours-2/espn-2020-former-players-qc.txt): offseason days 'between eight and 10 hours'; in season 'close to 100 hours per week'.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First read from ESPN 2018 page text."
+    }
+   ]
+  }
+ ]
+}
