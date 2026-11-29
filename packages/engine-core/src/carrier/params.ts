@@ -187,6 +187,12 @@ const ROWS = [
   ['shed.beta0', 1.6, -1, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.betaA', 1.5, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
+  // J6.3.1 "a defender controls a gap when his body is in it": a blocked defender holds the carrier's gap only when
+  // the carrier is on the defender's side of the blocker, or within this far of the blocker's line either way (an
+  // arm across the blocker). Before this every blocked defender under the gap-control line held every gap, so a
+  // back cutting off a block his lineman had sealed was tackled by the sealed man (inside runs hit behind the line
+  // half the time).
+  ['shed.gapReachYd', 0.5, 0, 1.5, 'yd', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.retryS', 0.4, 0.1, 1.5, 's', 'assumption', 'J6.3.1', RUNSPREAD],
   ['tackle.missDownS', 0.8, 0.3, 1.5, 's', 'assumption', 'J6.6.1', EXPLOSIVE],
   ['tackle.brokenDownS', 0.4, 0.1, 1.0, 's', 'assumption', 'J6.6.1', EXPLOSIVE],

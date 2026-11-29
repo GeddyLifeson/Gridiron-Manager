@@ -127,7 +127,10 @@ export const PARAMS: ParamFile = {
       ['runBlock.sigmaTwoGapMult', 0.85, 0.5, 1.0, 'ratio', 'a'],
       ['runBlock.twoGapShedDelayS', 0.2, 0, 0.5, 's', 'a'],
       // J6.1.2: g falls from 1 at A = -1 to a floor at A = +1, "shape per contest". J6.3.1 gives no shape.
-      ['runBlock.gEven', 0.3, 0.1, 0.7, 'share of free speed', 'a'],
+      // J6.3.1: at A > 0 the blocker moves the defender; at A < 0 the defender holds or presses. At 0.3 a defender losing
+      // his block still walked into the backfield at a fifth of his top speed, and inside runs were hit behind the line
+      // half the time (research/run-game/inside-runs.md). 0.1: an even block lets him press, slowly.
+      ['runBlock.gEven', 0.1, 0, 0.7, 'share of free speed', 'a'],
       ['runBlock.gWinning', 0, 0, 0.2, 'share of free speed', 'a'],
     ]),
     ...group('combination block', 'J6.3.2', RUN, [
