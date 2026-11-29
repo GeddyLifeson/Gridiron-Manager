@@ -137,13 +137,14 @@ function pinPull(): PlayDef {
       rules: [pinOrPull('A defender in my inside gap: pin him instead of pulling'), clause('First puller: kick out the force player', not(test('defenderOn', { where: 'gapInside' })), [act('pull', { type: 'kick' })])] }),
     slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'pinPull', job: 'pin' }, concept: c, rules: [blockMan('Pin the end man down', 'down')] }),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
-    slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'pinPull', follow: 'secondPuller', cuts: 1 }, path: [through(-4.5, 2.5), through(-3, 7), cut(2, 9)], concept: c, load: 1.5, rules: [clause('Flat path; read the second puller\'s block and cut off it', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+    slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'pinPull', follow: 'secondPuller', cuts: 1 }, path: [through(-3, 1.2), through(-2, 5), cut(2, 8)], concept: c, load: 1.5, rules: [clause('Flat path; read the second puller\'s block and cut off it', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
     stalk(F, 'X', c), stalk(F, 'H', c), stalk(F, 'Z', c),
   ], ['Each play-side lineman pins down or pulls by whether a defender is in his inside gap.', 'Drawn against no play-side 3 technique: the tackle pulls first and kicks, the centre pulls second and leads to the point.', 'The back runs a flat path and reads the second puller.'], [
     { claim: 'Pin and pull: a play-side blocker pins (blocks down) when a defender is in his inside gap, otherwise he pulls', status: '2 of 3', sources: ['davis-pinpull', 'forbes-wham-pinpull'] },
     { claim: 'If the play-side tackle blocks down the guard is the first puller; with no 3 technique the tackle pulls first; the centre pulls second; the first puller kicks, the second takes the point', status: '1 of 3', sources: ['davis-pinpull'] },
     { claim: 'The back runs a flat path and reads the second puller\'s block', status: '1 of 3', sources: ['forbes-wham-pinpull'] },
     { claim: 'The back-side cut-offs and the drawn front (no play-side 3 technique) are design values', status: 'Assumption', sources: [] },
+    { claim: 'The mesh at three yards deep and a yard outside the guard, where an under-centre quarterback who opens to the play side can hand off before the back is past him (drawn at four and a half yards, every call ended as a quarterback keep)', status: 'Assumption', sources: [] },
     DESIGN_VALUES]);
 }
 

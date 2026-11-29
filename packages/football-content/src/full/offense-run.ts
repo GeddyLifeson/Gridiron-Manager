@@ -191,7 +191,7 @@ function buckSweep(): PlayDef {
       slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'buck', job: 'seal' }, concept: 'buckSweepRight', rules: [blockMan('Seal the man inside me', 'down')] }),
       slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'buck', job: 'lead' }, path: [through(-3, 3), through(2, 7)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Lead through the alley', test('timeGt', { s: 0.3 }), [act('block', { target: 'nearestDefender', type: 'lead' })])] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: 'buckSweepRight', gaze: 'ball' }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'buckSweep', follow: 'pullers', cuts: 1 }, path: [through(-6, 3), through(-3, 8), cut(2, 11)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Follow the pullers and run off the wrap block', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'buckSweep', follow: 'pullers', cuts: 1 }, path: [through(-3.5, 1.5), through(-2.5, 6), cut(2, 10)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Follow the pullers and run off the wrap block', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       slot(F, 'X', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'buckSweepRight' }),
       slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'buckSweepRight' }),
     ],
@@ -200,6 +200,7 @@ function buckSweep(): PlayDef {
       { claim: 'Buck sweep: both guards pull, the first kicks out the end man, the second wraps behind', status: 'Verified', sources: ['forbes-iso', 'weeklyspiral-buck', 'glazier-gunsweep'] },
       { claim: 'The centre and tackles down-block inside defenders; the back-side tackle hinges (the book\'s "block back" is imprecise)', status: 'Verified', sources: ['weeklyspiral-buck', 'glazier-gunsweep', 'forbes-iso'] },
       { claim: 'Buck sweep is a Wing-T base run', status: '1 of 3', sources: ['weeklyspiral-buck'] },
+      { claim: 'The mesh three and a half yards deep and a yard and a half outside the centre, where an under-centre quarterback who opens to the play side can hand off (drawn six yards deep, every call ended as a quarterback keep)', status: 'Assumption', sources: [] },
       SCHEME_FIT, DESIGN_VALUES,
     ],
   };

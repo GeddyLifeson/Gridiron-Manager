@@ -369,7 +369,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
       const e = view.entity(s);
       if (e === null) continue;
       const eng = w.players.engagement[s]!;
-      if (eng >= 0 && eng < w.contests.length && w.contests[eng]!.advantage > -0.5 && tiedUp(w, s)) continue;
+      if (eng >= 0 && eng < w.contests.length && w.contests[eng]!.advantage > -0.5 && tiedUp(w, s, c)) continue;
       const dx = e.px - cx, dy = e.py - cy, d = hyp(dx, dy);
       if (d > 0.5 && (dCos(heading) * dx + dSin(heading) * dy) / d < cone) continue;
       // J8.1.1 rule 5: in the first moments the line screens defenders at the line who are off his line of sight.
@@ -743,12 +743,23 @@ export function createCarrier(options: CarrierOptions): Carrier {
    * is holding his ground in the block (advantage under the gap-control line) still has his gap, and comes off
    * onto a carrier who runs into it.
    */
-  function tiedUp(w: TickWorld, s: number): boolean {
+  function tiedUp(w: TickWorld, s: number, c: number): boolean {
     const e = w.players.engagement[s]!;
     if (e < 0 || shedOff[s] === 1) return false;
     if (w.tick < shedHeld[s]!) return true;
     const k = e < w.contests.length ? w.contests[e]! : null;
-    return !(k !== null && k.type === 'runBlock' && k.defenseSlot === s && contests.runBlock.controlsGap(true, k.advantage));
+    return !(k !== null && k.type === 'runBlock' && k.defenseSlot === s && contests.runBlock.controlsGap(bodyInGap(w, s, k.offenseSlot, c), k.advantage));
+  }
+
+  /**
+   * J6.3.1: is the blocked defender's body in the carrier's gap? Across the field, the blocker's line splits the
+   * defender's side from the other: the carrier is in the defender's gap on the defender's side of it, or within
+   * `shed.gapReachYd` of it on the other.
+   */
+  function bodyInGap(w: TickWorld, s: number, b: number, c: number): boolean {
+    const by = py(w, b), ds = py(w, s) - by, dc = py(w, c) - by;
+    if (ds * dc > 0) return true;
+    return (dc < 0 ? -dc : dc) <= P()['shed.gapReachYd'];
   }
 
 
@@ -772,7 +783,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const q = P(), side = w.slots[c]!.side;
     let n = 0;
     for (let s = 0; s < SLOT_COUNT; s++) {
-      if (w.slots[s]!.side === side || isDown(w, s) || tiedUp(w, s) || w.tick < rearm[s]!) continue;
+      if (w.slots[s]!.side === side || isDown(w, s) || tiedUp(w, s, c) || w.tick < rearm[s]!) continue;
       const gap = hyp(w.players.posX[s]! - w.players.posX[c]!, w.players.posY[s]! - w.players.posY[c]!) - w.slots[s]!.movement.bodyRadiusYd - w.slots[c]!.movement.bodyRadiusYd;
       if (gap > q['tackle.contactGapYd']) continue;
       if (!comesOff(w, c, s)) continue;
