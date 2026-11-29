@@ -7,7 +7,7 @@
 import { stream } from '@gm/engine-core';
 import { calendar, medical } from '@gm/league';
 import type { PersonRecord, RuleSet, WorldDate } from '@gm/schema';
-import { GAME_INJURIES_KEY, type GameInjury, type LiveWorld, type StepContext, type StepHandler, type WeekInjuries } from '../loop/types.ts';
+import { GAME_INJURIES_KEY, LATE_INJURIES_KEY, stashLateInjuries, type GameInjury, type LiveWorld, type StepContext, type StepHandler, type WeekInjuries } from '../loop/types.ts';
 import { PLAYER_INJURED } from './events.ts';
 import { param as loopParam } from '../loop/params.ts';
 import { param } from './params.ts';
@@ -185,19 +185,26 @@ export function healthStep(b: HealthBinding): StepHandler {
 
     // This week's reports from the games step; the key is consumed so it never carries into another week.
     const thisWeek = world.results.filter((r) => r.seasonYear === world.date.seasonYear && r.week === world.week).length;
-    const rep = world.systemState.get(GAME_INJURIES_KEY) as WeekInjuries | undefined;
+    stashLateInjuries(world);
+    const week = (world.systemState.get(GAME_INJURIES_KEY) as WeekInjuries | undefined) ?? null;
     world.systemState.delete(GAME_INJURIES_KEY);
-    const week = rep && rep.seasonYear === world.date.seasonYear && rep.week === world.week ? rep : null;
     const reported = week?.reportedGames ?? 0;
+    // Reports that missed their own pass (late postseason games of a career's season session) open on the day after
+    // the last day this step advanced, before this week's, so the catch-up below heals them over the gap.
+    const late = (world.systemState.get(LATE_INJURIES_KEY) as readonly WeekInjuries[] | undefined) ?? [];
+    world.systemState.delete(LATE_INJURIES_KEY);
+    const lateDay = prev.lastDay === null ? today : prev.lastDay + 1;
 
     // Open a case for every reported injury (D11.1.1), in report order (game id, then the engine's order).
     let nextCaseId = prev.nextCaseId;
     let opened = 0, emitted = 0;
     const cases: medical.MedicalCase[] = prev.cases.filter((c) => world.people.has(c.personId) && world.status.get(c.personId) !== 'deceased');
-    for (const inj of week?.injuries ?? []) {
+    const reports = [...late.flatMap((r) => r.injuries.map((inj) => ({ inj, day: lateDay }))), ...(week?.injuries ?? []).map((inj) => ({ inj, day: today }))];
+    for (const { inj, day } of reports) {
       const person = world.people.get(inj.personId);
-      if (!person) throw new Error(`health: injury reported for unknown person ${inj.personId}`);
-      const c = openFrom(b, world, inj, nextCaseId++, today, person, history, streams);
+      // A late report's person may have left the world over the gap; nobody is left to treat.
+      if (!person) { if (day !== today) continue; throw new Error(`health: injury reported for unknown person ${inj.personId}`); }
+      const c = openFrom(b, world, inj, nextCaseId++, day, person, history, streams);
       if (!c) continue;
       cases.push(c);
       opened++;
@@ -230,7 +237,7 @@ export function healthStep(b: HealthBinding): StepHandler {
 
     const state: HealthState = {
       cases: open, history: [...history].sort((x, y) => x[0] - y[0]), lastDay: Math.max(through, prev.lastDay ?? through), nextCaseId,
-      unreportedGames: prev.unreportedGames + (thisWeek - reported), reportedGames: prev.reportedGames + reported, opened: prev.opened + opened,
+      unreportedGames: prev.unreportedGames + (thisWeek - reported), reportedGames: prev.reportedGames + reported + late.reduce((n, r) => n + r.reportedGames, 0), opened: prev.opened + opened,
       ...(records.size > 0 ? { clinical: [...records].sort((x, y) => x[0] - y[0]) } : {}),
     };
     world.systemState.set(HEALTH_KEY, state);

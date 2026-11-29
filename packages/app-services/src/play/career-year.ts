@@ -414,6 +414,8 @@ export class CareerYear {
     if (taken.games === 0) return;
     const key = loop.GAME_INJURIES_KEY;
     const w = this.world;
+    // A report from a week the world has moved past (or one its health step never saw) is kept, not overwritten.
+    loop.stashLateInjuries(w);
     const prev = w.systemState.get(key) as loop.WeekInjuries | undefined;
     const same = prev && prev.seasonYear === w.date.seasonYear && prev.week === w.week ? prev : null;
     // Game ids of the season session are its own numbering; the health step reads only person, team and the injury.

@@ -9,7 +9,7 @@ import { TITLE_WON } from './events.ts';
 import { isActive } from './lifecycle.ts';
 import { param } from './params.ts';
 import {
-  GAME_INJURIES_KEY, SEASON_POINT_ORDER, WEEKLY_ORDER,
+  GAME_INJURIES_KEY, SEASON_POINT_ORDER, WEEKLY_ORDER, stashLateInjuries,
   type GameBatchPort, type GameInjury, type WeekInjuries, type GamePort, type GameRequest, type GameResult, type LiveWorld, type SchedulePort, type SeasonSummary, type StepContext, type StepDigest, type StepHandler, type StepId, type WorldSystems,
 } from './types.ts';
 
@@ -183,7 +183,9 @@ export function gamesStepBatch(schedule: SchedulePort, playAll: GameBatchPort): 
     const played = reqs.length === 0 ? [] : playAll(reqs);
     if (played.length !== reqs.length) throw new Error(`games step: ${reqs.length} games asked, ${played.length} answered`);
     let points = 0;
-    // Games played outside the schedule this week (a career's season session) may have left their reports first.
+    // Games played outside the schedule this week (a career's season session) may have left their reports first;
+    // a report left for an earlier week is kept for the health step, not overwritten.
+    stashLateInjuries(world);
     const before = world.systemState.get(GAME_INJURIES_KEY) as WeekInjuries | undefined;
     const carried = before && before.seasonYear === world.date.seasonYear && before.week === world.week ? before : null;
     let reportedGames = carried?.reportedGames ?? 0;

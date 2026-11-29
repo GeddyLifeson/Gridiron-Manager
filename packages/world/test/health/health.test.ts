@@ -113,6 +113,42 @@ describe('the health step in the world (D11 off-screen)', () => {
     expect(healed + h2.cases.length).toBe(h2.opened);
   });
 
+  it('opens a report left after the season weeks (late postseason) on the next pass instead of dropping it', () => {
+    const { w, sys } = build(injuringPort(0));
+    loop.runSeason(w, sys, testSchedule);
+    const before = health.healthOf(w);
+    const team = w.teams.find((t) => (w.rosters.get(t.id) ?? []).length > 0)!;
+    const personId = w.rosters.get(team.id)![0]!;
+    // A career's season session plays its title game after the world's last weekly pass: the report carries that week.
+    const late: loop.WeekInjuries = {
+      seasonYear: w.date.seasonYear - 1, week: w.week, reportedGames: 1,
+      injuries: [{ personId, teamId: team.id, mechanism: 'contact_lower', region: 'acl_tear', severitySeed: 0.5, headImpact: false, evaluationMissed: false, gameId: -1 }],
+    };
+    w.systemState.set(loop.GAME_INJURIES_KEY, late);
+    loop.runWeek(w, sys);
+    const h = health.healthOf(w);
+    expect(h.opened).toBe(before.opened + 1);
+    expect(h.reportedGames).toBe(before.reportedGames + 1 + w.results.filter((r) => r.seasonYear === w.date.seasonYear).length);
+    const c = health.openCaseOf(w, personId);
+    expect(c?.typeId).toBe('acl_tear');
+    // Opened on the day after the last pass's last day, so it has healed over the offseason gap since.
+    expect(c!.occurredDay).toBe(before.lastDay! + 1);
+    expect(w.systemState.has(loop.LATE_INJURIES_KEY)).toBe(false);
+  });
+
+  it('keeps a late report when a writer for the current week comes first (stashLateInjuries)', () => {
+    const { w } = build(injuringPort(0));
+    const rep: loop.WeekInjuries = { seasonYear: w.date.seasonYear, week: w.week + 3, reportedGames: 1, injuries: [] };
+    w.systemState.set(loop.GAME_INJURIES_KEY, rep);
+    loop.stashLateInjuries(w);
+    expect(w.systemState.has(loop.GAME_INJURIES_KEY)).toBe(false);
+    expect(w.systemState.get(loop.LATE_INJURIES_KEY)).toEqual([rep]);
+    const now: loop.WeekInjuries = { seasonYear: w.date.seasonYear, week: w.week, reportedGames: 1, injuries: [] };
+    w.systemState.set(loop.GAME_INJURIES_KEY, now);
+    loop.stashLateInjuries(w);
+    expect(w.systemState.get(loop.GAME_INJURIES_KEY)).toBe(now);
+  });
+
   it('keeps a recovered concussion in the person history for the prior-concussion effect (D11.4.2)', () => {
     const { w, sys } = build(injuringPort(1, ['concussion']));
     loop.runSeason(w, sys, testSchedule);
