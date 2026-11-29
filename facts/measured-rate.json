@@ -4156,15 +4156,29 @@
      "howRead": "dataset computed",
      "independenceGroup": "nflverse",
      "primary": false
+    },
+    {
+     "citation": "ESPN NFL team rushing statistics, regular seasons 2022 to 2024, summed over 32 teams (44,063 attempts, 192,355 yards)",
+     "locator": "research/tuning/espn-rushing-2022-2024.md",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-team-stats",
+     "primary": false,
+     "value": 4.37
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "2 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third independent source added: ESPN team rushing totals 2022-2024 summed over 32 teams give 4.366 (research/tuning/espn-rushing-2022-2024.md). Status as computed by npm run facts (Q6.1.2)."
     }
    ]
   },

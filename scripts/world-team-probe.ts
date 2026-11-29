@@ -4,7 +4,7 @@
 // fit gives each club's rating. Prints the true team spread (rating variance less the fit's sampling variance),
 // the home edge, the one-game noise and the points per census ISS (rating against the mean primary technique of
 // the 22 starters, the talent-census metric). Compare with research/tuning/margins.md section 7 (4 to 5 points).
-// Usage: npx tsx scripts/world-team-probe.ts [games=544] [procs=4] [seed=00000000000000a1] [level=pro] [<param>=<n> ...]
+// Usage: npx tsx scripts/world-team-probe.ts [games=544] [procs=4] [seed=00000000000000a1] [level=pro] [bodies=placeholder|only] [<param>=<n> ...]
 // Env PROBE_WORLD_GAMES=<file>: appends one JSON line per game (home, away club index, scores).
 import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -77,8 +77,10 @@ function rosterOf(c: Club, side: 0 | 1): any {
       const sp = team.players.find((p: any) => p.playerId === pid);
       const at: Record<string, number> = {};
       for (const a of Object.keys(sp.attributes)) at[a] = pick.playing.attributes[a] ?? sp.attributes[a];
-      sp.attributes = at; sp.heightIn = pick.playing.heightIn; sp.weightLb = pick.playing.weightLb;
-      if (pick.playing.tests) sp.tests = pick.playing.tests;
+      // bodies=placeholder keeps the generated grades on the placeholder's 74 in / 220 lb / 4.6 body; bodies=only keeps the
+      // placeholder's 50 grades on the generated body and tests (which half carries a difference against the gate).
+      if (opt.bodies !== 'only') sp.attributes = at;
+      if (opt.bodies !== 'placeholder') { sp.heightIn = pick.playing.heightIn; sp.weightLb = pick.playing.weightLb; if (pick.playing.tests) sp.tests = pick.playing.tests; }
     });
     (team.__used ??= {})[unit] = [...used];
   }
