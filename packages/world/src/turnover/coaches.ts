@@ -1009,8 +1009,12 @@ export interface StaffSearchSeat {
   readonly teamId: number;
   /** League year the search was staged. */
   readonly season: number;
+  /** The opening as the search saw it (role group, side, level). */
+  readonly opening: interviews.Opening;
   /** The search as run, with nobody offered yet: shortlist, slate and each candidate's answers and graded work. */
   readonly outcome: interviews.SearchOutcome;
+  /** Who vouched for each interviewed candidate (S6.2.1), with the referee's tie to whoever leads the search. */
+  readonly referrals: readonly { readonly personId: number; readonly referrals: readonly interviews.Referral[] }[];
   /** The lead below him who runs the chair if he hands it off; null when the chair reports to him (he must sit). */
   readonly delegateTo: number | null;
   /** His act waiting for the next pass, or null. */
@@ -1106,7 +1110,8 @@ function userStaffPass(c: Cycle): void {
     if (sp === null) { live.delete(seat.seatId); continue; }
     const res = interviews.runSearch({ opening: sp.opening, panel: sp.panel, pool: sp.listed, stream: stream(c.world.seed, STREAM_USER_STAFF, ['search', seat.seatId, c.season]), offer: () => false });
     const lead = sp.panel.find((m) => m.lead)?.personId ?? null;
-    live.set(seat.seatId, { seatId: seat.seatId, teamId, season: c.season, outcome: { ...res, offered: [], declined: [], hired: null }, delegateTo: lead, pending: null, offered: [], declined: [], status: 'open', hired: null });
+    live.set(seat.seatId, { seatId: seat.seatId, teamId, season: c.season, opening: sp.opening, outcome: { ...res, offered: [], declined: [], hired: null },
+      referrals: sp.listed.filter((a) => res.shortlist.includes(a.personId)).map((a) => ({ personId: a.personId, referrals: a.referrals })), delegateTo: lead, pending: null, offered: [], declined: [], status: 'open', hired: null });
   }
   for (const [id, row] of live) if (row.status === 'filled' && row.season !== c.season) live.delete(id);
   writeUserStaff(c.world, [...live.values()]);

@@ -5,8 +5,8 @@ import type { RouteSources } from '../../routes.ts';
 import { leagueSources, type HubSourceInput } from './league.ts';
 import { footballSources, playDesignerSource, type FootballHubInput } from './football.ts';
 import { scoutingSources } from './scouting.ts';
-import { careerScreens } from '@gm/app-services';
-import { careerSources, notebookSource } from './career.ts';
+import { careerScreens, interviewRoom } from '@gm/app-services';
+import { careerSources, interviewSources, notebookSource } from './career.ts';
 
 export { leagueSources, legendsQuery, type HubSourceInput } from './league.ts';
 export { scoutingSources, scoutingView } from './scouting.ts';
@@ -14,6 +14,8 @@ export { footballSources, playDesignerSource, gameplanCommand, type FootballHubI
 export { sourceTextIds } from './text.ts';
 export { weekSources } from './week.ts';
 export { filmSources } from './film.ts';
+
+const hiringOf = (h: interviewRoom.HiringHost | null, redraw?: () => void): Partial<RouteSources> => (h ? interviewSources(h, redraw) : {});
 
 export function hubSources(input: HubSourceInput & FootballHubInput): Partial<RouteSources> {
   return {
@@ -29,10 +31,14 @@ export function hubSources(input: HubSourceInput & FootballHubInput): Partial<Ro
  * The coach's own screens (career, job market, contract, record, money, life, the Office list and the notebook)
  * over the generated world he plays in. A quick start has no world, so these stay unmounted there.
  */
-export function coachSources(input: HubSourceInput & FootballHubInput, makeHost: (w: NonNullable<HubSourceInput['world']>) => careerScreens.CareerHost = careerScreens.careerHost): Partial<RouteSources> {
+export function coachSources(
+  input: HubSourceInput & FootballHubInput,
+  makeHost: (w: NonNullable<HubSourceInput['world']>) => careerScreens.CareerHost = careerScreens.careerHost,
+  makeHiring: (w: NonNullable<HubSourceInput['world']>) => interviewRoom.HiringHost | null = (w) => interviewRoom.hiringHost(w),
+): Partial<RouteSources> {
   const world = input.world;
   if (!world || world.userPersonId === null) return {};
   const host = makeHost(world);
   const notebook = notebookSource(host, { ...(input.changed ? { redraw: input.changed } : {}) });
-  return { ...careerSources(host, input.changed), ...(notebook ? { notebook } : {}) };
+  return { ...careerSources(host, input.changed), ...(notebook ? { notebook } : {}), ...hiringOf(makeHiring(world), input.changed) };
 }

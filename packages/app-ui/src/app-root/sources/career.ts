@@ -3,7 +3,7 @@
 // (never true ratings) and gives each screen its empty view when the save holds nothing for it yet. The career
 // root spreads these fields into buildRoutes through the port's route-sources hook, so this file never edits
 // CareerRoot.
-import type { careerScreens } from '@gm/app-services';
+import type { careerScreens, interviewRoom } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { NotebookHost } from '../../screens/notebook/index.ts';
 import { screenById } from '../../shell/registry.ts';
@@ -68,5 +68,22 @@ export function notebookSource(host: careerScreens.CareerHost, o: NotebookSource
       return r;
     },
     exportText: () => { o.save?.(host.notebookText()); },
+  };
+}
+
+/**
+ * The hiring screen (people.hiring) over the world's staged searches for his own staff: he reads the
+ * candidates, marks answers, passes, offers or hands a chair to the lead below him. Offers and hand-offs go
+ * to the world as commands and take effect on the next pass. Mounted only while he has a search open.
+ */
+export function interviewSources(host: interviewRoom.HiringHost, redraw?: () => void): Pick<RouteSources, 'interviews'> {
+  if (host.chairs().length === 0) return {};
+  return {
+    interviews: {
+      hire: {
+        view: () => host.view(),
+        act: (a) => { if (host.act(a).ok) redraw?.(); },
+      },
+    },
   };
 }
