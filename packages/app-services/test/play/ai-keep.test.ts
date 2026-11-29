@@ -28,7 +28,8 @@ describe('AI tags and tenders (AK-01 to AK-03)', () => {
       // One tag per club a year (C6.4.3 rule 1).
       expect(new Set(tags.map((e) => e.payload.team)).size).toBe(tags.length);
       anyTerms += terms.length;
-      lines.push(`${world.date.seasonYear}: tags ${tags.length}, rfa tenders ${by('rfa_tender').length}, erfa ${by('erfa_tender').length}`);
+      lines.push(`${world.date.seasonYear}: tags ${tags.length}, rfa tenders ${by('rfa_tender').length}, erfa ${by('erfa_tender').length}, offer sheets ${by('offer_sheet').length + by('offer_sheet_matched').length} (matched ${by('offer_sheet_matched').length})`);
+      if (process.env.AI_KEEP) process.stderr.write(`${lines[lines.length - 1]}\n`);
     }
     if (process.env.AI_KEEP) console.log(lines.join('\n'));
     // AK-02/AK-03 flagged: the first measure gave no tags or RFA tenders (handoff); the count is not asserted yet.

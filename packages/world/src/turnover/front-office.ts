@@ -18,7 +18,7 @@ import { gm } from '@gm/front-office';
 import { cap, development, market } from '@gm/league';
 import { isSuspended } from '../compliance/penalties.ts';
 import { complianceOf, complianceRules, dispositionOf, generalManagerOf, partyOf, publicBelief, setCompliance, sinkFor, STREAM_CONDUCT, streamFor } from '../compliance/binding.ts';
-import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy, type UserVoice, type UserBoards, type KeptPlayer } from './binding.ts';
+import { ageIn, levelOfTeam, positionTargets, specOf, type Level, type PolicyContext, type Phase, type RosterPolicy, type UserVoice, type UserBoards, type KeptPlayer, type OfferSheetBid } from './binding.ts';
 import { POOL, ruleSetOf } from './moves.ts';
 import { ruleSetFor, type ContractsBinding } from '../contracts/binding.ts';
 import { marketPrice, positionValueWeights, publicPercentiles, sourcedScale } from '../contracts/scale.ts';
@@ -92,7 +92,7 @@ interface CycleState {
   readonly census: Map<string, readonly number[]>;
 }
 
-export type { UserVoice, UserBoards, DraftedSlot, AgreedTerms, KeptPlayer } from './binding.ts';
+export type { UserVoice, UserBoards, DraftedSlot, AgreedTerms, KeptPlayer, TenderedRfa, OfferSheetBid } from './binding.ts';
 
 /** What the front office reads from the contracts module, when the world holds contracts. */
 export interface GmPolicyOptions {
@@ -741,15 +741,48 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       for (const k of cands) {
         if (k.id === tagged?.id) continue;
         // AK-02: a restricted or exclusive-rights player gets the highest tender his club's walk-away number pays for.
-        // AK-02 flagged: AI exclusive-rights tenders are off. The first measure gave 400 to 575 a year in the app
-        // world (its deals are mostly one-year), each turning a market re-signing into a one-year minimum deal.
-        if (k.cls === 'restricted' && mr.tenders) {
+        // The founding window (X10.2, first 5 seasons) has everyone at 0 accrued seasons, so exclusive-rights tenders
+        // crowd those years; measures read only the seasons after it (AK-04).
+        if (k.cls === 'exclusive_rights' && mr.tenders) {
+          const sal = market.tenderSalary('erfa', k.x, mr, rules);
+          if (k.walk >= sal) out.push({ personId: k.id, how: 'erfa_tender', apyCents: sal, years: 1, guaranteedYears: 0 });
+        } else if (k.cls === 'restricted' && mr.tenders) {
           const lv = [...market.RFA_LEVELS].filter((l) => l !== 'first_round_waived').map((l) => ({ l, sal: market.tenderSalary(l, k.x, mr, rules) }))
             .filter((q) => q.sal <= k.walk).sort((a, b) => b.sal - a.sal)[0];
-          if (lv) out.push({ personId: k.id, how: 'rfa_tender', apyCents: lv.sal, years: 1, guaranteedYears: 0 });
+          // C8.1.1 rule 4: the pick the level yields if he leaves on an offer sheet (world players carry no draft round).
+          const compRound = lv?.l === 'first_round' ? 1 : lv?.l === 'second_round' ? 2 : lv?.l === 'original_round' ? k.x.draftRound : null;
+          if (lv) out.push({ personId: k.id, how: 'rfa_tender', apyCents: lv.sal, years: 1, guaranteedYears: 0, compRound });
         }
       }
       return out;
+    },
+    offerSheet(pc, rfa, bidders) {
+      if (!opts.contracts || contractMap(pc).size === 0) return null;
+      const margin = param('aiKeep.offerSheetMargin') + (rfa.compRound === null ? 0 : param('aiKeep.offerSheetPickMargin') / rfa.compRound);
+      let best: { bid: OfferSheetBid; ratio: number } | null = null;
+      for (const teamId of [...bidders].sort((a, b) => a - b)) {
+        if (teamId === rfa.priorClubId || !isPro(pc, teamId) || gmOut(pc, teamId)) continue;
+        // OS-01, C8.3.1: the bidder offers his market line, above the tender (an offer at the tender is matched for free).
+        const m = marketLine(pc, teamId, rfa.personId);
+        const years = Math.max(1, m.years);
+        const apy = Math.max(m.apyCents, m.minimumCents, rfa.tenderCents + 1);
+        const t = teamOf(pc, teamId);
+        const walk = gm.walkAwayCents(t.profile, view(pc, teamId, rfa.personId), t.ctx, years) + m.minimumCents;
+        // He must be worth the offer plus the pick he costs (K7.4.1 rule 3; Art. 9 s.3(c)), and fit under the cap.
+        const ratio = walk / apy;
+        if (ratio < 1 + margin) continue;
+        const cs = capState(pc, teamId, pc.world.rosters.get(teamId) ?? []);
+        if (cs && cs.roomCents < apy) continue;
+        if (!best || ratio > best.ratio) best = { bid: { newClubId: teamId, apyCents: apy, years, guaranteedYears: Math.round(years * m.guaranteeShare) }, ratio };
+      }
+      return best?.bid ?? null;
+    },
+    matchOffer(pc, teamId, personId, bid) {
+      if (gmOut(pc, teamId)) return true;
+      // OS-02, Art. 9 s.3: the prior club matches when the offer is within its own walk-away number for him.
+      const m = marketLine(pc, teamId, personId);
+      const t = teamOf(pc, teamId);
+      return gm.walkAwayCents(t.profile, view(pc, teamId, personId), t.ctx, bid.years) + m.minimumCents >= bid.apyCents;
     },
     streetSign(pc, teamId, candidates) {
       if (!isPro(pc, teamId) || candidates.length === 0 || gmOut(pc, teamId)) return null;

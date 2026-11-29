@@ -84,6 +84,8 @@ const ROWS: readonly Row[] = [
   ['draftTrade.maxPicksInPackage', 4, 1, 10, 'picks', 'assumption', 'C7.2.3', 'DT-04: picks a buyer gives at most in one trade'],
   // AI clubs' tags and tenders (front-office keepTerms, AK-01 to AK-03).
   ['aiKeep.tagMarketShare', 0.9, 0, 3, 'ratio', 'assumption', 'C6.4.3', 'AK-03: an AI club tags an unrestricted player it keeps when his market line is at least this share of his franchise tag. Calibrated on F-dmkt-0014 (tags per year 2020-26: 15, 10, 8, 6, 9, 2, 4; Verified)'],
+  ['aiKeep.offerSheetMargin', 0.25, 0, 5, 'ratio', 'assumption', 'C8.1.1', 'OS-01: a club signs an offer sheet with another club\'s tendered restricted player when his walk-away number tops the offer by this share. Calibrated to the rare real offer sheets (0 to 1 a league year, research file ai-keep-offer-sheets-2026-11-29, 1 of 3)'],
+  ['aiKeep.offerSheetPickMargin', 0.5, 0, 5, 'ratio', 'assumption', 'C8.1.1', 'OS-01: extra margin for the compensation pick, divided by its round (a first costs this much, a second half)'],
   // The user's own career moves (E2.3.3, S6.4.1). Facts in facts/user-reach.json.
   ['user.reach', 2, 0, 9, 'rungs', 'bible', 'E2.3.3', 'Rungs above his own chair he may apply for: coordinators come mostly from position coaches, head coaches mostly from coordinators (F-user-reach-0001, Verified; the rung mapping is ours)'],
   ['user.holdPasses', 3, 1, 10, 'weekly passes', 'bible', 'E2.3.3', 'A reachable chair waits this long for his application: head coach searches run about two to three weeks (F-user-reach-0002, Verified); assistant chairs use the same hold (F-user-reach-0004, Assumption)'],

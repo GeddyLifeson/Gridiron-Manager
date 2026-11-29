@@ -40,6 +40,13 @@ export interface RosterPolicy {
    * after `letWalk`. Players it keeps with no terms here re-sign at the market as before (TO-30).
    */
   readonly keepTerms?: (ctx: PolicyContext, teamId: number) => readonly KeptPlayer[];
+  /**
+   * C8.1.1 rule 4, CBA Art. 9 s.3 (OS-01): the best offer sheet one of `bidders` signs with a restricted player
+   * another club tendered, or null when none would. `compRound` is the pick the tender's level would cost (null: none).
+   */
+  readonly offerSheet?: (ctx: PolicyContext, rfa: TenderedRfa, bidders: readonly number[]) => OfferSheetBid | null;
+  /** OS-02: whether the prior club matches an offer sheet (its right of first refusal, CBA Art. 9 s.3). */
+  readonly matchOffer?: (ctx: PolicyContext, teamId: number, personId: number, bid: OfferSheetBid) => boolean;
   /** K7.5.1: a college program's offers to ready recruits, best first, for `openPlaces` places; null for the default signing order. */
   readonly recruitOffers?: (ctx: PolicyContext, teamId: number, candidates: readonly number[], openPlaces: number) => readonly number[] | null;
   /**
@@ -78,7 +85,15 @@ export interface AgreedTerms { readonly apyCents: number; readonly years: number
 export interface KeptPlayer extends AgreedTerms {
   readonly personId: number;
   readonly how: 'franchise_exclusive' | 'franchise' | 'transition' | 'rfa_tender' | 'erfa_tender' | 're_signed';
+  /** RFA tenders: the round of the pick the tender's level yields if he leaves on an offer sheet (null: right of first refusal only). */
+  readonly compRound?: number | null;
 }
+
+/** A restricted player on a tender, as an offer-sheet bidder sees him (OS-01). */
+export interface TenderedRfa { readonly personId: number; readonly priorClubId: number; readonly tenderCents: number; readonly compRound: number | null }
+
+/** An offer sheet a club signed with a restricted player (Principal Terms, CBA Art. 9 s.3(e)). */
+export interface OfferSheetBid extends AgreedTerms { readonly newClubId: number }
 
 /** The user's club and his lists for the coming offseason's moves (the draft room and free agency screens). */
 export interface UserBoards {
