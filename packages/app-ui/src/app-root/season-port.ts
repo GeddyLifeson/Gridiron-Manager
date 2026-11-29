@@ -47,6 +47,13 @@ export interface SeasonPortHost {
    * `opponentTagsOf`. The seat's opponent study uses them as he entered them.
    */
   userTags?(opponentId: number): ReturnType<play.CareerYear['opponentTagsOf']>;
+  /**
+   * The boss's book gate (user-book.ts): the play ids the user has learned of his head coach's book, read at
+   * kickoff, or null with no gate (head coach, no chair below one, no world). The console refuses the rest.
+   */
+  learned?(): ReadonlySet<string> | null;
+  /** Called once when the seat's game week closes at kickoff: what the week's meetings, practice and film taught him. */
+  weekTaught?(loop: weekLoop.SeatWeekLoop): void;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -93,7 +100,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     const l = openLoop();
     if (!l) return;
     if (!l.atGameDay) l.toGameDay();
-    if (!l.isFinished) l.finish();
+    if (!l.isFinished) { l.finish(); host.weekTaught?.(l); }
   };
   /** The coming game week for the week screens: opened without playing anything when the seat's game is up. */
   const viewLoop = (): weekLoop.SeatWeekLoop | null => {
@@ -207,7 +214,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       };
       closeLoop();
       const gameId = String(seat.context.fixture.gameId);
-      const consoleSetup = loop && host.bindings ? loop.consoleConfig(host.bindings) : host.consoleConfig(gameId);
+      const consoleSetup = play.gatedConsole(loop && host.bindings ? loop.consoleConfig(host.bindings) : host.consoleConfig(gameId), host.learned?.() ?? null);
       const keep = play.keepForRole(host.seatRole?.() ?? null);
       const session = sp.openGame({ console: consoleSetup, resolve: host.resolve, keyIntervalMs: 0, startMs: 0, liveMs: shown, tapResolver: tapped, ...(keep ? { keep } : {}) });
       const input = sp.gameInput!;

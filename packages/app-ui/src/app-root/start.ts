@@ -82,8 +82,17 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
   const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
   const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
+  // The boss's book gate (F14.1.1): below the head coach he calls only what he has learned of his head coach's book.
+  // The week's install meetings, practice reps and self-scout film on the desk's sheets (the ones he calls from) teach it.
+  const liveWorld = s.live?.world ?? null;
+  const learned = () => play.learnedOf(liveWorld);
+  const weekTaught = (l: weekLoop.SeatWeekLoop): void => {
+    if (!liveWorld) return;
+    const sheets = football.sheets();
+    play.learnFromWeek(liveWorld, play.weekBookLearning(sheets, l.installFor(sheets), l.selfScout !== null));
+  };
   const base0 = careerPortFromSeason(sp, {
-    seatRole,
+    seatRole, learned, weekTaught,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
