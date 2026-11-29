@@ -278,6 +278,23 @@ export class GameCallingSession {
     this.leaveHalftime();
   }
 
+  /**
+   * A talk given on the game-day frame (G-62; I1.6.1 pregame before kickoff, I8.2.2 halftime while the frame holds the
+   * clock): its focus reaches the user's team from `fromGameMin` and falls to 0 by `untilGameMin`, as the room's
+   * queued pregame talk and `halftimeTalk` do. Once per window start; refused once the game is final.
+   */
+  addTalkFocus(t: { readonly z: number; readonly fromGameMin: number; readonly untilGameMin: number }): boolean {
+    if (this.final || !(t.untilGameMin > t.fromGameMin)) return false;
+    const side = this.o.userSide;
+    const team = this.liveInput.teams[side];
+    if ((team.talkFocus ?? []).some((x) => x.fromGameMin === t.fromGameMin)) return false;
+    if (t.z === 0) return true;
+    const mine = { ...team, talkFocus: [...(team.talkFocus ?? []), t] };
+    const teams = (side === 0 ? [mine, this.liveInput.teams[1]] : [this.liveInput.teams[0], mine]) as unknown as GameInput['teams'];
+    this.liveInput = { ...this.liveInput, teams };
+    return true;
+  }
+
   constructor(o: GameSessionOptions) {
     this.o = o;
     this.liveInput = o.input;
@@ -337,6 +354,10 @@ export class GameCallingSession {
 
   /** The game's rule set (strip clock lengths, challenge counts). */
   get rules(): GameDeps['rules'] { return this.deps.rules; }
+
+  /** The game's id and its seeded stream source, for the game-day frame around it (G-62). */
+  get gameId(): number { return this.o.input.gameId; }
+  get streams(): GameDeps['streams'] { return this.deps.streams; }
 
   /** The game's parameter table (the statistics module reads it for the play-by-play rows). */
   get params(): GameDeps['params'] { return this.deps.params; }
