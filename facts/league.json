@@ -8621,7 +8621,7 @@
    "id": "F-league-0231",
    "level": "pro",
    "domain": "league-rule",
-   "statement": "A reserve/PUP practice period may not exceed 21 days. Reserve/NFI players placed after failing the camp physical are governed by the PUP provisions (12.3(E)(4)), so the same 21-day period applies to them.",
+   "statement": "A reserve/PUP or reserve/NFI practice period may not exceed 21 days, after which the player must be activated or stay out for the season.",
    "value": 21,
    "unit": "days",
    "validFor": "2026",
@@ -8665,16 +8665,61 @@
      "primary": false,
      "quote": "with a subsequent 21-day window to decide on activation or placement on season-ending Injured Reserve",
      "value": 21
+    },
+    {
+     "citation": "NFL.com, Niners open WR Ricky Pearsall's practice window after six weeks on non-football injury list (about 2024-10-14, https://www.nfl.com/news/niners-open-wr-ricky-pearsall-practice-window-six-weeks-non-football-injury-list)",
+     "locator": "Article text (reserve/NFI player)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-com-news",
+     "primary": false,
+     "quote": "21-day practice window was opened on Monday ahead of their Week 7 game against the Kansas City Chiefs.",
+     "value": 21
+    },
+    {
+     "citation": "CBS Sports, Chargers' JT Woods: Designated to return from NFI (2023-11-15, https://www.cbssports.com/fantasy/football/news/chargers-jt-woods-designated-to-return-from-nfi)",
+     "locator": "Player note (reserve/non-football illness)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cbssports",
+     "primary": false,
+     "quote": "This opens the 21-day practice window for Woods, who has missed the last six games with an unspecified medical condition.",
+     "value": 21
+    },
+    {
+     "citation": "RotoWire, Brenden Schooler Injury: Practice window opened (2026-09-23, https://www.rotowire.com/football/headlines/brenden-schooler-injury-practice-window-opened-638921)",
+     "locator": "Player note (reserve/NFI)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "rotowire",
+     "primary": false,
+     "quote": "The Patriots opened the 21-day practice window for Schooler (back) on Wednesday.",
+     "value": 21
+    },
+    {
+     "citation": "A to Z Sports, Chiefs: 3 players eligible to return beginning this week (2025-09-29, https://atozsports.com/?p=269784)",
+     "locator": "Article text (PUP, NFI and IR lists)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "atozsports",
+     "primary": false,
+     "quote": "eligible to have their 21-day practice window opened, following the conclusion of Week 4 on Monday night.",
+     "value": 21
     }
    ],
    "usedBy": [],
-   "notes": "NFI detail: the 2006 bylaws 12.3(E)(4) say a Reserve/NFI player who failed the camp physical 'will be governed by the provisions of 12.3(E)(1)' (the PUP rules, which hold the 21-day period); 12.3(E)(3), NFI after passing the physical, barred him for the season in 2006. Current sources (NFL.com training camp FAQ, Fox/AP 2025, Sportskeeda 2024) say reserve/NFI players miss four games and can then be activated, like PUP, but none states an NFI day count directly, so the NFI half of this key rests on the bylaw cross-reference. The 2006 bylaw quote was read in a fetch of the PDF, which the cloud proxy blocks for direct download. Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
+   "notes": "NFI: league bylaw text (2006 rev. 12.3(E)(4)) sends failed-physical NFI players to the PUP rules, which hold the 21-day period; current transaction reports show 21-day windows opened for reserve/NFI players in 2023 (Woods, Chargers), 2024 (Pearsall, 49ers, NFL.com: 'three weeks to activate'), 2025 (Driskell, Chiefs, A to Z) and 2026 (Schooler, Patriots, RotoWire). The 2026 rulebook (playing rules) does not cover reserve lists. The 2006 bylaw quote was read in a fetch of the PDF, which the cloud proxy blocks for direct download. Quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally, so the quote lint cannot re-find web quotes).",
    "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "Verified",
      "reason": "First load: sourced for the roster engine's six missing pro keys (Marlon 2026-11-29: no source means find the source)."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "NFI half closed: four transaction reports (2023 to 2026) show 21-day windows for reserve/NFI players."
     }
    ]
   },
