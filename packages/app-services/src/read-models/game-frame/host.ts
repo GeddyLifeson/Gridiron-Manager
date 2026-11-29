@@ -311,7 +311,8 @@ export class GameFrame {
     const rows = this.records().flatMap((r) => stats.credits(r, deps));
     const b = stats.boxScore(rows);
     const sc = g.situation().score;
-    const pick = (t: Readonly<Record<string, number>>) => Object.fromEntries(BOX_STATS.map((k) => [k, t[k] ?? 0]));
+    // Box rows are whole counts and yards (spots carry float noise, e.g. 348.0009 penalty yards).
+    const pick = (t: Readonly<Record<string, number>>) => Object.fromEntries(BOX_STATS.map((k) => [k, Math.round(t[k] ?? 0)]));
     const lines = ([0, 1] as const).map((side) => ({ side, points: sc[side], totals: pick(b.teams[side].totals) }));
     const name = this.o.playerName ?? ((id: number) => `#${id}`);
     const players = b.players.filter((p) => p.playerId !== null).map((p) => {
@@ -330,6 +331,8 @@ export class GameFrame {
 
   /** The staff's game ball suggestions: the three best credited lines of the user's side. */
   ballCandidates(): { id: string; name: string; reason: string }[] {
+    // I10.2.2: balls follow a win (after a loss only for a personal milestone, which the staff do not propose here).
+    if (!this.result().won) return [];
     const me = this.game?.userSide ?? 0;
     return this.box().players.filter((p) => p.side === me).slice(0, 3).map((p) => ({ id: String(p.playerId), name: p.name, reason: p.line }));
   }

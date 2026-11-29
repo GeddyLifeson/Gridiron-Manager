@@ -22,7 +22,7 @@ function playedRecord(skip: boolean): gameFrame.FrameRecord {
   f.send({ type: 'pregame.run_to_kickoff' });
   g.period = 3; f.send({ type: 'halftime.end' });
   g.score = [21, 10]; g.final = true;
-  expect(f.send({ type: 'postgame.talk', tone: 'proud', points: [] })).toBe(true);
+  expect(f.send({ type: 'postgame.talk', tone: 'proud', points: [], callouts: [] })).toBe(true);
   expect(f.send({ type: 'postgame.day_after', choice: f.view().choices.dayAfter[0]! } as never)).toBe(true);
   if (skip) f.send({ type: 'postgame.skip_media' });
   return f.record();

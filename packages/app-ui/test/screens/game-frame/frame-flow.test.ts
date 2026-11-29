@@ -140,7 +140,7 @@ describe('game-day frame screens over the frame host', () => {
       g.period = 3;
       if (!log) frame.send({ type: 'halftime.end' });
       g.score = [24, 17]; g.final = true;
-      if (!log) { frame.send({ type: 'postgame.talk', tone: 'proud', points: [] }); frame.send({ type: 'postgame.day_after', choice: frame.view().choices.dayAfter[0]! } as never); frame.send({ type: 'postgame.skip_media' }); }
+      if (!log) { frame.send({ type: 'postgame.talk', tone: 'proud', points: [], callouts: [] }); frame.send({ type: 'postgame.day_after', choice: frame.view().choices.dayAfter[0]! } as never); frame.send({ type: 'postgame.skip_media' }); }
       return frame.record();
     };
     const first = play();
