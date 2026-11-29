@@ -36,6 +36,7 @@ import {
   DEFAULT_KEEP, GameCallingSession, SEAT_UNITS, chartCallerStaff, placeholderStaffChart,
   type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
 } from '../commands/game-calling/index.ts';
+import { sheetCaller, type SheetCallerOptions } from '../commands/game-calling/sheet-caller.ts';
 import { seatTeamFromDepth, simPlayerFromPerson, type SeatDepth } from './seat-depth.ts';
 import { FilmArchive, packFilm, type PackedGame } from '../week-loop/film.ts';
 import { createGameKit, filmOf, jobOfContext, playWithKit, type GameKit, type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress } from './other-games.ts';
@@ -404,6 +405,12 @@ export class SeasonPlay {
    */
   seatPlays: seasons.StarterContentOptions['extraPlays'] | null = null;
 
+  /**
+   * The seat's console setup for a game (the football desk's call sheets). Set: the seat's coordinators call the
+   * scrimmage snaps from those sheets, on the console and in a staff-run game. Null: they call from the level's chart.
+   */
+  seatConsole: ((gameId: string) => GameSessionOptions['console']) | null = null;
+
   /** The seat's game on the console, or null between games. */
   get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
 
@@ -450,8 +457,12 @@ export class SeasonPlay {
     const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
     const deps = tapResolver ? { ...base, resolver: tapResolver(base.resolver) } : base;
     const { keep, watch, ...rest } = sessionHost;
-    const staff = { seat: this.seatStaff(seat, deps, lineup), keep: keep ?? DEFAULT_KEEP, ...(watch === null ? {} : { watch: watch ?? { mode: 'watch' as const } }) };
-    const session = new GameCallingSession({ ...rest, input, deps, userSide: seat.side, lineup, staff });
+    // With the seat's call sheets set, the coordinators call from the sheet the console holds now (a play drawn during
+    // the game included).
+    let live: GameCallingSession | null = null;
+    const sheets = this.seatConsole ? () => live?.driver.state.cfg.sheets ?? rest.console.sheets : null;
+    const staff = { seat: this.seatStaff(seat, deps, lineup, sheets), keep: keep ?? DEFAULT_KEEP, ...(watch === null ? {} : { watch: watch ?? { mode: 'watch' as const } }) };
+    const session = live = new GameCallingSession({ ...rest, input, deps, userSide: seat.side, lineup, staff });
     session.start();
     this.open = { context: seat.context, input, session };
     return session;
@@ -478,15 +489,17 @@ export class SeasonPlay {
     const seat = this.nextSeatGame();
     if (!seat) throw new Error('season session: the seat has no game in the coming step');
     let outcome: GameOutcome;
-    // Without a depth chart the staff play the all-AI input (filmed through the pool). With one, the seat's own
-    // coordinators run the game through the staff session: each calls his unit, every unit handed over.
-    if (this.seatDepth === null) outcome = this.playFilmed(seat.context);
+    // Without a depth chart or call sheets the staff play the all-AI input (filmed through the pool). With either, the
+    // seat's own coordinators run the game through the staff session: each calls his unit, every unit handed over,
+    // and with the sheets they call from the head coach's call sheet, drawn plays included.
+    if (this.seatDepth === null && this.seatConsole === null) outcome = this.playFilmed(seat.context);
     else {
       const { input, lineup } = this.seatInput(seat);
-      const deps = this.port.game.deps(input);
+      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
+      const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
       const session = new GameCallingSession({
         input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
-        staff: { seat: this.seatStaff(seat, deps, lineup), keep: [] },
+        staff: { seat: this.seatStaff(seat, deps, lineup, own ? () => own : null), keep: [] },
       });
       session.start();
       if (!session.final) throw new Error('season session: the staff-run game stopped before the end');
@@ -501,12 +514,17 @@ export class SeasonPlay {
    * The seat's staff for a game: PLACEHOLDER coordinators generated from the season seed, each calling through the
    * level's chart caller until the staff's K3 week reaches the game. The user is the head coach.
    */
-  private seatStaff(seat: SeatGame, deps: GameDeps, lineup: LineupFor): SeatStaff {
+  private seatStaff(seat: SeatGame, deps: GameDeps, lineup: LineupFor, sheets: SheetCallerOptions['sheets'] | null = null): SeatStaff {
     const level = deps.rules.level === 'college' ? 'college' as const : 'pro' as const;
     const seed = seedFromHex(this.options.seedHex);
+    const chartDecider = deps.deciders[seat.side];
+    const decider = sheets ? sheetCaller(chartDecider, {
+      sheets, lineup, geometry: deps.geometry,
+      draw: (scope) => stream(seed, 'coachAI', ['seat_staff_sheet', seat.context.fixture.gameId, ...scope]).uniform(),
+    }) : chartDecider;
     return {
       chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed }),
-      ...chartCallerStaff(deps.deciders[seat.side], lineup),
+      ...chartCallerStaff(decider, lineup),
       draws: (scope) => stream(seed, 'coachAI', ['seat_staff', seat.context.fixture.gameId, ...scope]),
     };
   }
