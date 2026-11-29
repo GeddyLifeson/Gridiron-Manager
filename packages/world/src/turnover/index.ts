@@ -8,8 +8,8 @@ export {
   type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type GradeContext, type Phase, type PolicyContext,
 } from './binding.ts';
 export { STREAM_DEVELOPMENT, advanceCounters, hasEligibility, developmentStep } from './development.ts';
-export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep } from './moves.ts';
-export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy } from './front-office.ts';
+export { POOL, FREE_AGENT_PREFIX, STREAM_MOVES, ruleSetOf, rosterMovesStep, draftPreview, freeAgentPreview, pendingFreeAgents, type DraftPreview } from './moves.ts';
+export { STREAM_GM, STREAM_DRAW, ageCurve, gmPolicy, blendCoachRank, type UserBoards, type UserVoice, type DraftedSlot, type AgreedTerms, type KeptPlayer } from './front-office.ts';
 export {
   COACH_STATE, STREAM_COACHES, STREAM_INTERVIEWS, coachViews, coachCraft, ENTRY_POOL, COACH_EVENT_TYPES, coachState, coachEntrants, coachOpenings, coachMovesStep, movesStep,
   USER_STAFF_KEY, userStaffOf, actOnStaffSeat,
@@ -36,4 +36,8 @@ export {
   STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
   type RoomChecks, type UserTeachingState, type RoomTeaching,
 } from './teaching.ts';
+export {
+  PRACTICE_LEDGER_KEY, practiceLedgerOf, recordPracticeReps, inSeasonWeeklyReps, seasonPracticeReps,
+  type PlayerPracticeReps, type PracticeLedger,
+} from './practice-ledger.ts';
 export { BACKGROUND_PLAYED, BACKGROUND_WORKED, userTies } from './user-ties.ts';
