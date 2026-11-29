@@ -8,6 +8,7 @@ import { roster } from '@gm/league';
 import { CareerYear } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { playerFactsOf } from '../../src/play/league-rosters.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -26,7 +27,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 describe('league rosters from the world', () => {

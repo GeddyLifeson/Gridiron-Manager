@@ -121,7 +121,7 @@ describe('career integrity: the shipped career root', () => {
   it('a career on the live world saves the world each step and reaches the offseason and the next season', async () => {
     const app = newgame.appWorldContent();
     const setup = generation.createSetup({ seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026', eraProgression: false, firstSeasonYear: 2026 });
-    const world = loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+    const world = loop.createWorld({ setup, content: app.content, names: app.names, ...newgame.worldLogInput() });
     const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
     // TEST DOUBLE for the world's own games (not a result model): home wins by a point.
     const y = play.CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: () => ({ homePoints: 1, awayPoints: 0, passPlays: 0, runPlays: 0 }), resolver: 'reference' });
