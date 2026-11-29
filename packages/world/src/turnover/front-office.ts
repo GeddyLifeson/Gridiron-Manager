@@ -25,6 +25,7 @@ import { marketPrice, positionValueWeights, publicPercentiles, sourcedScale } fr
 import { contractsOf, lastYear, salaryIn, type PlayerContract } from '../contracts/state.ts';
 import { capFromRules } from '../money/club.ts';
 import { param } from './params.ts';
+import type { LiveWorld } from '../loop/types.ts';
 
 export const STREAM_GM = 'world.frontoffice.gm';
 export const STREAM_DRAW = 'world.frontoffice.draw';
@@ -91,10 +92,46 @@ interface CycleState {
   readonly census: Map<string, readonly number[]>;
 }
 
+/**
+ * One list of the user's (M3.6.2, L5.2.1): his order, best first, and how it counts. `decide`: he holds the
+ * field, so his order is the club's (the first legal name on it is the choice; past his list the personnel
+ * man's board fills). `advise`: someone else holds it, so his order is a voice the holder's general manager
+ * blends at his coach voice weight (K7.1.1 rule 3, M3.6.2 rule 2), the same blend `gm.buildBoard` uses.
+ */
+export interface UserVoice { readonly order: readonly number[]; readonly mode: 'decide' | 'advise' }
+
+/** The user's club and his lists for the coming offseason's moves (the draft room and free agency screens). */
+export interface UserBoards {
+  readonly teamId: number;
+  /** C7 picks (L5.2.1 `final_say_draft`). */
+  readonly draft?: UserVoice;
+  /** C8 signings: free agents and undrafted players (L5.2.1 `final_say_roster`, M3 "signings"). */
+  readonly signings?: UserVoice;
+}
+
 /** What the front office reads from the contracts module, when the world holds contracts. */
 export interface GmPolicyOptions {
   /** The contracts binding: its rules give a free agent's minimum salary (C6.4.1). */
   readonly contracts?: ContractsBinding;
+  /** The user's club and lists (a career); null or absent in the off-screen world and the history run. */
+  readonly user?: (world: LiveWorld) => UserBoards | null | undefined;
+}
+
+/**
+ * K7.1.1 rule 3 and M3.6.2 rule 2: the general manager's order with the coach's ranking blended in at weight
+ * `w`, as `gm.buildBoard` blends it. The coach's ranks are his order over the candidates still in `own`; a
+ * player he did not rank keeps the general manager's place. Equal places go to the coach's man, then to the
+ * general manager's own order.
+ */
+export function blendCoachRank(own: readonly number[], coachOrder: readonly number[], w: number): number[] {
+  const inOwn = new Set(own);
+  const coach = new Map<number, number>();
+  for (const id of coachOrder) if (inOwn.has(id) && !coach.has(id)) coach.set(id, coach.size + 1);
+  if (coach.size === 0) return [...own];
+  return own
+    .map((id, i) => { const c = coach.get(id); return { id, own: i + 1, blended: c === undefined ? i + 1 : (1 - w) * (i + 1) + w * c, pushed: c === undefined ? 0 : w }; })
+    .sort((a, b) => a.blended - b.blended || b.pushed - a.pushed || a.own - b.own)
+    .map((x) => x.id);
 }
 
 const PROSPECTS = new WeakMap<View, gm.Prospect>();
@@ -535,6 +572,25 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
     return { views, dead };
   };
 
+  /** The user's list for this choice when `teamId` is his club (UserBoards), else null. */
+  const userVoice = (pc: PolicyContext, teamId: number, phase: Phase): UserVoice | null => {
+    const u = opts.user?.(pc.world);
+    if (!u || u.teamId !== teamId) return null;
+    const v = phase.kind === 'draft' ? u.draft : phase.kind === 'free_agent' || phase.kind === 'undrafted' ? u.signings : undefined;
+    return v && v.order.length > 0 ? v : null;
+  };
+
+  // CBA Art. 13 s.2 (F-cap-0084, Verified): no club may sign a player whose salary puts it over the
+  // cap. This league year's room after the roster as it stands, against his C8.3.1 market price (a drafted or
+  // undrafted rookie at his minimum). Without contracts bound there is no cap to break.
+  const fitsCap = (pc: PolicyContext, teamId: number, id: number): boolean => {
+    const cs = capState(pc, teamId, pc.world.rosters.get(teamId) ?? []);
+    if (!cs) return true;
+    const credited = pc.world.people.get(id)?.playing?.eligibility.pro.creditedSeasons ?? 0;
+    const price = credited === 0 ? marketLine(pc, teamId, id).minimumCents : marketLine(pc, teamId, id).apyCents;
+    return cs.roomCents >= price;
+  };
+
   const isPro = (pc: PolicyContext, teamId: number) => pc.b.rule(levelOfTeam(pc.world, teamId), 'eligibility.seasons_of_competition') === undefined;
 
   const rookieYears = (pc: PolicyContext, level: Level, round: number | null): number => {
@@ -545,23 +601,35 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
 
   return {
     pick(pc, teamId, candidates, phase: Phase) {
-      if (!isPro(pc, teamId) || candidates.length === 0 || gmOut(pc, teamId)) return null;
+      if (!isPro(pc, teamId) || candidates.length === 0) return null;
+      const voice = userVoice(pc, teamId, phase);
+      // L5.2.1: with final say the user's list is the decision. The first name still there that the club may
+      // legally take is the choice (M3.6.2 acceptance: an insisted signing that is legal always happens).
+      if (voice?.mode === 'decide') {
+        const open = new Set(candidates);
+        for (const id of voice.order) if (open.has(id) && (phase.kind === 'draft' || fitsCap(pc, teamId, id))) return id;
+      }
+      if (gmOut(pc, teamId)) return null;
       const t = teamOf(pc, teamId);
       const needs = needsOf(pc, teamId, t);
       const pool = candidates.map((id) => view(pc, teamId, id));
       const level = levelOfTeam(pc.world, teamId);
+      const heard = (ids: readonly number[]): readonly number[] => (voice?.mode === 'advise' ? blendCoachRank(ids, voice.order, t.profile.coachVoiceWeight) : ids);
       if (phase.kind === 'draft') {
         const prospects = pool.map(prospectOf);
-        return gm.buildBoard(t.profile, prospects, needs, t.ctx, phase.round ?? 1, phase.rounds ?? 1, rookieYears(pc, level, phase.round ?? 1))[0]?.personId ?? null;
+        const board = gm.buildBoard(t.profile, prospects, needs, t.ctx, phase.round ?? 1, phase.rounds ?? 1, rookieYears(pc, level, phase.round ?? 1)).map((r) => r.personId);
+        return heard(board)[0] ?? null;
       }
-      if (phase.kind === 'undrafted') return gm.undraftedBoard(t.profile, pool, needs, t.ctx)[0] ?? null;
+      if (phase.kind === 'undrafted') return heard(gm.undraftedBoard(t.profile, pool, needs, t.ctx))[0] ?? null;
       // K7.4.2: he targets only players worth more than replacement, and (rule 1) offers no more than his
       // walk-away number: a player whose C8.3.1 market price is above it signs elsewhere or waits (TO-29).
-      // With none left he signs nobody.
-      return affordable(pc, teamId, faBoard(pc, teamId, pool, needs, t).ranked)[0]?.personId ?? 'pass';
+      // With none left he signs nobody. The coach's voice reorders his targets, never past his walk-away.
+      return heard(affordable(pc, teamId, faBoard(pc, teamId, pool, needs, t).ranked).map((x) => x.personId))[0] ?? 'pass';
     },
     earlyContact(pc, teamId, candidates, slot) {
       if (!isPro(pc, teamId) || candidates.length === 0 || gmOut(pc, teamId)) return null;
+      // With final say on signings the user decides whom his club reaches; the general manager does not act for him.
+      if (userVoice(pc, teamId, { kind: 'free_agent' })?.mode === 'decide') return null;
       // K7.7.1 needs a person who can act: no general manager in the seat, no act.
       const gmId = generalManagerOf(pc.world, teamId);
       if (gmId === null) return null;

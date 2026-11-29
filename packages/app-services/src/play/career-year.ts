@@ -35,6 +35,7 @@ import { runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek 
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
+import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 
 export interface CareerYearOptions {
   /** The world after the history run (newgame `startCareer`). It is kept and changed in place. */
@@ -70,6 +71,8 @@ export interface CareerYearSave {
   readonly scouting?: ScoutingDeskSave;
   /** The user's queued recruiting acts and their record (college careers). */
   readonly recruiting?: RecruitingDeskSave;
+  /** The user's draft board and signing list for the coming offseason moves (absent in older saves). */
+  readonly offseason?: OffseasonDeskSave;
   /** The league's roster engine state (G-15) for the seat's competition, once built (absent in older saves). */
   readonly rosters?: roster.LeagueRosters;
   /**
@@ -123,6 +126,10 @@ export class CareerYear {
   scouting: ScoutingDesk = new ScoutingDesk();
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
+  /** The user's draft board and signing list (C7, C8), read by the world's front office for the seat club. */
+  offseason: OffseasonDesk = new OffseasonDesk();
+  /** The user's person id (the app sets it from the career); null reads as the seat's head coach (`userHeadsClub`). */
+  userPersonId: number | null = null;
   /** The seat competition's roster engine state (G-15), built from the world on first use and each new league year. */
   private rosterState: roster.LeagueRosters | null = null;
   /** Practices and seat games folded into the scouting desk by the last pass. */
@@ -145,6 +152,7 @@ export class CareerYear {
       workRecord: (w, personId) => staffWorkState(w).record[String(personId)] ?? null,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
+      rosterUser: (w) => this.offseason.boards(w, this.seatTeamId, this.userPersonId),
       ...(o.worldContent ? { content: o.worldContent } : {}),
       // The seat's competition is played by the season session; its games are written in, not scheduled.
       // The base schedule reads a view of the world without it (its brackets read results it never scheduled).
@@ -265,6 +273,7 @@ export class CareerYear {
     if (s) y.practice = PracticeDesk.restore(() => y.level, () => y.practiceRules(), s);
     if (save.scouting) y.scouting = ScoutingDesk.restore(save.scouting);
     if (save.recruiting) y.recruiting = RecruitingDesk.restore(save.recruiting);
+    if (save.offseason) y.offseason = OffseasonDesk.restore(save.offseason);
     if (save.rosters) y.rosterState = save.rosters;
     if (save.bookCallers) y.bindBooks(save.bookCallers);
     return y;
@@ -335,6 +344,19 @@ export class CareerYear {
     this.rosterState = r.state;
     writeBackRosters(this.world, r.state, clubsOf(tx));
     return r;
+  }
+
+  /** The turnover binding the world's moves step runs with (the draft room reads the coming draft through it). */
+  get turnoverBinding(): turnover.TurnoverBinding { return this.bound.binding; }
+
+  /**
+   * The offseason window (audit item 7): the world stands at week 0 of a new season with its moves step (free
+   * agency, the draft, the cutdown) not yet run, and the seat's season has not stepped. The draft room and free
+   * agency screens take the user's lists now; the first step runs the moves with them.
+   */
+  get offseasonOpen(): boolean {
+    return this.level === 'pro' && this.world.week === 0 && this.world.seasons.length > 0 && this.season.state.games.length === 0
+      && turnover.draftPreview(this.world, this.bound.binding, 'pro') !== null;
   }
 
   /** Who called for each world team at the season's start (saved, so the season's games replay the same). */
@@ -509,7 +531,7 @@ export class CareerYear {
 
   save(): CareerYearSave {
     return { version: 1, seatTeamId: this.seatTeamId, world: encodePlain(loop.packWorld(this.world)), season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
-      practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(),
+      practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(), offseason: this.offseason.save(),
       ...(this.rosterState ? { rosters: this.rosterState } : {}),
       ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
     };
