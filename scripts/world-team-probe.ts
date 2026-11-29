@@ -116,6 +116,7 @@ if (process.env.DUMP_SPREAD) {
     const ALL = Object.keys(def[0].attributes), MENTAL = ['play_recognition', 'processing_speed', 'assignment_discipline', 'composure', 'football_intelligence'];
     return { offRead: mean(off, READ), defRead: mean(def, READ), qbAcc: z(off[5], ACC), qbProc: z(off[5], ['processing_speed']), defCover: mean(def.slice(7), COVER),
       defMental: mean(def, MENTAL), defAll: mean(def, ALL), defPrimary: prim(def, 'defense'), offPrimary: prim(off, 'offense'), defPrimRead: (prim(def, 'defense') + mean(def, READ)) / 2 }; });
+  if (process.env.DUMP_SPREAD_ROWS) rows.forEach((r, k) => appendFileSync(process.env.DUMP_SPREAD_ROWS!, JSON.stringify({ k, ...r }) + '\n'));
   for (const k of Object.keys(rows[0]!)) console.log(`${k}: club sd ${sd(rows.map((r: any) => r[k])).toFixed(3)} z, mean ${(rows.reduce((a, r: any) => a + r[k], 0) / rows.length).toFixed(3)}`);
   process.exit(0);
 }
@@ -144,7 +145,7 @@ function totals(res: any): Record<string, number> {
   res.records.forEach((rec: any, k: number) => { const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null); side = r.offense ?? 0;
     for (const f of r.penalties) add('pen');
     if (r.noPlay || r.playKind !== 'scrimmage' || r.kickKind) return;
-    if (r.dropback) { add('db'); if (r.sack) add('sack'); else if (r.scramble) add('scr'); else { add('att'); add('passYd', r.yardsGained ?? 0); if (r.airYd !== null) add('air', r.airYd); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) add('cmp'); if (r.yardsAfterCatch !== null) add('yac', r.yardsAfterCatch); if (r.interception) add('int'); } }
+    if (r.dropback) { add('db'); if (r.sack) add('sack'); else if (r.scramble) add('scr'); else { add('att'); add('passYd', r.yardsGained ?? 0); if (r.airYd !== null) add('air', r.airYd); const bk = r.airYd === null ? 'n' : r.airYd < 0 ? 0 : r.airYd < 10 ? 1 : r.airYd < 20 ? 2 : 3; add('ab' + bk + '_'); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) { add('cmp'); add('cb' + bk + '_'); } if (r.yardsAfterCatch !== null) add('yac', r.yardsAfterCatch); if (r.interception) add('int'); } }
     else if (r.offenseKind) { add('rush'); add('rushYd', r.yardsGained ?? 0); }
     if (r.fumbleLost) add('fumL'); if (r.touchdown) add('td'); });
   return x;
