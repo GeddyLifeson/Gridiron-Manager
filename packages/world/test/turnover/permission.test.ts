@@ -103,7 +103,7 @@ describe('head interview staff plan (E2.4.3)', () => {
     expect(turnover.applyForJob(w, staffChair.id)).toEqual({ ok: true });
     const people = [...w.people.keys()].filter((id) => id !== user).slice(0, 2);
     expect(turnover.nameStaffPlan(w, head.id, [people[1]!, user, people[0]!, people[1]!])).toEqual({ ok: true });
-    expect(turnover.userJobsOf(w).applications.find((a) => a.seatId === head.id)!.staffPlan).toEqual([...people].sort((a, b) => a - b));
+    expect(turnover.userJobsOf(w).applications.find((a) => a.seatId === head.id)!.staffPlan).toEqual([people[1]!, people[0]!]); // chair order kept, user and repeats dropped
     expect(turnover.nameStaffPlan(w, staffChair.id, people)).toEqual({ ok: false, key: 'apply.no_head_interview' });
   });
 });

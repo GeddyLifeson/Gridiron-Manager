@@ -23,7 +23,7 @@ import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
-import { userPermission } from './permission.ts';
+import { permissionFor, userPermission } from './permission.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
 import { bossJobOf, reviewAssistant, reviewingBoss, seasonAreas, type WorkTotals } from './staff-review.ts';
 
@@ -1421,6 +1421,8 @@ export interface UserApplication {
   readonly staffPlan?: readonly number[];
   /** His club's answer to the interview request (L4.2.1), once asked. */
   readonly permission?: { readonly needed: boolean; readonly granted: boolean; readonly ruleText: string };
+  /** Head chairs he took: what became of each coach he named (absent when he named none). */
+  readonly staffHires?: readonly StaffHire[];
 }
 
 export interface HeldChair { readonly seatId: number; readonly teamId: number; readonly untilTick: number }
@@ -1467,9 +1469,37 @@ export function nameStaffPlan(world: LiveWorld, seatId: number, personIds: reado
   const job = world.jobs.get(seatId);
   if (!a || !job || job.positionId !== HEAD) return { ok: false, key: 'apply.no_head_interview' };
   if (a.stage !== 'applied' && a.stage !== 'interview') return { ok: false, key: 'apply.no_interview' };
-  const ids = [...new Set(personIds)].filter((id) => id !== world.userPersonId && world.people.has(id)).sort((x, y) => x - y);
+  // Order is chair order (the first name goes to the highest follow chair, as staffPlanOptions lists them).
+  const ids = [...new Set(personIds)].filter((id) => id !== world.userPersonId && world.people.has(id));
   setApp(world, seatId, (x) => ({ ...x, staffPlan: ids }));
   return { ok: true };
+}
+
+/** One chair a staff plan names a coach for, highest first (the chairs `newStaff` fills, E2.3.4 rule 2). */
+export interface PlanChair { readonly seatId: number; readonly catalogueId: string; readonly rung: number; readonly holderPersonId: number | null }
+/** A coach he could name: one he has worked with (shared staff seasons, strongest tie first). */
+export interface PlanChoice { readonly personId: number; readonly tie: number; readonly rung: number; readonly teamId: number | null }
+
+/**
+ * What the staff plan form shows for a head chair he applied for: the chairs in the order names fill them, and
+ * the coaches he can name. Only colleagues count (a name he never worked with is found out in the room,
+ * staffPlanScore), so only they are offered; head coaches elsewhere are left out (they cannot follow).
+ */
+export function staffPlanOptions(world: LiveWorld, seatId: number): { readonly chairs: readonly PlanChair[]; readonly choices: readonly PlanChoice[] } | null {
+  const user = world.userPersonId;
+  const head = world.jobs.get(seatId);
+  if (user === null || !head || head.positionId !== HEAD) return null;
+  const chairs: PlanChair[] = [...world.jobs.values()]
+    .filter((j) => j.teamId === head.teamId && j.positionId !== HEAD && j.rung >= param('coach.followMinRung') && !positions.CATALOGUE.job(j.catalogueId).titleOnTop)
+    .sort((a, b) => b.rung - a.rung || a.id - b.id)
+    .map((j) => ({ seatId: j.id, catalogueId: j.catalogueId, rung: j.rung, holderPersonId: j.holderPersonId }));
+  const v = views(world);
+  const held = new Map<number, JobRecord>();
+  for (const j of world.jobs.values()) if (j.holderPersonId !== null && (!held.has(j.holderPersonId) || j.rung > held.get(j.holderPersonId)!.rung)) held.set(j.holderPersonId, j);
+  const choices: PlanChoice[] = v.colleagues(user)
+    .filter((id) => world.status.get(id) === 'active' && world.people.get(id) && coachRole(world.people.get(id)!) && held.get(id)?.positionId !== HEAD)
+    .map((id) => ({ personId: id, tie: v.tie(user, id), rung: held.get(id)?.rung ?? 0, teamId: held.get(id)?.teamId ?? null }));
+  return { chairs, choices };
 }
 
 /** Accept or decline an offer; the move happens on the next pass. */
@@ -1565,7 +1595,52 @@ function settleHead(c: Cycle, teamId: number, v: Views, bid?: HeadBid): boolean 
  * usual. His new staff is his to hire (userStaffPass stages each open chair from the next pass); the inherited
  * staff stays until he decides otherwise (X8.4.1 review is his, not the world's).
  */
-function takeHead(c: Cycle, teamId: number, user: number, v: Views): void {
+/** What became of one coach he named for his staff once he took the head chair (E2.4.3, X8.4.1, L4.2.1). */
+export type StaffHireOutcome = 'hired' | 'already_on_staff' | 'would_not_come' | 'permission_refused' | 'no_chair';
+export interface StaffHire { readonly personId: number; readonly seatId: number | null; readonly outcome: StaffHireOutcome; readonly ruleText?: string }
+
+/**
+ * He took a head chair: the coaches he named come to the chairs they were named for, in chair order, as an AI
+ * head coach's colleagues do (`newStaff`). A name is hired only if he would truly come, on the same keyed
+ * follow draw his interview's staff segment read (so what the panel judged is what happens), and his club
+ * lets him talk (`permissionFor`: a promotion or head job cannot be blocked, a lateral move can, at the
+ * sourced share). A chair's incumbent goes to the open market (X8.4.1 release); the chair a hire leaves is
+ * filled by its own team on this pass.
+ */
+function bringNamedStaff(c: Cycle, teamId: number, user: number, plan: readonly number[], v: Views): StaffHire[] {
+  const s0 = staffOf(c, teamId);
+  const chairs = followChairs(s0);
+  const out: StaffHire[] = [];
+  const refill = new Map<number, Set<number>>();
+  plan.forEach((id, i) => {
+    const chair = chairs[i];
+    if (chair === undefined) { out.push({ personId: id, seatId: null, outcome: 'no_chair' }); return; }
+    if (onStaff(staffOf(c, teamId), id)) { out.push({ personId: id, seatId: chair.seatId, outcome: 'already_on_staff' }); return; }
+    const comes = v.tie(user, id) > 0 && c.world.status.get(id) === 'active' && !isHeadAnywhere(c, id)
+      && positions.decideFollow(id, currentRung(c, id), chair.rung, stream(c.world.seed, STREAM_COACHES, ['follow', teamId, chair.seatId, id, c.season]));
+    if (!comes) { out.push({ personId: id, seatId: chair.seatId, outcome: 'would_not_come' }); return; }
+    const job = c.world.jobs.get(chair.seatId)!;
+    const p = permissionFor(c.world, id, job);
+    if (!p.granted) { out.push({ personId: id, seatId: chair.seatId, outcome: 'permission_refused', ruleText: p.ruleText }); bump(c, 'user_plan_refused'); return; }
+    const incumbent = job.holderPersonId;
+    if (incumbent !== null && incumbent !== id) {
+      c.ix.set({ ...job, holderPersonId: null, holderSince: null, vacantSince: c.world.date, holding: 'permanent' });
+      c.st.careers.set(incumbent, { lastRung: job.rung, side: sideOf(job), outSince: null });
+      toPool(c, incumbent);
+      open(c, teamId, job.rung, 'released');
+      record(c, positions.EVENT.released, teamId, incumbent, { seatId: job.id }, { kind: 'job', id: job.id });
+    }
+    for (const j of c.ix.heldBy(id)) if (j.teamId !== teamId && j.positionId !== HEAD) refill.set(j.teamId, (refill.get(j.teamId) ?? new Set()).add(j.id));
+    hire(c, teamId, c.world.jobs.get(job.id)!, id, stream(c.world.seed, STREAM_COACHES, ['years', job.id, id, c.season]).int(1, genParam('contract.staffMaxYears')));
+    record(c, positions.EVENT.followed, teamId, id, { fromTeamId: teamId, rung: job.rung }, { kind: 'person', id });
+    bump(c, 'user_plan_hired');
+    out.push({ personId: id, seatId: job.id, outcome: 'hired' });
+  });
+  for (const [t, seats] of [...refill].sort((a, b) => a[0] - b[0])) fillStaff(c, t, v, seats);
+  return out;
+}
+
+function takeHead(c: Cycle, teamId: number, user: number, v: Views, plan: readonly number[] = []): StaffHire[] {
   const job = headJob(c, teamId)!;
   const interim = job.holding === 'interim' ? job.holderPersonId : null;
   const left = c.ix.heldBy(user).filter((j) => j.id !== job.id);
@@ -1581,6 +1656,7 @@ function takeHead(c: Cycle, teamId: number, user: number, v: Views): void {
     if (j.teamId === teamId) continue;
     if (j.positionId === HEAD) { c.st.heads.delete(j.teamId); settleHead(c, j.teamId, v); } else fillStaff(c, j.teamId, v, new Set([j.id]));
   }
+  return plan.length > 0 ? bringNamedStaff(c, teamId, user, plan, v) : [];
 }
 
 /** The chairs he could step into now: open, a ladder chair a user may hold, on another team, his rung up to USER_REACH above. */
@@ -1727,7 +1803,11 @@ function headApplication(c: Cycle, v: Views, user: number, a: UserApplication, t
     setApp(c.world, a.seatId, (x) => ({ ...x, stage: offered ? 'offered' : 'not_offered' }));
     return;
   }
-  if (a.stage === 'accepted') { takeHead(c, a.teamId, user, v); setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); return; }
+  if (a.stage === 'accepted') {
+    const hires = takeHead(c, a.teamId, user, v, a.staffPlan ?? []);
+    setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed', ...(hires.length > 0 ? { staffHires: hires } : {}) }));
+    return;
+  }
   if (a.stage === 'declined') { setApp(c.world, a.seatId, (x) => ({ ...x, stage: 'closed' })); headReleases.add(a.teamId); }
 }
 

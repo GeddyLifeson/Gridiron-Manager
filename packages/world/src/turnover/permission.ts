@@ -66,6 +66,17 @@ const FREE: PermissionRead = { needed: false, granted: true, kind: null, ruleTex
  * on a stream keyed by the chair and season so a replay gives the same answer.
  */
 export function userPermission(world: LiveWorld, user: number, job: JobRecord): PermissionRead {
+  return permissionFor(world, user, job);
+}
+
+/**
+ * The same answer for any coach under contract: used when the user, as a new head coach, hires the coaches
+ * he named (E2.4.3 staff plan). The league rule is the same whoever asks (F-coach-exit-0001 to 0004), and a
+ * refusable request is refused at the same sourced share (F-coach-exit-0011). Keyed by the chair, the coach
+ * and the season, so the user's own requests keep their draws.
+ */
+export function permissionFor(world: LiveWorld, coach: number, job: JobRecord): PermissionRead {
+  const user = coach;
   const mine = employerJob(world, user);
   if (!mine || mine.teamId === job.teamId) return FREE;
   const end = world.staffContractEndYear.get(user);
