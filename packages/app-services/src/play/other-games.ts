@@ -121,6 +121,8 @@ export interface WorldGameJob {
   /** Both clubs' game-day teams from world people (gameday `worldTeamsOf`) and their world team ids; absent: placeholders. */
   readonly teams?: readonly [SimTeam, SimTeam];
   readonly teamIds?: readonly [number, number];
+  /** The home club's field (gameday `homeSurfaceOf`), with `teams`. */
+  readonly surfaceType?: string;
 }
 
 /** The world games job function: one history port (one engine per rule set), kept for every game it plays. */
@@ -134,7 +136,7 @@ export function createWorldGameRunner(): (job: WorldGameJob) => loop.GamePlayed 
       e = { core, stats: stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params }) };
       cores.set(job.ruleSetId, e);
     }
-    return seasons.playHistoryGame(e.core, e.stats, job.gameId, job.seedHex, job.teams && job.teamIds ? { teams: job.teams, teamIds: job.teamIds } : undefined);
+    return seasons.playHistoryGame(e.core, e.stats, job.gameId, job.seedHex, job.teams && job.teamIds ? { teams: job.teams, teamIds: job.teamIds, ...(job.surfaceType ? { surfaceType: job.surfaceType } : {}) } : undefined);
   };
 }
 

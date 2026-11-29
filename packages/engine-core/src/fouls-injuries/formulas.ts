@@ -158,6 +158,14 @@ export interface InjuryInputs {
   readonly group: number;
 }
 
+/**
+ * Mechanisms whose regions are all lower-limb (REGION_TABLE): the surface term reaches only these, since the
+ * sourced turf effect is a lower-extremity rate ratio (MA-n in research/improvement-audit.md).
+ */
+const LOWER_LIMB: Readonly<Record<Mechanism, boolean>> = {
+  contact_lower: true, contact_upper: false, head_impact: false, noncontact_sprint: true, noncontact_cut: true, overuse: false,
+};
+
 /** J10.6.1: P(injury) for one mechanism at one exposure. */
 export function injuryChance(m: Mechanism, x: InjuryInputs, p: P): number {
   const h0 = p[`injury.h0.${m}` as keyof P];
@@ -165,7 +173,7 @@ export function injuryChance(m: Mechanism, x: InjuryInputs, p: P): number {
   const ageOver = x.ageYears - p['injury.peakAge'];
   const lin = p['injury.a1'] * (x.energy - 1) + p['injury.a2'] * x.fatigue * x.fatigue + p['injury.a3'] * x.loadExcess
     + (x.priorSameRegion ? p['injury.a4'] : 0) + (x.playingHurt ? p['injury.a5'] : 0) - p['injury.a6'] * x.zDurability
-    + p['injury.a7'] * x.surface + p['injury.a8'] * (ageOver > 0 ? ageOver : 0);
+    + (LOWER_LIMB[m] ? p['injury.a7'] * x.surface : 0) + p['injury.a8'] * (ageOver > 0 ? ageOver : 0);
   // Per-exposure injury chances sit below the contest floor, so they take the project floor (prob.floor, MA-52).
   return possible(h0 * (contact ? x.group : 1) * dExp(lin));
 }

@@ -183,7 +183,10 @@ const ROWS = [
   ['injury.a5', 0.3, 0, 1, 'log', 'assumption', 'J10.6.1', INJ],
   ['injury.a6', 0.3, 0, 1, '1/z', 'assumption', 'J10.6.1', INJ],
   // J10.6.1: "a7 starts at 0 until research settles it" (turf question is a Conflict).
-  ['injury.a7', 0, 0, 0.5, 'log', 'bible', 'J10.6.1', 'J10.6.1 turf question (Conflict)'],
+  // ln(1.16): NFL lower-extremity injury rate ratio on synthetic turf, per play, 2012-16 (Mack 2019 AJSM, CI 1.10-1.23),
+  // cross-checked by the 2021-22 derived ratio 1.164 (Venishetty): 2 of 3, flagged. Lower-limb mechanisms only (formulas.ts).
+  // NFL statements say 2021-25 rates were nearly equal (2 of 3), so the modern value may be lower: research/injury-spread/sources-2026-11-29.md.
+  ['injury.a7', 0.148, 0, 0.5, 'log', 'assumption', 'J10.6.1', 'J10.6.1 turf rate ratio 1.16 lower extremity (2 of 3, Mack 2019; gap narrowing since 2021, 2 of 3)'],
   ['injury.a8', 0.05, 0, 0.2, '1/yr', 'assumption', 'J10.6.1', INJ],
   ['injury.peakAge', 27, 24, 31, 'yr', 'assumption', 'J10.6.1', 'D8 aging curves'],
   // Kickers and punters: "near-zero contact exposure" (J10.6.1 edge case) comes from exposure; this scales the rest.

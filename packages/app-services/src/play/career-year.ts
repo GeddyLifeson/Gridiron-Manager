@@ -215,7 +215,8 @@ export class CareerYear {
       const key = `${w.date.seasonYear}:${g.gameId}:${seedHex}`;
       if (this.ahead.has(key)) continue;
       const teams = this.worldTeams({ game: g, seasonYear: w.date.seasonYear, week: w.week, seedHex, ruleSetId: comp.ruleSetId, tier: 1, world: w } as loop.GameRequest);
-      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const } : {}) });
+      const surfaceType = teams ? seasons.gameday.homeSurfaceOf(w, g.homeTeamId) : null;
+      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const, ...(surfaceType ? { surfaceType } : {}) } : {}) });
       keys.push(key);
       sigs.push(teamSig(teams));
     }

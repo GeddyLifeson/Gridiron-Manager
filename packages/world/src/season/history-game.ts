@@ -9,15 +9,19 @@ import { stats } from '@gm/engine-game';
 import type { SimTeam } from '@gm/schema';
 import type { GamePlayed, GamePort, GameRequest } from '../loop/types.ts';
 import { gameInjuries } from './gameday/injuries.ts';
+import { homeSurfaceOf } from './gameday/venue.ts';
 import { createRealGameCore, type RealGameCore, type RealGameOptions } from './real-game.ts';
 
 /** One played game reduced to what the loop stores: score and the counted pass and run plays. */
 export function playHistoryGame(
   core: RealGameCore, statsModule: ReturnType<typeof stats.createStatsModule>, gameId: number, seedHex: string,
-  world?: { readonly teams: readonly [SimTeam, SimTeam]; readonly teamIds: readonly [number, number] },
+  world?: { readonly teams: readonly [SimTeam, SimTeam]; readonly teamIds: readonly [number, number]; readonly surfaceType?: string },
 ): GamePlayed {
   const base = core.input(gameId - 1, seedHex);
-  const input = world ? { ...base, teams: world.teams as unknown as typeof base.teams } : base;
+  // A world game is played on the home club's own field (J12 surface type; J10.6.1 surface term and ball bounces).
+  const input = world
+    ? { ...base, teams: world.teams as unknown as typeof base.teams, ...(world.surfaceType ? { environment: { ...base.environment, surfaceType: world.surfaceType } } : {}) }
+    : base;
   const result = core.simulate(input);
   let passPlays = 0, runPlays = 0;
   for (let k = 0; k < result.records.length; k++) {
@@ -46,6 +50,8 @@ export function historyGamePort(opts: HistoryPortOptions = {}): GamePort {
       cores.set(req.ruleSetId, e);
     }
     const teams = teamsOf?.(req) ?? null;
-    return playHistoryGame(e.core, e.stats, req.game.gameId, req.seedHex, teams ? { teams, teamIds: [req.game.homeTeamId, req.game.awayTeamId] } : undefined);
+    if (!teams) return playHistoryGame(e.core, e.stats, req.game.gameId, req.seedHex);
+    const surfaceType = homeSurfaceOf(req.world, req.game.homeTeamId);
+    return playHistoryGame(e.core, e.stats, req.game.gameId, req.seedHex, { teams, teamIds: [req.game.homeTeamId, req.game.awayTeamId], ...(surfaceType ? { surfaceType } : {}) });
   };
 }
