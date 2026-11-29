@@ -1,0 +1,3701 @@
+{
+ "lists": [
+  {
+   "program": "NC State",
+   "homeState": "NC",
+   "year": "2019",
+   "publisher": "gopack.com (NC State Athletics)",
+   "url": "https://gopack.com/news/2019/2/4/-homegrown-wolfpack-football-announces-recruiting-responsibilities",
+   "dateRead": "2026-11-29",
+   "quote": "has announced the geographical recruiting areas that each member of his 2019 coaching staff will cover",
+   "scope": "full geographic list",
+   "pooled": true,
+   "crossCheck": [
+    "247Sports https://247sports.com/college/north-carolina-state/Article/NC-State-Announces-New-Football-Recruiting-Territories-Coordinator-128679575/ (same list; 'eight coaches are assigned to cover the state')"
+   ],
+   "assistants": [
+    {
+     "name": "Des Kitchings",
+     "position": "Asst HC Offense/Co-OC/RB",
+     "areas": [
+      {
+       "text": "Raleigh area, Wake County and surrounding counties",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "northwest Atlanta",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "midlands and south coast of South Carolina",
+       "states": [
+        "SC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Dave Huxtable",
+     "position": "DC/LB",
+     "areas": [
+      {
+       "text": "Orange and Alamance counties and counties to the north",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "Orlando area to Space Coast",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Aaron Henry",
+     "position": "Nickels",
+     "areas": [
+      {
+       "text": "Greensboro, Winston-Salem and surrounding counties",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "south Atlanta",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Fort Myers area",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kevin Patrick",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Western North Carolina",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "Palm Beach County to Treasure Coast",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "George McDonald",
+     "position": "Co-OC/Recruiting Coord/WR",
+     "areas": [
+      {
+       "text": "Charlotte area",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "Broward County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "south New Jersey",
+       "states": [
+        "NJ"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Todd Goebbel",
+     "position": "Special Teams Coord/TE/FB",
+     "areas": [
+      {
+       "text": "Fayetteville and surrounding counties",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "west Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Tampa",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kurt Roper",
+     "position": "QB",
+     "areas": [
+      {
+       "text": "Jacksonville, Wilmington and surrounding southeastern counties",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "north coast of South Carolina",
+       "states": [
+        "SC"
+       ]
+      },
+      {
+       "text": "west Atlanta",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "George Barlow",
+     "position": "Asst HC Defense/DB",
+     "areas": [
+      {
+       "text": "Northeastern North Carolina",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "Tidewater Virginia area",
+       "states": [
+        "VA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "John Garrison",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "South Georgia/Savannah area",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "northern New Jersey",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "national offensive line recruiting",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tony Gibson",
+     "position": "Co-DC/Safeties",
+     "areas": [
+      {
+       "text": "South Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Jacksonville, Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "West Virginia",
+   "homeState": "WV",
+   "year": "2019",
+   "publisher": "Sports Illustrated (WVSportsNow)",
+   "url": "https://wvsportsnow.com/inside-the-assistant-coaches-and-their-designated-recruiting-areas/ (also https://www.si.com/college/westvirginia/football/inside-the-assistant-coaches-and-their-designated-recruiting-areas)",
+   "dateRead": "2026-11-29",
+   "quote": "West Virginia head coach Neal Brown announced his assistant coaches and their responsibilities Monday morning.",
+   "scope": "full list, primary and secondary areas merged",
+   "pooled": true,
+   "crossCheck": [
+    "WV MetroNews 2019-02-18 https://wvmetronews.com/2019/02/18/what-are-the-recruiting-territories-for-west-virginias-new-football-staff/ (same staff; wording and some areas differ)"
+   ],
+   "assistants": [
+    {
+     "name": "Vic Koenning",
+     "position": "DC",
+     "areas": [
+      {
+       "text": "Bridgeport and Charleston, WV",
+       "states": [
+        "WV"
+       ]
+      },
+      {
+       "text": "South Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jahmile Addae",
+     "position": "Secondary",
+     "areas": [
+      {
+       "text": "Eastern Panhandle of WV (Martinsburg)",
+       "states": [
+        "WV"
+       ]
+      },
+      {
+       "text": "South D.C.",
+       "states": [
+        "DC"
+       ]
+      },
+      {
+       "text": "Richmond, VA",
+       "states": [
+        "VA"
+       ]
+      },
+      {
+       "text": "Gainesville, Tampa, Tallahassee, FL",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Las Vegas",
+       "states": [
+        "NV"
+       ]
+      },
+      {
+       "text": "defensive back crossover",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Xavier Dye",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "North D.C.",
+       "states": [
+        "DC"
+       ]
+      },
+      {
+       "text": "Baltimore",
+       "states": [
+        "MD"
+       ]
+      },
+      {
+       "text": "Delaware",
+       "states": [
+        "DE"
+       ]
+      },
+      {
+       "text": "Charlotte, NC area",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "wide receiver crossover",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jordan Lesley",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Mississippi junior colleges",
+       "states": [
+        "MS"
+       ]
+      },
+      {
+       "text": "Cincinnati/Dayton, OH",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Mobile (AL)",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Pensacola (FL)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Gwinnett County and Atlanta, GA",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "defensive line crossover",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Matt Moore",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Morgantown, Fairmont, Beckley, Bluefield, WV",
+       "states": [
+        "WV"
+       ]
+      },
+      {
+       "text": "Roanoke, VA",
+       "states": [
+        "VA"
+       ]
+      },
+      {
+       "text": "all offensive line",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Tennessee",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Al Pogue",
+     "position": "Outside LB",
+     "areas": [
+      {
+       "text": "Western PA/Pittsburgh",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Montgomery, AL",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "northwest Atlanta-area counties",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Detroit",
+       "states": [
+        "MI"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sean Reagan",
+     "position": "QB",
+     "areas": [
+      {
+       "text": "Huntington, WV",
+       "states": [
+        "WV"
+       ]
+      },
+      {
+       "text": "Kentucky",
+       "states": [
+        "KY"
+       ]
+      },
+      {
+       "text": "all quarterbacks",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Indianapolis",
+       "states": [
+        "IN"
+       ]
+      },
+      {
+       "text": "Chicago",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Chad Scott",
+     "position": "Co-OC/RB",
+     "areas": [
+      {
+       "text": "Eastern PA/Philadelphia",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "central/south New Jersey",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "Orlando, Ocala and surrounding Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "running back crossover",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Blake Seiler",
+     "position": "Inside LB",
+     "areas": [
+      {
+       "text": "Kansas junior colleges",
+       "states": [
+        "KS"
+       ]
+      },
+      {
+       "text": "Iowa junior colleges",
+       "states": [
+        "IA"
+       ]
+      },
+      {
+       "text": "WV Northern Panhandle/Wheeling",
+       "states": [
+        "WV"
+       ]
+      },
+      {
+       "text": "Cleveland, Akron, Canton, Toledo, Youngstown (OH)",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Louisiana",
+       "states": [
+        "LA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Travis Trickett",
+     "position": "TE/Inside WR",
+     "areas": [
+      {
+       "text": "Parkersburg, WV",
+       "states": [
+        "WV"
+       ]
+      },
+      {
+       "text": "Columbus, OH area",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "New York City",
+       "states": [
+        "NY"
+       ]
+      },
+      {
+       "text": "North New Jersey",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "Northeast PA/Lackawanna College",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Jacksonville, FL",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Savannah, GA",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "South Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Auburn",
+   "homeState": "AL",
+   "year": "2020",
+   "publisher": "Rivals (AuburnSports)",
+   "url": "https://auburn.rivals.com/news/updated-recruiting-areas-for-auburn-coaches",
+   "dateRead": "2026-11-29",
+   "quote": "Auburn has had several personnel changes since the end of the 2019 season.",
+   "scope": "full geographic list (year inferred from embedded March 2020 posts)",
+   "pooled": true,
+   "assistants": [
+    {
+     "name": "Chad Morris",
+     "position": "OC",
+     "areas": [
+      {
+       "text": "central to southwest Florida (below Orlando to Cape Coral/Fort Myers)",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jack Bicknell",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Southeast Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "north-central Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "southeast Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Larry Porter",
+     "position": "TE/Special Teams Coord",
+     "areas": [
+      {
+       "text": "South Florida (Collier, Monroe, Miami-Dade)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "east Atlanta incl. DeKalb County",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "west Tennessee",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kodi Burns",
+     "position": "WR/Co-OC",
+     "areas": [
+      {
+       "text": "East-central Alabama (Randolph to Russell County)",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Orlando area",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "west-central Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Carnell Williams",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Northeast Alabama (Gadsden, Anniston)",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "west Florida, Lake City to St. Petersburg",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "south Georgia incl. Lowndes and Colquitt",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kevin Steele",
+     "position": "DC",
+     "areas": [
+      {
+       "text": "Southwest Alabama (Mobile, Baldwin)",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "western Florida Panhandle (Escambia to Gulf)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "east-central Georgia incl. Chatham",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "eastern South Carolina",
+       "states": [
+        "SC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Rodney Garner",
+     "position": "DL/Assoc HC",
+     "areas": [
+      {
+       "text": "west-central Alabama (Birmingham, Tuscaloosa toward Mississippi)",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "west-central Georgia (Carrollton, Newnan, LaGrange)",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Al Pogue",
+     "position": "Buck/OLB",
+     "areas": [
+      {
+       "text": "eastern Florida Panhandle (Calhoun to Alachua)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Alabama, Montgomery and Elmore west to Mississippi",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "southwest Atlanta (Clayton, Bibb, Baldwin)",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Travis Williams",
+     "position": "LB/Co-DC/Recruiting Coord",
+     "areas": [
+      {
+       "text": "North Alabama (Florence, Decatur, Huntsville)",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "north Florida (Nassau, Duval, Jacksonville)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "northeast Georgia (Clarke, Gwinnett)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "central Tennessee",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "western South Carolina",
+       "states": [
+        "SC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Wesley McGriff",
+     "position": "DB",
+     "areas": [
+      {
+       "text": "Southeast Florida (Port St. Lucie through Broward)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "northwest Atlanta (Cobb, Marietta)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "east Tennessee",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Auburn",
+   "homeState": "AL",
+   "year": "2020 or 2021 (not stated; 2021 commits referenced)",
+   "publisher": "247Sports (Keith Niebuhr)",
+   "url": "https://247sports.com/college/auburn/LongFormArticle/auburn-tigers-football-insider-auburn-staffs-assigned-recruiting-territories-by-coach-from-chad-morris-to-travis-williams-147320496/",
+   "dateRead": "2026-11-29",
+   "quote": "When assigning coaches to a region, a staff does its best to identify a good fit",
+   "scope": "full geographic list; second Auburn list, excluded from pooled stats to avoid double count",
+   "pooled": false,
+   "assistants": [
+    {
+     "name": "Chad Morris",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "Central and southwest Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "national",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Cadillac Williams",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Tampa Bay",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "South Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "north-central Alabama (Gadsden)",
+       "states": [
+        "AL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Larry Porter",
+     "position": "TE/ST",
+     "areas": [
+      {
+       "text": "Atlanta (DeKalb, Newton, Rockdale)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "South Florida (Miami-Dade)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "southwest Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Memphis/west Tennessee",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kodi Burns",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "Metro-Orlando and Space Coast",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "central-southwest Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Metro-Auburn incl. Phenix City and Columbus",
+       "states": [
+        "AL",
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jack Bicknell",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Southeast Georgia (Waycross)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "north-central Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "southeast Alabama (Dothan, Troy)",
+       "states": [
+        "AL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Rodney Garner",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Metro-Birmingham",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Metro-Tuscaloosa",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Atlanta (Fulton) west along I-20 and I-85",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Travis Williams",
+     "position": "LB/Recruiting Coord",
+     "areas": [
+      {
+       "text": "Atlanta (Gwinnett)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "northeast Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "central Tennessee (Nashville)",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "metro-Jacksonville",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "north Alabama (Huntsville, Decatur)",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Carolinas",
+       "states": [
+        "NC",
+        "SC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Wesley McGriff",
+     "position": "Secondary",
+     "areas": [
+      {
+       "text": "East Tennessee",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "Southeast Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Atlanta (Cobb)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "north and central Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Al Pogue",
+     "position": "Secondary",
+     "areas": [
+      {
+       "text": "Central Georgia (Macon)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "north-central Florida (Gainesville, Tallahassee)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Montgomery and west-central Alabama",
+       "states": [
+        "AL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kevin Steele",
+     "position": "DC",
+     "areas": [
+      {
+       "text": "Florida panhandle",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Metro-Mobile",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "East Georgia (Savannah)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Carolinas",
+       "states": [
+        "NC",
+        "SC"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Arkansas",
+   "homeState": "AR",
+   "year": "2021 (per project owner; date not shown on fetched page; article says 'under Sam Pittman')",
+   "publisher": "Rivals (HawgBeat)",
+   "url": "https://arkansas.rivals.com/news/recruiting-territories-for-each-arkansas-razorback-assistant-coach",
+   "dateRead": "2026-11-29",
+   "quote": "The Arkansas Razorbacks plan to follow a similar recruiting footprint under Sam Pittman",
+   "scope": "full geographic list",
+   "pooled": true,
+   "assistants": [
+    {
+     "name": "Barry Odom",
+     "position": "DC/Safeties",
+     "areas": [
+      {
+       "text": "Northwest Arkansas through Fort Smith",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Missouri",
+       "states": [
+        "MO"
+       ]
+      },
+      {
+       "text": "Dallas-Fort Worth",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Scott Fountain",
+     "position": "ST Coord/Assoc HC",
+     "areas": [
+      {
+       "text": "South and Southwest Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Southwest Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "North and Northwest Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "southern Florida, East Coast",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kendal Briles",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "Fayetteville and north in Northwest Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "North Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "Houston",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sam Carter",
+     "position": "CB",
+     "areas": [
+      {
+       "text": "North and Northeast Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "St. Louis",
+       "states": [
+        "MO"
+       ]
+      },
+      {
+       "text": "Columbia (state not specified in text read)",
+       "states": []
+      },
+      {
+       "text": "North Houston (Beaumont)",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "Central Louisiana",
+       "states": [
+        "LA"
+       ]
+      },
+      {
+       "text": "New Orleans",
+       "states": [
+        "LA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jon Cooper",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "Central Arkansas (Little Rock)",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Oklahoma",
+       "states": [
+        "OK"
+       ]
+      },
+      {
+       "text": "Central Texas (San Antonio)",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "northern Florida through Pensacola",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Brad Davis",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "North Central and Northeast Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "south Louisiana (Baton Rouge)",
+       "states": [
+        "LA"
+       ]
+      },
+      {
+       "text": "Dallas-Fort Worth",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "Houston",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "Southeast Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "Memphis",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "Mississippi JUCOs",
+       "states": [
+        "MS"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Derrick LeBlanc",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Northeast Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Mississippi",
+       "states": [
+        "MS"
+       ]
+      },
+      {
+       "text": "Atlanta",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Rion Rhoades",
+     "position": "LB",
+     "areas": [
+      {
+       "text": "Southeast Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Kansas",
+       "states": [
+        "KS"
+       ]
+      },
+      {
+       "text": "Kansas City",
+       "states": [
+        "KS",
+        "MO"
+       ]
+      },
+      {
+       "text": "Iowa JUCOs",
+       "states": [
+        "IA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jimmy Smith",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "South Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Atlanta",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Central Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "South Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Justin Stepp",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "Southwest Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "East Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "South Carolina",
+       "states": [
+        "SC"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Alabama",
+   "homeState": "AL",
+   "year": "2022-23 (class of 2023 referenced; no date on page)",
+   "publisher": "Rivals (Part 1 offense, Part 2 defense)",
+   "url": "https://alabama.rivals.com/news/alabama-crimson-tide-part-1-new-recruiting-territories ; https://alabama.rivals.com/news/alabama-crimson-tide-part-2-new-recruiting-territories",
+   "dateRead": "2026-11-29",
+   "quote": "Alabama Crimson Tide: Part 1 New recruiting territories (title; page has no intro text)",
+   "scope": "full geographic list as published in two parts (5 offense + 5 defense assistants)",
+   "pooled": true,
+   "assistants": [
+    {
+     "name": "Bill O'Brien",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "Tuscaloosa",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "the Northeast",
+       "states": []
+      }
+     ]
+    },
+    {
+     "name": "Robert Gillespie",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Tampa/Bradenton incl. IMG Academy",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Orlando",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "southwest Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Atlanta",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Holmon Wiggins",
+     "position": "Asst HC/WR",
+     "areas": [
+      {
+       "text": "North Texas (Dallas-Fort Worth)",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "Oklahoma",
+       "states": [
+        "OK"
+       ]
+      },
+      {
+       "text": "Nevada (Las Vegas)",
+       "states": [
+        "NV"
+       ]
+      },
+      {
+       "text": "southern California (LA, San Diego)",
+       "states": [
+        "CA"
+       ]
+      },
+      {
+       "text": "top receivers nationwide",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Joe Cox",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "The Carolinas",
+       "states": [
+        "NC",
+        "SC"
+       ]
+      },
+      {
+       "text": "south to Jacksonville, Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Eric Wolford",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Huntsville and Anniston, Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Rome, Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Tennessee",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "Kentucky",
+       "states": [
+        "KY"
+       ]
+      },
+      {
+       "text": "Michigan",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "Illinois",
+       "states": [
+        "IL"
+       ]
+      },
+      {
+       "text": "Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Indiana",
+       "states": [
+        "IN"
+       ]
+      },
+      {
+       "text": "Wisconsin",
+       "states": [
+        "WI"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Freddie Roach",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Birmingham, north Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Memphis",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "north Louisiana",
+       "states": [
+        "LA"
+       ]
+      },
+      {
+       "text": "Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Missouri",
+       "states": [
+        "MO"
+       ]
+      },
+      {
+       "text": "Kansas",
+       "states": [
+        "KS"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Coleman Hutzler",
+     "position": "ST Coord/OLB",
+     "areas": [
+      {
+       "text": "Northern California",
+       "states": [
+        "CA"
+       ]
+      },
+      {
+       "text": "Oregon",
+       "states": [
+        "OR"
+       ]
+      },
+      {
+       "text": "Washington",
+       "states": [
+        "WA"
+       ]
+      },
+      {
+       "text": "south and central Texas",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pete Golding",
+     "position": "DC/ILB",
+     "areas": [
+      {
+       "text": "South Louisiana (New Orleans, Baton Rouge)",
+       "states": [
+        "LA"
+       ]
+      },
+      {
+       "text": "southern Mississippi",
+       "states": [
+        "MS"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Charles Kelly",
+     "position": "Assoc DC/Safeties",
+     "areas": [
+      {
+       "text": "Montgomery, Mobile, Auburn/Opelika/Phenix City",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Florida panhandle",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "west Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Travaris Robinson",
+     "position": "CB",
+     "areas": [
+      {
+       "text": "South Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "north Atlanta (Roswell, Norcross)",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "the DMV (D.C., Maryland, Virginia)",
+       "states": [
+        "DC",
+        "MD",
+        "VA"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Penn State",
+   "homeState": "PA",
+   "year": "2018 (content refers to 2018 season; no date on page)",
+   "publisher": "247Sports (Mark Brennan)",
+   "url": "https://247sports.com/college/penn-state/ContentGallery/Penn-State-football-assistant-coaches-and-their-recruiting-territories-119186193/",
+   "dateRead": "2026-11-29",
+   "quote": "Get back up to speed with where James Franklin's assistants are recruiting",
+   "scope": "full list; head coach James Franklin (no fixed area) excluded from assistants",
+   "pooled": true,
+   "assistants": [
+    {
+     "name": "Brent Pry",
+     "position": "DC/LB",
+     "areas": [
+      {
+       "text": "Central Pennsylvania (Harrisburg area)",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "national linebackers and defensive players",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ricky Rahne",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "Northeast Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "national quarterbacks and offensive players",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tim Banks",
+     "position": "Co-DC/Safeties",
+     "areas": [
+      {
+       "text": "national safeties",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Maryland",
+       "states": [
+        "MD"
+       ]
+      },
+      {
+       "text": "Michigan",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "parts of Indiana",
+       "states": [
+        "IN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tyler Bowen",
+     "position": "TE/Off Recruiting Coord",
+     "areas": [
+      {
+       "text": "South/central Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Maryland",
+       "states": [
+        "MD"
+       ]
+      },
+      {
+       "text": "D.C.",
+       "states": [
+        "DC"
+       ]
+      },
+      {
+       "text": "Cincinnati, Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "tight ends nationally",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "David Corley",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "North/central Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "757 in Virginia (southeast)",
+       "states": [
+        "VA"
+       ]
+      },
+      {
+       "text": "Gwinnett County, Atlanta",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "national wide receivers",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Phil Galiano",
+     "position": "ST Coord/Asst DL",
+     "areas": [
+      {
+       "text": "Philadelphia (Chester and Delaware County)",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Southern Burlington County, NJ",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "State of Delaware",
+       "states": [
+        "DE"
+       ]
+      },
+      {
+       "text": "national specialists and defensive linemen",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Matt Limegrover",
+     "position": "OL/Run Game Coord",
+     "areas": [
+      {
+       "text": "Western Pennsylvania excl. Pittsburgh (724)",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Central New Jersey",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "Richmond, Virginia",
+       "states": [
+        "VA"
+       ]
+      },
+      {
+       "text": "national offensive linemen",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ja'Juan Seider",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Northwest Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "eastern Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Northern Virginia",
+       "states": [
+        "VA"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "national running backs",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Terry Smith",
+     "position": "Asst HC/CB/Def Recruiting Coord",
+     "areas": [
+      {
+       "text": "national cornerbacks",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Pittsburgh",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Akron, Columbus, Cleveland",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Charlotte",
+       "states": [
+        "NC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sean Spencer",
+     "position": "Assoc HC/DL",
+     "areas": [
+      {
+       "text": "national defensive linemen",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "parts of Puerto Rico and Hawaii",
+       "states": [
+        "HI",
+        "PR"
+       ]
+      },
+      {
+       "text": "Berks, Montgomery, Bucks counties (SE PA)",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Baltimore area",
+       "states": [
+        "MD"
+       ]
+      },
+      {
+       "text": "New York City",
+       "states": [
+        "NY"
+       ]
+      },
+      {
+       "text": "New England, through Maine",
+       "states": [
+        "CT",
+        "MA",
+        "ME",
+        "NH",
+        "RI",
+        "VT"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Miami (FL)",
+   "homeState": "FL",
+   "year": "c.2020 (inferred: Lashlee OC, NCAA dead period; no date on page)",
+   "publisher": "247Sports",
+   "url": "https://247sports.com/college/miami/LongFormArticle/The-recruiting-territories-for-Miamis-assistant-coaches--147451261/",
+   "dateRead": "2026-11-29",
+   "quote": "The recruiting territories for Miami's assistant coaches (title)",
+   "scope": "full list incl. national position items",
+   "pooled": true,
+   "assistants": [
+    {
+     "name": "Rhett Lashlee",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "Treasure Coast (Martin, St. Lucie, Indian River)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "parts of Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "quarterbacks nationally",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Eric Hickson",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Broward County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Ocala and surrounding towns",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Stephen Field",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "Miami-Dade (I-95 corridor)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Orlando and Central Florida counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "parts of Georgia incl. Atlanta",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Rob Likens",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "Jacksonville (Duval)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "California incl. Los Angeles",
+       "states": [
+        "CA"
+       ]
+      },
+      {
+       "text": "wide receivers nationally",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Garin Justice",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Space Coast (Brevard, Volusia)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "offensive linemen nationally",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "out-of-state blue-chip tackles",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Blake Baker",
+     "position": "DC",
+     "areas": [
+      {
+       "text": "Tampa, Polk County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Louisiana incl. New Orleans",
+       "states": [
+        "LA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Todd Stroud",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "St. Petersburg, Clearwater through Escambia County, the Panhandle",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "the Carolinas",
+       "states": [
+        "NC",
+        "SC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jonathan Patke",
+     "position": "LB",
+     "areas": [
+      {
+       "text": "Southwest Florida (Naples to Bradenton)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "New Jersey",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "New York",
+       "states": [
+        "NY"
+       ]
+      },
+      {
+       "text": "kickers and punters nationally",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Mike Rumph",
+     "position": "CB",
+     "areas": [
+      {
+       "text": "Broward County (shared with Hickson)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "most of Palm Beach County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "cornerbacks in other parts of the country",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ephraim Banda",
+     "position": "S/Co-DC",
+     "areas": [
+      {
+       "text": "Miami-Dade (named schools)",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "northern Palm Beach County",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Michigan",
+   "homeState": "MI",
+   "year": "2024 (covers 2024 cycle, 2025 targets; no date on page)",
+   "publisher": "On3 (Maize&BlueReview/Michigan Wolverines)",
+   "url": "https://www.on3.com/teams/michigan-wolverines/news/michigan-recruiting-overview-of-assistant-coaches-on-the-recruiting-trail",
+   "dateRead": "2026-11-29",
+   "quote": "The Wolverine takes a dive deep on the recruiting efforts of the assistant coaches",
+   "scope": "full list; Roney has no areas; 'West Coast','Deep South','Northeast' untagged",
+   "pooled": true,
+   "assistants": [
+    {
+     "name": "Sherrone Moore",
+     "position": "OC/OL",
+     "areas": [
+      {
+       "text": "Chicagoland",
+       "states": [
+        "IL"
+       ]
+      },
+      {
+       "text": "Missouri",
+       "states": [
+        "MO"
+       ]
+      },
+      {
+       "text": "Kansas",
+       "states": [
+        "KS"
+       ]
+      },
+      {
+       "text": "Oklahoma",
+       "states": [
+        "OK"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Steve Clinkscale",
+     "position": "Co-DC/DB",
+     "areas": [
+      {
+       "text": "Detroit",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Tennessee",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "Kentucky",
+       "states": [
+        "KY"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Mike Hart",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Detroit",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "Metro Detroit",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "DMV",
+       "states": [
+        "DC",
+        "MD",
+        "VA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ron Bellamy",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "Louisiana",
+       "states": [
+        "LA"
+       ]
+      },
+      {
+       "text": "Texas",
+       "states": [
+        "TX"
+       ]
+      },
+      {
+       "text": "Detroit",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "Metro Detroit",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "North Carolina",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "Missouri",
+       "states": [
+        "MO"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Mike Elston",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Chicagoland",
+       "states": [
+        "IL"
+       ]
+      },
+      {
+       "text": "New England",
+       "states": [
+        "CT",
+        "MA",
+        "ME",
+        "NH",
+        "RI",
+        "VT"
+       ]
+      },
+      {
+       "text": "Connecticut",
+       "states": [
+        "CT"
+       ]
+      },
+      {
+       "text": "DMV",
+       "states": [
+        "DC",
+        "MD",
+        "VA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kirk Campbell",
+     "position": "QB",
+     "areas": [
+      {
+       "text": "West Coast",
+       "states": []
+      },
+      {
+       "text": "Western Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Grant Newsome",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "New Jersey",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "Eastern Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Pacific Northwest",
+       "states": [
+        "OR",
+        "WA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jay Harbaugh",
+     "position": "Safeties/ST Coord",
+     "areas": [
+      {
+       "text": "West Coast",
+       "states": []
+      },
+      {
+       "text": "Pacific Northwest",
+       "states": [
+        "OR",
+        "WA"
+       ]
+      },
+      {
+       "text": "Missouri",
+       "states": [
+        "MO"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Dylan Roney",
+     "position": "Pass Rush Specialist",
+     "areas": []
+    },
+    {
+     "name": "Jesse Minter",
+     "position": "DC",
+     "areas": [
+      {
+       "text": "Deep South",
+       "states": []
+      },
+      {
+       "text": "Virginia",
+       "states": [
+        "VA"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Florida State",
+   "homeState": "FL",
+   "year": "2018",
+   "publisher": "Tomahawk Nation (SB Nation)",
+   "url": "https://www.tomahawknation.com/florida-state-football-recruiting-fsu-class-commit-visit-offer/2018/3/7/17090300/florida-state-football-coach-recruiting-territories-area-fsu-georgia",
+   "dateRead": "2026-11-29",
+   "quote": "how will coaches on Willie Taggart's new Florida State [staff divide recruiting territories]",
+   "scope": "full list; county-level splits of FL and GA",
+   "pooled": true,
+   "crossCheck": [
+    "247Sports (Josh Newberg) https://247sports.com/college/florida-state/Article/Florida-State-coaching-staff-recruiting-territories-117583152/ (text only, partial; says Florida divided among every coach, GA metro-Atlanta split among 3, south GA 2)"
+   ],
+   "assistants": [
+    {
+     "name": "Walt Bell",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "Florida Panhandle counties Escambia to Jackson",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Mobile, Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Appalachia",
+       "states": []
+      },
+      {
+       "text": "Northeast Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Harlon Barnett",
+     "position": "DC/DB",
+     "areas": [
+      {
+       "text": "Tallahassee-area counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "27 Southwest Georgia counties",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Michigan",
+       "states": [
+        "MI"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Greg Frey",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Pinellas County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Jacksonville-area counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "26 Southeast Georgia counties",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Mark Snyder",
+     "position": "DE",
+     "areas": [
+      {
+       "text": "Florida counties between Tallahassee, Jacksonville, Tampa, Orlando incl. Gainesville and Ocala",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "East Central Georgia counties",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Midwest",
+       "states": []
+      }
+     ]
+    },
+    {
+     "name": "Odell Haggins",
+     "position": "DT",
+     "areas": [
+      {
+       "text": "Polk County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Orlando-area counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "West-Central Georgia counties incl. Columbus",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Washington D.C. and Virginia",
+       "states": [
+        "DC",
+        "VA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Donte' Pimpleton",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Palm Beach and Space Coast counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Atlanta-area counties",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Alonzo Hampton",
+     "position": "DB/ST",
+     "areas": [
+      {
+       "text": "Broward County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Eastern Georgia counties",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Louisiana",
+       "states": [
+        "LA"
+       ]
+      },
+      {
+       "text": "Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Memphis",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "parts of Mississippi",
+       "states": [
+        "MS"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Telly Lockette",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "Miami-Dade and Monroe counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "eight Georgia counties southwest of Atlanta",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Raymond Woodie",
+     "position": "LB",
+     "areas": [
+      {
+       "text": "Tampa Bay and Southwest Florida counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Northwest Georgia counties",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "David Kelly",
+     "position": "WR/Recruiting Coord",
+     "areas": []
+    }
+   ]
+  },
+  {
+   "program": "Florida",
+   "homeState": "FL",
+   "year": "c.2017 (not stated; staff names place it 2016-2017)",
+   "publisher": "GatorCountry (Gator Country)",
+   "url": "https://www.gatorcountry.com/feature/recruiting-territories-for-the-florida-gators-coaching-staff/",
+   "dateRead": "2026-11-29",
+   "quote": "The evaluation period is officially open for schools so they can now send coaches out to evaluate prospects at their schools.",
+   "scope": "full list (9 assistants)",
+   "pooled": true,
+   "crossCheck": [
+    "Rivals/Inside the Gators 'Spring Evaluation Period: Florida Coaches Area Breakdown III' https://florida.rivals.com/news/spring-evaluation-period-florida-coaches-area-breakdown-iii (partial: Seider, Skipper, Shannon agree)"
+   ],
+   "assistants": [
+    {
+     "name": "Doug Nussmeier",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "Pinellas County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "southwest Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Atlanta area",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "all quarterback recruiting",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Randy Shannon",
+     "position": "DC",
+     "areas": [
+      {
+       "text": "Broward and Dade counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "help across South Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tim Skipper",
+     "position": "LB",
+     "areas": [
+      {
+       "text": "Jacksonville",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Mobile, Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "New Orleans, Louisiana",
+       "states": [
+        "LA"
+       ]
+      },
+      {
+       "text": "Pensacola",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Greg Nord",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "Gainesville, Ocala, the Nature Coast",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "South Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "most of the panhandle",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kerry Dixon",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "Orlando, Daytona, Space Coast",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Houston, Texas",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "JaJuan Seider",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Atlantic coast, Palm Beach County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Broward County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Atlanta area",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Brad Davis",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Polk County, Osceola County",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "help in South Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Corey Bell",
+     "position": "DB",
+     "areas": [
+      {
+       "text": "Broward and Dade counties",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "help in Atlanta",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Chris Rumph",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Tampa area",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "help in Atlanta, Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Illinois",
+   "homeState": "IL",
+   "year": "2021",
+   "publisher": "247Sports (Jeremy Werner)",
+   "url": "https://247sports.com/college/illinois/LongFormArticle/illinois-football-in-state-recruiting-map-territories-assistant-coaches-160807497/",
+   "dateRead": "2026-11-29",
+   "quote": "We got to start building here in the state of Illinois and put a barrier around us (Bielema); in-state territory map",
+   "scope": "IN-STATE ONLY list (not a national split); supplementary",
+   "pooled": false,
+   "assistants": [
+    {
+     "name": "Tony Petersen",
+     "position": "OC",
+     "areas": [
+      {
+       "text": "east central Illinois",
+       "states": [
+        "IL"
+       ]
+      },
+      {
+       "text": "northwest Illinois",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ryan Walters",
+     "position": "DC",
+     "areas": [
+      {
+       "text": "central Illinois and the Quad Cities",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Cory Patterson",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "Metro East",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "George McDonald",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "south Chicagoland",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ben Miller",
+     "position": "TE/ST Coord",
+     "areas": [
+      {
+       "text": "Vermilion County",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Bart Miller",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "Chicagoland, northwest suburbs",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Terrance Jamison",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "Chicago, south Chicagoland",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Andy Buh",
+     "position": "LB",
+     "areas": [
+      {
+       "text": "western Illinois",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kevin Kane",
+     "position": "OLB",
+     "areas": [
+      {
+       "text": "South and west Chicago suburbs, north central Illinois",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Aaron Henry",
+     "position": "DB",
+     "areas": [
+      {
+       "text": "southern Illinois",
+       "states": [
+        "IL"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Rutgers",
+   "homeState": "NJ",
+   "year": "2025",
+   "publisher": "On3 (The Knight Report, Richard O'Leary)",
+   "url": "https://www.on3.com/sites/the-knight-report/news/looking-at-the-recruiting-territories-for-the-rutgers-assistants",
+   "dateRead": "2026-11-29",
+   "quote": "Recruiting has changed quite a bit over just the past few years",
+   "scope": "MOSTLY POSITION-BASED list with a few regions; supplementary, not pooled",
+   "pooled": false,
+   "assistants": [
+    {
+     "name": "Kirk Ciarrocca",
+     "position": "OC/QB",
+     "areas": [
+      {
+       "text": "all quarterbacks",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Damiere Shaw",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "all running backs",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "South Jersey",
+       "states": [
+        "NJ"
+       ]
+      },
+      {
+       "text": "eastern Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Dave Brock",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "all wide receivers",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Scott Vallone",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "all tight ends",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Long Island, New York",
+       "states": [
+        "NY"
+       ]
+      },
+      {
+       "text": "North Carolina",
+       "states": [
+        "NC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Pat Flaherty",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "nearly every offensive line prospect",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Colin Ferrell",
+     "position": "DL",
+     "areas": [
+      {
+       "text": "nearly every defensive line recruit",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Julian Campenni",
+     "position": "DE",
+     "areas": [
+      {
+       "text": "defensive ends",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Charlie Noonan",
+     "position": "DT",
+     "areas": [
+      {
+       "text": "defensive tackles",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "New England schools",
+       "states": [
+        "CT",
+        "MA",
+        "ME",
+        "NH",
+        "RI",
+        "VT"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Zach Sparber",
+     "position": "LB/Co-DC",
+     "areas": [
+      {
+       "text": "all linebackers",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Big North schools",
+       "states": []
+      }
+     ]
+    },
+    {
+     "name": "David Rowe",
+     "position": "CB",
+     "areas": [
+      {
+       "text": "cornerbacks",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Vic Hall",
+     "position": "S",
+     "areas": [
+      {
+       "text": "safeties",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Eddie Allen",
+     "position": "ST",
+     "areas": [
+      {
+       "text": "all special teams",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "West Virginia",
+   "homeState": "WV",
+   "year": "2025",
+   "publisher": "On3 (WV Sports, Keenan Cummings)",
+   "url": "https://www.on3.com/sites/wv-sports/news/looking-recruiting-territories-west-virginia-assistants/",
+   "dateRead": "2026-11-29",
+   "quote": "West Virginia has a plan for recruiting when it comes to areas, but which assistant is responsible for each?",
+   "scope": "loose 'focus' areas plus radius/national; supplementary, not pooled",
+   "pooled": false,
+   "assistants": [
+    {
+     "name": "Travis Trickett",
+     "position": "Sr Offensive Asst",
+     "areas": [
+      {
+       "text": "South Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Central Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Savannah, Georgia area",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Rhett Rodriguez",
+     "position": "QB",
+     "areas": [
+      {
+       "text": "nationally",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "six-hour radius of Morgantown",
+       "states": []
+      }
+     ]
+    },
+    {
+     "name": "Larry Porter",
+     "position": "RB",
+     "areas": [
+      {
+       "text": "all running backs",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "north of Atlanta",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Charlotte area",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "South Carolina, Greenville to state line",
+       "states": [
+        "SC"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ryan Garrett",
+     "position": "WR",
+     "areas": [
+      {
+       "text": "nationally",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "North Carolina",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Columbus, Ohio",
+       "states": [
+        "OH"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Michael Nysewander",
+     "position": "TE",
+     "areas": [
+      {
+       "text": "Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "Mississippi",
+       "states": [
+        "MS"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jack Bicknell",
+     "position": "OL",
+     "areas": [
+      {
+       "text": "six-hour radius",
+       "states": []
+      },
+      {
+       "text": "nationally for OL",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jeff Casteel",
+     "position": "Bandits",
+     "areas": [
+      {
+       "text": "bandit position nationwide incl. JUCOs",
+       "states": [
+        "NATL"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Rod West",
+     "position": "CB",
+     "areas": [
+      {
+       "text": "Alabama",
+       "states": [
+        "AL"
+       ]
+      },
+      {
+       "text": "North Carolina",
+       "states": [
+        "NC"
+       ]
+      },
+      {
+       "text": "South Carolina",
+       "states": [
+        "SC"
+       ]
+      },
+      {
+       "text": "Atlanta, Georgia",
+       "states": [
+        "GA"
+       ]
+      },
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "four-hour radius",
+       "states": []
+      }
+     ]
+    },
+    {
+     "name": "Pat Kirkland",
+     "position": "ST Coord",
+     "areas": [
+      {
+       "text": "specialists nationally",
+       "states": [
+        "NATL"
+       ]
+      },
+      {
+       "text": "six-hour radius",
+       "states": []
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
