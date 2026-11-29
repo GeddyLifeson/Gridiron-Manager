@@ -73,3 +73,4 @@ export * as peopleCommands from './commands/people/index.ts';
 export * as play from './play/index.ts';
 export * as weekLoop from './week-loop/index.ts';
 export * as newgame from './newgame/index.ts';
+export * as relationships from './relationships/index.ts';
