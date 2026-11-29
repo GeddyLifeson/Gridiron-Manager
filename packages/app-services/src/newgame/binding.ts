@@ -57,6 +57,8 @@ export interface SystemsOptions {
   readonly recruiting?: boolean;
   /** The user's own program in the recruiting week (a college career): left out of the AI programs, his queued acts taken. */
   readonly recruitingUser?: (world: loop.LiveWorld) => recruiting.UserRecruiting | undefined;
+  /** The user's draft board and signing list for his club (a career's offseason desk), read by the front office. */
+  readonly rosterUser?: (world: loop.LiveWorld) => turnover.UserBoards | null | undefined;
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
@@ -77,7 +79,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
-  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb }) };
+  const binding: turnover.TurnoverBinding = { content, rule, policy: turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}) }) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
