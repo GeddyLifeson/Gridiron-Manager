@@ -73,7 +73,7 @@ describe('leaving football (X12.1.3)', () => {
   it('the age table rises in every year, and is never 0 or 1 above the starting age', () => {
     expect(loop.deathTableProblems()).toEqual([]);
     expect(loop.yearlyDeathChance(loop.param('death.minAge'))).toBe(0);
-    expect(loop.yearlyDeathChance(40)).toBe(0);
+    expect(loop.yearlyDeathChance(40)).toBeGreaterThan(0);
     expect(loop.yearlyDeathChance(66)).toBeGreaterThan(0);
     expect(loop.yearlyDeathChance(119)).toBeLessThan(1);
   });
@@ -141,9 +141,12 @@ describe('leaving the world keeps the population bounded (X12.1.3 acceptance)', 
     const q67 = loop.periodMortality(67, 1900);
     expect(q67).toBeGreaterThan(0.04159);
     expect(q67).toBeLessThan(0.06182);
-    // Rule 2 still holds: nobody at or under 65 dies by this leaf, in any year.
-    expect(loop.yearlyDeathChance(65, 1900)).toBe(0);
-    expect(loop.yearlyDeathChance(66, 1900)).toBeGreaterThan(0);
+    // MA-83: retired people of every age from 15 can die, at the real young-age rates of the year.
+    expect(loop.periodMortality(30, 1900)).toBe(0.00838);
+    expect(loop.periodMortality(20, 2020)).toBe(0.00104);
+    expect(loop.yearlyDeathChance(14, 1900)).toBe(0);
+    expect(loop.yearlyDeathChance(40, 1900)).toBe(0.01074);
+    expect(loop.yearlyDeathChance(65, 1900)).toBe(0.04159);
   });
   it('entrants no league took leave football at the next season point; the unnamed go to the archive', () => {
     const w = miniWorld();
