@@ -51,3 +51,37 @@ falls to about 1%, far under 4.3%. Real firings are much less predictable (24 of
 winning year, 6 after one season on the box). Next: the decision needs season-to-season change that the grades
 lack (or a chance-based decision around the floor), then recalibrate on seasons 3+ only. floor_base 49 stays as
 an interim value (better than the old floor that let nobody go) and is NOT calibrated.
+
+## Recalibration with the job's standard (SR-6) and the boss's season read (SR-7), 2026-11-29
+
+Two changes in `world/turnover/staff-review.ts`:
+- SR-6: each area is placed against its duty family's spread in the competition that season, and the overall
+  against the spread of the same job title (5+ holders on 3+ staffs), back on the pooled grade scale. Old run,
+  raw overall, floor 64: rung 6 (plan-slice-only seats, mean 59.6, sd 3) took 46% two-strike exits over seasons
+  1-2 while rungs 2-5 took 0%. With the standard, every rung sits within a point of the others.
+- SR-7: the overall the boss acts on is the mark plus a normal read error, `season_read_sd`. Without it grades
+  follow a fixed trait and the first two-strike review purges every low grader once (above).
+
+Fit: `boss-floor-measure.ts --steady=FILE --from=2` replays the rule with read errors over a real run's rows and
+counts every review from season 3 on (a second low season under the same boss lets him go). Two targets from
+the tally: 4.3% not renewed per review, and let-go after a losing year about twice that after a winning year
+(10 of 34 firings after 6 of 36 losing team-years: 10/132 = 7.6% vs 24/660 = 3.6% of about 22 slots a team;
+small sample, the 2022 Rams give half). Read error 16: ratio 2.2-2.5; 20: 1.9-2.0; 24: 1.7-1.8. Chosen 20.
+
+Replay checked against play: at floor 55.5 (floor_base 40.5) the replay predicted 2.6% for seasons 3+ and the
+real run played 2.1, 2.1, 2.3, 3.1% (seasons 3-6, mean 2.4%; season 2 3.7%, no purge). Refit on that run:
+
+| read sd | floor | share seasons 3+ | after losing | after winning | ratio |
+|---|---|---|---|---|---|
+| 20 | 58 | 3.6% | 4.9% | 2.5% | 1.95 |
+| 20 | **59.5** | **~4.25%** | ~5.7% | ~3.0% | ~1.92 |
+| 20 | 61 | 5.0% | 6.8% | 3.4% | 1.99 |
+
+Chosen: floor 59.5 at standards 50, `floor_base` 44.5, `season_read_sd` 20.
+
+Second count (F-assistant-review-0014, league-wide trackers, 2025 offseason): 2.7-3.5% of slots, a floor
+(trackers list 7 of the tally's 14 firings on its own teams). Agrees, does not confirm: the 4.3% stays 1 of 3.
+Coordinator slots let go 9.9% a year (0015); in the game boss reviews plus K7.6.1 `coordinator_fired` make that.
+
+Still unmodelled: 6 of 34 real firings came after one season on the staff (the two-season rule forbids it);
+`floor_slope` 0.3 and the two-season rule itself have no source.
