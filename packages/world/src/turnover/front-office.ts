@@ -779,11 +779,18 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       for (const teamId of [...bidders].sort((a, b) => a - b)) {
         if (teamId === rfa.priorClubId || !isPro(pc, teamId) || gmOut(pc, teamId)) continue;
         // OS-01, C8.3.1: the bidder offers his market line, above the tender (an offer at the tender is matched for free).
+        // OS-04, Art. 9 s.3: an offer the prior club will match only ties up the bidder's cap room, so the bidder
+        // bids above what it reads the prior club would pay him (that club's general manager and needs, read
+        // through the bidder's own grade of the player). A sheet goes out only where the bidder values him well
+        // above his own club; the prior club still matches when its real number is higher than the read.
         const m = marketLine(pc, teamId, rfa.personId);
         const years = Math.max(1, m.years);
-        const apy = Math.max(m.apyCents, m.minimumCents, rfa.tenderCents + 1);
         const t = teamOf(pc, teamId);
-        const walk = gm.walkAwayCents(t.profile, view(pc, teamId, rfa.personId), t.ctx, years) + m.minimumCents;
+        const v = view(pc, teamId, rfa.personId);
+        const prior = teamOf(pc, rfa.priorClubId);
+        const priorRead = gm.walkAwayCents(prior.profile, v, prior.ctx, years) + m.minimumCents;
+        const apy = Math.max(m.apyCents, m.minimumCents, rfa.tenderCents + 1, Math.round(priorRead) + 1);
+        const walk = gm.walkAwayCents(t.profile, v, t.ctx, years) + m.minimumCents;
         // He must be worth the offer plus the pick he costs (K7.4.1 rule 3; Art. 9 s.3(c)), and fit under the cap.
         const ratio = walk / apy;
         top = Math.max(top, ratio);
