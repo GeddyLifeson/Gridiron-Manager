@@ -374,7 +374,7 @@ function BenchTab({ view, send, readOnly, onOpenSample }: PlayDesignerProps) {
       </label>
       <button type="button" disabled={readOnly} onClick={() => send({ type: 'bench_run' })} data-action="bench-run">{pt('pd.bench.run', { h: r ? n1(r.hourCharge.hours) : '?' })}</button>
       {r && (r.refusedBecause
-        ? <p className="gm-warn" role="alert">{pt(`pd.bench.refused.${r.refusedBecause}`)}</p>
+        ? <p className="gm-warn" role="alert">{pt(`pd.bench.refused.${r.refusedBecause}`, { why: (r.problems ?? []).join('; ') })}</p>
         : (
           <div data-part="bench-report">
             <p className="gm-line">{r.partial ? pt('pd.bench.partial', { done: r.runsDone, req: r.runsRequested }) : pt('pd.bench.done', { done: r.runsDone, seed: r.seed, h: n1(r.hourCharge.hours) })}</p>

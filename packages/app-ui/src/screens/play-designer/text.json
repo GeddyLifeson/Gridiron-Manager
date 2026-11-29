@@ -116,6 +116,8 @@
     "pd.bench.refused.in_game": "Refused: a game is on.",
     "pd.bench.refused.not_graded_values": "Refused: the bench uses only staff-graded and scouted values.",
     "pd.bench.refused.no_opponents": "Pick at least one defensive call.",
+    "pd.bench.refused.no_game": "Refused: the bench runs against your next game, and none is scheduled.",
+    "pd.bench.refused.cannot_run": "The play cannot run yet: {why}.",
     "pd.bench.partial": "Cancelled: {done} of {req} runs. Results so far, marked partial.",
     "pd.bench.done": "{done} runs, seed {seed}. Charged {h} h.",
     "pd.bench.block": "Against {opponent} ({n} runs)",
