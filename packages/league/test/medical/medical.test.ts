@@ -345,6 +345,19 @@ describe('concussion (D11.4.1, D11.4.2, H5.4.1)', () => {
       expect(st.mediaAvailable).toBe(true);
     }
   });
+  it('NCAA six stages (F-medrule-0009): 1-3 while symptomatic, held before 4 until symptoms clear, no consultant', () => {
+    const def = protocolDef('graduated_six_stage');
+    expect(def.steps.map((s) => s.practice)).toEqual(['dnp', 'dnp', 'dnp', 'limited', 'full', 'full']);
+    expect(def.consultantConfirms).toBe(false);
+    expect(def.symptomGateStep).toBe(4);
+    const s = streams(7)(['six']);
+    let ncaa = startProtocol('graduated_six_stage', 0, 5);
+    let nfl = startProtocol('league_five_step', 0, 5);
+    for (let d = 1; d <= 5; d++) { ncaa = protocolDay(ncaa, d, false, true, s); nfl = protocolDay(nfl, d, true, true, s); }
+    expect(ncaa.step).toBe(3); // symptom-limited stages done while symptoms last, never stage 4
+    expect(ncaa.symptomDaysLeft).toBe(0);
+    expect(nfl.step).toBe(1); // the pro protocol holds Phase One until symptoms resolve
+  });
   it('calibration: median near 9 days out and about 38 percent play the following week', () => {
     const days: number[] = [];
     let next = 0;

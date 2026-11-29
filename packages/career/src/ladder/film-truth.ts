@@ -132,6 +132,15 @@ export function topLooks(plays: readonly FilmPlay[], side: FilmSide, count: numb
 export const facingSide = (seatSide: FilmSide): FilmSide => (seatSide === 'offense' ? 'defense' : 'offense');
 
 /**
+ * The film refs of a breakdown's tag rows, in the order `filmTruth` builds them (S3.3.1 rule 4: the staff uses the
+ * tagger's rows as he entered them, so each row must find its play again). `seatSide` as in `filmTruth`.
+ */
+export function taggingRefs(week: FilmWeek, seatSide: FilmSide | null): string[] {
+  const study = facingSide(seatSide ?? 'defense');
+  return taggable(week.opponentRecent).filter((p) => p.side === study).map((p) => p.ref);
+}
+
+/**
  * A truth source from the week's film. `seatSide` is the seat's side of the ball (a seat on neither side, such as
  * special teams or a program-wide seat, studies the opponent's offense). Week 1 (no film yet) and duties the film
  * does not cover use `fallback`. Snap grades take the snap count from the last game; whether each snap was right is

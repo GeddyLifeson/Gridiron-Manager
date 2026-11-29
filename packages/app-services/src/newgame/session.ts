@@ -241,7 +241,9 @@ export function creationWorld(w: loop.LiveWorld, careerStartYear: number): caree
   flush();
   const staffSeasons = w.staffSeasons.flatMap((s) => s.staffIds.map((personId) => ({ personId, teamId: s.teamId, seasonYear: s.seasonYear })));
   const heldNow = new Set(stints.filter((s) => s.lastSeason === null).map((s) => s.teamId));
-  return { year: careerStartYear, teams, headStints: stints, staffSeasons, vacantTeamIds: teams.map((t) => t.id).filter((id) => !heldNow.has(id)) };
+  // X10 dating rule: written years before the first history season have no people in the world.
+  const firstRecordedSeason = w.seasons[0]?.seasonYear ?? careerStartYear;
+  return { year: careerStartYear, teams, headStints: stints, staffSeasons, vacantTeamIds: teams.map((t) => t.id).filter((id) => !heldNow.has(id)), firstRecordedSeason };
 }
 
 /** What his background needs from the rules: college seasons of competition (rule set) and the college end age (E1.5.1). */

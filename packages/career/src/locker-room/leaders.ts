@@ -20,26 +20,39 @@ export interface CaptainCandidate {
 
 export type UnitSeats = Readonly<Record<Unit, number>>;
 
-/** Default seats summing to the default count (starting split; the bible names the units, not the split). */
-export function defaultSeats(): UnitSeats {
-  const total = lp('captains.countDefault');
-  const st = total >= 6 ? 2 : 1;
-  const rest = total - st;
-  return { offense: Math.ceil(rest / 2), defense: Math.floor(rest / 2), special_teams: st };
+/**
+ * Default seats summing to the default count, split by the real unit shares of season captains (largest
+ * remainder; ties go offense, defense, special teams). Six seats give 3 offense, 2 defense, 1 special teams.
+ */
+export function defaultSeats(total: number = lp('captains.countDefault')): UnitSeats {
+  const units = ['offense', 'defense', 'special_teams'] as const;
+  const share = { offense: lp('captains.share.offense'), defense: lp('captains.share.defense'), special_teams: lp('captains.share.specialTeams') };
+  const sum = share.offense + share.defense + share.special_teams;
+  const exact = units.map((u) => (total * share[u]) / sum);
+  const seats = exact.map((x) => Math.floor(x));
+  let left = total - seats.reduce((a, b) => a + b, 0);
+  const order = [0, 1, 2].sort((a, b) => (exact[b]! - seats[b]!) - (exact[a]! - seats[a]!) || a - b);
+  for (const i of order) { if (left <= 0) break; seats[i]!++; left--; }
+  return { offense: seats[0]!, defense: seats[1]!, special_teams: seats[2]! };
 }
 
 /**
- * Player vote (L2.2.1): each player votes for the highest `tie + influence` teammates on his unit, as many as
- * the unit has seats. Ties in score break by lower id; result ties break by higher influence, then lower id.
- * Reproducible for a given roster and tie graph.
+ * Player vote (L2.2.1, MA-97): the whole roster votes for every seat. Each player votes, in each unit, for the
+ * highest `tie + influence` teammates standing for that unit, as many as the unit has seats. Every club
+ * announcement that says how captains were picked describes one vote of the players that names the offense,
+ * defense and special-teams captains together, and none restricts a unit's seat to that unit's players
+ * (research/captain-roles-sources-2026-11-29.md). Ties in score break by lower id; result ties break by higher
+ * influence, then lower id. Reproducible for a given roster and tie graph.
  */
 export function captainVote(players: readonly CaptainCandidate[], ties: TieLookup, seats: UnitSeats): { readonly winners: readonly number[]; readonly votes: ReadonlyMap<number, number> } {
   const votes = new Map<number, number>();
   const sorted = [...players].sort((a, b) => a.id - b.id);
   for (const voter of sorted) {
-    const mates = sorted.filter((p) => p.unit === voter.unit && p.id !== voter.id);
-    const ranked = mates.map((m) => ({ id: m.id, s: ties.get(voter.id, m.id) + m.influence })).sort((a, b) => b.s - a.s || a.id - b.id);
-    for (const r of ranked.slice(0, seats[voter.unit])) votes.set(r.id, (votes.get(r.id) ?? 0) + 1);
+    for (const unit of ['offense', 'defense', 'special_teams'] as const) {
+      const mates = sorted.filter((p) => p.unit === unit && p.id !== voter.id);
+      const ranked = mates.map((m) => ({ id: m.id, s: ties.get(voter.id, m.id) + m.influence })).sort((a, b) => b.s - a.s || a.id - b.id);
+      for (const r of ranked.slice(0, seats[unit])) votes.set(r.id, (votes.get(r.id) ?? 0) + 1);
+    }
   }
   const winners: number[] = [];
   for (const unit of ['offense', 'defense', 'special_teams'] as const) {

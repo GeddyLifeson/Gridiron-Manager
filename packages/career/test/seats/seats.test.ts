@@ -147,9 +147,10 @@ describe('S5.2.2 position coach between series', () => {
     let before = 0, after = 0;
     for (let i = 0; i < 20000; i++) { if (draw() < base) before++; if (draw() < p) after++; }
     expect(after).toBeLessThan(before * 0.85);
-    // Same correction, wrong way for this player: smaller effect. Same input, same effect in any season (E9.1.3).
+    // Same correction given another way: the same effect (no adequate evidence that matching a learning style helps,
+    // fact F-seat-0002). Same input, same effect in any season (E9.1.3).
     const words = failureChance(base, 7, 'wide_set_late', applyCorrections(list, [{ optionId: right.id, way: 'words', atS: 60 }], players, { kind: 'user' }, win, rng(2)));
-    expect(words).toBeGreaterThan(p);
+    expect(words).toBe(p);
     expect(failureChance(base, 7, 'wide_set_late', applyCorrections(list, [{ optionId: right.id, way: 'picture', atS: 60 }], players, { kind: 'user' }, win, rng(77)))).toBe(p);
   });
 
