@@ -78,6 +78,11 @@ export interface CareerPort {
   finishGame(session: GameSession, onProgress?: OnWeekProgress): void | Promise<void>;
   /** The staff coaches the seat's game (K6); the season moves on. */
   delegateGame(onProgress?: OnWeekProgress): void | Promise<void>;
+  /**
+   * The offseason, once the season is over: the world's season point (development, aging, retirements, the
+   * draft, free agency, recruiting), then the next season opens. Absent where the career has no live world.
+   */
+  offseason?(): void | Promise<void>;
   /** The live field of the open game, or null when none is open. */
   liveField(session: GameSession): LiveField | null;
   /**

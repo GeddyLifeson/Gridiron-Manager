@@ -655,8 +655,15 @@ export class SeasonPlay {
     // Every supplied game must have been one the step played: a leftover means the dry run and the step differ.
     if (this.ready.size) { const left = [...this.ready.keys()]; this.ready.clear(); throw new Error(`season session: supplied games ${left.join(', ')} were not in the step`); }
     this.state = next;
+    this.onStep?.();
     return this.state;
   }
+
+  /**
+   * Called after every step the season takes (a week, a round, the close), however it was driven: the console,
+   * the staff, a bye, the worker pool. The career year runs the world's weekly pass from it. Not saved.
+   */
+  onStep: (() => void) | null = null;
 
   /** Plays steps with no seat game (byes, other teams' rounds) until the seat's next game is up or the season ends. */
   advanceToGame(): SeasonState {

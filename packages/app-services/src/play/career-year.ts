@@ -40,6 +40,11 @@ export interface CareerYearOptions {
   readonly worldContent?: AppWorldContent;
   /** Play resolver of the seat's season games. Default: the season session's (the tick engine); tests pass `reference`. */
   readonly resolver?: seasons.RealResolver;
+  /**
+   * A season saved before the career year was (the season-only career save): the first season goes on from it
+   * instead of starting fresh. Its played games go into the world's results on the next pass.
+   */
+  readonly restoreSeason?: SeasonPlaySave;
 }
 
 export interface CareerYearSave {
@@ -124,9 +129,13 @@ export class CareerYear {
         };
       },
     });
-    this.season = season ?? this.newSeason();
+    this.season = season ?? (o.restoreSeason ? SeasonPlay.restore(o.content, o.restoreSeason) : this.newSeason());
+    this.hook();
     this.mapTeams();
   }
+
+  /** Every step of the season, however it is driven (the app's worker pool included), runs the world's pass. */
+  private hook(): void { this.season.onStep = () => this.worldPass(); }
 
   /** The career's first year, on the world the new game built. */
   static start(o: CareerYearOptions): CareerYear { return new CareerYear(o, null); }
@@ -243,23 +252,19 @@ export class CareerYear {
    */
   advanceWeek(): boolean {
     if (this.over()) return false;
-    this.season.advance();
-    this.worldPass();
+    this.season.advance(); // its step runs the world's pass
     return !this.over();
   }
 
   /** Closes the seat's game played on the console (`season.openGame`): its step, then the world's pass. */
   finishGame(): seasons.GameOutcome {
-    const o = this.season.finishGame();
-    this.worldPass();
-    return o;
+    return this.season.finishGame(); // its step runs the world's pass
   }
 
   /** The staff runs the week: the seat's game, if it has one, is delegated; then the step and the world's pass. */
   delegateWeek(): boolean {
     if (this.over()) return false;
-    if (this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance();
-    this.worldPass();
+    if (this.season.nextSeatGame()) this.season.delegateGame(); else this.season.advance(); // the step runs the world's pass
     return !this.over();
   }
 
@@ -274,7 +279,9 @@ export class CareerYear {
     const summary = loop.runSeasonPoint(this.world, this.systems, { weeksInSeason: this.schedule.weeksInSeason(this.world) });
     this.injected.clear();
     this.practice.newSeason();
+    this.season.onStep = null;
     this.season = this.newSeason();
+    this.hook();
     this.mapTeams();
     return summary;
   }
