@@ -156,7 +156,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "Row value is the mean of the three meta-analytic estimates (0.41, 0.46, 0.47), computed. These are learning and performance effects measured over sessions, not within one game; a sideline correction is taken to act the same way (MA-93). Wisniewski et al. also report d = 0.63 for physical outcomes on only 19 effects; not used.",
+   "notes": "Row value is the mean of the three meta-analytic estimates (0.41, 0.46, 0.47), computed. These are learning and performance effects measured over sessions, not within one game; a sideline correction is taken to act the same way (MA-95). Wisniewski et al. also report d = 0.63 for physical outcomes on only 19 effects; not used.",
    "status": "Verified",
    "statusHistory": [
     {

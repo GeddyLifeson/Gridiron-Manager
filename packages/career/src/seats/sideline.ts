@@ -134,7 +134,7 @@ export function applyCorrections(options: readonly CorrectionOption[], given: re
     const composure = p ? clamp(p.composure, 0, 1) : 0.5;
     if (o.causeId !== null) {
       const fit = teacher.kind === 'ai' ? clamp(teacher.teaching, 0, 1) : (p && p.learns === g.way ? sp('corr.styleMatch') : sp('corr.styleMiss'));
-      // MA-93: the average player (composure 0.5) gets the feedback effect size, as an odds ratio on the same failure
+      // MA-95: the average player (composure 0.5) gets the feedback effect size, as an odds ratio on the same failure
       // (`corr.avgOddsRatio`, F-seat-0003, F-seat-0004). Composure, fit and crowding scale the cut 1 - OR.
       const scale = lerp(sp('corr.composureFloor'), 1, composure) / lerp(sp('corr.composureFloor'), 1, 0.5);
       const factor = 1 - clamp((1 - sp('corr.avgOddsRatio')) * scale * fit * crowd, 0, 1);
@@ -150,7 +150,7 @@ export function applyCorrections(options: readonly CorrectionOption[], given: re
 /** The chance of a failure after the game's corrections so far (repeat rate for the rest of the game). */
 export function failureChance(base: number, playerId: number, kind: string, effects: readonly RepeatEffect[]): number {
   let p = base;
-  // The factor is an odds ratio (MA-93): for a rare failure it is the same as scaling the chance.
+  // The factor is an odds ratio (MA-95): for a rare failure it is the same as scaling the chance.
   for (const e of effects) if (e.playerId === playerId && e.kind === kind) p = (p * e.factor) / (1 - p + p * e.factor) + e.add;
   for (const e of effects) if (e.playerId === playerId && e.kind !== kind && e.add > 0) p += e.add;
   return clamp(p, 0, 1);

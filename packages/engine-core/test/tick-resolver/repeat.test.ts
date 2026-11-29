@@ -17,7 +17,7 @@ describe('repeat chances (career seats failureChance in the engine)', () => {
     expect(repeatChance(slot([{ kind: 'mental_knowledge', factor: 0.5, add: 0 }]), 'lost_passBlock', 0.3)).toBe(0.3);
     expect(repeatTouches(slot([{ kind: 'mental_knowledge', factor: 0.5, add: 0 }]), 'lost_passBlock')).toBe(false);
   });
-  it('scales the odds of the named failure (MA-93) and adds a hesitant man\'s add to every failure', () => {
+  it('scales the odds of the named failure (MA-95) and adds a hesitant man\'s add to every failure', () => {
     const s = slot([{ kind: 'lost_passBlock', factor: 0.5, add: 0 }, { kind: 'foul_dpi', factor: 1, add: 0.02 }]);
     expect(repeatChance(s, 'lost_passBlock', 0.4)).toBeCloseTo(0.25 + 0.02, 12); // odds 2/3 x 0.5 = 1/3 -> 0.25
     expect(repeatChance(slot([{ kind: 'mental_knowledge', factor: 0.5, add: 0 }]), 'mental_knowledge', 0.01)).toBeCloseTo(0.01 * 0.5 / 0.995, 12);

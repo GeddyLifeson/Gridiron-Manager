@@ -2,7 +2,7 @@
 // coach) gave between series rides on the player's slot as `SlotInfo.repeat`; every stage that draws a chance of one
 // of the failures the truth record names (`lost_<contest>`, `mental_<cause>`, `tackle_<outcome>`, `foul_<foulId>`)
 // passes that chance through here. Same rule as career seats `failureChance`: the odds of the named failure × factor
-// (an odds ratio, MA-93; for a rare failure that is p × factor), + add,
+// (an odds ratio, MA-95; for a rare failure that is p × factor), + add,
 // plus the `add` of every other correction (a hesitant player is worse at everything). With no correction the chance
 // comes back untouched, bit for bit, so games without the seat (and the golden hashes) do not move.
 import type { SlotInfo } from '@gm/schema';
