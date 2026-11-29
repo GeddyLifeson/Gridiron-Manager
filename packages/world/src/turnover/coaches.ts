@@ -24,6 +24,7 @@ import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
 import { noteExit, noteSigns } from './user-security.ts';
+import { userTies } from './user-ties.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
 export const STREAM_COACHES = 'world.turnover.coaches';
@@ -305,6 +306,8 @@ function views(world: LiveWorld): Views {
     for (const id of ids) { const l = served.get(id); if (l) l.push({ season: s.seasonYear, team: s.teamId }); else served.set(id, [{ season: s.seasonYear, team: s.teamId }]); }
   }
   const champs = new Set<number>(world.seasons.length === 0 ? [] : Object.values(world.seasons[world.seasons.length - 1]!.champions));
+  const user = world.userPersonId;
+  const uTies = userTies(world, last);
   const tieCache = new Map<number, Map<number, number>>();
   const colleagueCache = new Map<number, readonly number[]>();
   const tiesOf = (a: number): Map<number, number> => {
@@ -312,6 +315,9 @@ function views(world: LiveWorld): Views {
     if (hit) return hit;
     const m = new Map<number, number>();
     for (const s of served.get(a) ?? []) for (const o of members.get(`${s.season}:${s.team}`) ?? []) if (o !== a) m.set(o, Math.min(100, (m.get(o) ?? 0) + param('coach.tiePerSeason')));
+    // The user's own past (background facts): the stronger of that and any staff seasons since (user-ties.ts).
+    if (user !== null && a === user) for (const [o, t] of uTies) m.set(o, Math.max(m.get(o) ?? 0, t));
+    else if (user !== null && uTies.has(a)) m.set(user, Math.max(m.get(user) ?? 0, uTies.get(a)!));
     tieCache.set(a, m);
     return m;
   };
