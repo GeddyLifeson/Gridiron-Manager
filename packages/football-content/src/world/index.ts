@@ -29,6 +29,8 @@ export interface MetroAreas {
   readonly sites: Readonly<Record<string, string | null>>;
   /** Hometown ("City, ST", names/hometowns.json) to its metro; null outside any metro or where the three reads disagree. */
   readonly towns: Readonly<Record<string, string | null>>;
+  /** Towns with no metro read: no point, or the three reads disagree. */
+  readonly unresolvedTowns: readonly string[];
 }
 export const metroAreas: MetroAreas = metroAreasJson;
 
