@@ -6,6 +6,7 @@
 // episodes. The case is held out for those weeks (InjuryEvent.recoveryDays), dated three days before the first
 // game day, so the game port's out list (gameday outThisWeek) keeps the player off the field from week 0.
 // College clubs draw none: no public week-1 injury data was found for them (owed, research/injury-spread).
+import { dExp } from '@gm/engine-core';
 import { medical } from '@gm/league';
 import { isActive, type StepContext } from '../loop/index.ts';
 import { HEALTH_KEY, diagnosisOf, dayOf, healthOf, staff, toughness, type HealthBinding, type HealthState } from './binding.ts';
@@ -32,7 +33,7 @@ function longShare(region: string): number {
 
 function poisson(mean: number, uniform: () => number): number {
   // Knuth: exact for the small means used here.
-  const l = Math.exp(-mean);
+  const l = dExp(-mean);
   let k = 0, p = uniform();
   while (p > l) { k++; p *= uniform(); }
   return k;
@@ -56,10 +57,13 @@ export function campDraw(b: HealthBinding): (ctx: StepContext) => void {
     let nextCaseId = prev.nextCaseId, opened = 0;
     const streams: medical.StreamFor = (scope) => ctx.open(STREAM_CAMP, ['camp', ...scope]);
     for (const t of [...world.teams].sort((x, y) => x.id - y.id)) {
-      if (!isActive(world, t.id) || b.levelOfTeam(world, t.id) !== 'pro') continue;
+      if (!isActive(world, t.id)) continue;
+      // camp.perClub.<level>: college is 0 until a source is found.
+      const mean = param(`camp.perClub.${b.levelOfTeam(world, t.id)}`);
+      if (mean <= 0) continue;
       const s = ctx.open(STREAM_CAMP, ['camp', t.id]);
       const pool = [...(world.rosters.get(t.id) ?? [])].filter((id) => world.people.has(id) && world.status.get(id) === 'active' && !outNow.has(id)).sort((x, y) => x - y);
-      const n = Math.min(pool.length, poisson(param('camp.perClub'), () => s.uniform()));
+      const n = Math.min(pool.length, poisson(mean, () => s.uniform()));
       for (let i = 0; i < n; i++) {
         const personId = pool.splice(Math.floor(s.uniform() * pool.length), 1)[0]!;
         const w = Number(pick(weeks, s.uniform()));
@@ -74,7 +78,7 @@ export function campDraw(b: HealthBinding): (ctx: StepContext) => void {
           recoveryDays: 7 * w + DAYS_BEFORE - 1, fromPlayingThrough: false, hideable: false,
         };
         const c = medical.openCase(ev, {
-          catalogue: b.catalogue, staff: staff(world, t.id), rules: b.rules('pro'), toughness: toughness(world.people.get(personId)!),
+          catalogue: b.catalogue, staff: staff(world, t.id), rules: b.rules(b.levelOfTeam(world, t.id)), toughness: toughness(world.people.get(personId)!),
           priorConcussionDays: [], evaluationMissed: false,
         }, streams);
         nextCaseId++;
