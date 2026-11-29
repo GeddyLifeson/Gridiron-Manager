@@ -53,5 +53,21 @@ in a `SeatRules` object read from rule keys (`RULE_KEYS` in params.ts), tuning v
   `observed` only (index rule 9), the role report is film-visible after the game.
 - CR-G79-5 K4/K5 read booth reports through `reportWeight` and game-management advice through `followChance`.
 
+## Live wiring (2026-11-29, audit item 6)
+- app-services `play/gameday-seat.ts`: the sheet from the club's job rows in the live world (`staffSeatsOf`, the job's
+  `callsPlays`), headsets capped by `comm.headsets_max` (0 in the book = no cap), the user's line and layout
+  (`seatDayOf`), the units the console keeps by role (`keepForRole`: coordinator his unit, lower seats none, head coach
+  the default) and `LiveSeat` (headset line from the staff's calls on each unit channel, panel commands refused without
+  the S5.1.1 right, booth looks and personnel relays graded against each play record, role report at the final).
+- app-ui: the career port's `seatRole` sets `keep` at kickoff; `liveSeat` mounts `SeatPanel` in the console's sheet
+  region (`GameConsole` `lower`; a caller's seat gets `CallSheet` inside it) and `RoleReportPanel` under the final.
+  A seat below head coach cannot take units, call timeouts or sim a series (watch pace and continue only).
+- One headset model: career seats channels. The game-management sideline feed (G-61) uses `seats.CHANNELS`; its old
+  `game_management` channel is the seats `analyst` channel.
+- CR-G79-3 is done for the live console. Still owed: the play record carries no shown pre-snap shell, so pre-snap
+  booth reports are graded against the played look (disguise needs the engine's shown-shell field); charting rows,
+  substitutions, corrections and advice moments have no live source yet (the panels send, nothing grades them); role
+  records are not yet kept in the career record across games (season line, S5.5.1).
+
 ## Bible notes owed
 - S5.1.1 lists no role for strength staff; O7.4.1 lists a signaller only "at levels without helmet radio".

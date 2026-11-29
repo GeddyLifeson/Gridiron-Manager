@@ -21,3 +21,7 @@ export {
   STREAM_PIPELINE, playedGroup, playedPro, playedCollege, levelPlayed, wantsToCoachChance, wantsToCoach, entryRungMax, waitingFormerPlayers, playedUnder, playedUnderTie,
   playersWhoCoach, formerProShare, routeTo, type PlayedGroup, type FormerPlayer, type Route,
 } from './pipeline.ts';
+export {
+  STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
+  type RoomChecks, type UserTeachingState, type RoomTeaching,
+} from './teaching.ts';
