@@ -33,7 +33,7 @@ const M_DOWN = MOVE_MODES.indexOf('down');
  * standing among his own linemen filled his whole attention set with team-mates, lost every defender after
  * `staleDropS` and stood still (power's kick-out back did not move for 1.2 s).
  */
-const BLOCKERS = new Set(['runBlock', 'pull', 'passSet', 'returnBlock', 'kickReturnBlock', 'protectKick'].map((b) => BEHAVIORS.indexOf(b as never)).filter((i) => i >= 0));
+const BLOCKERS = new Set(['runBlock', 'pull', 'returnBlock', 'kickReturnBlock'].map((b) => BEHAVIORS.indexOf(b as never)).filter((i) => i >= 0));
 const R_UNKNOWN = 0, R_RUN = 1, R_PASS = 2, R_SCREEN = 3, R_DRAW = 4;
 const G_HEADING = 0, G_SLOT = 1, G_BALL = 2, G_POINT = 3, G_HOLD = 4;
 const MAX_CALLS = 64;

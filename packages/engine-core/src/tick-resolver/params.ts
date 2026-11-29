@@ -32,6 +32,8 @@ const ROWS: readonly ParamRow[] = [
   // J6 engagements as bodies (Interact stage).
   ['interact.contactGapYd', 0.25, 0, 1, 'yd', A, 'J6.1.2', 'a block starts when the body circles are this close'],
   ['interact.coverContactGapYd', 0.75, 0, 1.5, 'yd', A, 'J6.1.2', 'on a kickoff, a block on a man covering the kick starts when the body circles are this close (arm\'s reach from the set-up zone)'],
+  ['runLev.zPerSide', 0.5, 0, 1.5, 'z', A, 'J6.3.1', 'run block leverage at contact (who has the play-side shoulder): a blocker fully between his man and the runner\'s track gets this much z, one fully on the far side loses it (a down block has angle, a reach on a wide shade is hard)'],
+  ['runLev.leadS', 0.5, 0, 1.5, 's', A, 'J6.3.1', 'the runner\'s track is where he will be this far ahead'],
   ['combo.commitYd', 3, 1, 5, 'yd', A, 'J6.3.2', 'a linebacker this close to the helper on a double has committed to the blockers\' side: the helper climbs'],
   ['combo.commitSpeedYps', 1, 0, 4, 'yd/s', A, 'J6.3.2', 'a linebacker coming downhill at least this fast has committed'],
   ['combo.onLineYd', 1.5, 0.5, 3, 'yd', A, 'J6.3.2', 'a defender deeper than this off the ball is a second-level defender (J4.1.2 front.onLineDepthYd)'],

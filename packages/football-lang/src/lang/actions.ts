@@ -112,6 +112,12 @@ function playside(env: CompileEnv): number {
   return p === 'left' ? 1 : p === 'right' ? -1 : 0;
 }
 
+/** The play's run direction in the play frame, from the slot's scheme params when the play gives no side (0 when unknown). */
+function runSide(env: CompileEnv): number {
+  const d = env.a.behavior.params['runDirection'];
+  return d === 'left' ? 1 : d === 'right' ? -1 : 0;
+}
+
 function rushAt(c: Ctx, e: PerceivedEntity | null, track: string): void {
   c.intent.moveMode = 'sprint'; c.intent.arrival = 'through';
   if (e === null) { aim(c, c.self.px - c.k.extend, c.self.py); return; }
@@ -438,10 +444,16 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
   // Blocking
   block: (a, env) => {
     const target = env.sel(str(a, 'target')), type = str(a, 'type'), ps = playside(env);
+    // A down block takes the first man on the line head-up or inside him, away from the play (F4 gap schemes), not
+    // the nearest man: a guard with a 3-technique outside him blocks down on the nose and leaves the 3 to the tackle.
+    // Before this the guard took the 3 from the wrong side and the tackle had no one.
+    const sp = env.a.behavior.params['side'], downDir = ps !== 0 ? ps : sp === 'left' ? 1 : sp === 'right' ? -1 : runSide(env);
     return (c, first) => {
       if (first) c.technique['runBlock'] = type;
       if (type === 'holdUp') return holdUp(c, target(c) ?? nearestOf(c, c.oppStart));
-      const e = target(c);
+      const e = type === 'down' && downDir !== 0
+        ? (nearestOf(c, c.oppStart, (x) => x.px <= c.k.onLineDepth && (x.py - c.self.py) * downDir <= c.k.headUp && (c.self.py - x.py) * downDir <= c.k.gap) ?? target(c))
+        : target(c);
       if (e === null) { hold(c); return false; }
       const off = c.k.shoulderOffset;
       let py = e.py;
