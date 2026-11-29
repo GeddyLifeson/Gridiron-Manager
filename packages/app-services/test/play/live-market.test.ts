@@ -6,7 +6,7 @@ import { join, resolve as resolvePath } from 'node:path';
 import { describe, it, expect } from 'vitest';
 import { contracts as wc, generation, loop, season as seasons, turnover } from '@gm/world';
 import { draft } from '@gm/league';
-import { CareerYear, OffseasonDesk, seatGmPower, seatLiveDraftAct, seatLiveDraftView, seatMarketAct, seatMarketView } from '../../src/play/index.ts';
+import { CareerYear, FreeAgentMarket, OffseasonDesk, seatGmPower, seatLiveDraftAct, seatLiveDraftView, seatMarketAct, seatMarketView } from '../../src/play/index.ts';
 import { authorityFor } from '../../src/read-models/draft-room/authority.ts';
 import { appWorldContent, type AppWorldContent } from '../../src/newgame/content.ts';
 import { bindSystems } from '../../src/newgame/binding.ts';
@@ -180,6 +180,36 @@ describe('live draft and free agent market in the offseason window', () => {
       expect(k.terms.years.length).toBe(a.years);
     }
     for (const k of fa?.keep ?? []) expect(world.rosters.get(seat)).toContain(k.personId);
+  }, 600_000);
+
+  it('OS-03: another club\'s offer sheet on a tendered player reaches the screen, takes a match or a let-go, and goes to the world', () => {
+    const { world, seat, y } = windowYear();
+    const own = y.offseason.market.ownExpiring({ world, binding: y.turnoverBinding, contracts: y.contractsBinding, teamId: seat });
+    expect(own.length).toBeGreaterThan(0);
+    const other = world.teams.find((t) => t.id !== seat && turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    // TEST DOUBLE: the other club always signs a sheet at 3 years and $2M (the bid rule itself is tested in the world).
+    const binding: turnover.TurnoverBinding = { ...y.turnoverBinding, policy: { ...y.turnoverBinding.policy!, offerSheet: () => ({ newClubId: other, apyCents: 200_000_000, years: 3, guaranteedYears: 1 }) } };
+    const c = { world, binding, contracts: y.contractsBinding, teamId: seat };
+    const id = own[0]!.personId;
+    const saved = y.offseason.market.save();
+    const m = FreeAgentMarket.restore({ ...saved, season: world.date.seasonYear, phase: 'negotiating', kept: [{ personId: id, how: 'rfa_tender', apyCents: 100_000_000, years: 1, guaranteedYears: 0, compRound: 2 }] });
+    expect(m.offerSheets(c)).toEqual([]);
+    m.advance(c);
+    const [s] = m.offerSheets(c);
+    expect(s).toMatchObject({ matched: null, sheet: { personId: id, priorClubId: seat, compRound: 2, bid: { newClubId: other, apyCents: 200_000_000 } } });
+    // Unanswered, the right of first refusal lapses: the world reads it as not matched.
+    expect(m.boards(world.date.seasonYear).offerSheets).toEqual([{ ...s!.sheet, matched: false }]);
+    expect(m.answerSheet(c, id + 100_000, true).ok).toBe(false);
+    const room = m.capRoom(c);
+    const r = m.answerSheet(c, id, true);
+    if (200_000_000 <= room + 100_000_000) {
+      expect(r.ok).toBe(true);
+      expect(m.boards(world.date.seasonYear).offerSheets![0]!.matched).toBe(true);
+      expect(m.capRoom(c)).toBe(room - 100_000_000);
+    } else expect(r).toMatchObject({ ok: false, rule: 'C6.2.1' });
+    expect(m.answerSheet(c, id, false).ok).toBe(true);
+    expect(m.boards(world.date.seasonYear).offerSheets![0]!.matched).toBe(false);
+    expect(FreeAgentMarket.restore(JSON.parse(JSON.stringify(m.save()))).save()).toEqual(m.save());
   }, 600_000);
 
   it('drives the market and the live room through the screens\' functions in league-year order (LV-01)', () => {

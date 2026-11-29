@@ -97,6 +97,23 @@ describe('free agency screen (M5, C8, L7)', () => {
     expect(html(view())).not.toMatch(/>fa\.[a-z]/);
     expect(html(view(), 'own')).not.toMatch(/fa\.[a-z_]+\.[a-z_]+/);
   });
+
+  it('OS-03: an offer sheet on a tendered player asks to match or let go, with the pick; no room hides the match', () => {
+    const sheet = { personId: 601, name: 'Own Player', newClubName: 'Harbor City', years: 3, apyCents: 500_000_000, guaranteedYears: 1, tenderCents: 470_000_000, compRound: 2, matched: null, canMatch: true };
+    const out = html(view({ sheets: [sheet] }));
+    expect(out).toContain('data-board="offer-sheets"');
+    expect(out).toContain(esc(ft('fa.sheet.line', { name: 'Own Player', club: 'Harbor City', years: 3, salary: '$5.0M', guaranteed: 1, tender: '$4.7M' })));
+    expect(out).toContain(ft('fa.sheet.pick', { round: 2 }));
+    expect(out).toContain(ft('fa.sheet.match'));
+    expect(out).toContain(ft('fa.sheet.decline'));
+    expect(out).not.toMatch(/>fa\.[a-z]/);
+    const tight = html(view({ sheets: [{ ...sheet, canMatch: false, compRound: null }] }));
+    expect(tight).not.toContain(ft('fa.sheet.match'));
+    expect(tight).toContain(ft('fa.sheet.noRoom'));
+    expect(tight).toContain(ft('fa.sheet.noPick'));
+    expect(html(view({ sheets: [{ ...sheet, matched: true }] }), 'market', true)).not.toContain(ft('fa.sheet.decline'));
+    expect(html(view())).not.toContain('data-board="offer-sheets"');
+  });
 });
 
 describe('offseason signing list (OD-05)', () => {

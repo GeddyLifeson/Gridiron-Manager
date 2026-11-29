@@ -7,7 +7,7 @@ import * as turnover from '../../src/turnover/index.ts';
 const content = trimmed();
 const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP)(k);
 
-function build(match: boolean) {
+function build(match: boolean, user: { matched: boolean } | null = null) {
   const base = turnover.gmPolicy({});
   const tendered = new Map<number, number>(); // person -> prior club
   const policy: turnover.RosterPolicy = {
@@ -21,6 +21,19 @@ function build(match: boolean) {
     },
     offerSheet: (pc, rfa, bidders) => ({ newClubId: [...bidders].filter((b) => b !== rfa.priorClubId).sort((a, b) => a - b)[0]!, apyCents: 500, years: 3, guaranteedYears: 1 }),
     matchOffer: () => match,
+    // OS-03: the user holds the first pro club, tendered his lowest-id player and answered the sheet shown to him.
+    ...(user ? {
+      keepTerms: () => [],
+      userBoards: (world: loop.LiveWorld): turnover.UserBoards | null => {
+        const pro = world.teams.filter((t) => turnover.levelOfTeam(world, t.id) === 'pro').map((t) => t.id).sort((a, b) => a - b);
+        const id = [...(world.rosters.get(pro[0]!) ?? [])].sort((a, b) => a - b)[0]!;
+        tendered.set(id, pro[0]!);
+        return {
+          teamId: pro[0]!, keep: [{ personId: id, how: 'rfa_tender', apyCents: 100, years: 1, guaranteedYears: 0, compRound: 1 }],
+          offerSheets: [{ personId: id, priorClubId: pro[0]!, tenderCents: 100, compRound: 1, bid: { newClubId: pro[1]!, apyCents: 500, years: 3, guaranteedYears: 1 }, matched: user.matched }],
+        };
+      },
+    } : {}),
   };
   const binding: turnover.TurnoverBinding = { content, rule, policy };
   const w = loop.createWorld({ setup: setup({}), content, names: NAMES, eventTypes: turnover.TURNOVER_EVENT_TYPES });
@@ -34,11 +47,11 @@ function build(match: boolean) {
     }),
     development: turnover.developmentStep(binding), moves: turnover.rosterMovesStep(binding),
   }, 'test: not bound');
-  return { w, sys, tendered };
+  return { w, sys, tendered, binding };
 }
 
-function offseason(match: boolean) {
-  const g = build(match);
+function offseason(match: boolean, user: { matched: boolean } | null = null) {
+  const g = build(match, user);
   loop.runSeason(g.w, g.sys, testSchedule);
   const from = g.w.log.rows().length;
   loop.runWeek(g.w, g.sys);
@@ -68,5 +81,29 @@ describe('RFA offer sheets (OS-01 to OS-03)', () => {
     expect(firsts(o.prior)).toBe(2);
     // Every club owns one first of its own; the old club holds two after the sheet (the new club may still trade up).
     expect(offseason(true).rows.filter((e) => e.type === turnover.PLAYER_DRAFTED && e.payload.team === o.prior && e.payload.round === 1).length).toBe(1);
+  });
+
+  it('OS-03: the preview shows the sheet another club would sign with the user\'s tendered player, and logs nothing', () => {
+    const g = build(true);
+    loop.runSeason(g.w, g.sys, testSchedule);
+    const pro = g.w.teams.filter((t) => turnover.levelOfTeam(g.w, t.id) === 'pro').map((t) => t.id).sort((a, b) => a - b);
+    const id = [...(g.w.rosters.get(pro[0]!) ?? [])].sort((a, b) => a - b)[0]!;
+    const n = g.w.log.rows().length;
+    const sheets = turnover.offerSheetPreview(g.w, g.binding, pro[0]!, [{ personId: id, priorClubId: pro[0]!, tenderCents: 100, compRound: 1 }]);
+    expect(sheets).toEqual([{ personId: id, priorClubId: pro[0]!, tenderCents: 100, compRound: 1, bid: { newClubId: pro[1]!, apyCents: 500, years: 3, guaranteedYears: 1 } }]);
+    expect(g.w.log.rows().length).toBe(n);
+  });
+
+  it('OS-03: the user\'s answer settles the sheet: matched he stays at its terms, let go he moves and the pick comes back', () => {
+    // userBoards is read more than once in the step, so the settled player is read from the log.
+    const kept = offseason(true, { matched: true });
+    const keptId = kept.rows.find((e) => e.type === turnover.PLAYER_TERMS && e.payload.kind === 'offer_sheet_matched')!.subjects[0]!.id;
+    expect(kept.rows.filter((e) => e.type === turnover.PLAYER_TERMS && e.subjects[0]!.id === keptId).map((e) => e.payload.kind)).toEqual(['rfa_tender', 'offer_sheet_matched']);
+    const gone = offseason(true, { matched: false });
+    const sheet = gone.rows.find((e) => e.type === turnover.PLAYER_TERMS && e.payload.kind === 'offer_sheet')!;
+    expect(sheet.payload.team).not.toBe(gone.prior);
+    expect(gone.w.rosters.get(gone.prior) ?? []).not.toContain(sheet.subjects[0]!.id);
+    const firsts = (o: typeof gone) => o.rows.filter((e) => e.type === turnover.PLAYER_DRAFTED && e.payload.team === o.prior && e.payload.round === 1).length;
+    expect(firsts(gone)).toBe(firsts(kept) + 1);
   });
 });
