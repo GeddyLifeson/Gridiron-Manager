@@ -182,8 +182,8 @@ const ROWS = [
   // logit = beta0 + beta1 (his run-defense mix - the blocker's run-block mix, z) - betaA * block advantage. Before
   // this every defender under the gap-control line tackled straight from the block, which made 9 of 10 tackles
   // behind the line and left the run game deaf to blocking (research/tuning/margins.md section 8).
-  ['shed.beta0', 1.0, -1, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
-  ['shed.beta1', 0.8, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
+  ['shed.beta0', 1.6, -1, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
+  ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.betaA', 1.5, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.retryS', 0.4, 0.1, 1.5, 's', 'assumption', 'J6.3.1', RUNSPREAD],
   ['tackle.missDownS', 0.8, 0.3, 1.5, 's', 'assumption', 'J6.6.1', EXPLOSIVE],
