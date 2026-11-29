@@ -444,7 +444,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "2 of 3. A third reading (an X post summarising the CBS 2026 tracker: 'average number of publicly reported Top 30 visits per team is 15') was seen only as a search snippet and is the same CBS data, so not independent. The CBS 2025 tracker snapshot (mean 9.6) is an early capture. Teams do not disclose all visits (Fantasy Footballers; Walter: 'Teams lie strategically'). No source says how many clubs use all 30.",
+   "notes": "2 of 3. A third reading (an X post summarising the CBS 2026 tracker: 'average number of publicly reported Top 30 visits per team is 15') was seen only as a search snippet and is the same CBS data, so not independent. The CBS 2025 tracker snapshot (mean 9.6) is an early capture. Teams do not disclose all visits (Fantasy Footballers; Walter: 'Teams lie strategically'). No source says how many clubs use all 30. Use varies by club (read 2026-11-29, not counted as sources for the 16): Bills 2012 'used all 30 visits' (buffalobills.com, 2012-04-19); Packers 2018-2024 '190 confirmed reports of players visiting', about 30 a year outside the two virtual years (Packers Wire via Yahoo, 2025-04-05); Rams have 'mostly stopped bringing prospects in' and the Jaguars 'do not host prospects on top-30 visits' (Detroit Free Press via Yahoo, 2025-04-17). AI clubs use 16 (world turnover param visit.aiPerClub) until a full count is found.",
    "status": "2 of 3",
    "statusHistory": [
     {
@@ -499,6 +499,84 @@
      "date": "2026-11-29",
      "status": "Verified",
      "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0012",
+   "level": "pro",
+   "domain": "career",
+   "statement": "At a club's local day the area prospects work out for the club's coaches and scouts (timed and tested, like a pro day); some top prospects attend without working out.",
+   "value": 1,
+   "unit": "workout per local prospect",
+   "validFor": "2025-2026",
+   "sources": [
+    {
+     "citation": "Kansas City Chiefs (Matt McMullen), Chiefs host 53 area prospects for annual local pro day, 2025-04-07 (https://www.chiefs.com/news/chiefs-host-53-area-prospects-for-annual-local-pro-day-at-the-team-facility-)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "chiefs",
+     "primary": false,
+     "quote": "invited 53 area prospects to the team facility for an organized workout."
+    },
+    {
+     "citation": "ESPN (Todd Archer), How Cowboys get a draft advantage with their 'Dallas Day', 2025-04-04 (https://www.espn.com.au/nfl/story/_/id/44506455/nfl-draft-dallas-cowboys-ashton-jeanty-quinn-ewers-dallas-day)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "Most of the players will be timed and tested, like it's another type of combine or pro day."
+    },
+    {
+     "citation": "Detroit Free Press (Dave Birkett) via Yahoo Sports, Some NFL teams are cancelling pre-draft visits, 2025-04-17 (https://sports.yahoo.com/article/nfl-teams-cancelling-pre-draft-184502695.html)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "freep",
+     "primary": false,
+     "quote": "[clubs] can bring in an unlimited number of players from their defined 'local' area for visits, physicals and workouts"
+    }
+   ],
+   "usedBy": [],
+   "notes": "ESPN: top Dallas Day invitees 'will not work out'; the world gives every local one workout look (no rate for those who skip).",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups."
+    }
+   ]
+  },
+  {
+   "id": "F-draft-circuit-0013",
+   "level": "pro",
+   "domain": "career",
+   "statement": "Local day visitors meet the club's staff: the top ones the front office, down to the position coaches.",
+   "value": 1,
+   "unit": "interview per local prospect",
+   "validFor": "2025-2026",
+   "sources": [
+    {
+     "citation": "ESPN (Todd Archer), How Cowboys get a draft advantage with their 'Dallas Day', 2025-04-04 (https://www.espn.com.au/nfl/story/_/id/44506455/nfl-draft-dallas-cowboys-ashton-jeanty-quinn-ewers-dallas-day)",
+     "locator": "body",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "the top-tier \"Dallas Day\" visitors will meet with the front office ... all the way down to the position coaches"
+    }
+   ],
+   "usedBy": [],
+   "notes": "1 of 3, FLAGGED. Chiefs 2025 and Lions 2025 local day pages do not say whether locals are interviewed (Lions: prospects 'are able to meet with coaches and medical personnel', said of in-person meetings generally). The world gives every local one interview at the local day.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
     }
    ]
   }
