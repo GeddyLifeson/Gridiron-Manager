@@ -25,6 +25,8 @@ import type { WorldDate, WorldTier } from '@gm/schema';
 import { league as leagueRules } from '@gm/rules-data';
 import type { loop } from '@gm/world';
 import { RELATIONSHIPS_KEY, relationshipStore, type RelationshipStore } from '../relationships/index.ts';
+import { relationships as rel } from '@gm/people';
+import { electCaptains, standings, rosterTies, type CaptainsRecord, type PlayerStanding } from './captains.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -86,6 +88,15 @@ export interface LockerRoomState {
   halftimeStreak?: number;
   /** Orders the crisis engine handed to their owning systems, kept until those systems take them. */
   orders: crisis.Order[];
+  /** L2.2.1 this season's captains (captains.ts); absent before the first election. */
+  captains?: CaptainsRecord | null;
+  /** L2.1.1 the roster's ties as built at the election, sparse [x, y, tie] (TieGraph entries). */
+  ties?: [number, number, number][];
+  /** L2.5.1 players-only meetings held, and the seat game count at which the streak that set off the last one began. */
+  meetings?: { week: number; season: number; streak: number; meaning: 'positive' | 'neutral' | 'warning' }[];
+  meetingStreakStart?: number | null;
+  /** Sum of the culture changes from players-only meetings, added to the club culture the room reads. */
+  cultureShift?: number;
 }
 
 const NO_TALKS: QueuedTalks = { pregame: null, postgame: null, points: [] };
@@ -137,10 +148,33 @@ export function credibility(world: LiveWorld, teamId: number, coachId: number): 
   return v < 0 ? 0 : v > 1 ? 1 : v;
 }
 
-/** The room's trust in the head coach, 0 to 100 (L2.5.2 input). Unweighted until L2.1.3 influence is kept in the world. */
-function roomTrust(world: LiveWorld, teamId: number, coachId: number): number {
+/** The room's trust in the head coach, 0 to 100 (L2.5.2 input), weighted by L2.1.3 influence when it is given. */
+function roomTrust(world: LiveWorld, teamId: number, coachId: number, influence?: ReadonlyMap<number, number>): number {
   const recs = rosterRecords(world, teamId, coachId);
-  return recs.length === 0 ? 0 : recs.reduce((a, r) => a + r.trust, 0) / recs.length;
+  if (recs.length === 0) return 0;
+  let w = 0; let t = 0;
+  for (const r of recs) { const x = influence ? (influence.get(r.holderId) ?? 0) : 1; w += x; t += x * r.trust; }
+  return w > 0 ? t / w : recs.reduce((a, r) => a + r.trust, 0) / recs.length;
+}
+
+/** Each rostered player's trust in the head coach (the kept record, or the L1.1.1 start). */
+function trustMap(world: LiveWorld, teamId: number, coachId: number): Map<number, number> {
+  return new Map(rosterRecords(world, teamId, coachId).map((r) => [r.holderId, r.trust]));
+}
+
+/** The kept tie graph, or the roster's initial ties before the first election. */
+function tiesOf(world: LiveWorld, teamId: number): rel.TieGraph {
+  const s = lockerRoomState(world);
+  if (!s.ties) return rosterTies(world, teamId);
+  const g = new rel.TieGraph();
+  for (const [x, y, v] of s.ties) g.set(x, y, v);
+  return g;
+}
+
+/** This week's standings of the user's roster (L2.1.3), with this season's captains. */
+export function rosterStandings(world: LiveWorld, teamId: number): PlayerStanding[] {
+  const c = lockerRoomState(world).captains;
+  return standings(world, teamId, tiesOf(world, teamId), c && c.season === world.date.seasonYear ? c.ids : []);
 }
 
 /** Share of the room under 25 (I1.6.1 young share; the first-two-seasons half waits on a seasons-played field). */
@@ -194,6 +228,70 @@ export function roomTalkInputs(world: LiveWorld, teamId: number, coachId: number
   return {
     expectation: expectationOf(world, teamId, oppId, gameId), youngShare: youngShare(world, teamId), credibility: credibility(world, teamId, coachId),
     lastTheme: s.lastTheme, themeStreak: s.themeStreak, lastTone: s.lastTone, toneStreak: s.toneStreak,
+  };
+}
+
+export type CaptainChange =
+  | { readonly method: 'appoint'; readonly ids: readonly number[] }
+  | { readonly method: 'vote_with_veto'; readonly out: number; readonly in: number };
+
+/**
+ * The head coach overrides the vote once a season (L2.2.1): appoint his own list or veto one voted captain. The
+ * bible's costs go on the players' records about him at once: each appointee the vote would not have chosen
+ * costs trust team-wide and more for the player passed over; a veto costs trust team-wide.
+ */
+export function changeCaptains(world: LiveWorld, teamId: number, change: CaptainChange): CaptainsRecord {
+  const s = lockerRoomState(world);
+  const coachId = world.userPersonId;
+  const c = s.captains;
+  if (coachId === null || !c || c.season !== world.date.seasonYear) throw new Error('locker room: no captains elected this season');
+  if (c.changed) throw new Error('locker room: the captains were already changed this season');
+  const roster = new Set(world.rosters.get(teamId) ?? []);
+  const named = change.method === 'appoint' ? change.ids : [change.in];
+  for (const id of named) if (!roster.has(id)) throw new Error(`locker room: ${id} is not on the roster`);
+  if (change.method === 'vote_with_veto' && !c.ids.includes(change.out)) throw new Error(`locker room: ${change.out} is not a captain`);
+  const trust = trustMap(world, teamId, coachId);
+  const st = rosterStandings(world, teamId);
+  const cands = st.map((p) => ({ id: p.id, unit: p.unit, influence: p.influence, trustInCoach: trust.get(p.id) ?? 0 }));
+  const r = change.method === 'appoint'
+    ? locker.settleCaptains('appoint', c.ids, cands, change.ids)
+    : locker.settleCaptains('vote_with_veto', c.ids, cands, [], { out: change.out, in: change.in });
+  const store = relationshipStore(world);
+  const records: Record<string, players.RelationshipRecord> = { ...store.records };
+  for (const id of [...roster].sort((a, b) => a - b)) {
+    const d = r.teamTrust + (r.passedOver.get(id) ?? 0);
+    if (d === 0) continue;
+    const k = `${id}:${coachId}`;
+    const rec = records[k] ?? players.newRecord({ holderId: id, aboutId: coachId, coachPlayerRegard: NEUTRAL_REGARD, season: world.date.seasonYear });
+    records[k] = { ...rec, trust: Math.max(0, Math.min(TRUST_MAX, rec.trust + d)) };
+  }
+  world.systemState.set(RELATIONSHIPS_KEY, { records } satisfies RelationshipStore);
+  s.captains = { ...c, method: change.method, ids: r.captains, changed: true };
+  return s.captains;
+}
+/** Relationship channels run 0 to 100 (L1.1.1). */
+const TRUST_MAX = 100;
+
+/** What the captains screen may read: the captains and the vote count. Influence and trust stay hidden (K9). */
+export interface CaptainsView {
+  readonly season: number | null;
+  readonly method: locker.CaptainMethod | null;
+  readonly captains: readonly { readonly id: number; readonly unit: locker.Unit; readonly votes: number }[];
+  readonly mayChange: boolean;
+  readonly meetings: readonly { readonly week: number; readonly season: number; readonly streak: number }[];
+}
+
+export function captainsView(world: LiveWorld, teamId: number): CaptainsView {
+  const s = lockerRoomState(world);
+  const c = s.captains && s.captains.season === world.date.seasonYear ? s.captains : null;
+  const votes = new Map(c?.votes ?? []);
+  const unit = new Map(c ? rosterStandings(world, teamId).map((p) => [p.id, p.unit]) : []);
+  return {
+    season: c?.season ?? null, method: c?.method ?? null,
+    captains: (c?.ids ?? []).map((id) => ({ id, unit: unit.get(id) ?? 'offense', votes: votes.get(id) ?? 0 })),
+    mayChange: c !== null && !c.changed,
+    // The meaning is the room's reading of the coach (hidden truth); the screen shows only that one was held.
+    meetings: (s.meetings ?? []).map((m) => ({ week: m.week, season: m.season, streak: m.streak })),
   };
 }
 
@@ -431,9 +529,26 @@ export function lockerRoomWeek(world: LiveWorld, teamId: number, level: string):
     const results = seatResults(world, teamId);
     let streak = 0;
     for (let i = results.length - 1; i >= 0 && !won(results[i]!, teamId); i--) streak++;
-    const meeting = locker.playersOnlyMeeting({ losingStreak: streak, captains: [] });
-    const culture = world.cultures.get(teamId)?.traditionStrength ?? 0;
-    const step = locker.stepRoomLost(s.room, { week: world.week, weightedTrust: roomTrust(world, teamId, coachId), culture, visibleSign: meeting?.kind === 'players_only_meeting' && meeting.meaning === 'warning' });
+    const trust = trustMap(world, teamId, coachId);
+    if ((world.rosters.get(teamId) ?? []).length > 0 && s.captains?.season !== world.date.seasonYear) {
+      const ties = rosterTies(world, teamId);
+      s.ties = ties.entries();
+      s.captains = electCaptains(world, teamId, (id) => trust.get(id) ?? 0);
+    }
+    const st = rosterStandings(world, teamId);
+    const influence = new Map(st.map((p) => [p.id, p.influence]));
+    // L2.5.1: the meeting is held once per losing streak, the week the streak reaches the threshold or later.
+    const streakStart = results.length - streak;
+    const capts = (s.captains?.ids ?? []).filter((id) => influence.has(id)).map((id) => ({ influence: influence.get(id)!, trustInCoach: trust.get(id) ?? 0 }));
+    const fresh = streak > 0 && s.meetingStreakStart !== streakStart;
+    const meeting = fresh ? locker.playersOnlyMeeting({ losingStreak: streak, captains: capts }) : null;
+    if (meeting?.kind === 'players_only_meeting') {
+      s.meetingStreakStart = streakStart;
+      (s.meetings ??= []).push({ week: world.week, season: world.date.seasonYear, streak, meaning: meeting.meaning });
+      s.cultureShift = (s.cultureShift ?? 0) + meeting.cultureDelta;
+    }
+    const culture = (world.cultures.get(teamId)?.traditionStrength ?? 0) + (s.cultureShift ?? 0);
+    const step = locker.stepRoomLost(s.room, { week: world.week, weightedTrust: roomTrust(world, teamId, coachId, influence), culture, visibleSign: meeting?.kind === 'players_only_meeting' && meeting.meaning === 'warning' });
     s.room = step.state as locker.RoomLostState;
     room = step.event;
     if (room) s.roomEvents.push({ week: world.week, event: room });

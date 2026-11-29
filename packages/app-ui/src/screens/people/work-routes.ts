@@ -3,7 +3,7 @@
 import { createElement } from 'react';
 import { screenById, type RouteTable } from '../../shell/index.ts';
 import { DelegationScreen, MeetingScreen } from './WorkScreens.tsx';
-import { MEETING_TABS, type DelegationIntent, type MeetingIntent, type MeetingTab, type UiAssignment, type UiDelegation, type UiMeeting, type UiStaffOneOnOne } from './work-view.ts';
+import { MEETING_TABS, type DelegationIntent, type MeetingIntent, type MeetingTab, type UiAssignment, type UiDelegation, type UiMeeting, type UiStaffOneOnOne, type UiDemotion, type UiTalkable } from './work-view.ts';
 
 export const PEOPLE_WORK_SCREEN_IDS = { delegation: 'people.delegation', meeting: 'people.meeting' } as const;
 
@@ -16,6 +16,12 @@ export interface PeopleWorkHost {
   /** This week's one-on-one with the staff member in the address (`?staff=`). */
   staffTalk(staffId: number | null): UiStaffOneOnOne | null;
   staffList?(): readonly { readonly personId: number; readonly name: string }[];
+  /** Players the user may talk to one on one (career only). */
+  players?(): readonly UiTalkable[];
+  /** Demotions waiting for the coach's answer (L1.2.3). */
+  demotions?(): readonly UiDemotion[];
+  /** The line the last talk or answer left: the player's reply, or why it was refused. */
+  lastLine?(): string | null;
   text?(key: string): string;
   dispatch(intent: DelegationIntent | MeetingIntent): void;
 }
@@ -48,9 +54,11 @@ export function peopleWorkRoutes(host: PeopleWorkHost): RouteTable {
         const tab: MeetingTab = isTab(view.tab) ? view.tab : staff !== null && person === null ? 'staff' : 'player';
         return createElement(MeetingScreen, {
           view: host.meeting(person), staffTalk: host.staffTalk(staff), staffList: host.staffList?.() ?? [], tab, readOnly: p.readOnly, ...(text ? { text } : {}),
+          players: host.players?.() ?? [], demotions: host.demotions?.() ?? [], lastLine: host.lastLine?.() ?? null,
           onTab: (t: MeetingTab) => p.setView({ ...view, tab: t }),
           onIntent: (i: MeetingIntent) => {
             if (i.kind === 'pickStaff') { p.setView({ ...view, tab: 'staff', staff: String(i.staffId) }); return; }
+            if (i.kind === 'pickPlayer') { p.setView({ ...view, tab: 'player', person: String(i.personId) }); return; }
             const path = i.kind === 'open' ? toPath(i.to) : null;
             if (path) p.navigate(path); else host.dispatch(i);
           },

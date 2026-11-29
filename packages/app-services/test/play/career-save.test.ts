@@ -121,4 +121,29 @@ describe('live world in the save file', () => {
     await expect(svc3.loadCareerYear({ content: CONTENT, games: doubleGames })).rejects.toThrow(/hashes/);
     await svc3.close();
   }, 600_000);
+
+  it('keeps the user\'s draft board and signing list, and every part the career year saves, across a save and reload', async () => {
+    const world = freshWorld();
+    const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames });
+    const yr = world.date.seasonYear;
+    const ids = [...world.people.keys()].slice(0, 5);
+    y.offseason.setList('draft', yr, [ids[0]!, ids[1]!, ids[2]!]);
+    y.offseason.setList('signings', yr, [ids[3]!, ids[4]!]);
+
+    const p = new MemoryPlatform();
+    const svc = await WorldService.newCareer(p, { saveName: 'o', masterSeedHex: '00000000c0ffee02', startSeasonYear: 2026 });
+    await svc.saveCareerYear(y);
+    await svc.close();
+
+    const svc2 = await WorldService.load(p, 'o');
+    const back = (await svc2.loadCareerYear({ content: CONTENT, games: doubleGames }))!;
+    await svc2.close();
+    expect(back.offseason.list('draft', yr)).toEqual([ids[0], ids[1], ids[2]]);
+    expect(back.offseason.list('signings', yr)).toEqual([ids[3], ids[4]]);
+    expect(back.save().offseason).toEqual(y.save().offseason);
+    // Any part CareerYear.save() returns must come back: a part the save file leaves out is lost on reload.
+    const keys = (s: object): string[] => Object.entries(s).filter(([, v]) => v !== undefined).map(([k]) => k).sort();
+    expect(keys(back.save())).toEqual(keys(y.save()));
+  }, 600_000);
 });
