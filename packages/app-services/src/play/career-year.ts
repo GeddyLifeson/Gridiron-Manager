@@ -37,6 +37,7 @@ import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
+import { openCircuit, type CircuitContext } from './draft-circuit.ts';
 
 export interface CareerYearOptions {
   /** The world after the history run (newgame `startCareer`). It is kept and changed in place. */
@@ -358,6 +359,9 @@ export class CareerYear {
     return r;
   }
 
+  /** The draft circuit's view of this career year (draft-circuit.ts): the live world, the moves binding and the seat club. */
+  circuitContext(): CircuitContext { return { world: this.world, binding: this.bound.binding, teamId: this.seatTeamId }; }
+
   /** The turnover binding the world's moves step runs with (the draft room reads the coming draft through it). */
   get turnoverBinding(): turnover.TurnoverBinding { return this.bound.binding; }
 
@@ -540,6 +544,8 @@ export class CareerYear {
     this.hook();
     this.mapTeams();
     this.bindBooks();
+    // The spring before the draft: the club's assistants go out on the pro days (draft-circuit.ts, DC-02).
+    openCircuit(this.circuitContext());
     return summary;
   }
 

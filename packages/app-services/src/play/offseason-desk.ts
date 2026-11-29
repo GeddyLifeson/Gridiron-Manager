@@ -16,6 +16,7 @@ import { authorityFor, type Authority } from '../read-models/draft-room/authorit
 import { buildDraftRoomView, type DraftProspect } from '../read-models/draft-room/model.ts';
 import type { DraftRoomView } from '../read-models/draft-room/types.ts';
 import { clubPower, userHeadsClub } from './team-roster-moves.ts';
+import { circuitGradeCell, staffDraftVoice } from './draft-circuit.ts';
 import { FreeAgentMarket, type FaMarketSave } from './fa-market.ts';
 import { LiveDraftRoom, type LiveDraftSave } from './live-draft.ts';
 
@@ -154,6 +155,8 @@ export class OffseasonDesk {
     };
     const d = voice(this.draftBoard, 'final_say_draft');
     const s = voice(this.signings, 'final_say_roster');
+    // The coaching staff's circuit grades (draft-circuit.ts): its board, by the club's draft arrangement.
+    const staff = staffDraftVoice(w, teamId);
     // C7.3.1: a draft run live to its end is the draft; the picks that changed hands go with it (C7.2.3).
     const live = this.live && this.live.season === w.date.seasonYear && this.live.teamId === teamId ? this.live : null;
     const ran = live?.complete ? { draftResult: live.result() } : {};
@@ -161,8 +164,8 @@ export class OffseasonDesk {
     const traded = Object.keys(owners).length > 0 ? { pickOwners: owners } : {};
     // C8, L5.2.1: tags, tenders and agreements bind the club only when the user holds the contracts field.
     const fa = this.authority(w, teamId, userPersonId, 'final_say_contracts') === 'decide' ? this.market.boards(w.date.seasonYear) : {};
-    if (!d && !s && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0) return null;
-    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...ran, ...traded, ...fa };
+    if (!d && !s && !staff && Object.keys(ran).length === 0 && Object.keys(traded).length === 0 && Object.keys(fa).length === 0) return null;
+    return { teamId, ...(d ? { draft: d } : {}), ...(s ? { signings: s } : {}), ...(staff ? { staffDraft: staff } : {}), ...ran, ...traded, ...fa };
   }
 }
 
@@ -208,8 +211,8 @@ export function seatDraftRoomView(a: SeatDraftArgs): DraftRoomView | null {
   const onBoard = new Set(mine);
   const prospects: DraftProspect[] = pre.pool.map((id) => ({
     personId: id, name: nameOfPerson(w, id), position: w.people.get(id)?.playing?.position ?? '', school: null,
-    // MA-48: no grade cell is built for entry prospects yet (OD-04); the screen shows "not watched".
-    grade: null, potential: null, consensusRank: consensusRank.get(id) ?? pre.pool.length,
+    // MA-48: the staff's observed grade from its pro days and workouts (draft circuit); "not watched" otherwise.
+    grade: circuitGradeCell(w, a.teamId, id, (x) => grades.publicGrade(x)), potential: null, consensusRank: consensusRank.get(id) ?? pre.pool.length,
   }));
   return buildDraftRoomView({
     clubId: a.teamId, state, rules: pre.rules, power: seatGmPower(w, a.teamId, a.userPersonId, a.desk.delegated), clubNames: clubNamesOf(w),
