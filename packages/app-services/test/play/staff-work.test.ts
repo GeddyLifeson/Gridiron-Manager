@@ -9,6 +9,7 @@ import { ladder } from '@gm/career';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear, filmWeek, handIn, staffWorkState, userForm, userTasks, workRecordOf } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 import { staffOf } from '../../src/play/team-delegation.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
@@ -29,7 +30,7 @@ function freshWorld(): loop.LiveWorld {
   const setup = generation.createSetup({
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026', eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 /** A pro career with the user sitting in the seat team's held seat whose duties include film tagging. */

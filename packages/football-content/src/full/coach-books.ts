@@ -87,7 +87,8 @@ export const COACH_BOOK_BASIS: readonly Basis[] = [
   { claim: 'Every AI coordinator and head coach holds one system per side, drawn from the shipped families with generated variations', status: 'Rulebook only', sources: ['bible F14.1.1'] },
   ...['F-playbook-0013', 'F-playbook-0004', 'F-playbook-0014', 'F-playbook-0017', 'F-playbook-0018', 'F-playbook-0022', 'F-playbook-0023'].map(factBasis),
   { claim: `Family pass shares are divided by the FBS dropback share ${FBS_PASS} (${FBS_PASS_FACT})`, status: '1 of 3', sources: [FBS_PASS_FACT] },
-  { claim: 'Defensive books are not cut to a size: no source counts the calls on a defensive game plan (searched 2026-11-29)', status: 'Assumption', sources: [] },
+  // The starter defensive menus hold 34 calls, inside the published 25 to 70 (F-playbook-0026), so no cut is applied.
+  { claim: `Defensive books are not cut: the starter defensive menus (34 calls) already sit inside the published game-plan range. ${coachBookFact('F-playbook-0026').statement}`, status: basisStatus(computeStatus(coachBookFact('F-playbook-0026'))), sources: ['F-playbook-0026'] },
 ];
 
 const PASS_KINDS = ['quick_pass', 'dropback_pass', 'play_action', 'movement_pass', 'screen', 'rpo'] as const;
@@ -184,9 +185,11 @@ export const FAMILY_LEAN: Readonly<Record<string, FamilyLean>> = {
   },
   'family.def.three-safety': {
     core: ['def_cover3_match', 'def_cover4_quarters', 'def_cover3_cloud', 'def_creeper_safety_insert'],
+    // Three-safety defenses lean on no single coverage (four coverages at 60+ early-down snaps each, F-playbook-0024),
+    // so the family takes no coverage lean; its core spans Cover 3, Quarters, Cloud and a safety creeper.
     leans: [],
     kinds: {},
-    basis: { claim: 'College three-safety structure: no published usage shares found (searched 2026-11-29), so no lean is applied', status: 'Assumption', sources: [] },
+    basis: factBasis('F-playbook-0024'),
   },
 };
 
