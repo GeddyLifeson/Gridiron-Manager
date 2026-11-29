@@ -20,7 +20,7 @@ import { calendar } from '@gm/league';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
-import { WORLD_EVENT_TYPES } from '../newgame/event-types.ts';
+import { worldLogInput } from '../newgame/event-types.ts';
 import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
 import { decodePlain, encodePlain } from './plain.ts';
@@ -117,6 +117,7 @@ export class CareerYear {
     this.bound = bindSystems(o.world, {
       games: o.games ?? seasons.historyGamePort(),
       recruiting: true,
+      livingWorld: true,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, o.seatTeamId) === 'college' ? this.recruiting.binding(o.seatTeamId) : undefined),
       ...(o.worldContent ? { content: o.worldContent } : {}),
@@ -141,7 +142,7 @@ export class CareerYear {
   /** A saved career year. The world comes back with the same world hash it was saved with. */
   static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave): CareerYear {
     if (save.version !== 1) throw new Error(`career year: save version ${String(save.version)} is not supported`);
-    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, { eventTypes: WORLD_EVENT_TYPES });
+    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, worldLogInput());
     const y = new CareerYear({ ...o, world, seatTeamId: save.seatTeamId }, SeasonPlay.restore(o.content, save.season));
     for (const id of save.injected) y.injected.add(id);
     const s = save.practice;
