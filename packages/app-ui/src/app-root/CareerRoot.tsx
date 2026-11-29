@@ -109,7 +109,7 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
   }) : undefined;
   return (
     <div data-live-console data-seat-role={seat?.role ?? 'head_coach'} data-step={session.final ? 'final' : session.driver.state.step} data-unit={session.driver.state.open?.unit ?? ''} style={{ height: '100%', position: 'relative' }}>
-      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} />}
+      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} {...(names.staffName ? { staffName: names.staffName } : {})} />}
       {session.final && seat ? createElement(RoleReportPanel, { view: seat.report(session) as unknown as RoleReportPanelView }) : null}
       {session.final && seat ? createElement(SeasonLinePanel, { view: (port.seatSeasonLine?.(session) ?? null) as unknown as RoleReportPanelView | null }) : null}
       {!session.final ? (

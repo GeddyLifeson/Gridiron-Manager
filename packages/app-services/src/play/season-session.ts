@@ -39,6 +39,7 @@ import {
   type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
 } from '../commands/game-calling/index.ts';
 import { sheetCaller, type SheetCallerOptions } from '../commands/game-calling/sheet-caller.ts';
+import type { StaffIds } from '../commands/game-calling/staff-seat.ts';
 import { seatAdviserConfig } from '../commands/game-calling/adviser.ts';
 import { gameRecord, gameWitnesses, type GameRecord, type GameRecordOptions } from '../commands/game-calling/decision-record.ts';
 import type { Witness } from '../relationships/index.ts';
@@ -512,6 +513,8 @@ export class SeasonPlay {
    * scrimmage snaps from those sheets, on the console and in a staff-run game. Null: they call from the level's chart.
    */
   seatConsole: ((gameId: string) => GameSessionOptions['console']) | null = null;
+  /** The seat team's staff from the live world (career year, `seatStaffIdsOf`); null keeps the placeholder staff. */
+  seatStaffIds: (() => Partial<StaffIds>) | null = null;
 
   /** The seat's game on the console, or null between games. */
   get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
@@ -658,7 +661,8 @@ export class SeasonPlay {
   }
 
   /**
-   * The seat's staff for a game: PLACEHOLDER coordinators generated from the season seed, each calling through the
+   * The seat's staff for a game: the live world's coaches in their slots when the career gives them, else PLACEHOLDER
+   * coordinators; profiles generated from the season seed, each calling through the
    * level's chart caller until the staff's K3 week reaches the game. The user is the head coach.
    */
   private seatStaff(seat: SeatGame, input: GameInput, deps: GameDeps, lineup: LineupFor, sheets: SheetCallerOptions['sheets'] | null = null): SeatStaff {
@@ -672,7 +676,7 @@ export class SeasonPlay {
     // The analyst's fourth-down line (I5.1.2): the chart adviser, the engine's own chances as the truth (engine-chances.ts).
     const adviser = seatAdviserConfig({ side: seat.side, deps, home: seat.home, input });
     return {
-      chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed }),
+      chart: placeholderStaffChart({ teamId: this.seatTeamId, level, seed, ...(this.seatStaffIds ? { ids: this.seatStaffIds() } : {}) }),
       ...chartCallerStaff(decider, lineup, adviser),
       adviser,
       draws: (scope) => stream(seed, 'coachAI', ['seat_staff', seat.context.fixture.gameId, ...scope]),

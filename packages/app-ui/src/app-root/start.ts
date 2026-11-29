@@ -82,8 +82,13 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
   const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
   const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
+  // Names of the live world's people for the console (players in the play log, coaches on the staff strip).
+  const personName = (id: number): string | null => {
+    const n = s.live?.world.people.get(id)?.name;
+    return n ? [n.first, n.last].filter((x) => !!x).join(' ') || null : null;
+  };
   const base0 = careerPortFromSeason(sp, {
-    seatRole,
+    seatRole, personName,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),

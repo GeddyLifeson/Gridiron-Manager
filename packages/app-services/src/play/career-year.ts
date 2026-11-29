@@ -22,6 +22,7 @@ import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
 import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
+import { seatStaffIdsOf } from './gameday-seat.ts';
 import { appendGameLog } from './decision-store.ts';
 import { ownerRelationship, ownerWeek } from './owner-office.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
@@ -418,6 +419,8 @@ export class CareerYear {
       if (w !== undefined) this.teamMap.set(t.id, w);
     }    // The seat's games field the world's own people from here on (draft, signings, development and injuries reach them).
     this.season.useWorldRosters(this.world, (id) => this.worldTeamOf(id));
+    // The seat's game-day staff are the club's own coaches (read at each kickoff: hires and firings reach the next game).
+    this.season.seatStaffIds = () => seatStaffIdsOf(this.world, this.seatTeamId, this.world.userPersonId);
   }
 
   /** The roster rules of the seat's level, from the league rules file the season is built on (C5). */

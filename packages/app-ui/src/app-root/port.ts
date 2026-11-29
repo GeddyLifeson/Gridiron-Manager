@@ -101,7 +101,7 @@ export interface CareerPort {
    */
   routeSources?(redraw: () => void): RouteSources;
   /** Player and team names for the play log (observed names only). */
-  names(session: GameSession): { playerName(id: number): string; teamName(side: 0 | 1): string };
+  names(session: GameSession): { playerName(id: number): string; teamName(side: 0 | 1): string; staffName?(personId: number): string | null };
   /** Route sources of the hubs (app-root/sources), fed from the running season; none for a scripted season. */
   sources?(): Partial<RouteSources>;
   /** Calls `redraw` whenever a hub's state changes outside the season (an edit on a football screen); returns the unsubscribe. */
