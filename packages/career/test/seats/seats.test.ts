@@ -156,8 +156,16 @@ describe('S5.2.2 position coach between series', () => {
 
   it('a wrong correction does nothing or makes the player hesitant; crowding lowers each effect', () => {
     const fx = applyCorrections(list, [{ optionId: wrong.id, way: 'words', atS: 10 }], players, { kind: 'user' }, win, rng(3));
-    expect(fx[0]!.factor).toBe(1);
-    expect(fx[0]!.add === 0 || fx[0]!.add > 0).toBe(true);
+    // Nothing (factor 1 on its own kind) or hesitant: every failure's odds times corr.hesitantOddsRatio (MA-96).
+    expect(fx[0]!.factor === 1 ? fx[0]!.kind : fx[0]!.kind === '*' && fx[0]!.factor > 1.5 && fx[0]!.factor < 1.6).toBeTruthy();
+    let hesitant = 0;
+    for (let k = 0; k < 40; k++) {
+      const e = applyCorrections(list, [{ optionId: wrong.id, way: 'words', atS: 10 }], players, { kind: 'user' }, win, rng(100 + k))[0]!;
+      if (e.kind !== '*') continue;
+      hesitant++;
+      expect(failureChance(0.1, e.playerId, 'anything_else', [e])).toBeCloseTo(0.1 * e.factor / (0.9 + 0.1 * e.factor), 12);
+    }
+    expect(hesitant).toBeGreaterThan(0);
     const one = applyCorrections(list, [{ optionId: right.id, way: 'picture', atS: 10 }], players, { kind: 'user' }, win, rng(3))[0]!.factor;
     const two = applyCorrections(list, [{ optionId: right.id, way: 'picture', atS: 10 }, { optionId: wrong.id, way: 'words', atS: 11 }], players, { kind: 'user' }, win, rng(3))[0]!.factor;
     expect(two).toBeGreaterThan(one);

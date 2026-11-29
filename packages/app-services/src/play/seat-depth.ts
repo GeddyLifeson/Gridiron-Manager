@@ -18,6 +18,7 @@
 // Ratings. With a `playerOf` source (a generated world's people, `simPlayerFromPerson`) each person plays with
 // his own attributes, measurables, drill results and long-term load. Without one, the placeholder values.
 import { depth } from '@gm/league';
+import { season as seasons } from '@gm/world';
 import { ATTRIBUTE_IDS, type PersonRecord, type SimPlayer, type SimTeam } from '@gm/schema';
 import { simDepthFor, unitOrder, availability, type DepthChartInput } from '../read-models/depth-chart/index.ts';
 import type { LineupFor } from '../commands/game-calling/index.ts';
@@ -202,7 +203,12 @@ export function seatTeamFromDepth(base: SimTeam, d: SeatDepth): SeatTeam {
     attributes: { ...template.attributes }, gameDay: { ...template.gameDay, playingHurt: [], knowledge: {} },
   });
   for (const ids of Object.values(out)) for (const id of ids) if (!players.has(id)) players.set(id, d.playerOf?.(id) ?? placeholder(id));
-  const team: SimTeam = { ...base, players: [...players.values()], depth: out };
+  // One number per man, inside his position's band (B2.3.1): the engine flags a receiver wearing a lineman's number
+  // as an illegal formation on every snap. A chart player's own number (the world team's, or the one he last wore)
+  // stands when it fits and is free; anyone else (a man with no past number) gets the first free one in his band.
+  const jerseys = seasons.gameday.assignJerseys([...players.values()].map((p) => ({ id: p.playerId, position: p.position, lastJersey: p.jersey })));
+  const dressed = [...players.values()].map((p) => (jerseys.get(p.playerId) === p.jersey ? p : { ...p, jersey: jerseys.get(p.playerId)! }));
+  const team: SimTeam = { ...base, players: dressed, depth: out };
   // Same lookup as the chart caller's depthRoster: the kind, then the personnel, then the unit.
   const lineup: LineupFor = (unit, personnelCode, detail) => {
     const ids = (detail ? out[`${unit}:${detail}`] : undefined) ?? (personnelCode ? out[`${unit}:${personnelCode}`] : undefined) ?? out[unit] ?? [];
