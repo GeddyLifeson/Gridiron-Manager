@@ -100,9 +100,16 @@ export interface RealGameCore {
   readonly resolverId: RealResolver;
   input(gameIndex: number, seedHex: string): GameInput;
   /** The game's dependencies; `seat.extraPlays` lets the tick engine run plays the seat drew (G-90). */
-  deps(input: GameInput, seat?: SeatPlays): GameDeps;
-  simulate(input: GameInput): ReturnType<typeof flow.simulateGame>;
+  deps(input: GameInput, seat?: SeatPlays, books?: GameBooks): GameDeps;
+  /** A whole game; `books` gives each side its staff's own book (the level starter book where null or left out). */
+  simulate(input: GameInput, books?: GameBooks): ReturnType<typeof flow.simulateGame>;
 }
+
+/**
+ * Each side's game book, home (side 0) first: the team's offensive caller's book for offense menus and its defensive
+ * caller's for defense (world turnover/books.ts `teamBook`). Only the tick engine reads a book.
+ */
+export type GameBooks = readonly [full.StarterBook | null, full.StarterBook | null];
 
 /** Plays the seat drew in the play designer, by content id (tick-content `StarterContentOptions.extraPlays`). */
 export interface SeatPlays { readonly extraPlays?: StarterContentOptions['extraPlays'] }
@@ -211,15 +218,16 @@ export function createRealGameCore(ruleSetId: string, opts: RealGameOptions = {}
       crew: officiating.crew.neutralCrew(1), environment: gameEnvironment, seedHex, fidelityTier: 'B',
     };
   };
-  const deps = (inp: GameInput, seat?: SeatPlays): GameDeps => ({
+  const bookFor = (books: GameBooks | undefined, side: 0 | 1): full.StarterBook | null => (book === null ? null : books?.[side] ?? book);
+  const deps = (inp: GameInput, seat?: SeatPlays, books?: GameBooks): GameDeps => ({
     rules, params, geometry, streams: streamSource(seedFromHex(inp.seedHex)), math: DMATH,
     resolver: tick ? createRealTickResolver(site, seat) : resolver.REFERENCE_RESOLVER, officiating: off,
     deciders: [
-      chart.createChartCaller({ side: 0, geometry, roster: chart.depthRoster(inp.teams[0].depth), regulationPeriods, overrides, book }),
-      chart.createChartCaller({ side: 1, geometry, roster: chart.depthRoster(inp.teams[1].depth), regulationPeriods, overrides, book }),
+      chart.createChartCaller({ side: 0, geometry, roster: chart.depthRoster(inp.teams[0].depth), regulationPeriods, overrides, book: bookFor(books, 0) }),
+      chart.createChartCaller({ side: 1, geometry, roster: chart.depthRoster(inp.teams[1].depth), regulationPeriods, overrides, book: bookFor(books, 1) }),
     ],
   });
-  return { rules, params, resolverId, input, deps, simulate: (inp) => flow.simulateGame(inp, deps(inp)) };
+  return { rules, params, resolverId, input, deps, simulate: (inp, books) => flow.simulateGame(inp, deps(inp, undefined, books)) };
 }
 
 export interface RealPortOptions {

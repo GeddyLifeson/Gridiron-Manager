@@ -37,11 +37,27 @@ export interface HireSource {
 
 function mmss(s: number): string { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 
+/** A board spot from yards to the goal (both levels play a 100-yard field). */
+function spotText(yardsToGoal: number): string {
+  if (yardsToGoal === 50) return it('iv.spot.mid');
+  return yardsToGoal > 50 ? it('iv.spot.own', { yd: 100 - yardsToGoal }) : it('iv.spot.their', { yd: yardsToGoal });
+}
+
 /** One item's line on the sheet, by kind. */
 function itemText(x: interviewRoom.WorkItem): string {
-  if (x.kind === 'kneel') return it('iv.sheet.kneel.item', { clock: mmss(x.clockS), down: it(`iv.down.${x.down}`), timeouts: x.opponentTimeouts });
-  if (x.kind === 'protection') return it('iv.sheet.protection.item', { blockers: x.blockers, rushers: x.rushers });
-  return it('iv.sheet.shell.item', { coverage: it(`iv.coverage.${x.coverage}`), shell: it(`iv.shell.${x.shell}`) });
+  switch (x.kind) {
+    case 'kneel': return it('iv.sheet.kneel.item', { clock: mmss(x.clockS), down: it(`iv.down.${x.down}`), timeouts: x.opponentTimeouts });
+    case 'protection': return it('iv.sheet.protection.item', { blockers: x.blockers, rushers: x.rushers });
+    case 'shell': return it('iv.sheet.shell.item', { coverage: it(`iv.coverage.${x.coverage}`), shell: it(`iv.shell.${x.shell}`) });
+    case 'fourth': return it('iv.sheet.fourth.item', { distance: x.distance === x.yardsToGoal ? it('iv.goal') : x.distance, spot: spotText(x.yardsToGoal) });
+    case 'personnel': return it('iv.sheet.personnel.item', { backs: x.backs, tightEnds: x.tightEnds, receivers: 5 - x.backs - x.tightEnds, code: x.code });
+    case 'fit': return it('iv.sheet.fit.item', { technique: x.technique, gap: x.gap });
+    case 'install': return it('iv.sheet.install.item', { first: it(`iv.install.${x.first}`), then: it(`iv.install.${x.then}`) });
+    case 'tendency': return it('iv.sheet.tendency.item', { situation: it(`iv.situation.${x.situation}`), runs: x.runs, passes: x.passes, pct: x.overPct });
+    case 'program': return it('iv.sheet.program.item', { what: it(`iv.program.${x.rule}`), n: x.proposed });
+    case 'roster': return it(`iv.roster.${x.rule}`, { n: x.count, linemen: x.linemen ?? 0 });
+    case 'draft': return it('iv.sheet.draft.item', { years: x.yearsFromHighSchool });
+  }
 }
 
 /** An in-room sheet: each item answered yes or no, handed in once (the first try stands). */

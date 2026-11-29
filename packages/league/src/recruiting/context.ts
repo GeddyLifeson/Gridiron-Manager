@@ -50,6 +50,8 @@ export interface ProgramFacts {
    * returning players (T4.8.1: programs sign within their roster room).
    */
   rosterLimit?(teamId: number): number | undefined;
+  /** Where a staff member grew up or coached high school, a region code, for his recruiting area (areas.ts, fact 0007). */
+  homeRegionOf?(staffId: number): string | undefined;
 }
 
 /** What a school is to one prospect on the facts alone: every preference score but the relationship (T4.1.1). */
