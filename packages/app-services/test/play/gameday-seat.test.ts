@@ -322,3 +322,52 @@ describe('game-management advice live', () => {
     expect(seat.view(0).decision).toBeNull();
   });
 });
+
+describe('substitutions live', () => {
+  const callWith = (personnel: string, players: [number, string][]) => ({ ...offenseCall(personnel), players: players.map(([playerId, role]) => ({ playerId, role })) });
+  const olWorld = () => { const w = world(); const ol = w.jobs.get(7)!; w.jobs.set(7, { ...ol, positionGroup: 'OL' }); return w; };
+  const wrWorld = () => { const w = world(); const wr = w.jobs.get(8)!; w.jobs.set(8, { ...wr, positionGroup: 'WR', holderPersonId: 120 }); return w; };
+  const madeReq = (requestId: number, call: unknown) =>
+    ({ type: 'decision_made', decision: { requestId, type: 'snapping_call', side: 0, optionId: null, snappingCall: call, opposingCall: null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 101 } } }) as unknown as GameEvent;
+  const eleven = (wrs: number[]): [number, string][] => [[1, 'LT'], [2, 'LG'], [3, 'C'], [4, 'RG'], [5, 'RT'], [10, 'Q'], [20, 'R'], [30, 'Y'], ...wrs.map((p, i) => [p, ['X', 'Z', 'H'][i]!] as [number, string])];
+
+  it('maps role labels onto the coach\'s group, opens a task only when his group changes, and grades it in the window', () => {
+    const day = seatDayOf(wrWorld(), TEAM, 120, NO_CAP)!;
+    expect(day.line.role).toBe('position_bench');
+    expect(day.group).toBe('WR');
+    // H is a receiver by label; the host knows 31 is a tight end and 21 a back.
+    const seat = new LiveSeat(day, 1, { groupOf: (p) => (p === 31 ? 'TE' : p === 21 || p === 22 ? 'RB' : undefined) });
+    const s = new Script().at(0).push(madeReq(1, callWith('11', eleven([80, 81, 82]))));
+    seat.hear(s);
+    // First call of the game: his group goes from nobody to three receivers.
+    expect(seat.view(0).sub).toMatchObject({ callId: 1, personnel: '11', onField: [], group: [80, 81, 82], sent: false });
+    seat.apply({ type: 'seat.substitute', sendIn: [80, 81, 82], takeOut: [] }, 2);
+    s.at(10).push(madeReq(2, callWith('11', eleven([80, 81, 82]))));
+    seat.hear(s); // same eleven: no task
+    expect(seat.view(10).sub).toBeNull();
+    // 12 personnel: one receiver comes off for a second tight end; he takes the wrong man off.
+    const twelve: [number, string][] = [...eleven([80, 81]), [31, 'H']];
+    s.at(20).push(madeReq(3, callWith('12', twelve)));
+    seat.hear(s);
+    expect(seat.view(20).sub?.onField).toEqual([80, 81, 82]);
+    seat.apply({ type: 'seat.substitute', sendIn: [], takeOut: [80] }, 22);
+    // 21 personnel and he says nothing: late, so two receivers stay on and the side has 12.
+    s.at(40).push(madeReq(4, callWith('21', [...eleven([80]), [21, 'H'], [22, 'Z']])));
+    s.final = true;
+    seat.finish(s);
+    const subs = seat.roleRecords.filter((r) => r.kind === 'substitution');
+    expect(subs.map((r) => [r.playId, r.grade, r.error, r.truth])).toEqual([[1, 1, null, '80,81,82'], [3, 0, 'wrong', '80,81'], [4, 0, 'late', '80']]);
+    expect(seat.subResults.map((r) => [r.consequence, r.count])).toEqual([['none', 11], ['wrong_player', 11], [expect.stringMatching(/^(foul_too_many|timeout_burned)$/), 12]]);
+    expect(JSON.stringify(seat.view(40))).not.toMatch(/"(required|truth)"/);
+  });
+
+  it('a seat of the other side or without the right gets no substitution task', () => {
+    const ol = new LiveSeat(seatDayOf(olWorld(), TEAM, 106, NO_CAP)!, 1);
+    const s = new Script().at(0).push(decision(0, null, defenseCall('cover3', 4), 'opposing_call'));
+    ol.hear(s);
+    expect(ol.view(0).sub).toBeNull();
+    const booth = new LiveSeat(seatDayOf(olWorld(), TEAM, 104, NO_CAP)!, 1);
+    booth.hear(new Script().at(0).push(madeReq(1, callWith('11', eleven([80, 81, 82])))));
+    expect(booth.view(0).sub).toBeNull();
+  });
+});

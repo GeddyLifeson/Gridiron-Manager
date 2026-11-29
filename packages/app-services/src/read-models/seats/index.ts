@@ -55,6 +55,18 @@ export interface SeatViewInput {
   readonly chart?: SeatChartView | null;
   /** The open decision card (S5.3.3): the moment, its choices, the prompt time left, his sent choice (no truth). */
   readonly decision?: SeatDecisionView | null;
+  /** The open substitution (S5.2.1): the personnel heard, his group on the field now, the players he can send (no answer). */
+  readonly sub?: SeatSubView | null;
+}
+
+export interface SeatSubView {
+  readonly callId: number;
+  readonly unit: 'offense' | 'defense';
+  readonly personnel: string;
+  readonly onField: readonly number[];
+  readonly group: readonly number[];
+  readonly secondsLeft: number;
+  readonly sent: boolean;
 }
 
 export interface SeatDecisionView {
@@ -93,6 +105,7 @@ export interface SeatView {
   readonly simulated: boolean;
   readonly chart: SeatChartView | null;
   readonly decision: SeatDecisionView | null;
+  readonly sub: SeatSubView | null;
 }
 
 /** Fields a live view may never carry (truth or engine values; index rule 9, E9.3.4 rule 3). */
@@ -133,6 +146,7 @@ export function buildSeatView(i: SeatViewInput): SeatView {
     correctionsLeft: bench ? i.correctionsLeft : 0,
     onField: i.onField,
     chart: i.chart ?? null,
+    sub: i.sub ? { ...i.sub, secondsLeft: Math.max(0, Math.round(i.sub.secondsLeft * 10) / 10) } : null,
     decision: i.decision ? { ...i.decision, secondsLeft: Math.max(0, Math.round(i.decision.secondsLeft * 10) / 10) } : null,
     line: i.line.shown.map((m) => ({ id: m.id, kind: m.kind, fromSeat: m.fromSeat, text: bodyText(m.body) })),
     queued: i.line.queued.map((q) => ({ id: q.message.id, channel: q.message.channel, ageS: Math.round(q.ageS) })),

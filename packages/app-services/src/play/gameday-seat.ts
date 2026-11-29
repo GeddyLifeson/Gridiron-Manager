@@ -63,13 +63,15 @@ export interface SeatDay {
   readonly sheet: readonly seats.GamedayRole[];
   readonly line: seats.GamedayRole;
   readonly layout: seats.SeatLayout;
+  /** The user's job's position group (J1.4.1 role labels map onto it for substitutions); 'none' for jobs without one. */
+  readonly group?: string;
 }
 
 /** The sheet and the user's line, or null when the user holds no game-day seat on the club (quick start: no world). */
 export function seatDayOf(w: SeatWorldTables, teamId: number, userPersonId: number | null, rules: seats.SeatRules): SeatDay | null {
   const sheet = seats.buildSheet(staffSeatsOf(w, teamId, userPersonId), rules);
   const line = seats.userLine(sheet);
-  return line ? { sheet, line, layout: seats.seatLayout(line) } : null;
+  return line ? { sheet, line, layout: seats.seatLayout(line), group: w.jobs.get(line.seatId)?.positionGroup ?? 'none' } : null;
 }
 
 /** The role alone (no rules needed): what the console must know at kickoff. */
@@ -168,6 +170,24 @@ export function chartTruth(rec: PlayRecord, userSide: 0 | 1, g: FieldGeometry | 
   return null;
 }
 
+/**
+ * Position group of each engine role label (J1.4.1; world season tick-content OFFENSE_ROLES and DEFENSE_ROLES, the
+ * slot fits of seat-depth.ts). H, the second receiver-or-back slot, counts as a receiver as seat-depth places it first.
+ */
+export const ROLE_GROUP: Readonly<Record<string, string>> = {
+  LT: 'OL', LG: 'OL', C: 'OL', RG: 'OL', RT: 'OL', Q: 'QB', QB: 'QB', R: 'RB', RB: 'RB', X: 'WR', Z: 'WR', H: 'WR', Y: 'TE', TE: 'TE',
+  LDE: 'DL', LDT: 'DL', RDT: 'DL', RDE: 'DL', NT: 'DL', MIKE: 'LB', WILL: 'LB', SAM: 'LB', LCB: 'DB', RCB: 'DB', NB: 'DB', SS: 'DB', FS: 'DB',
+};
+
+/**
+ * Players of a call in the group: by the player's own position group when the host knows it (`groupOf`), else by
+ * his role label. A seat with no group ('none') sends every player of its side.
+ */
+export function groupPlayers(players: readonly { readonly playerId: number; readonly role: string }[], group: string, groupOf?: (playerId: number) => string | undefined): number[] {
+  const of = (p: { playerId: number; role: string }) => groupOf?.(p.playerId) ?? ROLE_GROUP[p.role.toUpperCase()];
+  return players.filter((p) => group === 'none' || of(p) === group).map((p) => p.playerId).sort((a, b) => a - b);
+}
+
 const CHANNEL_OF_UNIT: Readonly<Record<string, seats.Channel>> = { offense: 'offense', defense: 'defense', kick: 'special_teams', return: 'special_teams' };
 const CALLER_ROLE: Readonly<Record<seats.Channel, seats.SeatRole>> = {
   offense: 'caller_offense', defense: 'caller_defense', special_teams: 'special_teams_coordinator', head_coach: 'head_coach', analyst: 'game_management',
@@ -211,8 +231,20 @@ export const ADVICE_CHOICES = ['go', 'punt', 'field_goal'] as const;
 export interface LiveSeatOptions {
   /** The AI head coach's trust in analytics and in the user (S5.3.3); absent: whether he followed is not drawn. */
   readonly headCoach?: { readonly analyticsTrust: number; readonly userTrust: number };
-  /** Seed of the seat's draws (engine-core stream `seat.advice`); default the game id. */
+  /** Seed of the seat's draws (engine-core streams `seat.advice`, `seat.sub`); default the game id. */
   readonly seed?: number;
+  /** The game's seat rule values (college late-half clock reset after 12 men); default none. */
+  readonly rules?: seats.SeatRules;
+  /** A player's own position group (PositionGroup), when the host knows it; role labels decide otherwise. */
+  readonly groupOf?: (playerId: number) => string | undefined;
+}
+
+interface OpenSub {
+  readonly requestId: number;
+  readonly unit: 'offense' | 'defense';
+  readonly personnel: string;
+  readonly task: seats.SubTask;
+  entry: seats.SubEntry | null;
 }
 
 interface OpenMoment {
@@ -250,6 +282,13 @@ export class LiveSeat {
   private readonly awaiting: { at: number; requestId: number; choice: string }[] = [];
   /** Whether the AI head coach followed each delivered advice, by request id (only with a head coach profile). */
   readonly followed = new Map<number, boolean>();
+  /** Substitution (S5.2.1): his group on the field per unit after the last call, the players seen, the open task. */
+  private readonly groupOnField: Record<'offense' | 'defense', number[]> = { offense: [], defense: [] };
+  private readonly groupSeen = new Set<number>();
+  private sub: OpenSub | null = null;
+  private timeoutsLeft = 0;
+  /** Consequences of graded substitutions (12 men, 10 men, wrong player), in order, for the role report. */
+  readonly subResults: seats.SubResult[] = [];
 
   constructor(day: SeatDay, gameId: number, opts: LiveSeatOptions = {}) {
     this.day = day;
@@ -271,8 +310,46 @@ export class LiveSeat {
       if (e.type === 'decision_made') this.onDecision(e.decision, s.userSide, nowS);
       else if (e.type === 'play_resolved') this.onPlay(e.record, s.userSide, nowS, s.geometry);
     }
+    if (this.sub && nowS - this.sub.task.calledAtS > seats.sp('sub.windowS')) this.closeSub();
     this.hearMoments(s, nowS);
     this.settleAdvice(s);
+  }
+
+  // ---------- S5.2.1 substitution ----------
+
+  private get substitutes(): boolean { return this.day.line.rights.some((r) => r === 'substitute_group' || r === 'send_players'); }
+
+  /** A personnel call of his side: the players his group must have on the field (only when a change is needed). */
+  private openSub(requestId: number, call: { readonly unit: string; readonly players: readonly { playerId: number; role: string }[]; readonly personnelCode?: string }, nowS: number): void {
+    if (call.unit !== 'offense' && call.unit !== 'defense') return;
+    const side = this.day.line.side;
+    if (side !== 'whole_team' && side !== call.unit) return;
+    if (this.sub) this.closeSub();
+    const unit = call.unit;
+    const required = groupPlayers(call.players, this.day.group ?? 'none', this.opts.groupOf);
+    const before = this.groupOnField[unit];
+    for (const p of required) this.groupSeen.add(p);
+    this.groupOnField[unit] = required;
+    if (required.length === before.length && required.every((p, i) => p === before[i])) return;
+    this.sub = {
+      requestId, unit, personnel: call.personnelCode ?? '', entry: null,
+      task: { required, onFieldGroup: before, othersOnField: call.players.length - required.length, calledAtS: nowS, side: unit, tempo: false, lateCall: false, afterTwoMinuteTimeout: false, timeoutsLeft: this.timeoutsLeft },
+    };
+  }
+
+  /** Grades the open substitution with `resolveSub` (late or missing entries leave the group as it was). */
+  private closeSub(): void {
+    const o = this.sub;
+    this.sub = null;
+    if (!o) return;
+    const st = stream(seedFromNumber(this.opts.seed ?? this.gameId), 'seat.sub', [o.requestId]);
+    const e = o.entry ?? { sendIn: [], takeOut: [], atS: null };
+    const r = seats.resolveSub(o.task, e, this.opts.rules ?? { c2pAllowed: false }, () => st.uniform());
+    this.subResults.push(r);
+    const list = (xs: readonly number[]) => xs.join(',');
+    const error = !r.onTime ? 'late' : r.correct ? null : 'wrong';
+    this.note('substitution', o.requestId, o.entry ? `in ${list(e.sendIn)} out ${list(e.takeOut)} -> ${list(r.onField)}` : null, list(o.task.required), r.correct && r.onTime ? 1 : 0,
+      e.atS === null ? null : e.atS - o.task.calledAtS, seats.sp('sub.windowS'), o.personnel ? `personnel/${o.personnel}` : 'personnel', error);
   }
 
   // ---------- S5.3.3 game-management advice ----------
@@ -332,6 +409,7 @@ export class LiveSeat {
     if (d.side !== userSide) return;
     const call = d.type === 'snapping_call' ? d.snappingCall : d.type === 'opposing_call' ? d.opposingCall : null;
     if (!call) return;
+    if (this.substitutes) this.openSub(d.requestId, call as Parameters<LiveSeat['openSub']>[1], nowS);
     const channel = CHANNEL_OF_UNIT[call.unit]!;
     const from = this.day.sheet.find((r) => r.role === CALLER_ROLE[channel]) ?? this.day.sheet.find((r) => r.role === 'head_coach') ?? null;
     if (!from) return;
@@ -340,6 +418,7 @@ export class LiveSeat {
 
   private onPlay(rec: PlayRecord, userSide: 0 | 1, nowS: number, g?: FieldGeometry): void {
     const look = lookOf(this.role, rec, userSide);
+    if (rec.situation.timeoutsLeft) this.timeoutsLeft = rec.situation.timeoutsLeft[userSide];
     // The post-snap answer and the chart row of the play before close when the next snap comes.
     this.closeLast(nowS);
     this.closeChart();
@@ -389,7 +468,7 @@ export class LiveSeat {
     this.note('chart', c.playId, r ? show(r.row) : null, show(c.truth), Math.round(grade * 1000) / 1000, r ? r.atS - c.snapS : null, 0, 'chart');
   }
 
-  private note(kind: seats.RecordKind, playId: number, entry: string | null, truth: string | null, grade: number, seconds: number | null, windowS: number, family: string | null, error: 'late' | null = null): void {
+  private note(kind: seats.RecordKind, playId: number, entry: string | null, truth: string | null, grade: number, seconds: number | null, windowS: number, family: string | null, error: 'late' | 'wrong' | null = null): void {
     const simulated = this.standing;
     this.records.push({
       kind, role: this.role, seatId: this.day.line.seatId, gameId: this.gameId, playId, view: this.day.layout.view === 'booth_overhead' ? 'booth' : 'sideline',
@@ -427,6 +506,9 @@ export class LiveSeat {
         }
         this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { choice: cmd.choice, reason: cmd.reason })); break;
       case 'seat.warn': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'advice', { warning: cmd.text })); break;
+      case 'seat.substitute':
+        if (this.sub && this.sub.entry === null) this.sub.entry = { sendIn: [...cmd.sendIn], takeOut: [...cmd.takeOut], atS: nowS };
+        break;
       case 'seat.signal': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'line', { signal: cmd.signal })); break;
       case 'seat.report_line': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'line', { claim: cmd.claim })); break;
       case 'seat.suggest_call': this.messages.push(seats.post(me, this.msgId++, nowS, 0, 'call', { suggest: cmd.callId })); break;
@@ -443,7 +525,12 @@ export class LiveSeat {
       : null;
     return buildSeatView({
       role: this.day.line, layout: this.day.layout, selectedChannel: this.listener.selected, listenable: seats.listenable(this.day.line),
-      line, open, pad: padFor(this.role), corrections: [], correctionsLeft: 0, onField: null, simulated: this.standing,
+      line, open, pad: padFor(this.role), corrections: [], correctionsLeft: 0, simulated: this.standing,
+      onField: this.substitutes ? (this.sub ? this.sub.task.onFieldGroup.length + this.sub.task.othersOnField : null) : null,
+      sub: this.sub ? {
+        callId: this.sub.requestId, unit: this.sub.unit, personnel: this.sub.personnel, onField: this.sub.task.onFieldGroup,
+        group: [...this.groupSeen].sort((a, b) => a - b), secondsLeft: Math.max(0, seats.sp('sub.windowS') - (nowS - this.sub.task.calledAtS)), sent: this.sub.entry !== null,
+      } : null,
       decision: this.moment ? {
         momentId: this.moment.moment.id, kind: this.moment.moment.kind, options: ADVICE_CHOICES,
         secondsLeft: Math.max(0, this.deadline(this.moment) - nowS), sent: this.moment.advice?.choice ?? null,
@@ -466,6 +553,7 @@ export class LiveSeat {
   }
 
   private closeAll(s: SeatSessionLike): void {
+    this.closeSub();
     this.closeLast(s.driver.nowMs / 1000);
     this.closeChart();
     this.closeMoment();

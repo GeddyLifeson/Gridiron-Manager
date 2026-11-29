@@ -4,7 +4,7 @@
 // role report after the game shows the user's entries beside what the film shows. No football logic here: the
 // view shapes are declared structurally because app-ui may import only the public entry of app-services, which
 // gains these models when the integrator adds them (CR-G79-1).
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import TEXT from './text.json';
 
 const STRINGS: Record<string, string> = (TEXT as { strings: Record<string, string> }).strings;
@@ -42,6 +42,8 @@ export interface SeatPanelView {
   chart?: { playId: number; fields: Readonly<Record<string, readonly string[]>>; filled: Readonly<Record<string, string | null>> } | null;
   /** The open decision card (S5.3.3); absent or null when no decision is open. */
   decision?: { momentId: number; kind: string; options: readonly string[]; secondsLeft: number; sent: string | null } | null;
+  /** The open substitution (S5.2.1); absent or null when his group needs no change. */
+  sub?: { callId: number; unit: 'offense' | 'defense'; personnel: string; onField: readonly number[]; group: readonly number[]; secondsLeft: number; sent: boolean } | null;
 }
 
 export interface RoleReportPanelView {
@@ -122,6 +124,31 @@ function DecisionCard({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatC
   );
 }
 
+/** The substitution counter (S5.2.1): pick who of his group is on the field for the call heard, then send them in. */
+function SubCounter({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
+  const u = v.sub ?? null;
+  const [picked, setPicked] = useState<{ callId: number; ids: number[] } | null>(null);
+  const ids = u === null ? [] : picked?.callId === u.callId ? picked.ids : [...u.onField];
+  const toggle = (p: number) => { if (u) setPicked({ callId: u.callId, ids: ids.includes(p) ? ids.filter((x) => x !== p) : [...ids, p] }); };
+  return (
+    <section aria-label={st('seat.sub.title')} data-panel="substitution_counter">
+      <h3>{st('seat.sub.title')}</h3>
+      {v.onField !== null ? <p>{st('seat.onField', { n: v.onField })}</p> : null}
+      {u === null ? <p>{st('seat.sub.none')}</p> : (
+        <div role="group" aria-label={st('seat.sub.call', { p: u.personnel })} data-sub={u.callId}>
+          <p>{st('seat.sub.call', { p: u.personnel })} · {st('seat.advice.left', { s: Math.ceil(u.secondsLeft) })}</p>
+          {u.group.map((p) => (
+            <button key={p} type="button" disabled={readOnly || u.sent} aria-pressed={ids.includes(p)} onClick={() => toggle(p)}>{`#${p}`}</button>
+          ))}
+          <button type="button" disabled={readOnly || u.sent || u.secondsLeft <= 0}
+            onClick={() => send({ type: 'seat.substitute', sendIn: ids.filter((p) => !u.onField.includes(p)), takeOut: u.onField.filter((p) => !ids.includes(p)) })}>{st('seat.sub.send')}</button>
+          {u.sent ? <p>{st('seat.sub.sent')}</p> : null}
+        </div>
+      )}
+    </section>
+  );
+}
+
 function Corrections({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
   return (
     <section aria-label={st('seat.corr.title', { left: v.correctionsLeft })} data-panel="position_group">
@@ -144,11 +171,11 @@ function Corrections({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCo
 function LowerPanel({ v, send, readOnly }: { v: SeatPanelView; send: (c: SeatCommandOut) => void; readOnly: boolean }): ReactNode {
   switch (v.panel) {
     case 'pick_lists': return <PickLists v={v} send={send} readOnly={readOnly} />;
-    case 'position_group': return <Corrections v={v} send={send} readOnly={readOnly} />;
+    case 'position_group': return <>{v.sub ? <SubCounter v={v} send={send} readOnly={readOnly} /> : null}<Corrections v={v} send={send} readOnly={readOnly} /></>;
     case 'decision_card': return <DecisionCard v={v} send={send} readOnly={readOnly} />;
     case 'charting_form': return <ChartForm v={v} send={send} readOnly={readOnly} />;
     case 'signal_card': return <section data-panel="signal_card"><h3>{st('seat.signal.title')}</h3></section>;
-    case 'substitution_counter': return <section data-panel="substitution_counter"><h3>{st('seat.sub.title')}</h3>{v.onField !== null ? <p>{st('seat.onField', { n: v.onField })}</p> : null}</section>;
+    case 'substitution_counter': return <SubCounter v={v} send={send} readOnly={readOnly} />;
     default: return <section data-panel={v.panel}><h3>{st('seat.sheet.title')}</h3></section>;
   }
 }

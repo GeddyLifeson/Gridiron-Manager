@@ -146,8 +146,9 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   let seatOf: { session: GameSession; seat: LiveSeat | null } | null = null;
   const liveSeat = (session: GameSession): LiveSeat | null => {
     if (seatOf?.session === session) return seatOf.seat;
-    const day = seatRole() === null || seatRole() === 'head_coach' ? null : play.seatDayOf(live.world, seat.teamId, live.userPersonId, play.seatRulesOf(session.rules));
-    seatOf = { session, seat: day ? new play.LiveSeat(day, session.situation().gameId) : null };
+    const rules = play.seatRulesOf(session.rules);
+    const day = seatRole() === null || seatRole() === 'head_coach' ? null : play.seatDayOf(live.world, seat.teamId, live.userPersonId, rules);
+    seatOf = { session, seat: day ? new play.LiveSeat(day, session.situation().gameId, { rules }) : null };
     return seatOf.seat;
   };
   // The seat game's graded records go into the career when the game is finished (S5.5.1, `career.seat.records`),

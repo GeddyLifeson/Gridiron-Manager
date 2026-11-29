@@ -37,6 +37,13 @@ describe('seat panels', () => {
     expect(html({ ...v, decision: { ...v.decision, sent: 'go' } })).toContain('Sent to the head coach.');
     expect(html({ ...v, decision: null })).toContain('No decision open.');
   });
+  it('substitution counter: the personnel heard, his group to pick from, then locked once sent', () => {
+    const v = { ...base, role: 'sub_getback', location: 'sideline' as const, panel: 'substitution_counter', view: 'sideline' as const, onField: 11, sub: { callId: 3, unit: 'offense' as const, personnel: '12', onField: [80, 81, 82], group: [80, 81, 82, 83], secondsLeft: 4.2, sent: false } };
+    const out = html(v);
+    for (const s of ['Get the group in', 'Personnel 12: who is on the field?', '5 s left', '#83', 'Send them in', '11 on the field']) expect(out).toContain(s);
+    expect(html({ ...v, sub: { ...v.sub, sent: true } })).toContain('Sent.');
+    expect(html({ ...v, sub: null })).toContain('No change for your group.');
+  });
   it('head coach picks a channel; a seat with no headset says so; a caller shows the call sheet passed in', () => {
     expect(html({ ...base, role: 'head_coach', canPickChannel: true, channels: ['offense', 'defense', 'analyst'] })).toContain('Listen to');
     expect(html({ ...base, noHeadset: true })).toContain('No headset');
