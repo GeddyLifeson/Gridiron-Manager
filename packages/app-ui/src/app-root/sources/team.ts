@@ -5,20 +5,25 @@
 // Fed now: roster and player card (people read models over the seat team's observed world). The people host
 // serves the other people screens too (staff, coach card, locker room, owner), since one source binds all six.
 // Cap sheet (pro): the world's player contracts through play.seatCapView. Staff job ids read as catalogue titles through the host's text lookup.
-// Not fed yet, so those screens stay placeholders: depth chart (no unit content or saved chart in the world),
-// roster moves (league roster state, G-15), draft room and free
+// Depth chart: the standard units and the staff's opening chart over the world roster, saved in the world (play team-depth).
+// Not fed yet, so those screens stay placeholders: roster moves (league roster state, G-15), draft room and free
 // agency (offseason state of the career year), recruiting board (no app-services barrel line yet), health
 // (no screen route). See the PR description for the list.
+// Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
+// the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
 import type { RouteSources } from '../../routes.ts';
 import type { CapHost } from '../../screens/cap/index.ts';
 import type { CapUi } from '../../screens/cap/view.ts';
+import type { DepthChartHost } from '../../screens/depth-chart/index.ts';
+import type { DepthChartUi, UiRosterCard } from '../../screens/depth-chart/view.ts';
 import type { PeopleHost, PeopleWorkHost } from '../../screens/people/index.ts';
 import type { UiDelegation } from '../../screens/people/work-view.ts';
 import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiOwnerOffice, UiRoster, UiStaff } from '../../screens/people/view.ts';
 import type { CareerPort, SeatWorld } from '../port.ts';
+import { reviewSources, type ReviewSources } from './review.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork'>;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'depthChart'> & ReviewSources;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -105,6 +110,27 @@ export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): Peopl
   };
 }
 
+/**
+ * The user's depth chart over the seat club's world roster (M2): the saved chart, else the staff's opening chart.
+ * Each accepted edit is saved in the world and handed to the season session for the next game; a refusal is shown.
+ */
+export function depthChartHostFor(seat: SeatWorld, onChange?: () => void): DepthChartHost | null {
+  const ruleSetId = seat.ruleSetId;
+  if (!ruleSetId) return null;
+  let refusal: string | null = null;
+  return {
+    view: () => play.seatDepthView(seat.world, seat.teamId, seat.level, ruleSetId) as unknown as DepthChartUi,
+    roster: () => play.seatDepthInput(seat.world, seat.teamId, seat.level, ruleSetId).cards as readonly UiRosterCard[],
+    lastRefusal: () => refusal,
+    dispatch: (i) => {
+      refusal = play.editSeatDepth(seat.world, seat.teamId, seat.level, ruleSetId, i);
+      if (refusal === null) seat.setDepthChart?.(play.seatDepthOf(seat.world, seat.teamId));
+      onChange?.();
+      return refusal;
+    },
+  };
+}
+
 const made = new WeakMap<CareerPort, TeamSources>();
 
 /** The team hub's route sources for this career (made once per career); none on a quick start, which has no generated world. */
@@ -113,7 +139,8 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
   if (!s) {
     const seat = port.seatWorld?.() ?? null;
     const capHost = seat ? capHostFor(seat) : null;
-    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}) } : {};
+    const depthHost = seat ? depthChartHostFor(seat, onChange) : null;
+    s = seat ? { people: peopleHostFor(seat), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(depthHost ? { depthChart: depthHost } : {}), ...reviewSources(seat) } : {};
     made.set(port, s);
   }
   return s;

@@ -1,6 +1,7 @@
 // Assembling the live world from the generation steps (X10.2), with its history log.
 import { seedFromHex, seedToHex, type WorldSeed } from '@gm/engine-core';
 import { PeopleTable } from './people-table.ts';
+import { record } from '@gm/career';
 import { awards, compliance, history } from '@gm/league';
 import { cohorts } from '@gm/people';
 import type { EventTypeDef, PersonRecord } from '@gm/schema';
@@ -103,7 +104,9 @@ export function worldLogOptions(
   const base = input.eventTypes ?? [];
   const baseIds = new Set(base.map((t) => t.id));
   // The hall step emits league awards' honour types; they are added the same way.
-  const given = [...base, ...[...cohorts.COHORT_EVENT_TYPES, ...compliance.COMPLIANCE_EVENT_TYPES, ...awards.HONOUR_EVENT_TYPES].filter((t) => !baseIds.has(t.id))];
+  // The recruiting step writes career's unit-result record rows for judged recruiters (gap 3).
+  const unitResult = record.RECORD_EVENT_TYPES.filter((t) => t.id === record.RECORD_EVENT.unitResult);
+  const given = [...base, ...[...cohorts.COHORT_EVENT_TYPES, ...compliance.COMPLIANCE_EVENT_TYPES, ...awards.HONOUR_EVENT_TYPES, ...unitResult].filter((t) => !baseIds.has(t.id))];
   const reg = history.buildTypeRegistry([...given, ...worldEventTypes(given.map((t) => t.id))]);
   if (!reg.ok) throw new Error(`event types refused: ${reg.problems.join('; ')}`);
   return { registry: reg.registry, originOf: (id) => people.get(id)?.origin, labelIds: input.labelIds, notabilityOf: input.notabilityOf };

@@ -18,6 +18,8 @@
   "root.pa": "PA",
   "root.seasonOver": "The season is over.",
   "root.champion": "Champion: {name}",
+  "root.offseason": "Start the offseason",
+  "root.offseasonRunning": "The offseason is running: development, retirements, the draft, free agency and recruiting.",
   "root.week": "Week {week}",
   "root.round": "Postseason round {round}",
   "root.vs": "vs {team}",

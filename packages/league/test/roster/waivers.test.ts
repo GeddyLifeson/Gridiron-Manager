@@ -88,7 +88,7 @@ describe('waivers and claims (C5.5.1)', () => {
     expect(claimDeadline({ dayIndex: 10, hour: 17 }, 24, PRO)).toEqual({ dayIndex: 12, hour: 16 });
     let s = league({ clubs: 2, perClub: 60 });
     s = ok(tx(s, { type: 'release', clubId: 1, personId: 1001 }));
-    expect(s.waivers[0]!.deadline).toEqual({ dayIndex: 203, hour: 16 });
+    expect(s.waivers[0]!.deadline).toEqual({ dayIndex: 201, hour: 16 }); // offseason: one business day (F-league-0232)
   });
 
   it('a league without waivers cuts players straight off, with aid kept per its key (T5.1.2)', () => {
