@@ -34,11 +34,14 @@ describe('AI tags and tenders (AK-01 to AK-03)', () => {
       const yr = probes.filter((r) => r.season === world.date.seasonYear - 1 || r.season === world.date.seasonYear);
       probes.length = 0;
       const tagR = yr.filter((r) => r.kind === 'tag').map((r) => r.ratio.toFixed(3)).sort();
-      if (process.env.AI_KEEP_DETAIL) for (const r of yr.filter((q) => q.kind === 'tag')) lines.push(`  tag ${r.ratio.toFixed(2)} ${r.detail ?? ''}`);
+      if (process.env.AI_KEEP_DETAIL) for (const r of yr.filter((q) => q.kind === 'tag')) process.stderr.write(`  tag ${r.ratio.toFixed(2)} ${r.detail ?? ''}\n`);
       const osR = yr.filter((r) => r.kind === 'offer_sheet').map((r) => `${r.ratio.toFixed(3)}/${r.compRound ?? '-'}`).sort();
+      const q = (k: string) => yr.filter((r) => r.kind === k).map((r) => r.ratio);
+      const at = (xs: number[]) => [1, 1.25, 1.5, 2, 3].map((m) => `${m}:${xs.filter((x) => x >= m).length}`).join(' ');
+      lines.push(`${world.date.seasonYear}: restricted ${q('rfa_tender').length} [${at(q('rfa_tender'))}]; exclusive ${q('erfa_tender').length} [${at(q('erfa_tender'))}]`);
       lines.push(`${world.date.seasonYear} (${pros} pro clubs): tag ratios [${tagR.join(' ')}]; offer ratios/round [${osR.join(' ')}]`);
       lines.push(`${world.date.seasonYear}: tags ${tags.length}, rfa tenders ${by('rfa_tender').length}, erfa ${by('erfa_tender').length}, offer sheets ${by('offer_sheet').length + by('offer_sheet_matched').length} (matched ${by('offer_sheet_matched').length})`);
-      if (process.env.AI_KEEP) process.stderr.write(`${lines.slice(-2).join('\n')}\n`);
+      if (process.env.AI_KEEP) process.stderr.write(`${lines.slice(-3).join('\n')}\n`);
     }
     if (process.env.AI_KEEP) console.log(lines.join('\n'));
     // AK-02/AK-03 flagged: the first measure gave no tags or RFA tenders (handoff); the count is not asserted yet.

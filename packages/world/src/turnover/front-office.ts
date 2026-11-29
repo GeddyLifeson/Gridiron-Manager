@@ -109,7 +109,7 @@ export interface GmPolicyOptions {
 }
 
 /** One calibration reading (AK-06): `ratio` is compared with the threshold the param sets. */
-export interface KeepProbe { readonly season: number; readonly teamId: number; readonly kind: 'tag' | 'offer_sheet'; readonly ratio: number; readonly compRound: number | null; readonly detail?: string }
+export interface KeepProbe { readonly season: number; readonly teamId: number; readonly kind: 'tag' | 'offer_sheet' | 'rfa_tender' | 'erfa_tender'; readonly ratio: number; readonly compRound: number | null; readonly detail?: string }
 
 /**
  * K7.1.1 rule 3 and M3.6.2 rule 2: the general manager's order with the coach's ranking blended in at weight
@@ -764,10 +764,12 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
         // crowd those years; measures read only the seasons after it (AK-04).
         if (k.cls === 'exclusive_rights') {
           const sal = market.tenderSalary('erfa', k.x, mr, rules);
+          opts.probe?.({ season: pc.season, teamId, kind: 'erfa_tender', ratio: k.walk / sal, compRound: null });
           if (k.walk >= sal) out.push({ personId: k.id, how: 'erfa_tender', apyCents: sal, years: 1, guaranteedYears: 0 });
         } else if (k.cls === 'restricted' && mr.tenders) {
           const lv = [...market.RFA_LEVELS].filter((l) => l !== 'first_round_waived').map((l) => ({ l, sal: market.tenderSalary(l, k.x, mr, rules) }))
             .filter((q) => q.sal <= k.walk).sort((a, b) => b.sal - a.sal)[0];
+          if (opts.probe) opts.probe({ season: pc.season, teamId, kind: 'rfa_tender', ratio: k.walk / Math.min(...[...market.RFA_LEVELS].filter((l) => l !== 'first_round_waived').map((l) => market.tenderSalary(l, k.x, mr, rules))), compRound: null });
           // C8.1.1 rule 4: the pick the level yields if he leaves on an offer sheet (world players carry no draft round).
           const compRound = lv?.l === 'first_round' ? 1 : lv?.l === 'second_round' ? 2 : lv?.l === 'original_round' ? k.x.draftRound : null;
           if (lv) out.push({ personId: k.id, how: 'rfa_tender', apyCents: lv.sal, years: 1, guaranteedYears: 0, compRound });
