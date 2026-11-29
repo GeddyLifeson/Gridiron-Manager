@@ -677,9 +677,7 @@
      "quote": "34 / 790 = 0.043 ... re-pass found 4 more firings (38 of 790 = 4.8%)"
     }
    ],
-   "usedBy": [
-    "coach-ai boss floor_base"
-   ],
+   "usedBy": [],
    "notes": "Two team sets counted by different passes; the 12-team set is a lower bound (54 departures still unknown) and chosen for stable head coaches, the other set has reasons for 85 percent of departures. The league trackers (F-assistant-review-0015) miss most position coaches and give only a floor (2.7-3.0 percent). Upper bound with parted ways 9.7 percent.",
    "status": "2 of 3",
    "statusHistory": [
