@@ -2,7 +2,7 @@
 // on the week loop (`weekLoop.SeatWeekLoop`, H1.1.3): the Today controls step it block by block, a day at a time
 // or to game day, and at kickoff the loop's sheets (the staff's draft, or the user's own) go to the console when
 // the host gives its key bindings. Without them the host's own console setup is used (the quick start's).
-import { presentationLive, TICKS_PER_SECOND, weekLoop, type gameCallingCommands, type play } from '@gm/app-services';
+import { play, presentationLive, TICKS_PER_SECOND, weekLoop, type gameCallingCommands } from '@gm/app-services';
 import { rt } from './text.ts';
 import { resolveColours, tokenValue } from '../tokens/tokens.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
@@ -37,6 +37,11 @@ export interface SeasonPortHost {
    * run in place, which holds the screen for the length of the week.
    */
   readonly pool?: play.WeekPool;
+  /**
+   * The user's game-day role on the head coach's sheet (G-79, S5.1.1), or null as head coach or with no world. A
+   * coordinator keeps only his own unit on the console; any other seat below head coach calls nothing.
+   */
+  seatRole?(): ReturnType<typeof play.seatRoleOf>;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -196,7 +201,8 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       closeLoop();
       const gameId = String(seat.context.fixture.gameId);
       const consoleSetup = loop && host.bindings ? loop.consoleConfig(host.bindings) : host.consoleConfig(gameId);
-      const session = sp.openGame({ console: consoleSetup, resolve: host.resolve, keyIntervalMs: 0, startMs: 0, liveMs: shown, tapResolver: tapped });
+      const keep = play.keepForRole(host.seatRole?.() ?? null);
+      const session = sp.openGame({ console: consoleSetup, resolve: host.resolve, keyIntervalMs: 0, startMs: 0, liveMs: shown, tapResolver: tapped, ...(keep ? { keep } : {}) });
       const input = sp.gameInput!;
       const queue = new presentationLive.LivePlayQueue({ tap: tap!, teams: input.teams, ticksPerSecond: TICKS_PER_SECOND, environment: () => input.environment, userSide: seat.side, rules: session.rules });
       const col = (teamId: number, i: 0 | 1) => host.colours?.(sp.keyOf(teamId)) ?? TOKEN_TEAMS[i];
