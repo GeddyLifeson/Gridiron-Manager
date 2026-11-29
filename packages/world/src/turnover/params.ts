@@ -77,7 +77,7 @@ const ROWS: readonly Row[] = [
   ['user.holdPasses', 3, 1, 10, 'weekly passes', 'bible', 'E2.3.3', 'A reachable chair waits this long for his application: head coach searches run about two to three weeks (F-user-reach-0002, Verified); assistant chairs use the same hold (F-user-reach-0004, Assumption)'],
   ['user.panelPasses', 2, 1, 10, 'weekly passes', 'assumption', 'K7.6.1', 'A chair whose panel he leads as a coordinator waits this long for his pick before the head coach goes ahead (F-user-reach-0003, Assumption)'],
   // D7.3.1, K2.1.4: an AI coach's hidden teaching z maps onto the 0 to 100 term; this many sds reach the ends (clamped past them).
-  ['teaching.zAtScaleEdge', 2.5, 0.5, 6, 'sd', 'assumption', 'D7.3.1', 'K2 behaviour values are z-scores; D7.3.1 needs a 0 to 100 term. At 2.5 about 1 in 80 coaches sits at either end of the 0.85 to 1.15 range. No quantitative source on coaching and development exists (D7.3.1, R33)'],
+  ['teaching.zAtScaleEdge', 2.5, 0.5, 6, 'sd', 'assumption', 'D7.3.1', 'K2 behaviour values are z-scores; D7.3.1 needs a 0 to 100 term. At 2.5 about 1 in 80 coaches sits at either end of the 0.85 to 1.15 range, and one coach SD is 0.06 of a year\'s gain: well under the school-teacher 0.3 (F-coach-effect-0002, Verified, an upper bound) and small enough that most coaches look like noise on a room\'s record, as measured in pro and college sports (F-coach-effect-0003, Verified)'],
 ];
 
 export const PARAMS: ParamFile = {
