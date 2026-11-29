@@ -10,7 +10,7 @@ import {
   drawImagingFactor, drawRecoveryDays, drawSymptomDays, evaluate, followUpFinds, halfWidthShare, hideChance, imagingDay, imagingRange, isStatus,
   labelFromShare, majorRecoveryLevel, medicalDay, medicalRules, mustList, openCase, physicianState, playRateOf, playThroughPenalties,
   protocolDay, protocolDef, quantile, recommendInjuredReserve, recommendedPractice, recoveryQuantiles, refusalChance, reinjuryMultiplier,
-  reportDays, reportFor, returnSpeedPenalty, severityClassOf, shadingAct, shownCase, shownRange, shutdownOptions, sidelineCorrectChance,
+  reportDays, reportFor, returnSpeedPenalty, severityClassOf, shadingAct, shownCase, shownRange, shutdownOptions, operateCase, sidelineCorrectChance,
   sidelineRead, startProtocol, statusForChance, statusWarning, staffPlayChance, stepPractice, surgeryReturnDay, useAgainstClearance, useBreach,
   worsenRisk, type DayContext, type ListingFacts, type MedicalCase, type OpenContext, type PlannedUse, type UseContext,
 } from '../../src/medical/index.ts';
@@ -551,6 +551,17 @@ describe('shutdown and surgery timing (D11.6.3)', () => {
     expect(surgeryReturnDay(330, 7.3) - surgeryReturnDay(300, 7.3)).toBe(30);
     expect(shutdownOptions('hamstring', 300)).toEqual([]);
     for (const s of medicalJson.surgeryOptional) expect(CATALOGUE.has(s.id)).toBe(true);
+  });
+  it('operating moves the case onto the operative timeline once, drops a pending setback, and refuses other rows', () => {
+    const c = open('turf_toe', 3);
+    const today = c.occurredDay + 5;
+    const op = operateCase(c, today)!;
+    expect(op.surgeryDay).toBe(today);
+    expect(op.truth.totalDays - op.truth.progressDays).toBe(surgeryReturnDay(today, medicalJson.surgeryOptional.find((x) => x.id === 'turf_toe')!.operativeMonths) - today);
+    expect(op.truth.setbackAt).toBeNull();
+    expect(op.shown.state).toBe('not_cleared');
+    expect(operateCase(op, today + 1)).toBeNull();
+    expect(operateCase(open('hamstring', 3), today)).toBeNull();
   });
   it('shutdown: contract-year players play through more often than players with guaranteed deals (10 seasons of choices)', () => {
     let cyPlay = 0, gPlay = 0;

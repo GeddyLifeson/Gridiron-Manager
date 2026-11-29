@@ -5,13 +5,14 @@ import { describe, expect, it } from 'vitest';
 import { stream } from '@gm/engine-core';
 import { medical } from '@gm/league';
 import { generation, health, loop } from '@gm/world';
-import { HEALTH_PRESSURE_KEY, SCHOOL_KEY, healthViewerOf, lessonOpens, openSeatLesson, pressSeatCase, seatDesignerHost, seatHealthView, seatSchoolView,
+import { HEALTH_PRESSURE_KEY, SCHOOL_KEY, healthViewerOf, lessonOpens, openSeatLesson, pressSeatCase, seatDesignerHost, seatHealthView, seatSchoolView, decideSeatSurgery,
   answerSeatKneel, seatKneelProblem, seatTeachingRules, schoolStoreOf } from '../../src/play/index.ts';
 import { kneelOut } from '../../src/teaching/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { healthBinding } from '../../src/newgame/binding.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
 import { CURRICULUM } from '../../src/teaching/index.ts';
+import { SANDBOX_WORLD_KEY, isSandboxWorld } from '../../src/newgame/sandbox.ts';
 
 function world(): loop.LiveWorld {
   const app = appWorldContent();
@@ -22,14 +23,14 @@ function world(): loop.LiveWorld {
 }
 
 /** A seat club with a roster, and one known knee case opened on its first player through the medical module. */
-function withCase() {
+function withCase(typeId = 'knee') {
   const w = world();
   const [teamId, roster] = [...w.rosters].find(([, ids]) => ids.length > 0)!;
   const personId = roster[0]!;
   const b = healthBinding();
   const day = health.dayOf(w.date);
   const c = medical.openCase(
-    { injuryId: 1, personId, teamId, typeId: 'knee', grade: 2, day, mechanism: 'contact_lower', fromPlayingThrough: false, hideable: false },
+    { injuryId: 1, personId, teamId, typeId, grade: 2, day, mechanism: 'contact_lower', fromPlayingThrough: false, hideable: false },
     { catalogue: b.catalogue, staff: medical.medicalStaffOf({ trainer: null, physician: null, consultantIds: [] }), rules: b.rules('pro'), toughness: 0.5, priorConcussionDays: [], evaluationMissed: false },
     (scope) => stream(w.seed, 'test.case', scope),
   )!;
@@ -38,6 +39,39 @@ function withCase() {
 }
 
 describe('health screen over the world (H5)', () => {
+  it('a surgery-optional row offers the choice to the head coach only; his answer is recorded and surgery moves the case', () => {
+    const { w, teamId, caseId } = withCase('turf_toe');
+    const row = seatHealthView(w, teamId, null).rows[0]!;
+    expect(row.surgery).not.toBeNull();
+    expect(row.surgery!.canAsk).toBe(true);
+    expect(row.surgery!.operativeReturnInDays).toBe(medical.surgeryReturnDay(0, medical.surgeryOption('turf_toe')!.operativeMonths));
+    expect(decideSeatSurgery(w, teamId, null, caseId, 'surgery')).toBeNull();
+    const store = w.systemState.get(HEALTH_PRESSURE_KEY) as { surgery: [number, string][]; lastSurgery: { surgery: boolean; ask: string } };
+    expect(store.lastSurgery.ask).toBe('surgery');
+    expect(store.surgery).toEqual([[caseId, store.lastSurgery.surgery ? 'surgery' : 'play']]);
+    const c = health.healthOf(w).cases.find((x) => x.id === caseId)!;
+    const after = seatHealthView(w, teamId, null).rows[0]!.surgery!;
+    if (store.lastSurgery.surgery) {
+      expect(c.surgeryDay).toBe(health.dayOf(w.date));
+      expect(c.truth.totalDays - c.truth.progressDays).toBe(row.surgery!.operativeReturnInDays);
+      expect(after.canAsk).toBe(false);
+      expect(decideSeatSurgery(w, teamId, null, caseId, 'surgery')).toBe('he has already had surgery');
+    } else {
+      expect(c.surgeryDay).toBeUndefined();
+      expect(after.decided).toBe('play');
+    }
+  });
+
+  it('asking him to play on is logged as pressure; a knee row has no surgery choice', () => {
+    const { w, teamId, caseId } = withCase('turf_toe');
+    expect(decideSeatSurgery(w, teamId, null, caseId, 'play')).toBeNull();
+    const store = w.systemState.get(HEALTH_PRESSURE_KEY) as { log: { kind: string }[] };
+    expect(store.log.map((r) => r.kind)).toEqual(['ask_delay_surgery']);
+    const k = withCase('knee');
+    expect(seatHealthView(k.w, k.teamId, null).rows[0]!.surgery).toBeNull();
+    expect(decideSeatSurgery(k.w, k.teamId, null, k.caseId, 'surgery')).toBe('his injury has no surgery choice');
+  });
+
   it('a user with no job on the club sees the whole team, with ranges', () => {
     const { w, teamId, personId } = withCase();
     const v = seatHealthView(w, teamId, null);
@@ -87,6 +121,17 @@ describe('player designer in a running career (D13.1.1)', () => {
     expect(JSON.stringify(view)).toMatch(/D13\.1\.1/);
     expect(host.filed()).toEqual([]);
     expect(w.people.size).toBe(before);
+  });
+
+  it('a world started as a sandbox (new-game switch) opens the designer', () => {
+    const w = world();
+    w.systemState.set(SANDBOX_WORLD_KEY, 1);
+    expect(isSandboxWorld(w)).toBe(true);
+    const host = seatDesignerHost(w, null);
+    host.open();
+    host.dispatch({ kind: 'start_blank' });
+    expect(JSON.stringify(host.view())).not.toMatch(/D13\.1\.1/);
+    expect(host.view()).not.toBeNull();
   });
 });
 

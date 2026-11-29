@@ -21,8 +21,9 @@ export function healthHostFor(seat: SeatWorld, onChange?: () => void): HealthHos
     view: () => play.seatHealthView(seat.world, seat.teamId, seat.userPersonId) as unknown as UiHealth,
     lastRefusal: () => refusal,
     dispatch: (i) => {
-      if (i.kind !== 'press') return;
-      refusal = play.pressSeatCase(seat.world, seat.teamId, seat.userPersonId, i.caseId, i.pressure);
+      if (i.kind === 'press') refusal = play.pressSeatCase(seat.world, seat.teamId, seat.userPersonId, i.caseId, i.pressure);
+      else if (i.kind === 'surgery') refusal = play.decideSeatSurgery(seat.world, seat.teamId, seat.userPersonId, i.caseId, i.ask, seat.year?.schedule);
+      else return;
       onChange?.();
     },
   };

@@ -17,6 +17,13 @@ export interface UiHealthRow {
   readonly practice: string;
   readonly pressed: number;
   readonly kinds: readonly UiPressureKind[];
+  readonly surgery?: UiSurgery | null;
+}
+
+export type UiSurgeryAsk = 'surgery' | 'play' | null;
+export interface UiSurgery {
+  readonly operativeReturnInDays: number; readonly worsenPerGame: number; readonly factId: string | null;
+  readonly surgeryDay: number | null; readonly decided: 'surgery' | 'play' | null; readonly canAsk: boolean;
 }
 
 export interface UiHealth {
@@ -25,9 +32,13 @@ export interface UiHealth {
   readonly ranges: boolean;
   readonly rows: readonly UiHealthRow[];
   readonly last: { readonly caseId: number; readonly personId: number; readonly kind: UiPressureKind; readonly effective: boolean; readonly answer: string | null } | null;
+  readonly lastSurgery?: { readonly caseId: number; readonly personId: number; readonly ask: UiSurgeryAsk; readonly surgery: boolean } | null;
 }
 
-export type HealthUiIntent = { kind: 'press'; caseId: number; pressure: UiPressureKind } | { kind: 'open_player'; personId: number };
+export type HealthUiIntent =
+  | { kind: 'press'; caseId: number; pressure: UiPressureKind }
+  | { kind: 'surgery'; caseId: number; ask: UiSurgeryAsk }
+  | { kind: 'open_player'; personId: number };
 
 const STRINGS: Record<string, string> = (TEXT as { strings: Record<string, string> }).strings;
 

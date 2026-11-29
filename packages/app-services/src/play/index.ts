@@ -19,7 +19,10 @@ export {
   seatSchoolView, openSeatLesson, lessonOpens, schoolStoreOf, seatTeachingRules, seatKneelProblem, answerSeatKneel, SCHOOL_KEY, KNEEL_TYPE,
   type SchoolStore, type KneelProblem, type KneelAnswer, type ClockReview,
 } from './team-school.ts';
-export { seatHealthView, pressSeatCase, healthViewerOf, HEALTH_PRESSURE_KEY, SEAT_PRESSURE_KINDS, type SeatHealthView, type SeatHealthRow, type SeatPressureKind, type SeatPressureOutcome } from './team-health.ts';
+export {
+  seatHealthView, pressSeatCase, decideSeatSurgery, healthViewerOf, HEALTH_PRESSURE_KEY, SEAT_PRESSURE_KINDS,
+  type SeatHealthView, type SeatHealthRow, type SeatPressureKind, type SeatPressureOutcome, type SeatSurgery, type SeatSurgeryOutcome, type SurgeryAsk,
+} from './team-health.ts';
 export { seatChart, seatDepthInput, seatDepthView, editSeatDepth, seatDepthOf, DEPTH_CHART_KEY, type SeatDepthOptions } from './team-depth.ts';
 export { liveWorldTables, seatObserver, seatObservedWorld, teamCircle, rosterLimits, WORLD_ROSTER_LIST } from './team-world.ts';
 export { FootballDesk, bookContent, installUnits, normalPracticeDays, type FootballDeskOptions, type FootballDeskSave, type DeskResult, type DeskSide, type InstallMode } from './football-desk.ts';

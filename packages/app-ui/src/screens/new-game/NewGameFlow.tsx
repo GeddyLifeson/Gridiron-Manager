@@ -40,6 +40,7 @@ function Steps({ at }: { at: Step }) {
 
 export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, now = () => 0, benchmarkRatio = 1, initialSaveName = 'career-1' }: NewGameFlowProps): ReactNode {
   const [step, setStep] = useState<Step>('coach');
+  const [sandbox, setSandbox] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -138,7 +139,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   const start = async () => {
     setError(''); setBusy(true);
     try {
-      const r = await client.start(coachChoices(), saveName);
+      const r = await client.start(coachChoices(), saveName, { sandbox });
       if (!r.ok) { setValidation((v) => (v ? { ...v, problems: r.problems, notices: r.notices } : v)); setBusy(false); return; }
       setBusy(false);
       onStart(r.start, r.world);
@@ -286,6 +287,10 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
               <label><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> {nt('confirm.openOnly')}</label>
             </div>
           )}
+          <div style={row}>
+            <label><input type="checkbox" checked={sandbox} onChange={(e) => setSandbox(e.target.checked)} data-testid="ng-sandbox" /> {nt('confirm.sandbox')}</label>
+            <span style={{ color: 'var(--muted)' }}>{nt('confirm.sandbox.note')}</span>
+          </div>
           {validation && validation.notices.length > 0 && (
             <div><p>{nt('confirm.notices')}</p><ul>{validation.notices.map((n, i) => <li key={i}>{words(n.key)} {Object.values(n.params).join(' ')}</li>)}</ul></div>
           )}
