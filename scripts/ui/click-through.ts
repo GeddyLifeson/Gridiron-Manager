@@ -1,0 +1,334 @@
+// Full app click-through (Marlon 2026-11-29: "test every system and every button and screen").
+// Drives the real browser build through the new-game flow, opens every screen of every hub, clicks every
+// enabled control on each screen and records whether it did anything, plays the season week by week,
+// runs the offseason into the next season, and reloads the save to check it round-trips.
+//
+// Run:  npx tsx scripts/ui/click-through.ts [--url http://localhost:5173/] [--starts college-origin,pro-preset]
+//       [--weeks 30] [--out test-results/click-through] [--no-buttons]
+// Needs the dev server (npm run dev) or any served build at --url. Writes report.md and report.json to --out.
+// Nothing here ships; it is test tooling (Q1.5.3 route crawl, extended to controls and flows).
+import { chromium, type Browser, type Page } from 'playwright';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+type Verdict = 'pass' | 'fail' | 'warn' | 'skip';
+interface ControlResult { label: string; kind: string; verdict: Verdict; note: string }
+interface ScreenResult { start: string; hub: string; id: string; title: string; verdict: Verdict; note: string; textChars: number; controls: ControlResult[]; errors: string[] }
+interface FlowResult { start: string; flow: string; verdict: Verdict; note: string }
+
+const args = process.argv.slice(2);
+const opt = (k: string, d: string): string => { const i = args.indexOf(`--${k}`); return i >= 0 && args[i + 1] ? args[i + 1]! : d; };
+const URL0 = opt('url', 'http://localhost:5173/');
+const OUT = opt('out', 'test-results/click-through');
+const STARTS = opt('starts', 'college-origin,pro-preset').split(',');
+const WEEKS = Number(opt('weeks', '40'));
+const BUTTONS = !args.includes('--no-buttons');
+const MAX_CONTROLS = Number(opt('max-controls', '60'));
+
+// Controls that move the career (tested in the season flow, not during the screen crawl), or leave it.
+const FLOW_CONTROL = /^(advance|advance to it|play the game|start the offseason|run the offseason|let the staff|delegate|quit|new career|load|delete)/i;
+
+async function launch(): Promise<Browser> {
+  try { return await chromium.launch(); } catch (e) {
+    if (existsSync('/opt/pw-browsers/chromium')) return chromium.launch({ executablePath: '/opt/pw-browsers/chromium', args: ['--no-sandbox'] });
+    throw e;
+  }
+}
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Waits until no "Working…"/progress line shows, up to `ms`. */
+async function settle(p: Page, ms = 300_000): Promise<void> {
+  const t0 = Date.now();
+  await sleep(250);
+  while (Date.now() - t0 < ms) {
+    const busy = await p.evaluate(() => /Working…|Opening .*season|games done|starting the week/i.test(document.body.innerText) || !!document.querySelector('[data-week-progress]'));
+    if (!busy) return;
+    await sleep(500);
+  }
+}
+
+async function snapshot(p: Page): Promise<string> {
+  return p.evaluate(() => {
+    const pick = (s: string) => Array.from(document.querySelectorAll(s)).map((e) => (e as HTMLElement).innerText).join('\n');
+    const vals = Array.from(document.querySelectorAll('main input, main select, main textarea')).map((e) => {
+      const i = e as HTMLInputElement; return i.type === 'checkbox' || i.type === 'radio' ? String(i.checked) : i.value;
+    }).join('|');
+    return [pick('.gm-top'), pick('main'), pick('.gm-side'), pick('.gm-status'), vals, document.querySelector('.gm-shell')?.getAttribute('data-screen') ?? ''].join('\n#\n');
+  });
+}
+
+async function newCareer(p: Page, start: string, errors: string[]): Promise<FlowResult[]> {
+  const out: FlowResult[] = [];
+  await p.goto(URL0);
+  await p.waitForSelector('main button', { timeout: 60_000 });
+  const inputs = p.locator('main input:not([type=radio])');
+  await inputs.nth(0).fill('Test');
+  await inputs.nth(1).fill(start.replace(/-/g, ''));
+  await inputs.nth(2).fill(`ct-${start}`);
+  if (start.includes('preset')) {
+    await p.locator('main input[name=ng-way]').nth(1).check();
+    const sel = p.locator('main select').last();
+    const opts = await sel.locator('option').allInnerTexts();
+    const want = opts.findIndex((o) => (start.startsWith('pro') ? /\(pro,/.test(o) : /\(college,/.test(o)) && /head coach/i.test(o));
+    const idx = want >= 0 ? want : opts.findIndex((o) => (start.startsWith('pro') ? /\(pro,/.test(o) : /\(college,/.test(o)));
+    if (idx >= 0) await sel.selectOption({ index: idx });
+    out.push({ start, flow: 'newgame.preset', verdict: idx >= 0 ? 'pass' : 'fail', note: idx >= 0 ? opts[idx]! : `no ${start} preset in ${opts.join('; ')}` });
+  } else {
+    const level = p.locator('main select').first();
+    await level.selectOption({ label: start.startsWith('pro') ? 'Pro' : 'College' });
+  }
+  await p.click("text=Next: the world's past");
+  await p.check('text=No past: start in 2026');
+  await p.selectOption('main select', { label: 'Small' });
+  await p.click('text=Play the past');
+  await settle(p);
+  const look = await p.innerText('main');
+  out.push({ start, flow: 'newgame.past', verdict: /World code/.test(look) ? 'pass' : 'fail', note: look.split('\n').find((l) => /seasons played/.test(l)) ?? look.slice(0, 200) });
+  // The review tabs: each must change what is shown.
+  for (const tab of ['Seasons', 'Teams', 'Coaches', 'Hall of Fame', 'Legends']) {
+    const before = await p.innerText('main');
+    await p.click(`main button:has-text("${tab}")`);
+    await sleep(300);
+    const after = await p.innerText('main');
+    out.push({ start, flow: `newgame.review.${tab}`, verdict: after !== before || tab === 'Seasons' ? 'pass' : 'warn', note: after !== before ? 'view changed' : 'no visible change (empty past?)' });
+  }
+  await p.click('text=Keep this world');
+  await settle(p);
+  const startBtn = p.locator('main button', { hasText: /Start the career/ });
+  if (!(await startBtn.count())) {
+    out.push({ start, flow: 'newgame.start', verdict: 'fail', note: (await p.innerText('main')).slice(0, 300) });
+    return out;
+  }
+  const t0 = Date.now();
+  await startBtn.click();
+  await p.waitForSelector('.gm-shell', { timeout: 300_000 }).catch(() => undefined);
+  await settle(p);
+  const ok = await p.locator('.gm-shell').count();
+  out.push({ start, flow: 'newgame.start', verdict: ok ? 'pass' : 'fail', note: ok ? `career root in ${Math.round((Date.now() - t0) / 1000)} s` : (await p.innerText('body')).slice(0, 300) });
+  if (errors.length) out.push({ start, flow: 'newgame.errors', verdict: 'warn', note: errors.splice(0).join(' | ').slice(0, 400) });
+  return out;
+}
+
+async function listScreens(p: Page): Promise<{ hub: string; id: string; title: string }[]> {
+  const hubs = await p.$$eval('[data-hub]', (els) => els.map((e) => e.getAttribute('data-hub')!));
+  const all: { hub: string; id: string; title: string }[] = [];
+  for (const hub of hubs) {
+    await p.click(`[data-hub="${hub}"]`);
+    await sleep(150);
+    const ss = await p.$$eval('.gm-screens [data-screen]', (els) => els.map((e) => ({ id: e.getAttribute('data-screen')!, title: (e as HTMLElement).innerText.replace(/^\S\s*/, '').trim() })));
+    for (const s of ss) all.push({ hub, ...s });
+  }
+  return all;
+}
+
+async function goScreen(p: Page, hub: string, id: string): Promise<boolean> {
+  const cur = await p.getAttribute('.gm-shell', 'data-screen');
+  if (cur === id) return true;
+  await p.click(`[data-hub="${hub}"]`);
+  await sleep(100);
+  const b = p.locator(`.gm-screens [data-screen="${id}"]`);
+  if (!(await b.count())) return false;
+  await b.click();
+  await sleep(250);
+  return (await p.getAttribute('.gm-shell', 'data-screen')) === id;
+}
+
+async function classify(p: Page): Promise<{ verdict: Verdict; note: string; chars: number }> {
+  const main = await p.innerText('main');
+  const body = main.split('\n').slice(1).join('\n').trim();
+  const missing = await p.$$eval('main [data-binding-missing]', (els) => els.map((e) => e.getAttribute('data-binding-missing')));
+  if (/Its package has not been merged yet/.test(body)) return { verdict: 'fail', note: 'placeholder: no route source', chars: body.length };
+  if (/This screen needs /.test(body)) return { verdict: 'warn', note: body.match(/This screen needs [^.]*/)![0], chars: body.length };
+  if (missing.length) return { verdict: 'fail', note: `binding missing: ${missing.join(', ')}`, chars: body.length };
+  if (/error|could not|failed|undefined|NaN/i.test(body)) return { verdict: 'warn', note: `text: ${(body.match(/.{0,60}(error|could not|failed|undefined|NaN).{0,60}/i) ?? [''])[0]}`, chars: body.length };
+  if (body.length < 40) return { verdict: 'warn', note: `nearly empty: "${body.replace(/\n/g, ' / ')}"`, chars: body.length };
+  return { verdict: 'pass', note: 'renders', chars: body.length };
+}
+
+async function crawlControls(p: Page, hub: string, id: string, errors: string[]): Promise<ControlResult[]> {
+  const res: ControlResult[] = [];
+  const describe = () => p.$$eval('main button, main select, main input, main textarea, main a[href]', (els) => els.map((e) => {
+    const h = e as HTMLInputElement;
+    const label = (h.innerText || h.getAttribute('aria-label') || h.title || h.name || h.placeholder || h.value || '').trim().replace(/\s+/g, ' ').slice(0, 70);
+    return { tag: e.tagName.toLowerCase(), type: h.type ?? '', label, disabled: !!h.disabled || h.getAttribute('aria-disabled') === 'true', cmd: e.getAttribute('data-command') ?? '' };
+  }));
+  const list = await describe();
+  const seen = new Map<string, number>();
+  for (let i = 0; i < list.length && res.length < MAX_CONTROLS; i++) {
+    const c = list[i]!;
+    const key = `${c.tag}:${c.label}`;
+    const n = (seen.get(key) ?? 0) + 1; seen.set(key, n);
+    if (n > 2) continue; // repeated rows (one per player): two samples are enough
+    const label = `${c.label || '(no label)'}${c.cmd ? ` [${c.cmd}]` : ''}`;
+    const kind = c.tag === 'input' ? `input:${c.type}` : c.tag;
+    if (c.disabled) { res.push({ label, kind, verdict: 'skip', note: 'disabled' }); continue; }
+    if (FLOW_CONTROL.test(c.label)) { res.push({ label, kind, verdict: 'skip', note: 'career flow control: tested in the season flow' }); continue; }
+    if (!(await goScreen(p, hub, id))) { res.push({ label, kind, verdict: 'fail', note: 'could not return to the screen' }); break; }
+    const el = p.locator('main button, main select, main input, main textarea, main a[href]').nth(i);
+    if (!(await el.count())) { res.push({ label, kind, verdict: 'warn', note: 'control gone after re-render' }); continue; }
+    const before = await snapshot(p);
+    const errN = errors.length;
+    try {
+      if (c.tag === 'select') {
+        const opts = await el.locator('option').count();
+        if (opts < 2) { res.push({ label, kind, verdict: 'skip', note: 'one option' }); continue; }
+        const curIdx = await el.evaluate((s) => (s as HTMLSelectElement).selectedIndex);
+        await el.selectOption({ index: curIdx === opts - 1 ? 0 : opts - 1 }, { timeout: 3000 });
+      } else if (c.tag === 'input' && (c.type === 'checkbox' || c.type === 'radio')) {
+        await el.click({ timeout: 3000 });
+      } else if (c.tag === 'input' || c.tag === 'textarea') {
+        await el.fill(c.type === 'number' ? '3' : 'ct', { timeout: 3000 });
+        await el.press('Enter').catch(() => undefined);
+      } else {
+        await el.click({ timeout: 3000 });
+      }
+    } catch (e) { res.push({ label, kind, verdict: 'fail', note: `click failed: ${(e as Error).message.split('\n')[0]}` }); continue; }
+    await sleep(300);
+    await settle(p, 60_000);
+    const after = await snapshot(p);
+    const newErr = errors.slice(errN);
+    const screenNow = await p.getAttribute('.gm-shell', 'data-screen').catch(() => null);
+    if (newErr.length) res.push({ label, kind, verdict: 'fail', note: `error: ${newErr.join(' | ').slice(0, 200)}` });
+    else if (screenNow === null) res.push({ label, kind, verdict: 'fail', note: 'shell gone (crash?)' });
+    else if (after === before) res.push({ label, kind, verdict: 'warn', note: 'no visible change' });
+    else res.push({ label, kind, verdict: 'pass', note: screenNow !== id ? `opened ${screenNow}` : 'changed the view' });
+    if (screenNow === null) break;
+  }
+  return res;
+}
+
+async function seasonPanel(p: Page): Promise<{ record: string; stage: string; last: string; over: boolean; standings: string }> {
+  return p.evaluate(() => ({
+    record: (document.querySelector('[data-record]') as HTMLElement | null)?.innerText ?? '',
+    stage: (document.querySelector('.gm-badge') as HTMLElement | null)?.innerText ?? '',
+    last: (document.querySelector('[data-last-result]') as HTMLElement | null)?.innerText ?? '',
+    over: !!document.querySelector('[data-season-over]'),
+    standings: (document.querySelector('[data-standings]') as HTMLElement | null)?.innerText ?? '',
+  }));
+}
+
+/** Plays the season: advance, let the staff call each game, until the season ends; then the offseason. */
+async function playYear(p: Page, start: string, errors: string[], flows: FlowResult[]): Promise<void> {
+  let games = 0; let advances = 0; let stuck = 0;
+  const firstRecord = (await seasonPanel(p)).record;
+  for (let w = 0; w < WEEKS * 3 && advances < WEEKS * 4; w++) {
+    const s = await seasonPanel(p);
+    if (s.over) break;
+    const before = await snapshot(p);
+    const mode = await p.getAttribute('.gm-shell', 'data-mode');
+    const del = p.locator('[data-delegate]');
+    if (await del.count()) {
+      await del.click(); games++;
+    } else if (mode === 'gameday') {
+      // The console is open with a live game: hand it to the staff if offered, else finish it.
+      const hand = p.locator('main button', { hasText: /staff|delegate|sim/i });
+      if (await hand.count()) await hand.first().click();
+      else { flows.push({ start, flow: 'season.gameday', verdict: 'fail', note: 'game day console with no way to hand off or finish' }); break; }
+    } else {
+      await goScreen(p, 'office', 'office.today');
+      const adv = p.locator('main button', { hasText: /^Advance/ });
+      if (await adv.count()) await adv.first().click(); else await p.keyboard.press('Space');
+      advances++;
+    }
+    await settle(p);
+    const after = await snapshot(p);
+    if (after === before) { stuck++; if (stuck > 3) { flows.push({ start, flow: 'season.advance', verdict: 'fail', note: `stuck at ${s.stage}, record ${s.record}` }); break; } } else stuck = 0;
+  }
+  const end = await seasonPanel(p);
+  flows.push({ start, flow: 'season.play', verdict: end.over ? 'pass' : 'fail', note: `${games} games handed to staff, ${advances} advances; ${firstRecord} -> ${end.record}; ${end.stage}; ${end.last}` });
+  flows.push({ start, flow: 'season.standings-move', verdict: /\b[1-9]\d*\b/.test(end.standings.replace(/Team.*\n/, '')) ? 'pass' : 'fail', note: end.standings.split('\n').slice(0, 3).join(' / ') });
+  if (!end.over) return;
+  const off = p.locator('[data-offseason]');
+  if (!(await off.count())) { flows.push({ start, flow: 'offseason.button', verdict: 'fail', note: 'season over but no offseason button' }); return; }
+  const year0 = await p.innerText('.gm-top');
+  const t0 = Date.now();
+  await off.click();
+  await settle(p, 900_000);
+  const year1 = await p.innerText('.gm-top').catch(() => '');
+  const s2 = await seasonPanel(p);
+  flows.push({ start, flow: 'offseason.next-season', verdict: year1 !== year0 && !s2.over ? 'pass' : 'fail', note: `${Math.round((Date.now() - t0) / 1000)} s; top bar "${year0.replace(/\n/g, ' ')}" -> "${year1.replace(/\n/g, ' ')}"; record ${s2.record}` });
+  if (errors.length) flows.push({ start, flow: 'season.errors', verdict: 'fail', note: errors.splice(0).join(' | ').slice(0, 600) });
+}
+
+async function saveRoundTrip(p: Page, start: string, flows: FlowResult[]): Promise<void> {
+  const before = await seasonPanel(p);
+  const top = await p.innerText('.gm-top');
+  await sleep(2000); // let the queued save write
+  await p.goto(URL0);
+  await p.waitForSelector('main button', { timeout: 60_000 });
+  const btn = p.locator('section[aria-label="Careers"] button', { hasText: `ct-${start}` });
+  if (!(await btn.count())) { flows.push({ start, flow: 'save.listed', verdict: 'fail', note: 'save not in the load list' }); return; }
+  flows.push({ start, flow: 'save.listed', verdict: 'pass', note: (await p.innerText('section[aria-label="Careers"]')).split('\n').filter((l) => l.includes(`ct-${start}`)).join(' ') });
+  await btn.first().click();
+  await p.waitForSelector('.gm-shell', { timeout: 600_000 }).catch(() => undefined);
+  await settle(p);
+  if (!(await p.locator('.gm-shell').count())) { flows.push({ start, flow: 'save.load', verdict: 'fail', note: (await p.innerText('body')).slice(0, 300) }); return; }
+  const after = await seasonPanel(p);
+  const top2 = await p.innerText('.gm-top');
+  const same = after.record === before.record && after.standings === before.standings && top === top2;
+  flows.push({ start, flow: 'save.round-trip', verdict: same ? 'pass' : 'fail', note: same ? `same record ${after.record}, standings and top bar` : `before "${top.replace(/\n/g, ' ')}" ${before.record} / after "${top2.replace(/\n/g, ' ')}" ${after.record}` });
+}
+
+function writeReport(screens: ScreenResult[], flows: FlowResult[]): void {
+  writeFileSync(join(OUT, 'report.json'), JSON.stringify({ url: URL0, starts: STARTS, flows, screens }, null, 1));
+  const md: string[] = ['# Click-through report', '', `URL ${URL0}; starts ${STARTS.join(', ')}.`, '', '## Flows', '', '| Start | Flow | Result | Note |', '|---|---|---|---|'];
+  for (const f of flows) md.push(`| ${f.start} | ${f.flow} | ${f.verdict.toUpperCase()} | ${f.note.replace(/\|/g, '/').replace(/\n/g, ' ')} |`);
+  md.push('', '## Screens', '', '| Start | Screen | Result | Note | Controls (pass/warn/fail/skip) |', '|---|---|---|---|---|');
+  for (const s of screens) {
+    const n = (v: Verdict) => s.controls.filter((c) => c.verdict === v).length;
+    md.push(`| ${s.start} | ${s.id} (${s.title}) | ${s.verdict.toUpperCase()} | ${s.note.replace(/\|/g, '/')} | ${n('pass')}/${n('warn')}/${n('fail')}/${n('skip')} |`);
+  }
+  md.push('', '## Controls that failed or did nothing', '', '| Start | Screen | Control | Kind | Result | Note |', '|---|---|---|---|---|---|');
+  for (const s of screens) for (const c of s.controls) if (c.verdict === 'fail' || c.verdict === 'warn') md.push(`| ${s.start} | ${s.id} | ${c.label.replace(/\|/g, '/')} | ${c.kind} | ${c.verdict.toUpperCase()} | ${c.note.replace(/\|/g, '/')} |`);
+  writeFileSync(join(OUT, 'report.md'), md.join('\n') + '\n');
+}
+
+async function main(): Promise<void> {
+  mkdirSync(OUT, { recursive: true });
+  const browser = await launch();
+  const screens: ScreenResult[] = [];
+  const flows: FlowResult[] = [];
+  for (const start of STARTS) {
+    const ctx = await browser.newContext({ viewport: { width: 1400, height: 900 } });
+    // tsx names arrow functions with a __name helper that page.evaluate bodies then call; give the page one.
+    await ctx.addInitScript('globalThis.__name = (f) => f;');
+    const p = await ctx.newPage();
+    const errors: string[] = [];
+    p.on('pageerror', (e) => errors.push(`pageerror ${e.message}`));
+    p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`console ${m.text()}`); });
+    p.on('response', (r) => { if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`); });
+    try {
+      const t0 = Date.now();
+      flows.push(...await newCareer(p, start, errors));
+      if (!(await p.locator('.gm-shell').count())) throw new Error('no career root after the new-game flow');
+      const list = await listScreens(p);
+      flows.push({ start, flow: 'shell.screens', verdict: 'pass', note: `${list.length} screens in ${new Set(list.map((s) => s.hub)).size} hubs` });
+      for (const s of list) {
+        errors.splice(0);
+        const ok = await goScreen(p, s.hub, s.id);
+        if (!ok) { screens.push({ start, ...s, verdict: 'fail', note: 'could not open', textChars: 0, controls: [], errors: [] }); continue; }
+        const c = await classify(p);
+        const openErr = errors.splice(0);
+        const controls = BUTTONS && c.verdict !== 'fail' ? await crawlControls(p, s.hub, s.id, errors) : [];
+        const verdict: Verdict = openErr.length ? 'fail' : c.verdict;
+        screens.push({ start, ...s, verdict, note: openErr.length ? `error on open: ${openErr.join(' | ').slice(0, 200)}` : c.note, textChars: c.chars, controls, errors: openErr });
+        process.stdout.write(`${start} ${s.id} ${verdict} ${controls.length} controls\n`);
+      }
+      errors.splice(0);
+      await playYear(p, start, errors, flows);
+      await saveRoundTrip(p, start, flows);
+      flows.push({ start, flow: 'run.time', verdict: 'pass', note: `${Math.round((Date.now() - t0) / 1000)} s` });
+    } catch (e) {
+      flows.push({ start, flow: 'run.crash', verdict: 'fail', note: `${(e as Error).message.split('\n')[0]} | page errors: ${errors.join(' | ').slice(0, 300)}` });
+    }
+    writeReport(screens, flows);
+    await ctx.close();
+  }
+  await browser.close();
+  writeReport(screens, flows);
+  const tally = (v: Verdict) => screens.filter((s) => s.verdict === v).length + flows.filter((f) => f.verdict === v).length;
+  console.log(`click-through: ${tally('pass')} pass, ${tally('warn')} warn, ${tally('fail')} fail; report ${join(OUT, 'report.md')}`);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });
