@@ -109,7 +109,7 @@ export interface GmPolicyOptions {
 }
 
 /** One calibration reading (AK-06): `ratio` is compared with the threshold the param sets. */
-export interface KeepProbe { readonly season: number; readonly teamId: number; readonly kind: 'tag' | 'offer_sheet'; readonly ratio: number; readonly compRound: number | null }
+export interface KeepProbe { readonly season: number; readonly teamId: number; readonly kind: 'tag' | 'offer_sheet'; readonly ratio: number; readonly compRound: number | null; readonly detail?: string }
 
 /**
  * K7.1.1 rule 3 and M3.6.2 rule 2: the general manager's order with the coach's ranking blended in at weight
@@ -747,8 +747,12 @@ export function gmPolicy(opts: GmPolicyOptions = {}): RosterPolicy {
       }
       const share = param('aiKeep.tagMarketShare');
       if (opts.probe) {
-        const r = Math.max(0, ...cands.filter((k) => k.cls === 'unrestricted' && k.walk >= k.tag).map((k) => k.scale / k.tag));
-        if (r > 0) opts.probe({ season: pc.season, teamId, kind: 'tag', ratio: r, compRound: null });
+        const best = cands.filter((k) => k.cls === 'unrestricted' && k.walk >= k.tag).sort((a, b) => b.scale / b.tag - a.scale / a.tag)[0];
+        if (best) {
+          const pos = pc.world.people.get(best.id)?.playing?.position ?? '?';
+          const top = salariesAt(pc, pos);
+          opts.probe({ season: pc.season, teamId, kind: 'tag', ratio: best.scale / best.tag, compRound: null, detail: `${pos} scale ${Math.round(best.scale / 1e5)} tag ${Math.round(best.tag / 1e5)} walk ${Math.round(best.walk / 1e5)} n ${top.length} top ${top.slice(0, 5).map((x) => Math.round(x / 1e5)).join(',')}` });
+        }
       }
       const tagged = cands.filter((k) => k.cls === 'unrestricted' && tagsLeft > 0 && k.walk >= k.tag && k.scale >= k.tag * share)
         .sort((a, b) => b.scale / b.tag - a.scale / a.tag || a.id - b.id)[0];

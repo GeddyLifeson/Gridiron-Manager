@@ -34,6 +34,7 @@ describe('AI tags and tenders (AK-01 to AK-03)', () => {
       const yr = probes.filter((r) => r.season === world.date.seasonYear - 1 || r.season === world.date.seasonYear);
       probes.length = 0;
       const tagR = yr.filter((r) => r.kind === 'tag').map((r) => r.ratio.toFixed(3)).sort();
+      if (process.env.AI_KEEP_DETAIL) for (const r of yr.filter((q) => q.kind === 'tag')) lines.push(`  tag ${r.ratio.toFixed(2)} ${r.detail ?? ''}`);
       const osR = yr.filter((r) => r.kind === 'offer_sheet').map((r) => `${r.ratio.toFixed(3)}/${r.compRound ?? '-'}`).sort();
       lines.push(`${world.date.seasonYear} (${pros} pro clubs): tag ratios [${tagR.join(' ')}]; offer ratios/round [${osR.join(' ')}]`);
       lines.push(`${world.date.seasonYear}: tags ${tags.length}, rfa tenders ${by('rfa_tender').length}, erfa ${by('erfa_tender').length}, offer sheets ${by('offer_sheet').length + by('offer_sheet_matched').length} (matched ${by('offer_sheet_matched').length})`);
