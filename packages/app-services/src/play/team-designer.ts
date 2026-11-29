@@ -1,6 +1,7 @@
 // The player designer in a career (G-92, D13.1.1; screens.json `people.player_designer`). The host over the seat's
 // world: access is the people core's rule (a career world opens the designer only before it starts or when it is a
-// sandbox world, never certified), so a running career shows the designer closed with that rule. A committed player
+// sandbox world, never certified), so a running career shows the designer closed with that rule unless it was
+// started as a sandbox world (the new-game switch sets `career.sandbox_world`). A committed player
 // (possible only where access opens) is filed into the world's people with the next person id and the world is
 // marked edited (D13.1.1 output).
 import { DMATH, deriveSeed, seedToHex, stream } from '@gm/engine-core';
@@ -8,6 +9,7 @@ import type { designer, generator } from '@gm/people';
 import type { PersonRecord } from '@gm/schema';
 import type { loop } from '@gm/world';
 import { playerDesignerHost, type PlayerDesignerHost } from '../read-models/player-designer/index.ts';
+import { isSandboxWorld } from '../newgame/sandbox.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -16,7 +18,7 @@ export const WORLD_EDITED_KEY = 'career.world_edited';
 
 export interface SeatDesignerOptions {
   readonly certified?: boolean;
-  /** No world flag for sandbox exists yet; a sandbox world would pass true. */
+  /** Override of the world's own sandbox flag (`career.sandbox_world`, set at new game); tests only. */
   readonly sandboxWorld?: boolean;
   /** Grade scale (settings `grades.scale`). */
   readonly scaleId?: string;
@@ -26,7 +28,7 @@ export function seatDesignerHost(w: LiveWorld, userPersonId: number | null, o: S
   const rnd: generator.GeneratorRandom = {
     open: (n, s) => stream(w.seed, `designer.${n}`, s), seedHex: (n, s) => seedToHex(deriveSeed(w.seed, `designer.${n}`, s)), math: DMATH,
   };
-  const world = (): designer.DesignerWorld => ({ kind: 'career', started: true, sandboxWorld: o.sandboxWorld ?? false, certified: o.certified ?? false });
+  const world = (): designer.DesignerWorld => ({ kind: 'career', started: true, sandboxWorld: o.sandboxWorld ?? isSandboxWorld(w), certified: o.certified ?? false });
   return playerDesignerHost({
     world,
     seasonYear: () => w.date.seasonYear,

@@ -9,7 +9,7 @@ import { worldLogInput } from './event-types.ts';
 import { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery } from './legends.ts';
 import {
   estimate, historyChoices, reviewOf, runDraft, startCareer, validateCoach, creationWorld,
-  type CareerStart, type Draft, type DraftReview, type Estimate, type HistoryChoice, type Progress, type WorldChoice,
+  type CareerStart, type StartOptions, type Draft, type DraftReview, type Estimate, type HistoryChoice, type Progress, type WorldChoice,
 } from './session.ts';
 
 /** Teams and head coaches of the draft the coach step offers (first team, mentors). */
@@ -25,7 +25,7 @@ export type Request =
   | { readonly op: 'coachOptions' }
   | { readonly op: 'validateCoach'; readonly choices: career.coach.CreationChoices }
   | { readonly op: 'legends'; readonly query: DraftLegendsQuery }
-  | { readonly op: 'start'; readonly choices: career.coach.CreationChoices; readonly saveName: string };
+  | { readonly op: 'start'; readonly choices: career.coach.CreationChoices; readonly saveName: string; readonly opts?: StartOptions };
 
 export type Message =
   | { readonly id: number; readonly kind: 'progress'; readonly progress: Progress }
@@ -76,7 +76,7 @@ export function createHandler(post: (m: Message) => void, opts: HandlerOptions =
         return draftLegends(w, req.query, index ?? undefined) satisfies DraftLegendsData;
       }
       case 'start': {
-        const r = startCareer(need(), req.choices, req.saveName);
+        const r = startCareer(need(), req.choices, req.saveName, req.opts);
         return (r.ok ? { ok: true, start: r.start, world: loop.packWorld(r.world) } : r) satisfies StartReply;
       }
     }
@@ -109,7 +109,7 @@ export interface NewGameClient {
   coachOptions(): Promise<CoachOptions>;
   validateCoach(choices: career.coach.CreationChoices): Promise<career.coach.Validation>;
   legends(query: DraftLegendsQuery): Promise<DraftLegendsData>;
-  start(choices: career.coach.CreationChoices, saveName: string): Promise<StartOutcome>;
+  start(choices: career.coach.CreationChoices, saveName: string, opts?: StartOptions): Promise<StartOutcome>;
   /** Stop a run in progress; the draft it was making is dropped. */
   cancel(): void;
 }
@@ -146,7 +146,7 @@ export function workerClient(spawn: () => WorkerLike): NewGameClient {
     coachOptions: () => call({ op: 'coachOptions' }),
     validateCoach: (choices) => call({ op: 'validateCoach', choices }),
     legends: (query) => call({ op: 'legends', query }),
-    start: async (choices, saveName) => revive(await call<StartReply>({ op: 'start', choices, saveName })),
+    start: async (choices, saveName, opts) => revive(await call<StartReply>({ op: 'start', choices, saveName, opts })),
     cancel: () => {
       worker.terminate();
       for (const p of pending.values()) p.reject(new Error('cancelled'));
@@ -188,7 +188,7 @@ export function inlineClient(opts: HandlerOptions = {}): NewGameClient {
     coachOptions: () => call({ op: 'coachOptions' }),
     validateCoach: (choices) => call({ op: 'validateCoach', choices }),
     legends: (query) => call({ op: 'legends', query }),
-    start: async (choices, saveName) => revive(await call<StartReply>({ op: 'start', choices, saveName })),
+    start: async (choices, saveName, opts) => revive(await call<StartReply>({ op: 'start', choices, saveName, opts })),
     cancel: () => {},
   };
 }

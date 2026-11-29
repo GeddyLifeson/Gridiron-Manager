@@ -42,7 +42,7 @@ export function bindDraft(setupOf: (seedHex: string) => generation.SetupRecord, 
   return (seedHex, seedStep) => {
     const setup = setupOf(seedHex);
     const world = loop.createWorld({
-      setup, content, names, seedStep, ...worldLogInput(),
+      setup, content, names, hometown: app.hometown, seedStep, ...worldLogInput(),
       foundingCurves: generation.defaultFoundingCurves(), lostClubs: { fraction: 1 },
     });
     const { systems, schedule } = bindSystems(world, { games, content: app, unboundReason: 'new game history: owning system not built yet' });
@@ -157,7 +157,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     news: news.newsStep({ edges: news.edgesFromTies }),
   } : {};
   const systems = loop.systemsFrom({
-    lifecycle: loop.lifecycleStep({ content, names, built: world }),
+    lifecycle: loop.lifecycleStep({ content, names, hometown: app.hometown, built: world }),
     games: loop.gamesStep(schedule, games),
     leaving: loop.leavingStep(),
     compaction: loop.slimStep(),
@@ -168,7 +168,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
         const pro = alive.filter((t) => turnover.levelOfTeam(w, t.id) === 'pro').length;
         return { topCollegeTeams: alive.length - pro, draftedCount: pro * (lookup.pro(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: turnover.coachEntrants(w), retiredWouldBeCoaches: 0 };
       },
-      names, positionMix: content.levels.pro.rosterMix, homeRegion: app.homeState, kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
+      names, positionMix: content.levels.pro.rosterMix, homeRegion: app.homeState, hometown: app.hometown, kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
       ...(rb ? { recruitLeadYears: recruiting.param('cohort.leadYears') } : {}),
     }),
     development: turnover.developmentStep(binding),

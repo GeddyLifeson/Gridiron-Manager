@@ -52,7 +52,7 @@ describe('career one-on-one talks and promises', () => {
     const reserve = st.find((p) => p.role === 'reserve' && p.unit === 'defense')!;
     expect(() => y.talkTo({ playerId: -1, typeId: 'praise', approach: 'direct' })).toThrow(/not on the roster/);
     expect(() => y.talkTo({ playerId: starter.id, typeId: 'redshirt', approach: 'direct' })).toThrow(/does not hold/);
-    expect(() => y.talkTo({ playerId: starter.id, typeId: 'playing_time', approach: 'direct', promise: { type: 'snap_share' } })).toThrow(/not judged in careers/);
+    expect(() => y.talkTo({ playerId: starter.id, typeId: 'playing_time', approach: 'direct', promise: { type: 'jersey_number' as never } })).toThrow(/not judged in careers/);
 
     const key = (id: number) => `${id}:${world.userPersonId}`;
     const before = relationshipStore(world).records[key(starter.id)];

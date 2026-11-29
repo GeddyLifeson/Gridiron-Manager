@@ -125,3 +125,102 @@ describe('game day effects on the real people', () => {
     expect(() => play.pregameTalkFocus(w, TEAM, 'no_such' as never, false)).toThrow();
   });
 });
+
+describe('game day inputs and the day after reach the locker room', () => {
+  const COACH = 900, TEAM = 7, OPP = 8;
+  const roomWorld = (): loop.LiveWorld => {
+    const people = new Map([101, 102, 103, COACH].map((id) => [id, { id, birthDate: { seasonYear: id === 103 ? 1995 : 2004, dayIndex: 10 }, traitBlock: { facets: { competitiveness: 50 } } }]));
+    return {
+      seed: seedFromHex('0011223344556677'), systemState: new Map(), week: 5, date: { seasonYear: 2026, dayIndex: 40 },
+      people, rosters: new Map([[TEAM, [101, 102, 103]]]), jobs: new Map([[2, { teamId: TEAM, holderPersonId: COACH }]]),
+      // Before game 11: the user's team 0-2, the opponent 2-0, so the user's team goes in the underdog.
+      results: [
+        { gameId: 1, seasonYear: 2026, homeTeamId: TEAM, awayTeamId: 20, homePoints: 3, awayPoints: 10 },
+        { gameId: 2, seasonYear: 2026, homeTeamId: OPP, awayTeamId: 21, homePoints: 30, awayPoints: 10 },
+        { gameId: 3, seasonYear: 2026, homeTeamId: 22, awayTeamId: TEAM, homePoints: 24, awayPoints: 0 },
+        { gameId: 4, seasonYear: 2026, homeTeamId: 23, awayTeamId: OPP, homePoints: 7, awayPoints: 17 },
+      ],
+    } as unknown as loop.LiveWorld;
+  };
+  const ctxOf = (w: loop.LiveWorld) => play.frameContextOf(w, { teamId: TEAM, coachId: COACH, opponentId: OPP, gameId: 11 });
+
+  /** A won game on a frame with the room's inputs, closed with the given day-after choice. */
+  function played(context: gameFrame.FrameTalkContext | undefined, dayAfter: 'normal' | 'short' | 'off', score: [number, number] = [21, 10]): gameFrame.FrameRecord {
+    const g = fakeGame();
+    const f = gameFrame.frameForSession(g as never, context ? { context } : {});
+    f.send({ type: 'pregame.run_to_kickoff' });
+    g.period = 3; f.send({ type: 'halftime.end' });
+    g.score = score; g.final = true;
+    expect(f.send({ type: 'postgame.talk', tone: 'proud', points: [], callouts: [] })).toBe(true);
+    expect(f.send({ type: 'postgame.day_after', choice: dayAfter } as never)).toBe(true);
+    f.send({ type: 'postgame.skip_media' });
+    return f.record();
+  }
+
+  it('the frame reads the room: expectation from the two records, young share, credibility and Victory Mondays granted', () => {
+    const w = roomWorld();
+    const c = ctxOf(w);
+    expect(c.expectation).toBe('underdog');
+    expect(c.youngShare).toBeCloseTo(2 / 3, 12);
+    expect(c.credibility).toBe(play.credibility(w, TEAM, COACH));
+    expect(c.offsInLastFourWeeks).toBe(0);
+    const r = played(c, 'normal');
+    // A win as the underdog is an upset win (I10.2.1); the neutral frame calls it a plain win.
+    expect(r.postgame.talk?.effect.situation).toBe('upset_win');
+    expect(played(undefined, 'normal').postgame.talk?.effect.situation).not.toBe('upset_win');
+    expect(r.summary?.expectation).toBe('underdog');
+  });
+
+  it('a Victory Monday lifts team morale by 0.03 z on the game day, fading to zero by the next game (I10.5.2)', () => {
+    const w = roomWorld();
+    const r = played(ctxOf(w), 'off');
+    expect(r.effects.dayAfter?.moraleZ).toBeCloseTo(0.03, 12);
+    const before = play.lockerRoomState(w).credibilityShift;
+    play.dayAfterToRoom(w, r.effects.dayAfter!);
+    expect(play.dayAfterMoraleNow(w)).toBeCloseTo(0.03, 12);
+    expect(play.lockerRoomState(w).credibilityShift).toBe(before);
+    expect(play.lockerRoomView(w, TEAM).moraleZ).toBeCloseTo(play.talkMoraleNow(w) + 0.03, 12);
+    (w as { date: { seasonYear: number; dayIndex: number } }).date = { seasonYear: 2026, dayIndex: 43 };
+    expect(play.dayAfterMoraleNow(w)).toBeCloseTo(0.03 * (1 - 3 / 7), 12);
+    (w as { date: { seasonYear: number; dayIndex: number } }).date = { seasonYear: 2026, dayIndex: 47 };
+    expect(play.dayAfterMoraleNow(w)).toBe(0);
+    // A normal day carries no morale and clears the last one.
+    play.dayAfterToRoom(w, played(ctxOf(w), 'normal').effects.dayAfter!);
+    expect(play.lockerRoomState(w).dayAfter).toBeNull();
+  });
+
+  it('a day off after a loss costs credibility with the room, on the same shift the talks move', () => {
+    const w = roomWorld();
+    const e = gameday.dayAfter({ choice: 'off', won: false, sloppy: false, offsInLastFourWeeks: 0, arrivalHourAfterMidnight: null });
+    expect(e.credibilityDelta).toBeLessThan(0);
+    const c0 = play.credibility(w, TEAM, COACH);
+    play.dayAfterToRoom(w, e);
+    expect(play.lockerRoomState(w).credibilityShift).toBeCloseTo(e.credibilityDelta, 12);
+    expect(play.credibility(w, TEAM, COACH)).toBeCloseTo(Math.max(0, c0 + e.credibilityDelta), 12);
+  });
+
+  it('two Victory Mondays in the last four weeks make the third worth 0.36 of the first (I10.5.2 acceptance)', () => {
+    const w = roomWorld();
+    const off = (gameId: string, week: number) => play.appendGameDay(w, { ...played(undefined, 'off'), gameId }, { seasonYear: 2026, week });
+    off('a', 3); off('b', 4); off('c', 0);
+    expect(play.offsInLastFourWeeks(w, 2026, 5)).toBe(2);
+    expect(play.offsInLastFourWeeks(w, 2026, 9)).toBe(0);
+    expect(play.offsInLastFourWeeks(w, 2027, 5)).toBe(0);
+    const r = played(ctxOf(w), 'off');
+    expect(r.effects.dayAfter?.moraleZ).toBeCloseTo(0.03 * 0.36, 12);
+  });
+
+  it("the room scores the postgame talk against the frame's box: a sloppy game the frame kept is sloppy for the talk", () => {
+    const w = roomWorld();
+    // First game of the season: no records going in, so the expectation is even and the box decides the read.
+    (w as { results: unknown[] }).results = [{ gameId: 11, seasonYear: 2026, homeTeamId: TEAM, awayTeamId: OPP, homePoints: 21, awayPoints: 10 }];
+    play.queueTalks(w, { postgame: 'proud' });
+    expect(play.giveTalks(w, TEAM, COACH, 11)!.situation).toBe('clean_win');
+    const w2 = roomWorld();
+    (w2 as { results: unknown[] }).results = [{ gameId: 11, seasonYear: 2026, homeTeamId: TEAM, awayTeamId: OPP, homePoints: 21, awayPoints: 10 }];
+    const r = played(ctxOf(w2), 'normal');
+    play.appendGameDay(w2, { ...r, summary: { ...r.summary!, sloppy: true } }, { seasonYear: 2026, week: 5 });
+    play.queueTalks(w2, { postgame: 'proud' });
+    expect(play.giveTalks(w2, TEAM, COACH, 11)!.situation).toBe('sloppy_win');
+  });
+});

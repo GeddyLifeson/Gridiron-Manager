@@ -5,8 +5,13 @@
 // resolves the user's viewer row, and writes a pressed case back into the world's health state, so the physician's
 // next day (the health step) sees it. The shown case never carries a truth value (MA-48).
 //
+// Surgery (D11.6.3, H5.3.3): on a `surgery_optional` row the head coach may ask for surgery now, ask him to play on
+// (asking to delay surgery is pressure, D11.3.3, and is logged as such), or leave it to him and the physician. The
+// player decides (medical `choosesSurgery`); surgery now puts the case on the operative timeline (`operateCase`).
+//
 // ASSUMPTIONS (flagged until the L1 trust store and the contract reader reach this file): the player's trust in the
-// coach is the scale middle (0.5) and no player is in a contract year. Both only move the chance the player agrees.
+// coach is the scale middle (0.5), no player is in a contract year and none of his money is guaranteed. They only
+// move the chance the player agrees.
 import { stream } from '@gm/engine-core';
 import { medical } from '@gm/league';
 import type { JobRecord, PersonRecord } from '@gm/schema';
@@ -24,6 +29,27 @@ export const SEAT_PRESSURE_KINDS = ['ask_trainer', 'ask_player', 'override_snap_
 export type SeatPressureKind = (typeof SEAT_PRESSURE_KINDS)[number];
 
 const ASSUMED_TRUST = 0.5;
+const ASSUMED_GUARANTEED_SHARE = 0;
+const STREAM_SURGERY = 'app.health.surgery';
+
+/** What the coach says about surgery: ask for it now, ask him to play on, or leave it to him. */
+export type SurgeryAsk = 'surgery' | 'play' | null;
+
+/** The surgery choice on a `surgery_optional` row (D11.6.3). */
+export interface SeatSurgery {
+  /** Days from today to the operative return day, if he has surgery today. */
+  readonly operativeReturnInDays: number;
+  /** Chance per game played on the non-operative path that it worsens. */
+  readonly worsenPerGame: number;
+  /** Fact row behind the operative time, or null when the row is unsourced. */
+  readonly factId: string | null;
+  /** Day of surgery once he had it; null while undecided or playing on. */
+  readonly surgeryDay: number | null;
+  /** His last answer: 'surgery' or 'play', or null before anyone asked. */
+  readonly decided: 'surgery' | 'play' | null;
+  /** Only the head coach's chair raises it with the player (H5.3.3). */
+  readonly canAsk: boolean;
+}
 
 export interface SeatHealthRow {
   readonly caseId: number;
@@ -40,6 +66,8 @@ export interface SeatHealthRow {
   readonly pressed: number;
   /** Kinds that would do anything on this case today (override needs a snap cap). */
   readonly kinds: readonly SeatPressureKind[];
+  /** The surgery choice, on `surgery_optional` rows only. */
+  readonly surgery: SeatSurgery | null;
 }
 
 export interface SeatHealthView {
@@ -52,7 +80,11 @@ export interface SeatHealthView {
   readonly rows: readonly SeatHealthRow[];
   /** The last pressure outcome, for the line under the table. */
   readonly last: SeatPressureOutcome | null;
+  /** The last surgery talk, for the line under the table. */
+  readonly lastSurgery: SeatSurgeryOutcome | null;
 }
+
+export interface SeatSurgeryOutcome { readonly caseId: number; readonly personId: number; readonly ask: SurgeryAsk; readonly surgery: boolean }
 
 export interface SeatPressureOutcome {
   readonly caseId: number;
@@ -63,7 +95,13 @@ export interface SeatPressureOutcome {
   readonly answer: string | null;
 }
 
-interface PressureStore { readonly log: readonly medical.PressureLogRow[]; readonly last: SeatPressureOutcome | null }
+interface PressureStore {
+  readonly log: readonly medical.PressureLogRow[];
+  readonly last: SeatPressureOutcome | null;
+  /** Surgery answers by case id (absent in saves made before the surgery choice). */
+  readonly surgery?: readonly (readonly [number, 'surgery' | 'play'])[];
+  readonly lastSurgery?: SeatSurgeryOutcome | null;
+}
 
 const personOf = (w: LiveWorld, id: number) => w.people.get(id) as (PersonRecord & { playing?: { position?: string } }) | undefined;
 
@@ -115,22 +153,83 @@ function storeOf(w: LiveWorld): PressureStore {
 
 const RANGE_ROLES = new Set(['head_coach', 'coordinator', 'position_coach']);
 
+function surgeryOf(c: medical.MedicalCase, today: number, store: PressureStore, headCoach: boolean): SeatSurgery | null {
+  const opts = medical.shutdownOptions(c.typeId, today);
+  const op = opts.find((o) => o.path === 'operative');
+  const non = opts.find((o) => o.path === 'non_operative');
+  if (!op || !non) return null;
+  const decided = store.surgery?.find(([id]) => id === c.id)?.[1] ?? null;
+  return {
+    operativeReturnInDays: (op.returnDay ?? today) - today, worsenPerGame: non.worsenPerGame, factId: op.factId,
+    surgeryDay: c.surgeryDay ?? null, decided, canAsk: headCoach && c.surgeryDay === undefined,
+  };
+}
+
+/** Games the club has left this season from the current week (the schedule port), 0 without one. */
+function gamesLeftFor(w: LiveWorld, teamId: number, schedule: loop.SchedulePort | undefined): number {
+  if (!schedule) return 0;
+  let n = 0;
+  for (let wk = w.week; wk < schedule.weeksInSeason(w); wk++) for (const g of schedule.gamesOn(w, wk)) if (g.homeTeamId === teamId || g.awayTeamId === teamId) n++;
+  return n;
+}
+
+/**
+ * The surgery talk on a `surgery_optional` case (D11.6.3, H5.3.3). The head coach asks for surgery now, asks him to
+ * play on (pressure, logged as `ask_delay_surgery`), or leaves it to him (null). The player decides; surgery now
+ * moves the case to the operative timeline. Returns the refusal, or null when the talk happened. The draw is seeded
+ * by world seed, case and the number of earlier talks on it, so a replay gives the same answer.
+ */
+export function decideSeatSurgery(
+  w: LiveWorld, teamId: number, userPersonId: number | null, caseId: number, ask: SurgeryAsk, schedule?: loop.SchedulePort,
+): string | null {
+  const view = seatHealthView(w, teamId, userPersonId);
+  const row = view.rows.find((r) => r.caseId === caseId);
+  if (!row) return 'that player is not on your medical report';
+  if (!row.surgery) return 'his injury has no surgery choice';
+  if (!row.surgery.canAsk) return row.surgery.surgeryDay !== null ? 'he has already had surgery' : 'the head coach and the player decide this';
+  const state = health.healthOf(w);
+  const c = state.cases.find((x) => x.id === caseId)!;
+  const day = health.dayOf(w.date);
+  const store = storeOf(w);
+  const person = personOf(w, c.personId);
+  const toughness = Math.min(1, Math.max(0, (person?.traitBlock?.facets['toughness'] ?? 50) / 100));
+  const talks = (store.surgery ?? []).filter(([id]) => id === caseId).length;
+  const s = stream(w.seed, STREAM_SURGERY, [caseId, talks]);
+  const surgery = medical.choosesSurgery(
+    { contractYear: false, guaranteedShare: ASSUMED_GUARANTEED_SHARE, toughness, trustInCoach: ASSUMED_TRUST, gamesLeft: gamesLeftFor(w, teamId, schedule) }, ask, s,
+  );
+  let cases = state.cases;
+  if (surgery) {
+    const op = medical.operateCase(c, day);
+    if (op) cases = cases.map((x) => (x.id === caseId ? op : x));
+  }
+  w.systemState.set(health.HEALTH_KEY, { ...state, cases });
+  const log = ask === 'play'
+    ? [...store.log, { caseId, personId: c.personId, kind: 'ask_delay_surgery', day } satisfies medical.PressureLogRow]
+    : store.log;
+  const lastSurgery: SeatSurgeryOutcome = { caseId, personId: c.personId, ask, surgery };
+  const answers = [...(store.surgery ?? []).filter(([id]) => id !== caseId), [caseId, surgery ? 'surgery' : 'play'] as const].sort((a, b) => a[0] - b[0]);
+  w.systemState.set(HEALTH_PRESSURE_KEY, { ...store, log, surgery: answers, lastSurgery } satisfies PressureStore);
+  return null;
+}
+
 /** The seat's health screen: his filtered daily report with what he may press. */
 export function seatHealthView(w: LiveWorld, teamId: number, userPersonId: number | null): SeatHealthView {
   const viewer = healthViewerOf(w, teamId, userPersonId);
   const state = health.healthOf(w);
   const entries = medical.reportFor(medical.dailyReport(state.cases, teamId), viewer);
   const store = storeOf(w);
+  const today = health.dayOf(w.date);
   const rows = entries.map((e): SeatHealthRow => {
     const c = state.cases.find((x) => x.teamId === teamId && x.personId === e.personId && x.status === 'active' && x.shown.known)!;
     const kinds = SEAT_PRESSURE_KINDS.filter((k) => k !== 'override_snap_cap' || (e.limits?.snapCap ?? null) !== null);
     return {
       caseId: c.id, personId: e.personId, name: nameOf(w, e.personId), position: personOf(w, e.personId)?.playing?.position ?? '',
       typeId: e.typeId, state: e.state, limits: e.limits, rangeDays: e.rangeDays, protocolStep: e.protocolStep, practice: e.practice,
-      pressed: store.log.filter((r) => r.caseId === c.id).length, kinds,
+      pressed: store.log.filter((r) => r.caseId === c.id).length, kinds, surgery: surgeryOf(c, today, store, viewer.role === 'head_coach'),
     };
   });
-  return { viewer: viewer.role, scope: viewer.scope, ranges: RANGE_ROLES.has(viewer.role), rows, last: store.last };
+  return { viewer: viewer.role, scope: viewer.scope, ranges: RANGE_ROLES.has(viewer.role), rows, last: store.last, lastSurgery: store.lastSurgery ?? null };
 }
 
 /**
@@ -154,6 +253,6 @@ export function pressSeatCase(w: LiveWorld, teamId: number, userPersonId: number
   const r = medical.applyPressure(c, kind, day, { toughness, trust: ASSUMED_TRUST, contractYear: false }, s, trainer);
   w.systemState.set(health.HEALTH_KEY, { ...state, cases: state.cases.map((x) => (x.id === caseId ? r.case : x)) });
   const last: SeatPressureOutcome = { caseId, personId: c.personId, kind, effective: r.effective, answer: r.answer ?? null };
-  w.systemState.set(HEALTH_PRESSURE_KEY, { log: [...store.log, r.log], last });
+  w.systemState.set(HEALTH_PRESSURE_KEY, { ...store, log: [...store.log, r.log], last });
   return null;
 }

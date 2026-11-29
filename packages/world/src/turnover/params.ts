@@ -40,7 +40,8 @@ const ROWS: readonly Row[] = [
   ['coach.headMinRung', 6, 0, 9, 'rung', 'assumption', 'K8.4.2', 'Lowest rung on the head coach long list (assistant head coach and up). No source read'],
   ['coach.stepsBelow', 2, 0, 5, 'rungs', 'assumption', 'K7.6.1', 'An assistant opening considers people whose last rung is at most this far below it (market value paths, E2.4.1). No source read'],
   ['coach.followMinRung', 5, 0, 9, 'rung', 'assumption', 'E2.3.4', 'A new head coach offers chairs from this rung up to former colleagues (rule 2). No source read'],
-  ['coach.unitBelowPoints', 3, 0, 14, 'points per game', 'assumption', 'K7.6.1', "A coordinator's unit is below the AI head coach's standard when it is this far worse than the competition's mean (points scored or allowed). No source read"],
+  ['coach.unitLetGoChance', 0.3, 0, 1, 'probability', 'assumption', 'K7.6.1', "Chance a head coach lets a coordinator go after a season his unit finished below the competition's mean and worse than the season before (TO-32): 10 of the 33 NFL units that were both after the 2024 and 2025 seasons, at teams whose head coach stayed (F-assistant-review-0016, 2 of 3)"],
+  ['coach.foundingSameBossShare', 0.75, 0, 1, 'probability', 'assumption', 'S4.5.1', "Share of a founding staff's assistants who worked last season under the same boss (SR-9): 197 of 790 assistant slots at 12 NFL teams whose head coach stayed emptied each offseason (own tally, research/assistant-departures, 1 of 3), so about 75 percent stayed. An upper bound: moves inside a staff and head coach changes also change the boss"],
   // E4.2.2: the relationship term is read monthly. A month is 30.4 days (365.25 / 12), 4.3 weeks; the weekly loop
   // reads it every 4th world week (the nearest whole number of weeks).
   ['coach.relationshipEveryWeeks', 4, 1, 52, 'weeks', 'bible', 'E4.2.2', 'E4.2.2 says monthly; 4 weeks is the whole-week month'],
