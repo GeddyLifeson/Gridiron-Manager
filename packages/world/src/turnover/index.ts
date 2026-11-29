@@ -26,3 +26,7 @@ export {
   type BookLevel, type CallSide, type TeamCallers,
 } from './books.ts';
 export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, competitionsLowestFirst, firstJobChairs, openFirstJobs } from './first-job.ts';
+export {
+  STREAM_TEACHING, USER_TEACHING_KEY, ROOM_OF_POSITION, roomOf, coachTeachingTerm, userTeachingOf, recordUserTeaching, userRoomShare, teamRooms, teachingByPlayer,
+  type RoomChecks, type UserTeachingState, type RoomTeaching,
+} from './teaching.ts';

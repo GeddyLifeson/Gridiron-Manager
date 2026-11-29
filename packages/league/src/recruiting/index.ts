@@ -16,6 +16,7 @@ export * from './commitment.ts';
 export * from './academics.ts';
 export * from './evaluation.ts';
 export * from './classplan.ts';
+export * from './areas.ts';
 export * from './ai.ts';
 export * from './season.ts';
 export * from './read-model.ts';

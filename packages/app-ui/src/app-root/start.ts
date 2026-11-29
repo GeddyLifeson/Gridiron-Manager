@@ -2,7 +2,7 @@
 // season session from app-services, adapted to the career root's port.
 import { play, weekLoop, type newgame } from '@gm/app-services';
 import { careerPortFromSeason, type SeasonPortHost } from './season-port.ts';
-import type { CareerPort, SeatWorld } from './port.ts';
+import type { CareerPort, GameSession, LiveSeat, SeatWorld } from './port.ts';
 import { DEFAULT_KEYMAP } from '../shell/keymap.ts';
 import { hubSources } from './sources/index.ts';
 
@@ -63,7 +63,11 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const football = new play.FootballDesk({ teamId: sp.seatTeamId, ruleSetId: s.ruleSetId, level: s.level });
   if (s.restoreDesk) football.restore(s.restoreDesk.football);
   const { bindings = DEFAULT_KEYMAP.bindings, consoleConfig, onSeasonChange, onDeskChange, ...rest } = host;
+  // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
+  const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
+  const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
   const base0 = careerPortFromSeason(sp, {
+    seatRole,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
@@ -119,7 +123,15 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     world: live.world, teamId: s.seat.teamId, userPersonId: live.userPersonId, level: s.level,
     leagueRules: s.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules,
   };
-  return { ...hub, seatWorld: () => seat };
+  // One live seat per open game, built at kickoff from the sheet and the game's rule set (headset cap).
+  let seatOf: { session: GameSession; seat: LiveSeat | null } | null = null;
+  const liveSeat = (session: GameSession): LiveSeat | null => {
+    if (seatOf?.session === session) return seatOf.seat;
+    const day = seatRole() === null || seatRole() === 'head_coach' ? null : play.seatDayOf(live.world, seat.teamId, live.userPersonId, play.seatRulesOf(session.rules));
+    seatOf = { session, seat: day ? new play.LiveSeat(day, session.situation().gameId) : null };
+    return seatOf.seat;
+  };
+  return { ...hub, seatWorld: () => seat, liveSeat };
 }
 
 /** The new-game picker's seat world is the whole generated world; a bare team list is not. */
