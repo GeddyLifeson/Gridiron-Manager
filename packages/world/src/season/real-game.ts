@@ -91,13 +91,17 @@ export const PLACEHOLDER_SLOT_PROFILE: Readonly<Record<(typeof UNITS)[number], r
  * 1.6 ten split (the old default; kept for probes).
  */
 export type PlaceholderBodies = 'flat' | 'profile';
-/** Competition level of a placeholder roster's bodies: 'college' takes the FBS bodies (generator COLLEGE_BODIES). */
-export type PlaceholderLevel = 'pro' | 'college';
+/** Competition level of a placeholder roster's bodies (a rule set's level). A level listed in LEVEL_BODIES takes its own bodies. */
+export type PlaceholderLevel = string;
+/** Position bodies by level where the level has its own source; any other level keeps the pro profile means. */
+export const LEVEL_BODIES: Readonly<Record<string, Readonly<Partial<Record<generator.ProfilePosition, generator.CollegeBody>>>>> = {
+  college: generator.COLLEGE_BODIES,
+};
 function slotBody(unit: (typeof UNITS)[number], i: number, bodies: PlaceholderBodies, level: PlaceholderLevel = 'pro'): { heightIn: number; weightLb: number; fortyS: number; tenSplitS: number } {
   if (bodies === 'flat') return { heightIn: 74, weightLb: 220, fortyS: 4.6, tenSplitS: 1.6 };
   const pos = PLACEHOLDER_SLOT_PROFILE[unit][i]!;
   const pr = generator.proProfile(pos);
-  const col = level === 'college' ? generator.COLLEGE_BODIES[pos] : undefined;
+  const col = LEVEL_BODIES[level]?.[pos];
   const forty = Math.round((col?.fortyS ?? pr.mean('fortyS')) * 100) / 100;
   const heightIn = Math.round((col?.heightIn ?? pr.mean('heightIn')) * 10) / 10;
   const weightLb = Math.round(col?.weightLb ?? pr.mean('weightLb'));
@@ -244,7 +248,7 @@ export function createRealGameCore(ruleSetId: string, opts: RealGameOptions = {}
   const site = opts.site ?? 'home';
   const noiseBase = opts.noiseBase ?? (tick ? environment.gateNoiseBase(rules.level, params) : 0);
   const gameEnvironment = noiseBase === 0 ? NEUTRAL_ENVIRONMENT : { ...NEUTRAL_ENVIRONMENT, noiseBase };
-  const bodyLevel: PlaceholderLevel = rules.level === 'college' ? 'college' : 'pro';
+  const bodyLevel: PlaceholderLevel = rules.level;
   const input = (gameIndex: number, seedHex: string): GameInput => {
     const [home, away] = teamIss(gameIndex, seedHex);
     return {
@@ -285,7 +289,7 @@ export function fixtureInput(game: RealGameCore, f: { gameId: number; phase: str
   const base = game.input(f.gameId - 1, seedHex);
   return {
     ...base, gameType: f.phase === 'postseason' ? 'postseason' as const : 'regular' as const,
-    ...(issOf ? { teams: [placeholderTeam(0, issOf(f.home), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined, 'profile', game.rules.level === 'college' ? 'college' : 'pro'), placeholderTeam(1, issOf(f.away), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined, 'profile', game.rules.level === 'college' ? 'college' : 'pro')] as typeof base.teams } : {}),
+    ...(issOf ? { teams: [placeholderTeam(0, issOf(f.home), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined, 'profile', game.rules.level), placeholderTeam(1, issOf(f.away), game.resolverId === 'tick' ? UNIT_JERSEYS : undefined, 'profile', game.rules.level)] as typeof base.teams } : {}),
   };
 }
 

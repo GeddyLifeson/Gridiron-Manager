@@ -34,7 +34,7 @@ const only = opt.attr ? new RegExp(opt.attr) : null;
 const not = opt.not ? new RegExp(opt.not) : null;
 const base = Number(opt.base ?? '50');
 function team(side: 0 | 1, iss: number) {
-  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, opt.bodies === 'flat' ? 'flat' : 'profile', opt.bodyLevel === 'pro' ? 'pro' : opt.bodyLevel === 'college' || rulesId.startsWith('college') ? 'college' : 'pro') as any;
+  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, opt.bodies === 'flat' ? 'flat' : 'profile', opt.bodyLevel ?? rulesId.split('_')[0]!) as any;
   // bodySlots=<regex> (with bodies=profile): only slots whose profile position matches (OT, IOL, EDGE, DT, RB, ...) keep their
   // profile body; bodyPart=size|tests keeps only that half of it. The rest go back to the flat body.
   if (opt.bodies !== 'flat' && (opt.bodySlots || opt.bodyPart)) {
