@@ -153,7 +153,11 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     if (seatOf?.session === session) return seatOf.seat;
     const rules = play.seatRulesOf(session.rules);
     const day = seatRole() === null || seatRole() === 'head_coach' ? null : play.seatDayOf(live.world, seat.teamId, live.userPersonId, rules);
-    seatOf = { session, seat: day ? new play.LiveSeat(day, session.situation().gameId, { rules }) : null };
+    // The head coach's trust, each player's room and composure come from the live world (G-79 host wiring). The
+    // seat is attached to the session so the staff's calls wait for his advice card and his substitutions.
+    const opts = day ? { rules, ...play.seatOptionsOf(live.world, day, live.userPersonId, session.staffChart) } : null;
+    seatOf = { session, seat: day && opts ? new play.LiveSeat(day, session.situation().gameId, opts) : null };
+    if (seatOf.seat) session.attachSeat(seatOf.seat);
     return seatOf.seat;
   };
   // The seat game's graded records go into the career when the game is finished (S5.5.1, `career.seat.records`),
