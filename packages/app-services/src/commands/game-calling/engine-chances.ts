@@ -183,14 +183,14 @@ export function engineChances(o: EngineChanceOptions, s: GameSituation): strengt
   const m = matchupFor(o.rules, o.resolver);
   const gaps = matchupGaps(o.input, o.side, m);
   const dConvert = (d: number): number => (m.convertLogitPerIss[toGoBand(t, d)] ?? 0) * gaps.offense;
-  const dPunt = m.puntEndYdPerIss * gaps.punter;
+  const dPunt = (ytg: number): number => (m.puntEndYdPerIss[bandIndex(t.puntBands, ytg)] ?? 0) * gaps.punter;
   return {
     convert: (d) => shiftShare(engineConvert(t, d), dConvert(d)),
     fieldGoal: (ytg) => (tick ? placeKickChance(o, s, ytg) : t.fieldGoal[bandIndex(t.kickBands, ytg + 17)]![0]),
     missedFieldGoalSpot: o.book.missedFieldGoalSpot,
     punt: (ytg) => {
       // A better punter leaves the receiver nearer his own goal; the end stays on the field.
-      const end = Math.min(field - 1, Math.max(1, enginePuntEnd(t, ytg) - dPunt));
+      const end = Math.min(field - 1, Math.max(1, enginePuntEnd(t, ytg) - dPunt(ytg)));
       return ytg - end < PUNT_MIN_NET_YD ? null : field - end;
     },
     kickTry: tick ? placeKickChance(o, s, kickTryYtg, 'try_kick') : t.kickTry[0],

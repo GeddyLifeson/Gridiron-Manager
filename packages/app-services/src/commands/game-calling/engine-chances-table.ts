@@ -37,19 +37,24 @@ export const ENGINE_CHANCES: Readonly<Record<string, EngineChanceTable>> = {
  * punts"). `convertLogitPerIss`: by the table's yards-to-go bands, the shift in a conversion share's logit per ISS
  * point of the side's offense unit over the defense unit across (third and fourth downs pooled; two-point tries read
  * the 2-yard band). `puntEndYdPerIss`: yards the
- * receiver's next snap moves toward his own goal per ISS point of the punter over `rosterIss`, the roster level the
- * table above was measured at. Measured with the headless chances command's --gap mode: one side's offense and punter
+ * receiver's next snap moves toward his own goal per ISS point of the punter over `rosterIss`, by the table's punt bands
+ * (a punt from near midfield hardly moves: fair catches and touchbacks cap it), the roster level the table above was
+ * measured at. Measured with the headless chances command's --gap mode: one side's offense and punter
  * raised by the gap, the other's lowered, defense and other units at the level, sides swapped to cancel the home edge.
  */
 export interface EngineMatchupSlopes {
   readonly rosterIss: number;
   readonly convertLogitPerIss: readonly number[];
-  readonly puntEndYdPerIss: number;
+  readonly puntEndYdPerIss: readonly number[];
 }
 
+// Measured 2026-11-29 (research/tuning/matchup-chances/README.md). Conversion: --gap 5, 600 games a level on the tick
+// engine (pro: two master seeds, 1200 games, averaged), 2000 on the reference resolver; band SE about 0.007 to 0.012
+// (tick), 0.004 to 0.006 (reference). Punts: --gap 1 --off-gap 0 --punt-gap 15, 400 tick games a level; small negative
+// bands set to 0. The reference resolver does not read the punter (measured 0.01 +- 0.02 yd per ISS).
 export const ENGINE_MATCHUP: Readonly<Record<string, EngineMatchupSlopes>> = {
-  'pro:tick': { rosterIss: 50, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
-  'pro:reference': { rosterIss: 50, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
-  'college:tick': { rosterIss: 30.4, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
-  'college:reference': { rosterIss: 30.4, convertLogitPerIss: [0, 0, 0, 0, 0, 0, 0], puntEndYdPerIss: 0 },
+  'pro:tick': { rosterIss: 50, convertLogitPerIss: [0.037, 0.035, 0.027, 0.047, 0.045, 0.060, 0.089], puntEndYdPerIss: [0.01, 0.04, 0.16, 0.23, 0.25, 0.19] },
+  'pro:reference': { rosterIss: 50, convertLogitPerIss: [0.030, 0.034, 0.024, 0.016, 0.016, 0.014, 0.018], puntEndYdPerIss: [0, 0, 0, 0, 0, 0] },
+  'college:tick': { rosterIss: 30.4, convertLogitPerIss: [0.046, 0.039, 0.051, 0.058, 0.043, 0.057, 0.070], puntEndYdPerIss: [0, 0.08, 0.16, 0.20, 0.23, 0.23] },
+  'college:reference': { rosterIss: 30.4, convertLogitPerIss: [0.029, 0.028, 0.018, 0.025, 0.019, 0.015, 0.021], puntEndYdPerIss: [0, 0, 0, 0, 0, 0] },
 };
