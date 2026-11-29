@@ -36,3 +36,15 @@ takes it over.
 | OD-03 | Power holders map from the career arrangement to the front office's: athletic_director reads as executive and an unused field as the general manager (a pro club has neither). Signings follow `final_say_roster` (M3 "signings"), the draft `final_say_draft`. Contract terms (`final_say_contracts`), re-signing and tags are not on the desk yet. | E3 contract terms on the free agency screen. |
 | OD-04 | Entry prospects carry no staff grade cell yet, so the board shows "not watched" (MA-48); the consensus order is the public look (media boards) and the staff order is the club's observed grade, shown as order only. Needs, offers and the pick value chart are empty. | Scouting reports on entry prospects (M4) build grade cells. |
 | OD-05 | The free agency screen shows the signing list (public facts: name, position, age, place on the list) while the offseason window is open, not the full market view: the world keeps no agent asks, rights classes, tenders or offers for its free agents, so those cells would be invented. The draft room's pre-draft board takes list moves (add, up, top, off) in place of picks and stances. | The world carries C8.3.1 expected contracts, rights and tenders for its free agents and a `FreeAgencyInput` adapter feeds the full market view. |
+
+| CY-19 | While the user holds no job on the seat team (fired by the E4 reviews, or hired away), its games are delegated and the console calls none; `finishGame` refuses. | - (the real rule: a fired coach coaches no more games for the club). |
+| CY-20 | The seat follows his job only at a new season: the team of his highest chair (head coach first). With no job, or a team the season content has no league for, the seat stays and is delegated (a year out). The world's coach offseason runs on the first pass of a season (turnover timing), so a chair taken in that window is coached from the season after. | The calendar runs the coaching offseason before the season session's first week. |
+
+## Staff work week (staff-work-desk.ts, gap audit 2026-11-29 item 1)
+- SW-1 Only the seat's competition runs the week: its games are the ones with film. Other competitions' staffs wait for a film archive of their own.
+- SW-2 A boss's S4.1.1 facets sit at the middle (50) and he holds no beliefs until people carry X1 facets (as coach-state CS-3); his K2 profile comes from the world seed and his person id.
+- SW-3 The ladder's S3.1.1 events are not written to the world log (types not in the world registry); the desk keeps the record per person and duty family in `career.staffWork`. CR to the schema integrator to register LADDER_EVENT_TYPES.
+- SW-4 An AI staff member's accuracy comes from his hidden K2 evaluation z (ladder `ai.*` params, Assumption).
+- SW-5 Snap-by-snap assignment truth is not on film; snap counts come from film, marks from the seed.
+- SW-6 Practice duties (charts, signals, video, scout period) have no practice record to grade against yet and use the ladder's seeded stand-in truth.
+Real-world basis: facts/staff-week.json F-staff-week-0001 to 0006 (Verified; quotes read through the cloud web fetch summary).

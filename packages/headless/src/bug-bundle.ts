@@ -6,7 +6,8 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import initSqlJs from 'sql.js';
 import { ENGINE_VERSION } from '@gm/engine-game';
-import { SqlJsDriver, SaveStore, exporting } from '@gm/store';
+import { bytesHash } from '@gm/engine-core';
+import { SqlJsDriver, exporting } from '@gm/store';
 import { replayDeps } from './replay-deps.ts';
 
 export interface ReplayBundleResult {
@@ -49,7 +50,7 @@ export interface MakeBundleOptions {
 export async function makeBundleFile(saveFile: string, o: MakeBundleOptions = {}): Promise<{ code: number; lines: string[]; out?: string }> {
   const driver = SqlJsDriver.open(await initSqlJs(), new Uint8Array(await readFile(resolve(saveFile))));
   try {
-    const store = await SaveStore.open(driver);
+    const store = await exporting.bugBundleSource(driver, bytesHash);
     const plan = await exporting.planBugBundle(store, replayDeps(), {
       appVersion: o.appVersion ?? `headless / ${ENGINE_VERSION}`,
       ...(o.at === undefined ? {} : { targetSeq: o.at }),

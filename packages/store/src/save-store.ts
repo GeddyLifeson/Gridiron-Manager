@@ -1,6 +1,7 @@
 // The save file (P5.1.1 header, P5.1.2 content copies, P5.2.1 command log, P5.3.1 snapshots,
 // P5.3.2 hash chain). One SQLite database per career. Each accepted command and its state change
 // commit in one transaction.
+import { SAVE_CORE_FORMAT_VERSION } from './save/types.ts';
 import { SaveHeader, SAVE_FORMAT_VERSION, WorldState, type CommandEnvelope } from '@gm/schema';
 import type { SqlDriver, SqlStatement } from './driver.ts';
 
@@ -76,8 +77,11 @@ export async function readHeader(driver: SqlDriver): Promise<SaveHeader> {
   const rows = await driver.all<{ save_format_version: number; json: string }>('SELECT save_format_version, json FROM header WHERE id = 1');
   const row = rows[0];
   if (!row) throw new SaveFormatError('not a save file: no header row');
-  if (row.save_format_version > SAVE_FORMAT_VERSION) {
-    throw new SaveFormatError(`made with a newer version (save format ${row.save_format_version}, this build reads ${SAVE_FORMAT_VERSION})`);
+  // The load list and import read headers of every format this build opens or migrates: the phase 0
+  // layout (format 1) up to the save core's current format.
+  const newest = Math.max(SAVE_FORMAT_VERSION, SAVE_CORE_FORMAT_VERSION);
+  if (row.save_format_version > newest) {
+    throw new SaveFormatError(`made with a newer version (save format ${row.save_format_version}, this build reads ${newest})`);
   }
   return SaveHeader.parse(JSON.parse(row.json));
 }
