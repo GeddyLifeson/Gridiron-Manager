@@ -85,7 +85,7 @@ export interface MarketCtx {
 
 const refuse = (rule: string, message: string, fix: string) => ({ ok: false as const, rule, message, fix });
 
-function rulesOf(c: MarketCtx): RuleSet { return turnover.ruleSetOf(c.binding, 'pro', c.world.date.seasonYear); }
+function rulesOf(c: MarketCtx): RuleSet { return contracts.ruleSetFor(c.contracts, 'pro'); }
 function marketRulesOf(c: MarketCtx): market.MarketRules { return market.marketRules(rulesOf(c), c.world.date.seasonYear); }
 function capOf(c: MarketCtx): number { return money.capFromRules(c.contracts.rule, c.contracts.rulesYear)(c.world, c.teamId, c.world.date.seasonYear) ?? 0; }
 

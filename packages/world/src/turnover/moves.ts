@@ -17,7 +17,7 @@ import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms } from './binding.ts';
 import { hasEligibility } from './development.ts';
-import { ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED } from './events.ts';
+import { ELIGIBILITY_ENDED, LEFT_UNSIGNED, PLAYER_DRAFTED, PLAYER_RETIRED, PLAYER_SIGNED, PLAYER_TERMS } from './events.ts';
 import { param, RULE_KEY } from './params.ts';
 
 export const POOL = { proEntry: 'pro_entry_pool', recruits: 'recruit_class', walkOns: 'college_walk_on' } as const;
@@ -118,14 +118,14 @@ function termsPayload(t: AgreedTerms): Record<string, number> {
   return { termsApyCents: t.apyCents, termsYears: t.years, termsGuaranteedYears: t.guaranteedYears };
 }
 
-function sign(c: Cycle, teamId: number, id: number, kind: string, terms: Record<string, number> = {}): void {
+function sign(c: Cycle, teamId: number, id: number, kind: string): void {
   const p = c.world.people.get(id)!;
   if (hasEligibility(c.b.rule, levelOfTeam(c.world, teamId)) && p.playing && p.playing.eligibility.college.clockStartYear === null) {
     const e = p.playing.eligibility;
     c.world.people.set(id, { ...p, playing: { ...p.playing, eligibility: { ...e, college: { ...e.college, clockStartYear: c.season } } } });
   }
   c.world.rosters.set(teamId, [...(c.world.rosters.get(teamId) ?? []), id]);
-  c.ctx.emit({ type: PLAYER_SIGNED, date: c.world.date, subjects: [pid(id)], payload: { kind, team: teamId, ...terms }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(teamId) });
+  c.ctx.emit({ type: PLAYER_SIGNED, date: c.world.date, subjects: [pid(id)], payload: { kind, team: teamId }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(teamId) });
   bump(c, `signed_${kind}`);
 }
 
@@ -254,9 +254,18 @@ function fill(c: Cycle, order: readonly number[], candidates: number[], upTo: (t
 
 /** M6 cutdown: keep each position's mix count by grade, then the best of the rest to the limit. Returns the players cut. */
 function cutdown(c: Cycle, teamId: number): number[] {
-  const spec = specOf(c.b, c.world, teamId);
-  const targets = positionTargets(spec);
-  const ids = [...(c.world.rosters.get(teamId) ?? [])].sort((x, y) => c.grades.grade(teamId, y) - c.grades.grade(teamId, x) || x - y);
+  const base = specOf(c.b, c.world, teamId);
+  const targets0 = positionTargets(base);
+  // C8.1.1, C8.2.1: players the user's club tagged, tendered, re-signed or agreed with in the window stay; only
+  // he cuts them (the user cutdown orders). The rest of the roster is cut to the places left.
+  const u = c.b.policy?.userBoards?.(c.world);
+  const held = new Set(u && u.teamId === teamId ? [...(u.keep ?? []), ...(u.agreements ?? [])].map((k) => k.personId) : []);
+  const all = c.world.rosters.get(teamId) ?? [];
+  const protectedIds = all.filter((id) => held.has(id));
+  const spec = { ...base, rosterLimit: Math.max(0, base.rosterLimit - protectedIds.length) };
+  const targets: Record<string, number> = { ...targets0 };
+  for (const id of protectedIds) { const pos = c.world.people.get(id)?.playing?.position ?? ''; if ((targets[pos] ?? 0) > 0) targets[pos] = targets[pos]! - 1; }
+  const ids = all.filter((id) => !held.has(id)).sort((x, y) => c.grades.grade(teamId, y) - c.grades.grade(teamId, x) || x - y);
   if (ids.length <= spec.rosterLimit) return [];
   const chosen = c.b.policy?.cutdown?.(c, teamId, ids, spec.rosterLimit, targets) ?? null;
   const cut: number[] = [];
@@ -445,7 +454,7 @@ function proOffseason(c: Cycle, level: Level): void {
     const roster = new Set(c.world.rosters.get(u.teamId) ?? []);
     for (const k of u.keep ?? []) {
       if (!roster.has(k.personId)) continue;
-      c.ctx.emit({ type: PLAYER_SIGNED, date: c.world.date, subjects: [pid(k.personId)], payload: { kind: k.how, team: u.teamId, ...termsPayload(k) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(u.teamId) });
+      c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(k.personId)], payload: { kind: k.how, team: u.teamId, ...termsPayload(k) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(u.teamId) });
       bump(c, `kept_${k.how}`);
     }
   }
@@ -458,7 +467,8 @@ function proOffseason(c: Cycle, level: Level): void {
     for (const a of u.agreements ?? []) {
       if (!open.has(a.personId) || (c.world.rosters.get(u.teamId) ?? []).length >= offseason - rounds) continue;
       dropFromPools(c.world, a.personId);
-      sign(c, u.teamId, a.personId, 'free_agent', termsPayload(a));
+      sign(c, u.teamId, a.personId, 'free_agent');
+      c.ctx.emit({ type: PLAYER_TERMS, date: c.world.date, subjects: [pid(a.personId)], payload: { kind: 'free_agent', team: u.teamId, ...termsPayload(a) }, witnesses: { kind: 'public' }, tier: c.ctx.tierOfTeam(u.teamId) });
       bump(c, 'window_agreement');
     }
   }

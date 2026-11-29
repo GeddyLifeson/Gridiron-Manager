@@ -139,10 +139,10 @@ export class OffseasonDesk {
    * below head coach, whose views reach the holder through his head coach, M3.6.2 rule 4). Delegated: none.
    */
   boards(w: loop.LiveWorld, teamId: number, userPersonId: number | null): turnover.UserBoards | null {
-    if (this.season !== w.date.seasonYear) return null;
+    const thisYear = this.season === w.date.seasonYear;
     const voice = (order: readonly number[], field: gm.PowerField): turnover.UserVoice | undefined => {
       const a = this.authority(w, teamId, userPersonId, field);
-      if (order.length === 0 || a === 'delegated') return undefined;
+      if (!thisYear || order.length === 0 || a === 'delegated') return undefined;
       return { order, mode: a === 'decide' ? 'decide' : 'advise' };
     };
     const d = voice(this.draftBoard, 'final_say_draft');

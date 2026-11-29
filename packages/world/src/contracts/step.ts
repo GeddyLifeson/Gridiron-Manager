@@ -10,7 +10,7 @@ import type { LiveWorld, StepContext, StepDigest, StepHandler } from '../loop/ty
 import { isActive } from '../loop/lifecycle.ts';
 import { cashBudget, chargeClub, clubMoneyOf, capFromRules, type CapCents } from '../money/club.ts';
 import { ageIn, gradeContext, levelOfTeam, rosteredSet, type GradeContext, type Level, type RuleRead } from '../turnover/binding.ts';
-import { PLAYER_DRAFTED, PLAYER_SIGNED } from '../turnover/events.ts';
+import { PLAYER_DRAFTED, PLAYER_SIGNED, PLAYER_TERMS } from '../turnover/events.ts';
 import { ageCurve } from '../turnover/front-office.ts';
 import { ruleSetFor, type ContractsBinding } from './binding.ts';
 import { param, type FloorPeriod } from './params.ts';
@@ -457,7 +457,7 @@ export function contractsStep(b: ContractsBinding, inner: StepHandler): StepHand
           if (e.type === PLAYER_DRAFTED && typeof payload.round === 'number') signings.set(subject.id, { kind: 'drafted', round: payload.round });
           if (e.type === PLAYER_SIGNED && payload.kind === 'undrafted') signings.set(subject.id, { kind: 'undrafted' });
           // The roster already holds him; his suitors are counted now, before the next club signs anyone (PC-12).
-          if (e.type === PLAYER_SIGNED && typeof payload.termsApyCents === 'number' && typeof payload.termsYears === 'number') {
+          if (e.type === PLAYER_TERMS && typeof payload.termsApyCents === 'number' && typeof payload.termsYears === 'number') {
             signings.set(subject.id, { kind: 'agreed', apyCents: payload.termsApyCents, years: payload.termsYears, guaranteedYears: typeof payload.termsGuaranteedYears === 'number' ? payload.termsGuaranteedYears : 0, free: payload.kind === 'free_agent' });
           } else if (e.type === PLAYER_SIGNED && payload.kind === 'free_agent' && typeof payload.team === 'number') {
             signings.set(subject.id, { kind: 'free_agent', suitors: suitorsAt(ctx.world, b, (grades ??= gradeContext(ctx.world, rosteredSet(ctx.world))), subject.id, payload.team) });
