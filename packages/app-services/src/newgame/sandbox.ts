@@ -6,4 +6,4 @@ import type { loop } from '@gm/world';
 export const SANDBOX_WORLD_KEY = 'career.sandbox_world';
 
 /** True when the world was started as a sandbox world. */
-export const isSandboxWorld = (w: loop.LiveWorld): boolean => w.systemState.get(SANDBOX_WORLD_KEY) === 1;
+export const isSandboxWorld = (w: loop.LiveWorld): boolean => w.systemState?.get(SANDBOX_WORLD_KEY) === 1;
