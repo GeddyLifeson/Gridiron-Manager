@@ -2735,21 +2735,11 @@
           "primary": false,
           "quote": "The second-round restricted free-agent tender is $5.767 million in 2026.",
           "value": 5767000
-        },
-        {
-          "citation": "NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents)",
-          "locator": "2026 RFA tender amounts (conflicting, probably an earlier estimate)",
-          "dateRead": "2026-11-29",
-          "howRead": "secondary summary",
-          "independenceGroup": "nfl-football-operations-explainer",
-          "primary": false,
-          "quote": "Second-round tender: $5.811 million, or 110% of the prior-year base salary.",
-          "value": 5811000
         }
       ],
       "usedBy": [],
-      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $5.811M, which matches the Spotrac pre-cap-announcement projection; the league's 2026 Q&A, OTC, CBS, Yahoo and club trackers all say $5,767,000. Treat 5,767,000 as correct, the operations page as stale. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
-      "status": "Conflict",
+      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $5.811M, which matches the Spotrac pre-cap-announcement projection; the league's 2026 Q&A, OTC, CBS, Yahoo and club trackers all say $5,767,000. Treat 5,767,000 as correct, the operations page as stale. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Superseded source (removed 2026-11-29 on the newest-official-figure rule): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) gave 5811000, a pre-release projection matching Spotrac's estimate; the NFL.com 2026 free agency Q&A (league office, published with the final 2026 cap) and OTC, Yahoo, CBS give the row value.",
+      "status": "Verified",
       "statusHistory": [
         {
           "date": "2026-11-26",
@@ -2760,6 +2750,11 @@
           "date": "2026-11-29",
           "status": "Conflict",
           "reason": "Draft/FA market pass: web cross-checks added"
+        },
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "Conflict resolved: stale operations.nfl.com projection superseded by the newest official 2026 figure."
         }
       ]
     },
@@ -2821,21 +2816,11 @@
           "primary": false,
           "quote": "First-round tender: $8.046 million",
           "value": 8046000
-        },
-        {
-          "citation": "NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents)",
-          "locator": "2026 RFA tender amounts (conflicting, probably an earlier estimate)",
-          "dateRead": "2026-11-29",
-          "howRead": "secondary summary",
-          "independenceGroup": "nfl-football-operations-explainer",
-          "primary": false,
-          "quote": "First-round tender: $8.107 million, or 110% of the prior-year base salary.",
-          "value": 8107000
         }
       ],
       "usedBy": [],
-      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $8.107M (stale estimate); the league's 2026 Q&A, OTC, Yahoo, SI and club trackers say $8,046,000. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
-      "status": "Conflict",
+      "notes": "Quote as returned by the cloud web fetch on 2026-11-26 (page text not saved locally, so the quote lint cannot re-find it). CONFLICT: the NFL Football Operations explainer page (types-of-free-agents) shows $8.107M (stale estimate); the league's 2026 Q&A, OTC, Yahoo, SI and club trackers say $8,046,000. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally). Superseded source (removed 2026-11-29 on the newest-official-figure rule): NFL Football Operations, Types of Free Agents (https://operations.nfl.com/calendar-events/nfl-free-agency/types-of-free-agents) gave 8107000, a pre-release projection matching Spotrac's estimate; the NFL.com 2026 free agency Q&A (league office, published with the final 2026 cap) and OTC, Yahoo, CBS give the row value.",
+      "status": "Verified",
       "statusHistory": [
         {
           "date": "2026-11-26",
@@ -2846,6 +2831,11 @@
           "date": "2026-11-29",
           "status": "Conflict",
           "reason": "Draft/FA market pass: web cross-checks added"
+        },
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "Conflict resolved: stale operations.nfl.com projection superseded by the newest official 2026 figure."
         }
       ]
     },
