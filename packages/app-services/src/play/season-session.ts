@@ -341,7 +341,25 @@ export class SeasonPlay {
 
   /** A game of the season as a pool job, with the season's play resolver. */
   private jobOf(ctx: GameContext): OtherGameJob {
-    return jobOfContext(ctx, this.options.resolver);
+    return jobOfContext(ctx, this.options.resolver, this.booksOf(ctx.fixture));
+  }
+
+  /** Each season team's staff book (world turnover `teamBook`), set by the career; null: every staff calls from the level starter book. */
+  private teamBooks: ((seasonTeamId: number) => seasons.GameBooks[number]) | null = null;
+
+  /**
+   * Gives every team its own staff's book (F14.1.1, K2.1.2): the career reads it from the world's play callers at
+   * the season's start and keeps it for the season, so a game replays the same. Set it before any game is played.
+   */
+  setBooks(bookOf: ((seasonTeamId: number) => seasons.GameBooks[number]) | null): void {
+    this.teamBooks = bookOf;
+    this.dry = null;
+  }
+
+  /** The two staffs' books for a fixture, home first, or undefined when no books are set. */
+  booksOf(f: { readonly home: number; readonly away: number }): seasons.GameBooks | undefined {
+    const b = this.teamBooks;
+    return b ? [b(f.home), b(f.away)] : undefined;
   }
 
   /**
@@ -439,7 +457,7 @@ export class SeasonPlay {
     const { input, lineup } = this.seatInput(seat);
     const other = seat.side === 0 ? 1 : 0;
     const roster = seasons.chart.depthRoster(input.teams[other].depth);
-    return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
+    return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture)), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
   }
 
   /** The seat's game input for the coming step: the all-AI input, with the seat team from the depth chart when one is set. */
@@ -468,7 +486,7 @@ export class SeasonPlay {
     const { tapResolver, ...sessionHost } = host;
     // Plays the seat drew in the play designer run in the tick engine by their playbook id, including plays
     // published while this game is on (the lookup is read at each snap).
-    const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
+    const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
     const deps = tapResolver ? { ...base, resolver: tapResolver(base.resolver) } : base;
     const { keep, watch, ...rest } = sessionHost;
     // With the seat's call sheets set, the coordinators call from the sheet the console holds now (a play drawn during
@@ -510,7 +528,7 @@ export class SeasonPlay {
     if (this.seatDepth === null && this.seatConsole === null) outcome = this.playFilmed(seat.context);
     else {
       const { input, lineup } = this.seatInput(seat);
-      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined);
+      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
       const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
       const session = new GameCallingSession({
         input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
@@ -594,7 +612,7 @@ export class SeasonPlay {
   private playFilmed(ctx: GameContext, given?: GameInput): GameOutcome {
     if (given) {
       // The seat's own team from the depth chart: played here, never in a pool (the pool plays the all-AI input).
-      const res = this.port.game.simulate(given);
+      const res = this.port.game.simulate(given, this.booksOf(ctx.fixture));
       this.fileFilm(ctx, res.records);
       return seasons.outcomeOf(this.port.game, ctx.fixture, given, res, this.statsModule);
     }
@@ -619,7 +637,7 @@ export class SeasonPlay {
     if (!played) throw new Error(`season session: game ${gameId} has not been played`);
     if (played.fixture.home === this.seatTeamId || played.fixture.away === this.seatTeamId) throw new Error(`season session: game ${gameId} was called by the seat; its film is the film room's`);
     const input = seasons.fixtureInput(this.port.game, played.fixture, played.seedHex);
-    const res = this.port.game.simulate(input);
+    const res = this.port.game.simulate(input, this.booksOf(played.fixture));
     const hash = res.records.length ? res.records[res.records.length - 1]!.stateHash : '';
     if (hash !== played.outcome.stateHash) throw new Error(`season session: rebuilt film of game ${gameId} ends at ${hash}, the season has ${played.outcome.stateHash}`);
     return { records: res.records, drives: res.drives, input };

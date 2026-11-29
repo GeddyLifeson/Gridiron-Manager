@@ -40,13 +40,23 @@ export interface LiveSessionOptions {
   readonly keysActive: boolean;
   /** Clock source in milliseconds (outside the core). */
   readonly now?: () => number;
+  /**
+   * False when the user is not the head coach (a seat below him, S5): taking a unit, the timeout and simming a series
+   * are the head coach's words; he keeps only the watch pace and going on after a stop.
+   */
+  readonly mayMoveUnits?: boolean;
 }
+
+/** Watch keys a seat below head coach may still use: the pace he watches at and going on after a stop. */
+export const SEAT_WATCH_KEYS: readonly string[] = ['watch.continue', 'watch.cycle_mode'];
 
 /** Steps the session with real time and the keyboard; returns a render counter that changes each frame. */
 export function useLiveSession(session: GameSession | null, o: LiveSessionOptions): number {
   const [tick, bump] = useReducer((n: number) => n + 1, 0);
   const keysActive = useRef(o.keysActive);
   keysActive.current = o.keysActive;
+  const mayMove = useRef(o.mayMoveUnits ?? true);
+  mayMove.current = o.mayMoveUnits ?? true;
   const now = o.now ?? (() => performance.now());
   useEffect(() => {
     if (!session) return;
@@ -72,7 +82,7 @@ export function useLiveSession(session: GameSession | null, o: LiveSessionOption
       if (chord === 'Escape' || chord === 'Shift+Slash' || chord === 'F1') return;
       e.preventDefault();
       const act = session.hasStaff ? actionFor(chord, ['global'], o.bindings) : undefined;
-      if (act && act.startsWith('watch.')) watchAction(session, act);
+      if (act && act.startsWith('watch.')) { if (mayMove.current || SEAT_WATCH_KEYS.includes(act)) watchAction(session, act); }
       else session.press(chord);
       bump();
     };

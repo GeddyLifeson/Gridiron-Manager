@@ -5,6 +5,7 @@
 // another school's offer, and academic truth. What a staff knows is in `StaffRead`, `CircleRead`,
 // `FirmnessRead`, `AcademicRead` and the board grades, each built from evidence events with a basis
 // and a date. `read-model.ts` is the only door a screen uses, and it takes none of the truth fields.
+import type { SigneeCredit } from './areas.ts';
 
 /** T4.8.1 position rows. A recruiting position is a room on the numbers board. */
 export const POSITION_GROUPS = ['QB', 'RB', 'WR', 'TE', 'OL', 'DL', 'LB', 'DB', 'ST'] as const;
@@ -342,6 +343,10 @@ export interface RecruitingState {
   /** Negative-recruiting claims waiting for the world to confirm or contradict them (T4.4.3). */
   claims: { id: number; speakerTeamId: number; speakerId: number; rivalTeamId: number; prospectId: number; topic: PreferenceKey; isTrue: boolean; day: number; settled: boolean }[];
   nextClaimId: number;
+  /** Recruiting areas (areas.ts): team id to staff id to piece keys. Absent until a head coach sets them. */
+  areas?: Record<number, Record<number, readonly string[]>>;
+  /** Signee credit (areas.ts), prospect id to row, kept until the class ledger is read. */
+  credit?: Record<number, SigneeCredit>;
 }
 
 export function emptyRecruiting(): RecruitingState {

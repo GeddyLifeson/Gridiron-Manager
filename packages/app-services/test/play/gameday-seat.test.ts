@@ -1,0 +1,161 @@
+// The user's seat below head coach in a live game (G-79 wiring): the sheet from the club's job rows, the units the
+// console keeps by role, the headset (own channel only; the head coach may pick), and live grading of booth work.
+import { describe, it, expect } from 'vitest';
+import type { GameEvent, JobRecord } from '@gm/schema';
+import { resolveRuleSet } from '@gm/rules-data';
+import { LiveSeat, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
+import { gameManagement } from '../../src/index.ts';
+
+const TEAM = 7;
+let nextId = 1;
+function job(catalogueId: string, rung: number, side: JobRecord['side'], seat: JobRecord['gamedaySeat'], holder: number | null, callsPlays = false): JobRecord {
+  return {
+    id: nextId++, teamId: TEAM, catalogueId, positionId: `pos:${catalogueId}`, rung, side, positionGroup: 'none', dutyIds: [], callsPlays,
+    recruitsOffCampus: false, gamedaySeat: seat, paid: 'salary', termLimitYears: null, reportsToJobId: null, holderPersonId: holder,
+    namedDeputyPersonId: null, holderSince: null, vacantSince: null, holding: 'permanent',
+  } as JobRecord;
+}
+
+function world(): { jobs: Map<number, JobRecord> } {
+  nextId = 1;
+  const rows = [
+    job('job:college.head_coach_top', 8, 'whole_team', 'sideline', 100, false),
+    job('job:college.coordinator.offense', 7, 'offense', 'booth', 101, true),
+    job('job:college.coordinator.defense', 7, 'defense', 'sideline', 102, true),
+    job('job:college.coordinator.special_teams', 7, 'special_teams', 'sideline', 103, true),
+    job('job:college.quality_control.offense', 3, 'offense', 'booth', 104),
+    job('job:college.quality_control.defense', 3, 'defense', 'booth', 105),
+    job('job:college.position_coach.ol', 5, 'offense', 'sideline', 106),
+    job('job:college.position_coach.wr', 5, 'offense', 'sideline', null),
+    { ...job('job:college.coordinator.offense', 7, 'offense', 'booth', 999, true), teamId: 8 },
+  ];
+  return { jobs: new Map(rows.map((j) => [j.id, j])) };
+}
+
+const NO_CAP = { c2pAllowed: true };
+
+describe('sheet from the live world', () => {
+  it('gives every held seat one role and finds the user on it', () => {
+    const w = world();
+    expect(seatRoleOf(w, TEAM, 100)).toBe('head_coach');
+    expect(seatRoleOf(w, TEAM, 101)).toBe('caller_offense');
+    expect(seatRoleOf(w, TEAM, 104)).toBe('booth_coverage');
+    expect(seatRoleOf(w, TEAM, 105)).toBe('booth_offense');
+    expect(seatRoleOf(w, TEAM, 106)).toBe('position_bench');
+    // Another club's coach and a person with no job have no line.
+    expect(seatRoleOf(w, TEAM, 999)).toBeNull();
+    expect(seatRoleOf(w, TEAM, 555)).toBeNull();
+    const day = seatDayOf(w, TEAM, 104, NO_CAP)!;
+    expect(day.sheet.map((r) => r.seatId)).toEqual([1, 2, 3, 4, 5, 6, 7]); // vacant seat 8 and team 8 left off
+    expect(day.line.location).toBe('booth');
+    expect(day.layout.panel).toBe('pick_lists');
+    expect(day.layout.gameWaits).toBe(false);
+  });
+
+  it('caps headsets by the college rule and sends the rest by runner', () => {
+    const college = seatRulesOf(resolveRuleSet('college_2026'));
+    const pro = seatRulesOf(resolveRuleSet('pro_2026'));
+    expect(college.headsetsMax).toBe(23);
+    expect(pro.headsetsMax).toBeUndefined(); // 0 in the book = no cap
+    const tight = seatDayOf(world(), TEAM, 106, { c2pAllowed: true, headsetsMax: 4 })!;
+    const runners = tight.sheet.filter((r) => r.comm === 'hand_signal_runner').map((r) => r.role);
+    expect(runners).toEqual(['booth_coverage', 'booth_offense', 'position_bench']);
+    expect(tight.line.reportDelayS).toBeGreaterThan(0);
+  });
+});
+
+describe('units on the console by role', () => {
+  it('a coordinator keeps his unit, a lower seat keeps none, the head coach keeps the default', () => {
+    expect(keepForRole('head_coach')).toBeUndefined();
+    expect(keepForRole(null)).toBeUndefined();
+    expect(keepForRole('caller_offense')).toEqual(['offense']);
+    expect(keepForRole('caller_defense')).toEqual(['defense']);
+    expect(keepForRole('special_teams_coordinator')).toEqual(['special_teams']);
+    expect(keepForRole('booth_coverage')).toEqual([]);
+    expect(keepForRole('position_bench')).toEqual([]);
+    expect(mayMoveUnits('head_coach')).toBe(true);
+    expect(mayMoveUnits('caller_offense')).toBe(false);
+  });
+});
+
+// ---- a scripted session: the user's side is 0 ----
+const offenseCall = (personnel: string) => ({ unit: 'offense', playContentId: 'inside_zone', contentHash: null, kind: 'run', personnelCode: personnel, players: [] });
+const defenseCall = (coverage: string, rushers: number) => ({ unit: 'defense', callContentId: null, contentHash: null, packageId: null, frontId: 'over', coverageId: null, pressureId: null, coverageFamily: coverage, rushers, boxCount: 7, players: [] });
+const decision = (side: 0 | 1, snapping: unknown, opposing: unknown, type: 'snapping_call' | 'opposing_call') =>
+  ({ type: 'decision_made', decision: { requestId: 1, type, side, optionId: null, snappingCall: type === 'snapping_call' ? snapping : null, opposingCall: type === 'opposing_call' ? opposing : null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 101 } } }) as unknown as GameEvent;
+const play = (index: number, offense: 0 | 1, snapping: unknown, opposing: unknown) =>
+  ({ type: 'play_resolved', record: { gameId: 1, index, situation: { offense }, calls: { snapping, opposing } } }) as unknown as GameEvent;
+
+class Script implements SeatSessionLike {
+  events: GameEvent[] = [];
+  userSide = 0 as const;
+  driver = { nowMs: 0 };
+  final = false;
+  at(s: number): this { this.driver.nowMs = s * 1000; return this; }
+  push(...e: GameEvent[]): this { this.events.push(...e); return this; }
+}
+
+describe('live seat', () => {
+  it('hears only its own channel; the staff calls arrive on it', () => {
+    const day = seatDayOf(world(), TEAM, 106, NO_CAP)!; // OL coach: offense channel
+    const seat = new LiveSeat(day, 1);
+    const s = new Script().at(10).push(decision(0, offenseCall('11'), null, 'snapping_call'), decision(0, null, defenseCall('cover3', 4), 'opposing_call'), decision(1, offenseCall('12'), null, 'snapping_call'));
+    seat.hear(s);
+    const v = seat.view(10);
+    expect(v.channel).toBe('offense');
+    expect(v.canPickChannel).toBe(false);
+    expect(v.line).toHaveLength(1);
+    expect(v.line[0]!.text).toContain('inside_zone');
+    expect(v.queued).toHaveLength(0); // the defensive call is on a channel he cannot hear
+    expect(seat.apply({ type: 'seat.channel', channel: 'defense' }, 11)).toEqual({ ok: false, reason: 'not_listenable' });
+    expect(seat.apply({ type: 'seat.report_look', playId: 0, phase: 'post', look: 'cover3' }, 11)).toEqual({ ok: false, reason: 'no_right' });
+    // Nothing in the live view names the opponent's look (index rule 9).
+    expect(JSON.stringify(v)).not.toMatch(/"(truth|played|probability|grade)"/);
+  });
+
+  it('grades booth looks against each play record and reports them after the game', () => {
+    const day = seatDayOf(world(), TEAM, 104, NO_CAP)!; // offensive QC in the booth: names the coverage
+    const seat = new LiveSeat(day, 1);
+    const s = new Script();
+    s.at(20).push(play(1, 0, offenseCall('11'), defenseCall('cover3', 4)));
+    seat.hear(s);
+    expect(seat.view(21).open?.ask).toBe('look');
+    expect(seat.view(21).pad.map((p) => p.family)).toContain('cover3');
+    expect(seat.apply({ type: 'seat.report_look', playId: 1, phase: 'post', look: 'cover3' }, 22)).toEqual({ ok: true });
+    expect(seat.view(22).line.at(-1)?.text).toContain('cover3');
+    s.at(60).push(play(2, 0, offenseCall('12'), defenseCall('cover1', 5)));
+    seat.hear(s);
+    seat.apply({ type: 'seat.report_look', playId: 2, phase: 'post', look: 'cover2' }, 61);
+    // The opponent's ball: not his to watch.
+    s.at(100).push(play(3, 1, offenseCall('21'), defenseCall('cover4', 4)));
+    s.final = true;
+    const r = seat.report(s);
+    expect(r.events.map((e) => [e.playId, e.yours, e.film])).toEqual([[1, 'cover3', 'cover3'], [2, 'cover2', 'cover1']]);
+    expect(r.events[0]!.seconds).toBe(2);
+    expect(r.estimated).toBe(false);
+    expect(seat.roleRecords.map((x) => x.grade)).toEqual([1, expect.any(Number)]);
+    expect(seat.roleRecords[1]!.grade).toBeLessThan(1);
+  });
+
+  it('grades the personnel relay in time and leaves standing-rules games marked simulated', () => {
+    const day = seatDayOf(world(), TEAM, 105, NO_CAP)!; // defensive QC: relays the opponent's personnel
+    const seat = new LiveSeat(day, 1);
+    const s = new Script();
+    s.at(30).push(play(1, 1, offenseCall('11'), defenseCall('cover3', 4)));
+    seat.hear(s);
+    seat.apply({ type: 'seat.relay', playId: 1, personnel: '11' }, 33);
+    seat.apply({ type: 'seat.standing_rules', on: true }, 34);
+    s.at(70).push(play(2, 1, offenseCall('12'), defenseCall('cover3', 4)));
+    seat.hear(s);
+    s.final = true;
+    const r = seat.report(s);
+    expect(r.events.map((e) => [e.yours, e.film, e.estimated])).toEqual([['11', '11', true], [null, '12', true]]);
+    expect(seat.roleRecords[0]!.grade).toBe(1);
+  });
+});
+
+describe('one headset model', () => {
+  it('game management uses career seats channels', () => {
+    expect(gameManagement.CHANNELS).toEqual(['offense', 'defense', 'special_teams', 'analyst', 'head_coach']);
+  });
+});
