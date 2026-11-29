@@ -77,11 +77,12 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const port: CareerPort = onSeasonChange || onDeskChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
   // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
   const redraws = new Set<() => void>();
-  // The desk goes to the host only when the coach's football work changed (not on every pen stroke in the designer).
+  // The desk goes to the host only when the coach's football work changed: a desk edit, or in the designer a
+  // committed edit to the open draft, a published version or design hours charged (not a selection or pen stroke).
   let deskKey = `${football.version}:0`;
   const deskSaved = (): void => {
     if (!onDeskChange) return;
-    const key = `${football.version}:${designer.published.length}`;
+    const key = `${football.version}:${designer.saveVersion}`;
     if (key === deskKey) return;
     deskKey = key;
     onDeskChange({ football: football.save(), designer: designer.save() });
@@ -109,9 +110,11 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const designer = new play.PlayDesignerDesk({
     ruleSetId: s.ruleSetId, calendarLabel: () => `${s.seasonYear}, ${port.today().stageLabel}`, bookParts: () => football.playbook.parts.values(),
     onPublish, inGame: () => sp.openSession !== null && !sp.openSession.final, benchSetup: () => sp.benchSetup(),
+    // Design hours are a week's hours (E7.1.1): the season's week or postseason round they were charged in.
+    weekKey: () => { const t = sp.today(); return `${s.seasonYear}:${t.stage}:${t.stage === 'postseason' ? t.round : t.week}`; },
   });
   if (s.restoreDesk) designer.restore(s.restoreDesk.designer);
-  deskKey = `${football.version}:${designer.published.length}`;
+  deskKey = `${football.version}:${designer.saveVersion}`;
   const sources = hubSources({ season: sp, content, world, football, designer, changed, print: () => globalThis.print?.() });
   const hub = { ...port, sources: () => sources, subscribe: (f: () => void) => { redraws.add(f); return () => { redraws.delete(f); }; } };
   const live = s.live;

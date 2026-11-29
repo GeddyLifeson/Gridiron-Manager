@@ -28,7 +28,8 @@ export interface BookEntry {
 }
 
 export interface StarterBook {
-  readonly id: 'pro' | 'college';
+  /** 'pro' or 'college' for the starter books; `coach.<personId>` for a coach's own book (coach-books.ts). */
+  readonly id: string;
   readonly name: string;
   /** Menus by offensive call kind. A kind with no menu falls back to the caller's own default. */
   readonly offense: Readonly<Partial<Record<OffensePlayKind, readonly BookEntry[]>>>;

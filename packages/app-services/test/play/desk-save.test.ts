@@ -51,8 +51,11 @@ describe('desk save', () => {
     expect(disk(back.save())).toEqual(disk(d.save()));
     // New ids keep counting after the saved ones.
     expect(back.sheetEntry('x').id).toBe(d.sheetEntry('x').id);
-    // The designer keeps its versions and opens a new draft numbered after the published one.
+    // The designer keeps its versions and reopens the draft that was open (2026-11-29: drafts are saved); a new
+    // draft is numbered after the published one.
     expect(backDes.published.map((p) => p.version)).toEqual([1]);
+    expect(`design:${backDes.play.id}`).toBe(drawnId);
+    backDes.newPlay();
     expect(`design:${backDes.play.id}`).not.toBe(drawnId);
   });
 
