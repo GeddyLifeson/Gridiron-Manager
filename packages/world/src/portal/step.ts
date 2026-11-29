@@ -13,7 +13,7 @@ import { isActive } from '../loop/lifecycle.ts';
 import type { LiveWorld, StepContext, StepDigest, StepHandler } from '../loop/types.ts';
 import { groupOf } from '../recruiting/binding.ts';
 import { dayOfWorld, wednesdayOnOrAfter } from '../recruiting/calendar.ts';
-import { gradeContext, gradeShare, levelOfTeam, rosteredSet, specOf, type GradeContext, type GradeShare, type Level } from '../turnover/binding.ts';
+import { gradeContext, gradeShare, levelOfTeam, rosteredSet, specOf, type GradeContext, type GradeShare, type Level, type RawLooks } from '../turnover/binding.ts';
 import { PLAYER_SIGNED } from '../turnover/events.ts';
 import { RULE_KEY } from '../turnover/params.ts';
 import {
@@ -46,7 +46,7 @@ interface Pass {
   readonly groups: Map<number, string | null>;
   /** Team id to prestige (fixed inside a pass). */
   prestige: Map<number, number> | null;
-  /** Looks shared by this pass's grade contexts (only rosters move inside a pass, so a look is reused, never changed). */
+  /** Looks shared by this pass's grade contexts (only rosters move inside a pass); raw looks carry over from earlier passes. */
   readonly share: GradeShare;
 }
 
@@ -342,10 +342,24 @@ function closeCycle(p: Pass, c: PortalCycle): void {
   p.s.cycle = null;
 }
 
+/**
+ * Raw looks kept between passes of one season, per world (not world state: each look carries its inputs and
+ * is redrawn when one differs, so a cold store after a load gives the same grades). Dropped when the season
+ * turns, so it holds one season's looks at most.
+ */
+const RAW_LOOKS = new WeakMap<LiveWorld, { season: number; raw: RawLooks }>();
+
+function rawLooksOf(world: LiveWorld): RawLooks {
+  const season = world.date.seasonYear;
+  let s = RAW_LOOKS.get(world);
+  if (!s || s.season !== season) { s = { season, raw: new Map() }; RAW_LOOKS.set(world, s); }
+  return s.raw;
+}
+
 function passOf(ctx: StepContext, b: PortalBinding): Pass | null {
   const level = portalLevel(b);
   if (level === null) return null;
-  return { ctx, world: ctx.world, b, level, s: portalOf(ctx.world), rules: transferRules(b, level), counts: {}, grades: null, rooms: new Map(), roomGrades: new Map(), groups: new Map(), prestige: null, share: gradeShare() };
+  return { ctx, world: ctx.world, b, level, s: portalOf(ctx.world), rules: transferRules(b, level), counts: {}, grades: null, rooms: new Map(), roomGrades: new Map(), groups: new Map(), prestige: null, share: gradeShare(rawLooksOf(ctx.world)) };
 }
 
 /** Before the roster cycle: close a cycle from an earlier season (its market has run out by the new season). */

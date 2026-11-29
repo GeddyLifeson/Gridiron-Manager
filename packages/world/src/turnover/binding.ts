@@ -110,27 +110,45 @@ export interface GradeContext {
 }
 
 /**
- * Draws that a run of grade contexts made one after another can share: everything a look is made of except
- * the census prior, which reads the rosters. Share one only while no playing block changes in place and no
- * job changes (the transfer portal's market pass, where only rosters move); a look is keyed by everything
- * that differs between contexts (filmed or not, own club or not), so sharing never changes a grade.
+ * One raw look (before the census prior) with every input its value is drawn from besides its stream key
+ * (team, person, season): reused only when all of them match, so a reused look is the look a fresh draw makes.
+ */
+interface RawLook { readonly season: number; readonly truth: number; readonly seasons: number; readonly leniency: number; readonly value: number; readonly variance: number }
+/** Team id (-1 for the public look) to person key (id * 4 + filmed * 2 + own club) to his raw look. */
+export type RawLooks = Map<number, Map<number, RawLook>>;
+
+/**
+ * What a run of grade contexts made one after another can share. `raw` is exact anywhere (each look carries
+ * its inputs and is redrawn when one differs), so it may outlive a pass. `looks`, `leniency` and `evaluators`
+ * hold for one pass only: while no playing block changes in place, no job changes and the season is the same
+ * (the transfer portal's market pass, where only rosters move). The census prior is never shared: it reads
+ * the rosters. Sharing never changes a grade.
  */
 export interface GradeShare {
   readonly looks: WeakMap<object, number>;
-  /** Team id (-1 for the public look) to person key (id * 4 + filmed * 2 + own club) to the raw look. */
-  readonly raw: Map<number, Map<number, { value: number; variance: number }>>;
+  readonly raw: RawLooks;
   readonly leniency: Map<number, number>;
   readonly evaluators: Map<number, number>;
 }
 
-function rawOf(raw: GradeShare['raw'], teamId: number): Map<number, { value: number; variance: number }> {
+function rawOf(raw: RawLooks, teamId: number): Map<number, RawLook> {
   let m = raw.get(teamId);
   if (m === undefined) { m = new Map(); raw.set(teamId, m); }
   return m;
 }
 
-export function gradeShare(): GradeShare {
-  return { looks: new WeakMap(), raw: new Map(), leniency: new Map(), evaluators: new Map() };
+/** A share for one pass; pass `raw` to keep raw looks from earlier passes. */
+export function gradeShare(raw: RawLooks = new Map()): GradeShare {
+  return { looks: new WeakMap(), raw, leniency: new Map(), evaluators: new Map() };
+}
+
+/** The raw look in `m` under `k` if all its inputs match, else a fresh draw stored there. */
+function rawLook(m: Map<number, RawLook> | undefined, k: number, season: number, truth: number, seasons: number, leniency: number, draw: () => { value: number; variance: number }): { value: number; variance: number } {
+  const hit = m?.get(k);
+  if (hit !== undefined && hit.season === season && hit.truth === truth && hit.seasons === seasons && hit.leniency === leniency) return hit;
+  const d = draw();
+  m?.set(k, { season, truth, seasons, leniency, value: d.value, variance: d.variance });
+  return d;
 }
 
 interface IdIndex { readonly of: readonly { readonly id: number }[]; readonly length: number; readonly at: Map<number, number> }
@@ -327,14 +345,11 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     // TO-21: a rostered player, or a veteran out of work, has film; a prospect has only his workout.
     const filmed = rosteredIds.has(personId) || hasFilm(p);
     const source = clubAtStart.get(personId) === teamId ? 'game_film' : 'opponent_film';
-    const rk = personId * 4 + (filmed ? 2 : 0) + (source === 'game_film' ? 1 : 0);
-    const rawTeam = raw ? rawOf(raw, teamId) : undefined;
-    let item = rawTeam?.get(rk);
-    if (item === undefined) {
-      item = lookOf(p, filmed, source, len, { id: evaluatorOf(teamId), line: `team:${teamId}` },
-        (s) => stream(world.seed, 'world.turnover.look', [teamId, personId, s]));
-      rawTeam?.set(rk, item);
-    }
+    const draw = () => lookOf(p, filmed, source, len!, { id: evaluatorOf(teamId), line: `team:${teamId}` },
+      (s) => stream(world.seed, 'world.turnover.look', [teamId, personId, s]));
+    const item = raw
+      ? rawLook(rawOf(raw, teamId), personId * 4 + (filmed ? 2 : 0) + (source === 'game_film' ? 1 : 0), season, lookValue(p, looks), filmed ? pooledSeasons(p) : 1, len, draw)
+      : draw();
     const out = withPrior(teamId, p, filmed, item.value, item.variance);
     byPerson.set(personId, out);
     return out;
@@ -349,13 +364,8 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
       const p = world.people.get(personId);
       if (!p?.playing) return 0;
       const filmed = rosteredIds.has(personId) || hasFilm(p);
-      const rk = personId * 4 + (filmed ? 2 : 0);
-      const rawPub = raw ? rawOf(raw, -1) : undefined;
-      let item = rawPub?.get(rk);
-      if (item === undefined) {
-        item = lookOf(p, filmed, 'grading_service', 0, { id: 0, line: 'public' }, (s) => stream(world.seed, 'world.turnover.public', [personId, s]));
-        rawPub?.set(rk, item);
-      }
+      const draw = () => lookOf(p, filmed, 'grading_service', 0, { id: 0, line: 'public' }, (s) => stream(world.seed, 'world.turnover.public', [personId, s]));
+      const item = raw ? rawLook(rawOf(raw, -1), personId * 4 + (filmed ? 2 : 0), season, lookValue(p, looks), filmed ? pooledSeasons(p) : 1, 0, draw) : draw();
       pub.set(personId, item.value);
       return item.value;
     },

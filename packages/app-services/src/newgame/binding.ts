@@ -3,7 +3,7 @@
 // leaving and death, the Hall of Fame, the yearly cohorts, development, coach turnover and roster moves. Steps whose
 // owning system is not built yet stay unbound and are listed on the review screen; nothing is faked.
 // Today's rules for the whole span (Marlon 2026-11-26: "the rules have always been the rules").
-import { compliance, contracts, generation, loop, news, people, recruiting, records, season, turnover } from '@gm/world';
+import { compliance, contracts, generation, loop, news, people, portal, recruiting, records, season, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
 import { worldLogInput } from './event-types.ts';
 import { appWorldContent, type AppWorldContent, type Level } from './content.ts';
@@ -62,7 +62,7 @@ export interface SystemsOptions {
    * The rest of the living world (wiring audit item 2): statistics, notability and labels (X3, X4, X2.2.2),
    * memory, ties, needs and culture (X5 to X9), compliance (L8.2.5) and news routing (X12.2.1). On for a
    * career; off for the history drafts, which keep the master run's steps. Health (D11) is bound by the
-   * medical staff work.
+   * medical staff work. The transfer portal (T6) wraps the roster cycle.
    */
   readonly livingWorld?: boolean;
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
@@ -96,10 +96,11 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   // signings are on rosters (C6, C8.3.1; today's rules throughout, MO-02): contractsStep(cb, movesStep(tb, roster))
   // as world/contracts/step.ts documents. The coach half fires, hires and seats staff (E4, S6), and moves the
   // user's applications and staff searches (userJobsPass, userStaffPass), as the master run binds it.
-  // The transfer portal (portal.movesWithPortal, T6) stays unbound: on a small world it costs about 100 s a
-  // season of the week loop (living-world-timing tool, 2026-11-29), more than every other step together.
-  // It is bound once it is fast enough for a played week.
-  const moves = contracts.contractsStep(cb, turnover.movesStep(binding, roster));
+  // In a career the transfer portal (T6) wraps the roster cycle: the last cycle closes before it, the new one
+  // opens after it, and its market runs each week (world/portal README). Off for the history drafts, which
+  // keep the master run's steps.
+  const pb: portal.PortalBinding = { turnover: binding, calendarFiles: calendar.CALENDAR_FILES };
+  const moves = contracts.contractsStep(cb, turnover.movesStep(binding, opts.livingWorld ? portal.movesWithPortal(pb, roster) : roster));
   const living = opts.livingWorld ? {
     statistics: records.statisticsStep({ schedule }),
     notability: records.notabilityStep(),
