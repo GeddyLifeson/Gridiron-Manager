@@ -2,7 +2,7 @@
 import { development } from '@gm/league';
 import { scouting } from '@gm/people';
 import { stream } from '@gm/engine-core';
-import type { PersonRecord, PlayingBlock } from '@gm/schema';
+import type { AttributeId, PersonRecord, PlayingBlock } from '@gm/schema';
 import type { LevelSpec, WorldContent } from '../generation/content.ts';
 import { scaleMix } from '../generation/founding.ts';
 import type { LiveWorld, StepContext } from '../loop/types.ts';
@@ -95,6 +95,8 @@ export interface DevelopmentJob {
   readonly role: 'starter' | 'backup';
   /** D7.3.1 teaching multiplier of his room coach on the coached attributes; absent = 1 (not on a roster). */
   readonly teaching?: number;
+  /** In-season weekly reps from the seat team's practice ledger (practice-ledger.ts); absent = default reps. */
+  readonly inSeasonReps?: Readonly<Partial<Record<AttributeId, number>>>;
 }
 
 export type DevelopmentBatchPort = (jobs: readonly DevelopmentJob[]) => readonly PlayingBlock[];
