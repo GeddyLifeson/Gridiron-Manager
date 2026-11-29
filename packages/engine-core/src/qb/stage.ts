@@ -21,7 +21,7 @@ import { pickOutcome, type Contests } from '../contest/index.ts';
 import { PI, dAtan2, dCos, dSqrt } from '../dmath.ts';
 import { cutMultiplier, kinParams } from '../kinematics/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
-import { BLOCKING, COVERING, READING, RUSHING, opposingElevenZ, opposingZ } from '../tick/opposition.ts';
+import { BLOCKING, COVERING, READING, RUSHING, opposingElevenZ, opposingZ, ownElevenZ } from '../tick/opposition.ts';
 import {
   accuracySdYd, anticipationEarlyS, blindsideFeelChance, clip, depthBand, dropDepthYd, eyesDownfieldChance, falsePressureChance, freePlaySeenChance,
   hotSeenChance, interceptionCeiling, keyReadChance, knowsGroundingChance, maxBallSpeedYps, meshFumbleChance, meshReadChance, platformMultiplier, pumpFakeChance, readTimeS, releaseTimeS,
@@ -294,7 +294,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     // Ruling 2026-11-26 (one pro scale, no level of play): his grades are read against the eleven he is playing.
     // The three clocks and the ball have their own opponents (the rush, the coverage); every other grade is read
     // against how fast the other eleven sorts a play out. Nobody has a behavior before the snap, so all of them.
-    const zEleven = opposingElevenZ(w, s, READING), opposed = p['oppose.gradeShare'] * zEleven;
+    const fs = p['oppose.fieldShare'], zEleven = (1 - fs) * opposingElevenZ(w, s, READING) + (fs > 0 ? fs * ownElevenZ(w, s, READING) : 0), opposed = p['oppose.gradeShare'] * zEleven;
     const zb = (id: string): number => issToZ(a[id]!) - body, zm = (id: string): number => issToZ(a[id]!) - mind;
     const zbo = (id: string): number => zb(id) - opposed, zmo = (id: string): number => zm(id) - opposed;
     zFoot = zb('footwork_and_drop'); zPocket = zbo('pocket_movement'); zScramble = zbo('scramble_and_run_skill'); zRelease = zb('release_time'); zArm = zb('arm_strength');

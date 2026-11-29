@@ -77,3 +77,11 @@ export function opposingElevenZ(w: TickWorld, slot: number, attrs: readonly stri
   }
   return n > 0 ? sum / n : 0;
 }
+
+/**
+ * Mean z over `attrs` of the eleven on `slot`'s own side, from the grades alone. With `opposingElevenZ` it gives the
+ * reading of all twenty-two men on the field: the speed the game is played at on this snap.
+ */
+export function ownElevenZ(w: TickWorld, slot: number, attrs: readonly string[]): number {
+  return opposingElevenZ(w, slot < SLOTS_PER_TEAM ? SLOTS_PER_TEAM : 0, attrs);
+}

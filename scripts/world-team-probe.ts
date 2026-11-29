@@ -109,11 +109,13 @@ if (process.env.DUMP_SPREAD) {
   const z = (p: any, attrs: string[]) => attrs.reduce((a, k) => a + ((p.attributes[k] ?? 50) - 50) / 10, 0) / attrs.length;
   const READ = ['play_recognition', 'processing_speed'], COVER = ['man_coverage_off', 'man_coverage_trail', 'zone_coverage', 'pattern_matching', 'backpedal_and_transition', 'break_on_the_ball'];
   const ACC = ['accuracy_short', 'accuracy_intermediate', 'accuracy_deep'];
+  const primList = (pos: string): string[] => { const pr = generator.profileOf(pos as never); const v: string[] = []; for (const [g, l] of Object.entries(generator.GROUPS)) if ((generator.POSITION_RELEVANCE as any)[pr][g] === 'p') v.push(...(l as string[])); return v; };
+  const prim = (xs: any[], u: string) => xs.reduce((a2: number, p: any, k: number) => a2 + z(p, primList(WANT[u]![k]![0]!)), 0) / xs.length;
   const rows = clubData.map((c) => { const t = rosterOf(c, 0); const ps = (u: string) => t.depth[u].map((id: number) => t.players.find((p: any) => p.playerId === id));
     const off = ps('offense'), def = ps('defense'); const mean = (xs: any[], a: string[]) => xs.reduce((s2, p) => s2 + z(p, a), 0) / xs.length;
     const ALL = Object.keys(def[0].attributes), MENTAL = ['play_recognition', 'processing_speed', 'assignment_discipline', 'composure', 'football_intelligence'];
     return { offRead: mean(off, READ), defRead: mean(def, READ), qbAcc: z(off[5], ACC), qbProc: z(off[5], ['processing_speed']), defCover: mean(def.slice(7), COVER),
-      defMental: mean(def, MENTAL), defAll: mean(def, ALL) }; });
+      defMental: mean(def, MENTAL), defAll: mean(def, ALL), defPrimary: prim(def, 'defense'), offPrimary: prim(off, 'offense'), defPrimRead: (prim(def, 'defense') + mean(def, READ)) / 2 }; });
   for (const k of Object.keys(rows[0]!)) console.log(`${k}: club sd ${sd(rows.map((r: any) => r[k])).toFixed(3)} z, mean ${(rows.reduce((a, r: any) => a + r[k], 0) / rows.length).toFixed(3)}`);
   process.exit(0);
 }
@@ -138,8 +140,8 @@ type Game = { i: number; h: number; a: number; sh: number; sa: number; st?: Reco
 const sm = stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params });
 // League totals of one game (both offenses), for the level check against the placeholder gate.
 function totals(res: any): Record<string, number> {
-  const x: Record<string, number> = {}; const add = (k: string, v = 1) => { x[k] = (x[k] ?? 0) + v; };
-  res.records.forEach((rec: any, k: number) => { const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null);
+  const x: Record<string, number> = {}; let side = 0; const add = (k: string, v = 1) => { x[k] = (x[k] ?? 0) + v; x[k + side] = (x[k + side] ?? 0) + v; };
+  res.records.forEach((rec: any, k: number) => { const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null); side = r.offense ?? 0;
     for (const f of r.penalties) add('pen');
     if (r.noPlay || r.playKind !== 'scrimmage' || r.kickKind) return;
     if (r.dropback) { add('db'); if (r.sack) add('sack'); else if (r.scramble) add('scr'); else { add('att'); add('passYd', r.yardsGained ?? 0); if (r.airYd !== null) add('air', r.airYd); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) add('cmp'); if (r.yardsAfterCatch !== null) add('yac', r.yardsAfterCatch); if (r.interception) add('int'); } }
