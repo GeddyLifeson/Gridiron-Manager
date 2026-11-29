@@ -429,15 +429,23 @@
      "howRead": "dataset computed",
      "independenceGroup": "sports-reference",
      "primary": false
+    },
+    {
+     "citation": "Oregon athletics (goducks.com), 2010 football cumulative statistics",
+     "locator": "goducks.com/sports/football/stats/2010: team rushing attempts 629, passing Att-Comp-Int 395-248-9, 13 games (395/1024 = 0.386)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "goducks",
+     "primary": false
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Against FBS 0.498: runs 1.23 times, passes 0.77 times. TeamRankings page for 2010 returned no value.",
+   "notes": "Against FBS 0.498: runs 1.23 times, passes 0.77 times. TeamRankings page for 2010 returned no value. The official Oregon totals (395 passes, 629 rushes) differ from cfbstats by one play each way; both round to 0.385 to 0.386.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
@@ -739,15 +747,24 @@
      "howRead": "dataset computed",
      "independenceGroup": "ngs",
      "primary": false
+    },
+    {
+     "citation": "Doug Orth, FFToday, \"Cover Beaters: preseason matchup analysis\" (2024-07-23, 2023 season; tables \"courtesy of Fantasy Points Data Suite\")",
+     "locator": "fftoday.com/articles/orth/24_cover_beaters.html, Cover-3 observations",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasypoints",
+     "primary": false,
+     "quote": "Seven teams utilized Cover-3 at least 40 percent of the time in 2023, including two teams who called it more than 50 percent"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times (PFF). NGS 2022: the top three Cover 3 defenses average 0.475, 1.96 times the league; the Rams 2.21 times. Both PFF pages are one group. Third-group search 2026-11-29: Sports Info Solutions publishes Cover 3 shares only for college teams (Georgia 2022 48% of passes, TCU 34%, North Carolina 26%); theScore (2024-09-27) quotes MatchQuarters for a league Cover 3 rate of 32.9% early in 2024 but names no data provider and no team rates, so neither counts.",
+   "notes": "Ratio is a floor (Cover 3 was below Cover 1 league-wide in 2016). 2019 Chargers: 2.41 times (PFF). NGS 2022: the top three Cover 3 defenses average 0.475, 1.96 times the league; the Rams 2.21 times. Both PFF pages are one group. Third-group search 2026-11-29: Sports Info Solutions publishes Cover 3 shares only for college teams (Georgia 2022 48% of passes, TCU 34%, North Carolina 26%); theScore (2024-09-27) quotes MatchQuarters for a league Cover 3 rate of 32.9% early in 2024 but names no data provider and no team rates, so neither counts. Third group found 2026-11-29: Fantasy Points Data (its own charting) puts the league at 35.8% Cover 3 in 2023 with two teams above 50%, and 29.9% in 2024 with four teams at 40% or more. That confirms the half-their-snaps share; its ratio for the top two teams is above 1.40 (a floor, since exact team rates are not printed), so it supports the direction and the share, and the 1.78 floor rests on PFF and NGS.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29; NGS feed added 2026-11-29."
     }
    ]
@@ -786,15 +803,24 @@
      "howRead": "secondary summary",
      "independenceGroup": "pff",
      "primary": false
+    },
+    {
+     "citation": "Doug Orth, FFToday, \"Cover Beaters\" (2025 preseason, 2024 season; \"All information courtesy of Fantasy Points Data Suite\")",
+     "locator": "fftoday.com/articles/orth/25_cover_beaters.html, Cover-6 observations (league 8.0% in 2024)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "fantasypoints",
+     "primary": false,
+     "quote": "the Eagles (17.4 percent) utilized it more than any other team last season"
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Ratios are the project's arithmetic. PFF pages share one group.",
+   "notes": "Ratios are the project's arithmetic. PFF pages share one group. Fantasy Points Data (its own charting, a third group) has the 2024 Eagles at 17.4% Cover 6 against a league 8.0% (2.18 times, inside the 1.7 to 2.2 range); its league Cover 4 rate was 14.2% in both 2023 and 2024.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]
