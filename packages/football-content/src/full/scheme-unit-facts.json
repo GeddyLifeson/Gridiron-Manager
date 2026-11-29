@@ -1,0 +1,521 @@
+{
+ "domain": "measured-rate",
+ "rows": [
+  {
+   "id": "F-personnel-0001",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "11 personnel is 0.6173 of offensive snaps, league (pro, 2022-2024).",
+   "value": 0.6173,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.6173
+    },
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "Across both levels of play, 11 personnel is king, making up well over half of offensive snaps."
+    },
+    {
+     "citation": "PFF, Lee, \"Why don't we see more dime defense in the NFL?\" (2021-07-26, 2018-2020 seasons)",
+     "locator": "pff.com/news/nfl-more-dime-defense-small-ball-modern-offense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "When there are three receivers on the field, which accounts for around 60% of the snaps since 2018"
+    },
+    {
+     "citation": "NFL Football Operations, \"The Extra Point: The Evolution of Personnel Groupings and Usage\" (2022-10-07, 2022 through week 3)",
+     "locator": "edge-operations.nfl.com/gameday/analytics/stats-articles/the-evolution-of-personnel-groupings-and-usage",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-ops",
+     "primary": false,
+     "quote": "the prevalence of three or more WR formations has increased from 55% of all offensive snaps to 65%"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "The outside sources agree on the size (over half; about 60%; 65% for all three-plus receiver sets). Bible F14 had 63.2% at 1 of 3.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed 2026-11-29; three outside groups agree."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0002",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Two or more tight ends are on the field for 0.2637 of offensive snaps, league (pro, 2022-2024; 2022 0.2609, 2023 0.2499, 2024 0.2805).",
+   "value": 0.2637,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.2637
+    },
+    {
+     "citation": "Sharp Football Analysis, \"What personnel packages do NFL offenses use the most?\" (2026-11-24)",
+     "locator": "sharpfootballanalysis.com/stats-nfl/nfl-offensive-personnel/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sharp",
+     "primary": false,
+     "quote": "2024: 30%"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Sharp counts all offensive plays with no filters; the project drops plays with a kicker, punter or snapper on the field. Each season is within 2 points.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29; Sharp agrees season by season."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0003",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "21 personnel is 0.0705 of offensive snaps, league (pro, 2022-2024).",
+   "value": 0.0705,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.0705
+    },
+    {
+     "citation": "SumerSports, team offensive personnel tendency, 21 personnel (2026 season, updated 2026-11-28)",
+     "locator": "sumersports.com/teams/offensive/personnel-tendency/?personnel=21",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "League Avg. Usage 5.82%"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Sumer is the 2026 season; the share has fallen each season since 2022 (0.077, 0.073, 0.062) so 5.8% in 2026 fits the trend.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0004",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "A wide zone fullback offense (SF) runs 21 personnel on 0.3509 of snaps (pro, 2022-2024), five times the league.",
+   "value": 0.3509,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.3509
+    },
+    {
+     "citation": "Sharp Football Analysis, \"What personnel packages do NFL offenses use the most?\" (2026-11-24)",
+     "locator": "sharpfootballanalysis.com/stats-nfl/nfl-offensive-personnel/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sharp",
+     "primary": false,
+     "quote": "SF: 33% / 18% / 2% / 35% / 10%"
+    },
+    {
+     "citation": "SumerSports, team offensive personnel tendency, 21 personnel (2026 season, updated 2026-11-28)",
+     "locator": "sumersports.com/teams/offensive/personnel-tendency/?personnel=21",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "sumer",
+     "primary": false,
+     "quote": "SF 34.23% (203 of 593 plays)"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Backs the fullback pool: the team-season profiles of fullback offenses are drawn as they were played.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed 2026-11-29; Sharp and Sumer 2026 agree."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0005",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Nickel (five defensive backs) is 0.6431 of defensive snaps, league (pro, 2022-2024).",
+   "value": 0.6431,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.6431
+    },
+    {
+     "citation": "NFL Football Operations, \"The Extra Point: The Evolution of Personnel Groupings and Usage\" (2022-10-07, 2022 through week 3)",
+     "locator": "edge-operations.nfl.com/gameday/analytics/stats-articles/the-evolution-of-personnel-groupings-and-usage",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-ops",
+     "primary": false,
+     "quote": "teams in nickel more than 65% of all defensive snaps through Week 3"
+    },
+    {
+     "citation": "PFF, Lee, \"Why don't we see more dime defense in the NFL?\" (2021-07-26, 2018-2020 seasons)",
+     "locator": "pff.com/news/nfl-more-dime-defense-small-ball-modern-offense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "over 58% of all snaps from 2018 to 2020"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "The rise from 58% (2018-2020) to about 65% (2022) to 0.643 fits one trend.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed 2026-11-29; NFL and PFF agree."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0006",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Base defense (four defensive backs) is 0.2325 of defensive snaps, league (pro, 2022-2024).",
+   "value": 0.2325,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.2325
+    },
+    {
+     "citation": "NFL Football Operations, \"The Extra Point: The Evolution of Personnel Groupings and Usage\" (2022-10-07, 2022 through week 3)",
+     "locator": "edge-operations.nfl.com/gameday/analytics/stats-articles/the-evolution-of-personnel-groupings-and-usage",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-ops",
+     "primary": false,
+     "quote": "the ratio of nickel to base has increased from close to even to now greater than 2.5x"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Project ratio nickel to base 2.77.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0007",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Dime (six or more defensive backs) is 0.1113 of defensive snaps, league (pro, 2022-2024).",
+   "value": 0.1113,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.1113
+    },
+    {
+     "citation": "PFF, Lee, \"Why don't we see more dime defense in the NFL?\" (2021-07-26, 2018-2020 seasons)",
+     "locator": "pff.com/news/nfl-more-dime-defense-small-ball-modern-offense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "being used only at an average of 9% on first and second downs"
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "PFF counts early downs only; all downs run higher with third and long.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0008",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Dime is used on 43% of third and 7 to 10 (pro, 2018-2020): the dime package is triggered on third and long.",
+   "value": 0.43,
+   "unit": "share",
+   "validFor": "2018-2020",
+   "sources": [
+    {
+     "citation": "PFF, Lee, \"Why don't we see more dime defense in the NFL?\" (2021-07-26, 2018-2020 seasons)",
+     "locator": "pff.com/news/nfl-more-dime-defense-small-ball-modern-offense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false,
+     "quote": "43% usage on third-and-long (7-10) over the past three years",
+     "value": 0.43
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Backs the dime trigger (third down, 7 or more to go). Owed: a second and third source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0009",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "In base defense, three down linemen (0.4884) against four (0.4058) (pro, 2022): of the two, three-down fronts are 0.5462.",
+   "value": 0.5462,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project (2022 NGS counts linemen; later seasons list roster positions)",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 0.5462
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Used for the front of a pressure-man family, which F14 gives varied fronts. Team rows match known systems (NYG, PIT three-down; SF, PHI, CLE four-down). Owed: a second and third source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0010",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "A team runs 67.2 snaps a game on offense in this count (pro, 2022-2024, penalties and no-plays included): a package that does not reach 1/67.2 of snaps is not used every game.",
+   "value": 67.2,
+   "unit": "count",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 67.2
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Sets the floor a grouping must reach to be its own depth chart unit (one snap a game). Owed: outside count on the same definition.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0011",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS offenses use groupings without both a back and a tight end (10, 20, empty) on 13.3% of snaps against 4.2% in the NFL (3.17 times), and 22, 21 or 13 on 9.6% against 16.6% (0.58 times) (2022).",
+   "value": 3.17,
+   "unit": "ratio",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "using groups without both running backs and tight ends (10, 20 and empty) more than 3 times as frequently (13.3% to 4.2% combined)"
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "The two ratios turn a pro profile into a college one; the heavy ratio 0.58 is from the same article (\"a combined 16.6% of NFL snaps featuring 22, 21 or 13 personnel compared to 9.6% of FBS snaps\"). Owed: a second and third college source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0012",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS offenses use 22, 21 or 13 personnel 0.58 times as often as the NFL (9.6% against 16.6%, 2022).",
+   "value": 0.58,
+   "unit": "ratio",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "StatsBomb (Hudl), \"Personnel Usage & Diversity: NFL vs. College Football\" (2023-08-16, 2022 season, Hudl IQ data)",
+     "locator": "blogarchive.statsbomb.com/articles/football/personnel-usage-diversity-nfl-vs-college-football/",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "statsbomb",
+     "primary": false,
+     "quote": "a combined 16.6% of NFL snaps featuring 22, 21 or 13 personnel compared to 9.6% of FBS snaps"
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "Owed: a second and third college source.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-personnel-0013",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "96 real team-season personnel profiles (offense groupings, defense packages), pro 2022-2024, are the population each coach's usage is drawn from.",
+   "value": 96,
+   "unit": "count",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse pbp_participation (NGS 2022-2023, FTN 2024 personnel charting; nflverse-data releases), regular and post seasons 2022-2024; computed by the project",
+     "locator": "research/scheme-units/profiles.py and profiles.json (project files)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false,
+     "value": 96
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [
+    "football-content full/scheme-units.ts"
+   ],
+   "notes": "One charting source; team spot checks agree with Sharp and Sumer (SF 21 personnel, F-personnel-0004).",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29."
+    }
+   ]
+  }
+ ]
+}
