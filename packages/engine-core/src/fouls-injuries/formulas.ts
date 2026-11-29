@@ -168,6 +168,29 @@ const LOWER_LIMB: Readonly<Record<Mechanism, boolean>> = {
   contact_lower: true, contact_upper: false, head_impact: false, noncontact_sprint: true, noncontact_cut: true, overuse: false,
 };
 
+/**
+ * Per-region age terms (params injury.ageSlope.<region>, per snap): the table's weights times
+ * exp(slope * (age - ageCentre)). Regions with no slope row keep their weight.
+ */
+export function ageRegionTable(table: readonly (readonly [string, number])[], ageYears: number, p: P): (readonly [string, number])[] {
+  const d = ageYears - p['injury.ageCentre'];
+  return table.map(([r, w]) => {
+    const k = `injury.ageSlope.${r}` as keyof P;
+    const slope = (p[k] as number | undefined) ?? 0;
+    return [r, slope === 0 ? w : w * dExp(slope * d)] as const;
+  });
+}
+
+/** The mechanism's age factor: weighted mean of its regions' factors (1 for overuse and slope-free tables). */
+export function ageMechanismFactor(m: Mechanism, ageYears: number, p: P): number {
+  if (m === 'overuse') return 1;
+  const base = REGION_TABLE[m];
+  let w0 = 0, w1 = 0;
+  const aged = ageRegionTable(base, ageYears, p);
+  for (let i = 0; i < base.length; i++) { w0 += base[i]![1]; w1 += aged[i]![1]; }
+  return w1 / w0;
+}
+
 /** J10.6.1: P(injury) for one mechanism at one exposure. */
 export function injuryChance(m: Mechanism, x: InjuryInputs, p: P): number {
   const h0 = p[`injury.h0.${m}` as keyof P];
@@ -177,7 +200,7 @@ export function injuryChance(m: Mechanism, x: InjuryInputs, p: P): number {
     + (x.priorSameRegion ? p['injury.a4'] : 0) + (x.playingHurt ? p['injury.a5'] : 0) - p['injury.a6'] * x.zDurability
     + (LOWER_LIMB[m] ? p['injury.a7'] * x.surface : 0) + p['injury.a8'] * (ageOver > 0 ? ageOver : 0);
   // Per-exposure injury chances sit below the contest floor, so they take the project floor (prob.floor, MA-52).
-  return possible(h0 * (contact ? x.group : 1) * (x.club ?? 1) * dExp(lin));
+  return possible(h0 * (contact ? x.group : 1) * (x.club ?? 1) * ageMechanismFactor(m, x.ageYears, p) * dExp(lin));
 }
 
 /** Picks a region from a weighted table with one uniform. */

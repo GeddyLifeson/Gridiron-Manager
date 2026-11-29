@@ -37,7 +37,7 @@ import {
   CONTACT_FORMS, LIVE_FOULS, OPTIONAL_RULE_KEYS, foulsInjuriesParams, type FoulsInjuriesParams, type LiveFoulId,
 } from './params.ts';
 import {
-  MECHANISMS, REGION_TABLE, avoidIllegalBlockChance, conductChance, concussionDetectChance, contactFormChance,
+  MECHANISMS, REGION_TABLE, ageRegionTable, avoidIllegalBlockChance, conductChance, concussionDetectChance, contactFormChance,
   coverageHoldChance, handsToFaceChance, holdingChance, injuryChance, interferenceChance, kickCatchInterferenceChance,
   kickerContactChance, lateHitChance, pickChance, pickRegion, pushOffChance, severityOf, teamMultiplier, zOf,
   type Mechanism,
@@ -267,7 +267,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     }
     let acc = 0, m: Mechanism = mechs[0]!;
     for (let i = 0; i < mechs.length; i++) { acc += chances[i]!; if (u < acc) { m = mechs[i]!; break; } }
-    const region = m === 'overuse' ? hurt[0]!.region : pickRegion(REGION_TABLE[m], st.uniform());
+    const region = m === 'overuse' ? hurt[0]!.region : pickRegion(ageRegionTable(REGION_TABLE[m], pl.ageYears, q), st.uniform());
     const seed = st.uniform(), finishes = seed < q['injury.finishSeed'];
     injured[s] = 1;
     w.emit({ type: 'injury', t: roundSimS(t), playerId: pl.playerId, mechanism: m, region, severitySeed: seed, finishesPlay: finishes, headImpact: m === 'head_impact' });
