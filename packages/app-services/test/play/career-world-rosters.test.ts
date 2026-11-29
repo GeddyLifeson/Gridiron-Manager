@@ -7,6 +7,7 @@ import { describe, it, expect } from 'vitest';
 import { generation, health, loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
+import { worldLogInput } from '../../src/newgame/event-types.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -27,7 +28,7 @@ function freshWorld(): loop.LiveWorld {
     seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
     eraProgression: false, firstSeasonYear: 2026,
   });
-  return loop.createWorld({ setup, content: app.content, names: app.names, eventTypes: turnover.TURNOVER_EVENT_TYPES });
+  return loop.createWorld({ setup, content: app.content, names: app.names, ...worldLogInput() });
 }
 
 const Q = seasons.OFFENSE_ROLES.indexOf('Q');
