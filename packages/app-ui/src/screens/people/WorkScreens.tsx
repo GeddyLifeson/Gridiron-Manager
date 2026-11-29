@@ -7,8 +7,8 @@ import { useState, type ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
 import { TermText } from '../glossary/TermText.tsx';
 import {
-  AUTONOMIES, MEETING_TABS, dayText, wt, type Autonomy, type DelegationIntent, type MeetingIntent, type MeetingTab, type UiAssignment, type UiDelegation,
-  type UiDelegationRow, type UiMeeting, type UiPromiseRow, type UiStaffOneOnOne,
+  AUTONOMIES, DEMOTION_CHOICES, MEETING_TABS, dayText, wt, type UiDemotion, type UiTalkable, type Autonomy, type DelegationIntent, type MeetingIntent, type MeetingTab, type UiAssignment, type UiDelegation,
+  type UiDelegationRow, type UiMeeting, type UiPromiseRow, type UiStaffOneOnOne, type UiPromiseSize, type UiPromiseStart, SIZED_PROMISES,
 } from './work-view.ts';
 
 type TextOf = (key: string) => string;
@@ -128,6 +128,30 @@ function PromiseLine({ p, text }: { p: UiPromiseRow; text: TextOf }) {
   );
 }
 
+/**
+ * The size of a usage promise (L1.3.1): over how many of his team's games, and the snap share, touches or targets a
+ * game, or the position. Starts at his last game's numbers (the read model's `promiseStart`); the user sets it.
+ */
+function PromiseSizer({ type, start, text, readOnly, label, onSay }: { type: string; start: UiPromiseStart; text: TextOf; readOnly: boolean; label: string; onSay(size: UiPromiseSize): void }) {
+  const [games, setGames] = useState(start.games);
+  const [amount, setAmount] = useState(type === 'snap_share' ? start.snapPct : type === 'touches' ? start.touches : start.targets);
+  const [position, setPosition] = useState(start.position);
+  const size: UiPromiseSize = type === 'snap_share' ? { games, snapPct: amount } : type === 'position' ? { games, position } : { games, perGame: amount };
+  return (
+    <span data-promise-size={type}>
+      <label>{text('promise.size.games')} <input type="number" min={1} step={1} value={games} disabled={readOnly} data-size="games" onChange={(e) => setGames(Math.max(1, Math.round(Number(e.target.value) || 1)))} /></label>{' '}
+      {type === 'position' ? (
+        <label>{text('promise.size.position')} <select value={position} disabled={readOnly} data-size="position" onChange={(e) => setPosition(e.target.value)}>
+          {start.positions.map((p) => <option key={p} value={p}>{text(`position.${p}`)}</option>)}
+        </select></label>
+      ) : (
+        <label>{text(type === 'snap_share' ? 'promise.size.snapPct' : 'promise.size.perGame')} <input type="number" min={type === 'snap_share' ? 5 : 1} max={type === 'snap_share' ? 100 : undefined} step={type === 'snap_share' ? 5 : 1} value={amount} disabled={readOnly} data-size="amount" onChange={(e) => setAmount(Math.max(type === 'snap_share' ? 5 : 1, Math.min(type === 'snap_share' ? 100 : Infinity, Math.round(Number(e.target.value) || 0))))} /></label>
+      )}{' '}
+      <button type="button" disabled={readOnly} aria-label={label} onClick={() => onSay(size)}>{wt('mt.say')}</button>
+    </span>
+  );
+}
+
 function PlayerTalk({ m, text, readOnly, onIntent }: { m: UiMeeting; text: TextOf; readOnly: boolean; onIntent(i: MeetingIntent): void }) {
   const s = m.subject;
   if (!s) return <p className="gm-line">{wt('mt.pick')}</p>;
@@ -155,9 +179,14 @@ function PlayerTalk({ m, text, readOnly, onIntent }: { m: UiMeeting; text: TextO
               <li key={r.responseId} data-response={r.responseId} data-stance={r.stance}>
                 {/* A term link is a control of its own, so it never sits inside the button (no nested controls). */}
                 <TermText text={text(r.sayKey)} />{' '}
-                <button type="button" disabled={readOnly} aria-label={text(r.sayKey)} onClick={() => onIntent({ kind: 'say', personId: s.personId, responseId: r.responseId })}>
-                  {wt('mt.say')}
-                </button>{' '}
+                {r.promiseType && SIZED_PROMISES.includes(r.promiseType) && m.promiseStart ? (
+                  <PromiseSizer key={`${s.personId}|${r.responseId}`} type={r.promiseType} start={m.promiseStart} text={text} readOnly={readOnly} label={text(r.sayKey)}
+                    onSay={(size) => onIntent({ kind: 'say', personId: s.personId, responseId: r.responseId, size })} />
+                ) : (
+                  <button type="button" disabled={readOnly} aria-label={text(r.sayKey)} onClick={() => onIntent({ kind: 'say', personId: s.personId, responseId: r.responseId })}>
+                    {wt('mt.say')}
+                  </button>
+                )}{' '}
                 <span className="gm-line">({wt(`mt.stance.${r.stance}`)}{r.minutes ? `, ${wt('mt.minutes', { minutes: r.minutes })}` : ''})</span>
                 {r.lieRisk ? <strong data-lie-risk> {wt('mt.lieRisk')}</strong> : null}
                 {r.beyondAuthority ? <span data-beyond> {wt('mt.beyond')}</span> : null}
@@ -221,6 +250,12 @@ export interface MeetingScreenProps {
   staffTalk: UiStaffOneOnOne | null;
   /** Staff the user can meet one on one this week, for the picker. */
   staffList?: readonly { readonly personId: number; readonly name: string }[];
+  /** Players the user may talk to, for the player picker (career only). */
+  players?: readonly UiTalkable[];
+  /** Demotions waiting for his answer (L1.2.3). */
+  demotions?: readonly UiDemotion[];
+  /** What happened on the last press: the talk's reply, or why it was refused. */
+  lastLine?: string | null;
   tab: MeetingTab;
   readOnly: boolean;
   text?: TextOf;
@@ -228,14 +263,57 @@ export interface MeetingScreenProps {
   onIntent(i: MeetingIntent): void;
 }
 
-export function MeetingScreen({ view, staffTalk, staffList = [], tab, readOnly, text = idText, onTab, onIntent }: MeetingScreenProps) {
+/** L1.2.3: the depth chart dropped these players a role; each waits for how the coach tells him. */
+function DemotionPrompts({ list, text, readOnly, onIntent }: { list: readonly UiDemotion[]; text: TextOf; readOnly: boolean; onIntent(i: MeetingIntent): void }) {
+  if (!list.length) return null;
+  return (
+    <Section title={wt('mt.demotions')}>
+      <ul>
+        {list.map((d) => (
+          <li key={d.playerId} data-demotion={d.playerId}>
+            {wt('mt.demotion.row', { name: d.name, from: text(d.fromKey), to: text(d.toKey) })}
+            {d.duringGame ? ` · ${wt('mt.demotion.inGame')}` : ''}{d.starterReturned ? ` · ${wt('mt.demotion.returned')}` : ''}{' '}
+            {DEMOTION_CHOICES.map((c) => (
+              <button key={c} type="button" disabled={readOnly} data-choice={c} onClick={() => onIntent({ kind: 'answerDemotion', playerId: d.playerId, choice: c })}>{text(`demotion.${c}`)}</button>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+/** The players the user may talk to (L1.5.2): pick one to open the talk. */
+function PlayerPicker({ list, current, text, onIntent }: { list: readonly UiTalkable[]; current: number | null; text: TextOf; onIntent(i: MeetingIntent): void }) {
+  if (!list.length) return null;
+  return (
+    <Section title={wt('mt.players')}>
+      <p role="group" aria-label={wt('mt.players')}>
+        {list.map((p) => (
+          <button key={p.personId} type="button" data-pick={p.personId} aria-pressed={current === p.personId} onClick={() => onIntent({ kind: 'pickPlayer', personId: p.personId })}>
+            {wt('mt.players.row', { name: p.name, role: text(p.roleKey) })}
+          </button>
+        ))}
+      </p>
+    </Section>
+  );
+}
+
+export function MeetingScreen({ view, staffTalk, staffList = [], players: talkable = [], demotions = [], lastLine = null, tab, readOnly, text = idText, onTab, onIntent }: MeetingScreenProps) {
   return (
     <section aria-label={wt('mt.title')} data-screen="people.meeting">
       <h1>{wt('mt.title')}</h1>
       <div role="tablist">
         {MEETING_TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => onTab(t)}>{wt(`mt.tab.${t}`)}</button>)}
       </div>
-      {tab === 'player' ? (view ? <PlayerTalk m={view} text={text} readOnly={readOnly} onIntent={onIntent} /> : <p className="gm-line">{wt('mt.pick')}</p>) : null}
+      {lastLine ? <p role="status" data-last-line>{lastLine}</p> : null}
+      {tab === 'player' ? (
+        <>
+          <DemotionPrompts list={demotions} text={text} readOnly={readOnly} onIntent={onIntent} />
+          <PlayerPicker list={talkable} current={view?.subject?.personId ?? null} text={text} onIntent={onIntent} />
+          {view ? <PlayerTalk m={view} text={text} readOnly={readOnly} onIntent={onIntent} /> : <p className="gm-line">{wt('mt.pick')}</p>}
+        </>
+      ) : null}
       {tab === 'staff' ? (
         <>
           {staffList.length ? (

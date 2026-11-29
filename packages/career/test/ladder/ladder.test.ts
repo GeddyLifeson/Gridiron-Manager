@@ -1,5 +1,8 @@
 // G-55 acceptance: every rung's duty list exists as data and can be performed in a headless run (S1.3, S3).
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { stream, seedFromNumber } from '@gm/engine-core';
 import { ParamFile, RuleKeyManifest, scanForbiddenJson } from '@gm/schema';
 import dutiesJson from '../../src/ladder/duties.json' with { type: 'json' };
@@ -32,6 +35,20 @@ describe('duty data (S3.1.1)', () => {
     const bad = { ...dutiesJson, duties: [...dutiesJson.duties, { ...dutiesJson.duties[0], id: 'duty:S3.2.1' }] };
     expect(() => buildDutyCatalogue(bad, matrixJson)).toThrow(/duplicate duty/);
     expect(() => buildDutyCatalogue({ duties: [{ ...dutiesJson.duties[0], family: 'nope' }] }, matrixJson)).toThrow(/unknown family/);
+  });
+  it('sourced duty hours name a real fact row whose value matches (Q6)', () => {
+    const root = join(dirname(fileURLToPath(import.meta.url)), '../../../..');
+    const rows = new Map((JSON.parse(readFileSync(join(root, 'facts/staff-week.json'), 'utf8')) as { rows: { id: string; value?: number; unit?: string }[] }).rows.map((r) => [r.id, r]));
+    const sourced = DUTIES.duties.filter((d) => d.hoursFact !== undefined);
+    expect(sourced.map((d) => d.id).sort()).toEqual(['duty:S3.3.1', 'duty:S3.4.2', 'duty:S3.5.3']);
+    for (const d of sourced) {
+      const f = rows.get(d.hoursFact!);
+      expect(f, d.id).toBeDefined();
+      // Per-game facts scale by the games the duty covers in a week: the breakdown covers film.breakdownGames games.
+      const perWeek = f!.unit === 'hours per game' ? f!.value! * (d.kind === 'tagging' ? PARAMS.params.find((p) => p.name === 'career.ladder.film.breakdownGames')!.value : 1) : f!.value!;
+      expect(d.hoursEst, d.id).toBe(perWeek);
+    }
+    expect(() => buildDutyCatalogue({ duties: [{ ...dutiesJson.duties[0], hoursFact: 'nope' }] }, matrixJson)).toThrow(/hoursFact/);
   });
   it('content and manifests pass the schema and the forbidden-key scan', () => {
     ParamFile.parse(PARAMS);

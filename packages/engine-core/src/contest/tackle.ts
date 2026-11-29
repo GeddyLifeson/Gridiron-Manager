@@ -24,6 +24,11 @@ export interface TackleInputs {
   /** Carrier's contact balance z, for the broken-or-missed split. */
   readonly zContactBalance: number;
   readonly type: TackleType;
+  /**
+   * S5.2.2: the tackler's sideline corrections. Takes the plain chance of a broken or a missed tackle and gives the
+   * chance after them (tick/repeat.ts). Absent: plain chances, and the same draws either way.
+   */
+  readonly failScale?: (outcome: 'broken' | 'missed', p: number) => number;
 }
 export interface TackleResult {
   readonly outcome: 'made' | 'broken' | 'missed';
@@ -84,12 +89,19 @@ export function createTackle(n: ContestNum, math: DeterministicMath): TackleCont
     brokenProbability,
     resolveTackle(input, stream) {
       const u1 = stream.uniform(), u2 = stream.uniform(), u3 = stream.uniform();
-      if (u1 < tackleProbability(input)) {
+      let pMade = tackleProbability(input), pBroke = brokenProbability(input.zContactBalance, input.momentumRatio);
+      if (input.failScale) {
+        // The broken and missed chances are scaled as whole-tackle chances, then split again: the same three draws.
+        const broken = input.failScale('broken', (1 - pMade) * pBroke), missed = input.failScale('missed', (1 - pMade) * (1 - pBroke));
+        pMade = clampProbability(1 - broken - missed);
+        pBroke = clampProbability(broken / (broken + missed));
+      }
+      if (u1 < pMade) {
         const base = input.type === 'headOn' ? progHead : input.type === 'side' ? progSide : progBehind;
         const progress = base + progMom * (input.momentumRatio - 1) + progNoise * (2 * u3 - 1);
         return { outcome: 'made', speedKept: 0, progressYd: clamp(progress, 0, progMax) };
       }
-      if (u2 < brokenProbability(input.zContactBalance, input.momentumRatio)) {
+      if (u2 < pBroke) {
         return { outcome: 'broken', speedKept: 1 - lerp(lossMin, lossMax, u3), progressYd: 0 };
       }
       return { outcome: 'missed', speedKept: 1, progressYd: 0 };

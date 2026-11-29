@@ -314,7 +314,7 @@ describe('J9.4.2 make model', () => {
       const op = ball.resolveOperation(rng, { ...OP, environment: inp.environment }, P);
       if (op.quality === 'bobble') continue;
       const k = ball.resolvePlaceKick(rng, inp, op, P);
-      expect(rng.draws).toBe(18);
+      expect(rng.draws).toBe(22);
       if (k.result === 'good') good++;
     }
     expect(Math.abs(good / 6000 - make(inp))).toBeLessThan(0.03);

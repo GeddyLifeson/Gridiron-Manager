@@ -23,6 +23,8 @@ import { perception as perceptionModule, playerAi as playerAiModule, presnap as 
 import { full, starter } from '@gm/football-content';
 import { lang } from '@gm/football-lang';
 import { createPresnapCalls } from './presnap-calls.ts';
+import { gameMinuteOf, presnapTeamTerms, talkFocusAt } from './room-terms.ts';
+export { gameMinuteOf, talkFocusAt } from './room-terms.ts';
 import { environment } from '@gm/engine-game';
 
 type PlaySetup = tickResolver.PlaySetup;
@@ -332,7 +334,22 @@ function placeKickUnit(): Assignment[] {
 }
 
 /** Punt return: six at the line, two jammers on the gunners, two set up the wall, the returner deep. */
-function puntReturnUnit(returnerPx: number, block = false): Assignment[] {
+/** Order in which the six line men of the punt return join the rush: the inside men first. */
+const PUNT_RUSH_ORDER = [2, 3, 1, 4, 0, 5];
+
+/**
+ * How many the punt return look rushes (0 to 6), drawn per snap from the measured shares (st-look-params.ts) on the
+ * return team's coach stream. A stand-in for the coach AI's look until it calls one (K4); keyed, so it moves no other draw.
+ */
+function puntRushOf(input: PlayInput): number {
+  const sit = input.situation, team = sit.offense === 0 ? 1 : 0;
+  const u = input.streams('coachAI', [sit.gameId, sit.playNumber, team, 'puntRushLook']).uniform();
+  let acc = 0;
+  for (let k = 0; k < 6; k++) { acc += input.params.num(`stlook.puntRush.r${k}`); if (u < acc) return k; }
+  return 6;
+}
+
+function puntReturnUnit(returnerPx: number, block = false, rush = 2): Assignment[] {
   const out: Assignment[] = [];
   if (block) {
     // Punt block (st.pr.block): eight rush the punter, the jammers still take the gunners, the returner stays deep.
@@ -342,8 +359,9 @@ function puntReturnUnit(returnerPx: number, block = false): Assignment[] {
     out.push(slotOf({ role: 'KR', behavior: 'returner', at: [returnerPx, 0] }));
     return out;
   }
-  // The two inside men rush the punter until the ball is kicked (J9.4.3, F12 punt return "hold up" look); the rest hold up.
-  for (let i = 0; i < 6; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 2.5) * 1.6], onLine: true, rules: i === 2 || i === 3 ? [HOLD_UP, RUSH_KICK] : [HOLD_UP] }));
+  // `rush` of the line men, inside first, rush the punter until the ball is kicked (J9.4.3, F12 punt return); the rest hold up.
+  const rushing = new Set(PUNT_RUSH_ORDER.slice(0, rush));
+  for (let i = 0; i < 6; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 2.5) * 1.6], onLine: true, rules: rushing.has(i) ? [HOLD_UP, RUSH_KICK] : [HOLD_UP] }));
   // The jammers line up across from the gunners (kicking-unit slots 5 and 6: the left and right ends).
   out.push(slotOf({ role: 'R7', behavior: 'kickReturnBlock', at: [1, -18], rules: [jam(KICK_ROLES.indexOf('LE'))] }), slotOf({ role: 'R8', behavior: 'kickReturnBlock', at: [1, 18], rules: [jam(KICK_ROLES.indexOf('RE'))] }));
   out.push(slotOf({ role: 'R9', behavior: 'kickReturnBlock', at: [12, -4], rules: [HOLD_UP] }), slotOf({ role: 'R10', behavior: 'kickReturnBlock', at: [12, 4], rules: [HOLD_UP] }));
@@ -354,7 +372,10 @@ function puntReturnUnit(returnerPx: number, block = false): Assignment[] {
 /** Field-goal and try block: nine across the line, one off it, one deep for a short kick. */
 function kickBlockUnit(): Assignment[] {
   const out: Assignment[] = [];
-  for (let i = 0; i < 9; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, (i - 4) * 1.3], onLine: true, rules: [RUSH_KICK] }));
+  // NFL 9-1-3 Item 2: within a yard of the line every defender's whole body is outside the snapper's shoulder pads, and
+  // no more than six on the line to either side. Nine on the line, five to one side, shaded off the snapper and the guards.
+  const LINE_Y = [-0.8, 0.8, -2.0, 2.0, -3.2, 3.2, -4.4, 4.4, 5.6];
+  for (let i = 0; i < 9; i++) out.push(slotOf({ role: RETURN_ROLES[i]!, behavior: 'rushKick', at: [1, LINE_Y[i]!], onLine: true, rules: [RUSH_KICK] }));
   out.push(slotOf({ role: 'R10', behavior: 'rushKick', at: [3, 0], rules: [RUSH_KICK] }), slotOf({ role: 'KR', behavior: 'returner', at: [20, 0] }));
   return out;
 }
@@ -630,9 +651,9 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
   };
 
   const returnUnitsOf = (kind: 'punt' | 'field_goal', input: PlayInput): Assignment[] => {
-    const px = kind === 'punt' ? puntReturnerPx(input) : 0, key = `ret|${kind}|${px}`;
+    const px = kind === 'punt' ? puntReturnerPx(input) : 0, rush = kind === 'punt' ? puntRushOf(input) : 0, key = `ret|${kind}|${px}|${rush}`;
     let u = units.get(key);
-    if (u === undefined) { u = { O: [], D: kind === 'punt' ? puntReturnUnit(px) : kickBlockUnit() }; units.set(key, u); }
+    if (u === undefined) { u = { O: [], D: kind === 'punt' ? puntReturnUnit(px, false, rush) : kickBlockUnit() }; units.set(key, u); }
     return u.D;
   };
   const kickUnitsOf = (input: PlayInput, kick: KickCall, ret: ReturnCall | null): { O: Assignment[]; D: Assignment[] } => {
@@ -640,10 +661,11 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
     const kind = kick.kickKind;
     const free = kind === 'kickoff' || kind === 'onside_kick' || kind === 'safety_kick' || kind === 'fair_catch_kick';
     if (!free) {
-      const px = kind === 'punt' ? puntReturnerPx(input) : 0, key = `${kind}|${ret?.returnKind ?? ''}|${px}`;
+      const block = ret?.returnKind === 'punt_block', rush = kind === 'punt' && !block ? puntRushOf(input) : 0;
+      const px = kind === 'punt' ? puntReturnerPx(input) : 0, key = `${kind}|${ret?.returnKind ?? ''}|${px}|${rush}`;
       let u = units.get(key);
       if (u === undefined) {
-        u = kind === 'punt' ? { O: puntUnit(px), D: puntReturnUnit(px, ret?.returnKind === 'punt_block') } : { O: placeKickUnit(), D: kickBlockUnit() };
+        u = kind === 'punt' ? { O: puntUnit(px), D: puntReturnUnit(px, block, rush) } : { O: placeKickUnit(), D: kickBlockUnit() };
         units.set(key, u);
       }
       return u;
@@ -727,7 +749,17 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       });
       // The crowd on this play (J12.6.1, J12.8.1): noise each unit hears, the J5.7.1 venue, the road silent count,
       // the D9.4.1 noise factor and the residual familiarity term, all from the snapshot and the scoreboard.
-      const crowd = environment.crowdForPlay(input.environment, { offense: sit.offense, down: sit.down, score: sit.score }, site, input.rules, input.params);
+      const crowdRaw = environment.crowdForPlay(input.environment, { offense: sit.offense, down: sit.down, score: sit.score }, site, input.rules, input.params);
+      // I1.6.1 and I8.2.2: the head coach's talks add to the same focus channel (composure and communication) as the
+      // venue familiarity, on the team that heard them; no talk (every AI team, every history game) adds nothing.
+      const defSide: 0 | 1 = sit.offense === 0 ? 1 : 0;
+      const gameMin = gameMinuteOf(sit.period, sit.clockTenths, input.rules.num('clock.period_length_s'));
+      const teamO = input.teams?.[sit.offense], teamD = input.teams?.[defSide];
+      const talkO = talkFocusAt(teamO?.talkFocus, gameMin), talkD = talkFocusAt(teamD?.talkFocus, gameMin);
+      const crowd = talkO === 0 && talkD === 0 ? crowdRaw
+        : { ...crowdRaw, familiarityZ: [crowdRaw.familiarityZ[0] + talkO, crowdRaw.familiarityZ[1] + talkD] as [number, number] };
+      // L3.4.1: the team's pre-snap discipline multipliers (absent: 1), offense for false starts, defense for offside.
+      const { offPresnap, defPresnap } = presnapTeamTerms(teamO, teamD);
       const P = (name: string): number => input.params.num(name);
       // I2.1.1 stages 1 to 3 for a play called from the sideline: spotting, the caller's decision, and the relay by
       // helmet radio into a huddle (2 s plus the spoken call) or by signal without one (I2.4.1). They run on the play
@@ -746,8 +778,8 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         presnap: {
           tempo, playClockStartTenths: input.rules.num('clock.play_clock_s') * 10, relay, callWords: CALL_WORDS, hardCount: false, silentCount: s.unit === 'offense' && crowd.silentCount, longCount: false,
           snapsOnSameCount: 0, shotgun, venue: crowd.venue, snapFoulPhase: phase,
-          offense: { assignments: O, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: qbSlot >= 0 ? qbSlot : 0, noise: crowd.unitNoise[0], familiarityZ: crowd.familiarityZ[0], shift: null, motion: null, audibles: [], canRedirect: true, prepared: 0.5, protection },
-          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: s.unit === 'offense' && o.unit === 'defense' && simulatedIds.has(o.callContentId ?? ''), aggressiveGetOff: false },
+          offense: { assignments: O, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: qbSlot >= 0 ? qbSlot : 0, noise: crowd.unitNoise[0], familiarityZ: crowd.familiarityZ[0], ...(offPresnap === 1 ? {} : { foulTeamMult: offPresnap }), shift: null, motion: null, audibles: [], canRedirect: true, prepared: 0.5, protection },
+          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], ...(defPresnap === 1 ? {} : { foulTeamMult: defPresnap }), coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: s.unit === 'offense' && o.unit === 'defense' && simulatedIds.has(o.callContentId ?? ''), aggressiveGetOff: false },
         },
         slots,
         context: {

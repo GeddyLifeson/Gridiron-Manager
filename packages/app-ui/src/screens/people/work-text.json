@@ -87,6 +87,12 @@
     "mt.staff.sheet": "Calls he would put back on the sheet",
     "mt.staff.sheet.row": "{call} in {box}: you have taken it out {weeks} weeks running",
     "mt.staff.sheet.add": "Put it on",
-    "mt.staff.sheet.keep": "Keep it off"
+    "mt.staff.sheet.keep": "Keep it off",
+    "mt.demotions": "Players you dropped on the depth chart",
+    "mt.demotion.row": "{name}: {from} to {to}",
+    "mt.demotion.inGame": "benched during the game, talk to him tomorrow",
+    "mt.demotion.returned": "the starter is back from injury",
+    "mt.players": "Talk to a player",
+    "mt.players.row": "{name} ({role})"
   }
 }
