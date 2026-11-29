@@ -31,7 +31,7 @@ import type { PlayerMind } from '../player-ai/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
 import { declareDead } from '../tick-resolver/finish.ts';
-import { RUN_BLOCK_ATTRS, RUN_DEFENSE_ATTRS } from '../tick-resolver/interact.ts';
+import { RUN_BLOCK_ATTRS, RUN_DEFENSE_ATTRS, techniqueZ } from '../tick-resolver/interact.ts';
 import {
   accountedDefenders, awarenessChance, bounceBiasYd, clip, competesChance, doNotScoreChance, horizonS, laneNoiseSdYd,
   laneTemperatureYd, pick, pressDurationS, readChance, softmax, turnUpDelayS, zOf,
@@ -750,11 +750,6 @@ export function createCarrier(options: CarrierOptions): Carrier {
     return !(k !== null && k.type === 'runBlock' && k.defenseSlot === s && contests.runBlock.controlsGap(true, k.advantage));
   }
 
-  const meanZ = (w: TickWorld, s: number, attrs: readonly string[]): number => {
-    let z = 0;
-    for (const a of attrs) z += zEff(w, s, a);
-    return z / attrs.length;
-  };
 
   /**
    * J6.3.1 gap control, the shed: a defender who holds his gap in a block still has to get off the blocker to make
@@ -765,7 +760,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const e = w.players.engagement[s]!;
     if (e < 0 || shedOff[s] === 1) return true;
     const k = w.contests[e]!, q = P();
-    const zd = meanZ(w, s, RUN_DEFENSE_ATTRS) - meanZ(w, k.offenseSlot, RUN_BLOCK_ATTRS);
+    const zd = techniqueZ(RUN_DEFENSE_ATTRS, (a) => zEff(w, s, a)) - techniqueZ(RUN_BLOCK_ATTRS, (a) => zEff(w, k.offenseSlot, a));
     const p = clampProbability(logistic(q['shed.beta0'] + q['shed.beta1'] * zd - q['shed.betaA'] * k.advantage));
     if (pairStream(w, c, s, 'shed').uniform() < p) { shedOff[s] = 1; return true; }
     shedHeld[s] = w.tick + Math.ceil(q['shed.retryS'] / TICK_S);

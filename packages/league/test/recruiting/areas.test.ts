@@ -1,10 +1,10 @@
 // Recruiting areas (career realism gap 3): plan, continuity, coverage, area recruiter and signee credit.
 import { describe, expect, it } from 'vitest';
 import {
-  areaBoard, areaRecruiter, assignPieces, clearCredit, creditSignee, ensureAreas, generateClass, parsePiece, pieceCovers, planAreas, recruitingLedger,
+  areaBoard, areaRecruiter, areaSizes, assignPieces, clearCredit, creditSignee, ensureAreas, generateClass, parsePiece, pieceCovers, planAreas, recruitingLedger, stateKm,
 } from '../../src/recruiting/index.ts';
 import { circleIds, context, factory, freshState, makePrograms } from './fixtures.ts';
-import { areaStats } from './tools/area-fit.ts';
+import { areaStats, awayMatch } from './tools/area-fit.ts';
 
 const prog = makePrograms(1, { regions: ['TX'] })[0]!;
 const recruiters = prog.staffIds.filter((s) => s !== prog.headCoachId);
@@ -23,7 +23,26 @@ describe('recruiting areas', () => {
 
   it('matches the published staff lists (F-recruiting-area-0008 to 0010)', () => {
     // Inputs are medians of the lists; split states and states per coach are emergent checks.
-    expect(areaStats()).toEqual({ homeCover: 0.8, states: 12, split: 4, maxAway: 5, perCoach: 3 });
+    // Split is 7 against the lists' 4.5: the plan sends the same number of coaches away from every home
+    // state, where the lists send few from Florida and many from Michigan or Penn State (MA-90).
+    expect(areaStats()).toEqual({ homeCover: 0.8, states: 12, split: 7, maxAway: 5, perCoach: 3 });
+  });
+
+  it('sends away coaches to nearby talent, as the published lists do (F-recruiting-area-0011, 0012)', () => {
+    const fit = awayMatch();
+    expect(fit.match).toBeGreaterThan(0.55);
+    expect(fit.match).toBeGreaterThan(awayMatch({ ...areaSizes(), halfPullKm: 0 }).match + 0.15);
+    const topAway = (home: string): string => {
+      const count = new Map<string, number>();
+      const p = { ...prog, region: home };
+      for (const area of Object.values(planAreas(p, undefined))) for (const r of new Set(area.map((k) => parsePiece(k).region))) if (r !== home) count.set(r, (count.get(r) ?? 0) + 1);
+      return [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]![0];
+    };
+    expect(topAway('FL')).toBe('GA');
+    expect(topAway('AR')).toBe('TX');
+    expect(topAway('OH')).not.toBe('CA');
+    expect(stateKm('FL', 'GA')).toBe(656);
+    expect(stateKm('FL', 'GA')).toBe(stateKm('GA', 'FL'));
   });
 
   it('is the same plan for the same staff, and keeps a coach in his area when the staff changes', () => {
@@ -76,7 +95,7 @@ describe('recruiting areas', () => {
     const hs = generateClass(state, { classYear: 2027, programs: 10, topPrograms: 10, favourites: [], advisersAllowed: true }, factory(), circleIds(), ctx.rng);
     const p1 = programs[0]!;
     ensureAreas(state, p1);
-    const p = hs[0]!;
+    const p = hs.find((q) => areaRecruiter(state, p1.teamId, q) !== null)!;
     const rec = areaRecruiter(state, p1.teamId, p)!;
     state.ties[`${p.personId}:${p1.teamId}`] = { prospectId: p.personId, teamId: p1.teamId, recruiterId: rec } as never;
     state.offers.push({ prospectId: p.personId, teamId: p1.teamId, day: 1, committable: true } as never);
