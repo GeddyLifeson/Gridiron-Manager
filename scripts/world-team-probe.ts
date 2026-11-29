@@ -114,7 +114,7 @@ if (process.env.DUMP_SPREAD) {
   const rows = clubData.map((c) => { const t = rosterOf(c, 0); const ps = (u: string) => t.depth[u].map((id: number) => t.players.find((p: any) => p.playerId === id));
     const off = ps('offense'), def = ps('defense'); const mean = (xs: any[], a: string[]) => xs.reduce((s2, p) => s2 + z(p, a), 0) / xs.length;
     const ALL = Object.keys(def[0].attributes), MENTAL = ['play_recognition', 'processing_speed', 'assignment_discipline', 'composure', 'football_intelligence'];
-    return { offRead: mean(off, READ), defRead: mean(def, READ), qbAcc: z(off[5], ACC), qbProc: z(off[5], ['processing_speed']), defCover: mean(def.slice(7), COVER),
+    return { offRead: mean(off, READ), defRead: mean(def, READ), qbAcc: z(off[5], ACC), qbProc: z(off[5], ['processing_speed']), qbArm: z(off[5], ['arm_strength']), qbRelease: z(off[5], ['release_time']), qbAnt: z(off[5], ['anticipation']), qbCovRead: z(off[5], ['coverage_reading_post_snap']), qbPrimary: z(off[5], primList('QB')), defCover: mean(def.slice(7), COVER),
       defMental: mean(def, MENTAL), defAll: mean(def, ALL), defPrimary: prim(def, 'defense'), offPrimary: prim(off, 'offense'), defPrimRead: (prim(def, 'defense') + mean(def, READ)) / 2 }; });
   if (process.env.DUMP_SPREAD_ROWS) rows.forEach((r, k) => appendFileSync(process.env.DUMP_SPREAD_ROWS!, JSON.stringify({ k, ...r }) + '\n'));
   for (const k of Object.keys(rows[0]!)) console.log(`${k}: club sd ${sd(rows.map((r: any) => r[k])).toFixed(3)} z, mean ${(rows.reduce((a, r: any) => a + r[k], 0) / rows.length).toFixed(3)}`);

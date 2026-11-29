@@ -39,6 +39,9 @@ const ROWS = [
   // Margins pass 25: the part of that reference taken from his own eleven instead of the other (0: the other eleven alone).
   // Any value keeps equal rosters on the same game at every level; above 0 a defense's reading counts for less.
   ['oppose.fieldShare', 0, 0, 0.5, 'ratio', 'assumption', 'J7.1.1', LEVEL],
+  // Margins pass 26: the same, for the five accuracy grades alone (ball placement). 1: a defense's reading no longer
+  // moves where his ball goes (coverage still decides the window); equal rosters still play the same game at any level.
+  ['oppose.accFieldShare', 0, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
   // J7.1.1 drops: set time and depth at grade 50
   ['drop.gunQuick.setS', 0.9, 0.6, 1.2, 's', 'bible', 'J7.1.1', TTT],
   ['drop.gunQuick.depthYd', 5, 4, 6, 'yd', 'bible', 'J7.1.1', TTT],

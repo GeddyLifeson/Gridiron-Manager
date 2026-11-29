@@ -297,8 +297,10 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     const fs = p['oppose.fieldShare'], zEleven = (1 - fs) * opposingElevenZ(w, s, READING) + (fs > 0 ? fs * ownElevenZ(w, s, READING) : 0), opposed = p['oppose.gradeShare'] * zEleven;
     const zb = (id: string): number => issToZ(a[id]!) - body, zm = (id: string): number => issToZ(a[id]!) - mind;
     const zbo = (id: string): number => zb(id) - opposed, zmo = (id: string): number => zm(id) - opposed;
+    const afs = p['oppose.accFieldShare'], opposedAcc = afs > 0 ? p['oppose.gradeShare'] * ((1 - afs) * zEleven + afs * ownElevenZ(w, s, READING)) : opposed;
+    const zba = (id: string): number => zb(id) - opposedAcc;
     zFoot = zb('footwork_and_drop'); zPocket = zbo('pocket_movement'); zScramble = zbo('scramble_and_run_skill'); zRelease = zb('release_time'); zArm = zb('arm_strength');
-    zAccShort = zbo('accuracy_short'); zAccMid = zbo('accuracy_intermediate'); zAccDeep = zbo('accuracy_deep'); zMove = zbo('accuracy_on_the_move'); zUnderPressure = zbo('accuracy_under_pressure');
+    zAccShort = zba('accuracy_short'); zAccMid = zba('accuracy_intermediate'); zAccDeep = zba('accuracy_deep'); zMove = zba('accuracy_on_the_move'); zUnderPressure = zba('accuracy_under_pressure');
     zCod = info.player.tests.changeOfDirectionZ - body;
     zProc = zm('processing_speed'); zCov = zmo('coverage_reading_post_snap'); zBlitz = zmo('blitz_recognition'); zAnt = zmo('anticipation'); zMeshRead = zmo('play_recognition');
     zFi = zmo('football_intelligence'); zHandling = zbo('play_fake_and_ball_handling'); zComposure = zmo('composure');
