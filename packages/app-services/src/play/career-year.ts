@@ -20,6 +20,7 @@ import type { SimTeam } from '@gm/schema';
 import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
+import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
 import { appendGameLog } from './decision-store.ts';
 import { ownerRelationship, ownerWeek } from './owner-office.ts';
@@ -37,7 +38,7 @@ import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
-import { giveTalks, lockerRoomView, lockerRoomWeek, queueTalks, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
+import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, type LockerRoomView, type LockerWeek, type QueuedTalks } from './locker-room.ts';
 import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 import { openCircuit, type CircuitContext } from './draft-circuit.ts';
@@ -197,6 +198,7 @@ export class CareerYear {
     });
     this.season = season ?? (o.restoreSeason ? SeasonPlay.restore(o.content, o.restoreSeason) : this.newSeason());
     this.hook();
+    this.bindRoom();
     this.mapTeams();
     if (!season) this.bindBooks();
   }
@@ -380,6 +382,14 @@ export class CareerYear {
   queueTalks(q: Partial<QueuedTalks>): QueuedTalks { return queueTalks(this.world, q); }
   /** The talks given, open crises and their history on the user's team. */
   lockerRoom(): LockerRoomView { return lockerRoomView(this.world, this.seatTeamId); }
+
+  /**
+   * The room reaches the seat's games (L3.4.1, I1.6.1): the team discipline multipliers and the queued pregame talk
+   * are read when each seat game is built, for the user's team only. Every other team plays neutral.
+   */
+  private bindRoom(): void {
+    this.season.seatMods = (g) => roomGameMods(this.world, this.seatTeamId, disciplineModelOf(this.level), g.postseason);
+  }
 
   private newSeason(): SeasonPlay {
     const year = this.world.date.seasonYear;
@@ -606,6 +616,27 @@ export class CareerYear {
     return !this.over();
   }
 
+  /**
+   * I8.2.2: the head coach's halftime talk in the seat game on the console (open it with `halftimeStop` to have the
+   * game wait at halftime). Scored by the I1.6.1 rules; the second half's opening focus carries it.
+   */
+  halftimeTalk(theme: gameday.PregameTheme): { readonly z: number; readonly untilGameMin: number } {
+    const session = this.season.openSession;
+    if (!session) throw new Error('career year: no game is open on the console');
+    if (!session.atHalftime && !session.halftime) throw new Error('career year: the game is not at halftime');
+    const t = halftimeTalk(this.world, this.seatTeamId, theme, session.game.gameType === 'postseason', session.rules.num('clock.period_length_s'));
+    session.halftimeTalk(t.z, t.untilGameMin);
+    return t;
+  }
+
+  /** The acts each open crisis on the user's team offers him (L9.3.1). */
+  crisisOptions(): ReturnType<typeof crisisOptions> { return crisisOptions(this.world, this.seatTeamId, this.level); }
+
+  /** The user takes one act on an open crisis (L9.3.1); its relationship orders apply at once. */
+  takeCrisisAct(crisisId: number, input: crisis.ActInput): ReturnType<typeof takeCrisisAct> {
+    return takeCrisisAct(this.world, this.seatTeamId, this.level, crisisId, input);
+  }
+
   /** Closes the seat's game played on the console (`season.openGame`): its step, then the world's pass. */
   finishGame(): seasons.GameOutcome {
     if (!this.onSeatStaff()) throw new Error('career year: he holds no job on the seat team; its games are the staff\'s');
@@ -637,6 +668,7 @@ export class CareerYear {
     this.followJob();
     this.season = this.newSeason();
     this.hook();
+    this.bindRoom();
     this.mapTeams();
     this.bindBooks();
     // The spring before the draft: the club's assistants go out on the pro days (draft-circuit.ts, DC-02).

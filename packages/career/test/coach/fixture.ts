@@ -48,3 +48,14 @@ export const BASE: CreationChoices = {
   household: { kind: 'single', childAges: [], partnerHasCareer: false, homeRegion: null },
   firstTeamId: null, openJobsOnly: true, seed: 7,
 };
+
+/**
+ * The same world with only `seasons` seasons of history before YEAR (X10 history lengths, 0 included):
+ * stints and staff rows before the first recorded season are cut, as a fresh world has none.
+ */
+export function shortWorld(seasons: number): CreationWorld {
+  const w = makeWorld();
+  const first = YEAR - seasons;
+  const headStints = w.headStints.filter((h) => (h.lastSeason ?? YEAR) >= first).map((h) => ({ ...h, firstSeason: Math.max(h.firstSeason, first) }));
+  return { ...w, headStints, staffSeasons: w.staffSeasons.filter((s) => s.seasonYear >= first), firstRecordedSeason: first };
+}
