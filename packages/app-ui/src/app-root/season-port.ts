@@ -118,7 +118,8 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   let filmTap: presentationLive.LiveTap | null = null;
   const step = (target: AdvanceTarget) => {
     const l = openLoop();
-    if (!l) return;
+    // A finished week is waiting on its game (a delegated game still running in the pool): nothing to step.
+    if (!l || l.isFinished) return;
     const r = l.step(MODE_OF[target]);
     // No inbox answers the week's items yet (E7): the clock takes the staff default where it stopped for one.
     if (r.stop === 'decision' && r.item) l.choose(r.item.id, r.item.defaultChoice);
@@ -185,7 +186,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     advanceToGameDay: (onProgress) => {
       const toGameDay = () => {
         const l = openLoop();
-        if (l && !l.atGameDay) l.toGameDay();
+        if (l && !l.isFinished && !l.atGameDay) l.toGameDay();
         gameDay = sp.nextSeatGame() !== null;
       };
       if (!host.pool || loop) { toGameDay(); return; }

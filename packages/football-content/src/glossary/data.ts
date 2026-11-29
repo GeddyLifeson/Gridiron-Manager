@@ -14,6 +14,12 @@ import type { NotShipped, TermRecord } from './types.ts';
 
 const FILES = [RULES, OFFENSE, DEFENSE, SPECIAL, SITUATIONAL, FRONT, COLLEGE, STAFF, SCOUTING, PRACTICE] as unknown as { leaf: string; terms: TermRecord[] }[];
 
+/** 314 records write their variants as one "a; b; c" string (the rest as a list); the type and every reader want a list. */
+function listVariants(t: TermRecord): TermRecord {
+  const v = (t as { variants?: unknown }).variants;
+  return typeof v === 'string' ? { ...t, variants: v.split(';').map((x) => x.trim()).filter((x) => x.length > 0) } : t;
+}
+
 /** Every shipped record, sorted by id. */
-export const TERMS: readonly TermRecord[] = FILES.flatMap((f) => f.terms).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+export const TERMS: readonly TermRecord[] = FILES.flatMap((f) => f.terms).map(listVariants).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 export const BLOCK_LIST: readonly NotShipped[] = (NOT_SHIPPED as { terms: NotShipped[] }).terms;
