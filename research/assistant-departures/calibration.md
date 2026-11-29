@@ -104,3 +104,37 @@ Seasons 3-6: 183 of 4468 reviews = **4.1%** (target 4.3%). Season 2 still runs h
 review meets the whole founding staff, including its persistent low graders. Coordinators: boss reviews about 4%
 plus K7.6.1 `coordinator_fired` 2-6 a season over 96 coordinator slots (about 3.6%) = about 7.7%, under the 9.9%
 of F-assistant-review-0015. `role_reduced` runs about 20% a season and has no effect yet (owed from PR 448).
+
+## Season-2 spike and coordinators (2026-11-29, later thread)
+
+Cause of the season-2 8.2%: measured on the final run's rows (`_zscan`-style read: each person's mark and boss in
+consecutive seasons). Founding pairs 2026->2027 shared a boss 1095 of 1110 times (93%); later pairs 745/963 and
+856/1010 (65-75%, staff moves and firings change the seat above). Replaying the rule with read error 20 over the
+true marks: expected two-strike share 7.2% for the founding pair, 4.2-4.8% later. Grade persistence was not the
+driver: the reviewed holders' mean hidden evaluation z stays at 0.00-0.04 every season (mark ~ 74.5 + 5.2 z,
+r 0.62), and year-to-year mark correlation is 0.40-0.60 in every pair.
+
+SR-9 (founding history): at the world's first review an assistant has a past season under the same boss with
+chance `coach.foundingSameBossShare` 0.75 (the tally's 197 of 790 slots emptied a year), read as a holder drawn from
+the job's pooled spread plus the read error. TO-32/SR-8: OC/DC answer to their unit (coordinator-units.md).
+
+Run with SR-8, SR-9, TO-32, floor 60.5 (same seed, 6 seasons): not renewed 5.6%, 4.9%, 2.9%, 4.1%, 3.1%, 2.7%
+(seasons 3-6 3.2%; OC/DC no longer counted here). Pro unit firings add about 0.3 x 1/3 of 64 OC/DC slots, about
+6 a season, 0.5 percent of the ~1,100 reviewed slots. Refit: floor 61 (`floor_base` 46) for about 3.8% from boss
+reviews, 4.3% with the unit review.
+
+### Verification, floor 61 (`floor_base` 46), SR-8, SR-9, TO-32 (same seed, 6 seasons, real turnover digest)
+| season reviewed | kept | role reduced | not renewed | share | pro OC/DC unit firings (64 slots) |
+|---|---|---|---|---|---|
+| 1 | 844 | 259 | 67 | 5.7% | - |
+| 2 | 823 | 242 | 57 | 5.1% | 5 |
+| 3 | 869 | 217 | 42 | 3.7% | 4 |
+| 4 | 817 | 243 | 44 | 4.0% | 8 |
+| 5 | 852 | 221 | 40 | 3.6% | 8 |
+| 6 | 823 | 239 | 31 | 2.8% | 4 |
+
+Seasons 3-6: boss reviews 157 of 4438 (3.5%) plus 24 pro unit firings = 4.1%; seasons 2-6 4.4% (target 4.3%).
+Season 2 now 5.1% (was 8.2%); seasons 1-2 still run about 1.4x later seasons (founding draw independent of the
+season's mark, a one-off). Pro OC/DC unit firings 29 of 320 slot-seasons = 9.1% (data rule predicts ~10%; world
+games here are the tool's fixed-points test double). Real OC/DC 11.7% (11 of 94), so boss reviews of special
+teams coordinators and unit firings together sit a little under the real coordinator rate.

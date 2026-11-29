@@ -485,6 +485,47 @@
      "reason": "First load: tracker count, one independence group."
     }
    ]
+  },
+  {
+   "id": "F-assistant-review-0016",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL offensive and defensive coordinators fired by head coaches who stayed after the 2024 and 2025 seasons, against their unit's points per game: all 11 had a unit that did worse than the season before and 10 were below the league mean; of the 33 units (of 94) that were both below the mean and worse than the year before, 10 coordinators were let go, about 30 percent.",
+   "value": 0.3,
+   "unit": "ratio",
+   "validFor": "2025-2026 offseasons",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, coordinator firings against unit results, research/assistant-departures/coordinator-units.md (fired list from the strict Fox Sports and NFL.com tracker count of F-assistant-review-0015)",
+     "locator": "Rates, below the mean and worse",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-tracker-count",
+     "primary": false,
+     "quote": "below the mean and worse: 33 units, 10 fired, 30%",
+     "value": 0.3
+    },
+    {
+     "citation": "nflverse nfldata games.csv, every regular-season game score (https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv)",
+     "locator": "seasons 2023-2025, REG games, home_score/away_score",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-scores",
+     "primary": false,
+     "quote": "2024 DET 564 points for, 342 against in 17 games; 2025 DAL 471 for, 511 against",
+     "value": 0.3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Scores cross-checked: Lions 2024 564 points (SI and StatMuse agree with nflverse); StatsCrew player-scoring totals for Cowboys 2025 and 49ers 2024 agree within team points such as safeties. Either-tracker and parted-ways firings added: 15 of 15 worse than the year before, 13 of 33 = 39 percent. The old K7.6.1 game rule (3 points under the mean two seasons running) matched 1 of the 11. Small sample: two offseasons.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "First load: fired list from the tracker count, unit scores from nflverse (two groups)."
+    }
+   ]
   }
  ]
 }

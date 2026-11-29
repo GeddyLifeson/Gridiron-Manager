@@ -30,6 +30,12 @@
 //        nobody (about 1% a year). Real firings are far less predictable: 24 of 34 in the tally came after a
 //        winning year. The read error and the floor are fitted together to the tally's 4.3% and to its let-go
 //        rate after a losing year being about twice that after a winning one (research/assistant-departures).
+//   SR-8 offensive and defensive coordinators answer to their unit, not to the staff-work floor: a review below
+//        the floor reduces their role but does not end their deal; the K7.6.1 unit review (coaches.ts TO-32) lets
+//        them go. Every one of the 11 NFL offensive and defensive coordinators fired by head coaches who stayed
+//        after the 2024 and 2025 seasons had a unit that did worse than the year before (F-assistant-review-0016),
+//        while the work a boss grades them on (plan slice, coordinator public, staff management) sits at his
+//        neutral mark (SR-1). Special teams coordinators have no unit review and stay under the floor.
 import { stream } from '@gm/engine-core';
 import { boss as bossAi, profile } from '@gm/coach-ai';
 import type { JobRecord } from '@gm/schema';
@@ -112,6 +118,8 @@ export interface StandardEntry { readonly teamId: number; readonly job: string; 
 export interface JobStandard {
   area(family: string, x: number): number;
   overall(job: string, x: number): number;
+  /** The pooled spread of overalls every job is placed back onto. */
+  readonly pooled: Spread;
 }
 
 const meanOf = (a: Readonly<Record<string, number>>): number => { const v = Object.values(a); return v.reduce((s, x) => s + x, 0) / v.length; };
@@ -131,7 +139,7 @@ export function jobStandard(entries: readonly StandardEntry[]): JobStandard {
   const spreads = (m: Map<string, G>): Map<string, Spread> => new Map([...m].map(([k, g]) => [k, spreadOf(g.xs, g.teams.size)] as const));
   const famS = spreads(fam), jobS = spreads(job);
   const pa = spreadOf(allAreas), po = spreadOf(allOverall);
-  return { area: (f, x) => placed(x, famS.get(f), pa), overall: (j, x) => placed(x, jobS.get(j), po) };
+  return { area: (f, x) => placed(x, famS.get(f), pa), overall: (j, x) => placed(x, jobS.get(j), po), pooled: po };
 }
 
 /** S4.3.2 area ratings after the blame drift of a losing season (stranger trust, SR-2). */
@@ -153,6 +161,21 @@ export interface StaffReview {
  * family weights (SR-3), each area and the overall marked against the job's standard when one is given (SR-6),
  * the boss's read error on the overall (SR-7), then the S4.5.1 decision with last season's overall when it was the same boss.
  */
+/**
+ * SR-9 founding history: the staffs a world starts with did not all arrive this year. At the world's first review
+ * an assistant with no review on record (never the user, who starts his career that season) has worked last season under the same boss with chance
+ * `coach.foundingSameBossShare`; that season's overall is the boss's read of a holder drawn from the job's own spread
+ * (placed on the pooled scale, independent of this season's mark) plus the read error (SR-7). Without it the first
+ * review lets nobody go and the second meets a staff where almost every assistant has two seasons under one boss
+ * (93% against about 65% later), so it let go 8.2% against about 4% in later seasons.
+ */
+export function foundingLastOverall(standard: JobStandard, draws: bossAi.Draws): number {
+  return bossAi.clamp(standard.pooled.mean + standard.pooled.sd * draws.normal(), 0, 100) + draws.normal() * bossAi.B('season_read_sd');
+}
+
+/** SR-8: seats whose holder the unit review judges instead of the staff-work floor. */
+export const UNIT_JUDGED = new Set(['pos:offensive_coordinator', 'pos:defensive_coordinator']);
+
 export function reviewAssistant(b: bossAi.Boss, workerId: number, areasRaw: Readonly<Record<string, number>>, losingSeason: boolean, lastOverall: number | null, draws: bossAi.Draws, standard?: { readonly job: string; readonly of: JobStandard }): StaffReview {
   const trust = bossAi.B('trust_start_stranger');
   const drifted = driftedAreas(areasRaw, losingSeason);

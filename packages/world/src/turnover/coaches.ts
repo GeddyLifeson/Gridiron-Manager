@@ -2,8 +2,8 @@
 // step. Every week each AI head coach's decider updates his confidence from the games the public saw
 // (K8.3.1, `stakeholders.updateConfidence`); a game that leaves it below 30 brings an emergency review
 // (E4.3.1). On the first pass of a season, before the roster cycle (C4: coaching changes come before free
-// agency and the draft), the main review runs, coordinators whose units fell below the head coach's
-// standard for two seasons are let go (K7.6.1 rule 5), coaches retire or leave (E2.3.4 rule 4), owners and
+// agency and the draft), the main review runs, coordinators whose units fell below the competition
+// and below their own last season may be let go (K7.6.1 rule 5, TO-32), coaches retire or leave (E2.3.4 rule 4), owners and
 // athletic directors search for head coaches (K8.4.2), each new head coach brings former colleagues
 // (E2.3.4 rule 2) and reviews the staff he inherits (X8.4.1), and every open chair is filled inside first
 // or from the pool by the head coach's own search (X8.4.2, K7.6.1). Nobody reads a hidden coach value:
@@ -27,7 +27,7 @@ import * as pipeline from './pipeline.ts';
 import { offLadderStep, type OffLadderOptions } from './off-ladder.ts';
 import { userPermission } from './permission.ts';
 import { noteExit, noteReview, noteSeason, noteSigns } from './user-security.ts';
-import { bossJobOf, driftedAreas, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, type StandardEntry, type WorkTotals } from './staff-review.ts';
+import { bossJobOf, driftedAreas, foundingLastOverall, jobStandard, reviewAssistant, reviewingBoss, seasonAreas, UNIT_JUDGED, type StandardEntry, type WorkTotals } from './staff-review.ts';
 import { userTies, userWorkedSeasons } from './user-ties.ts';
 
 export const COACH_STATE = 'world.turnover.coaches';
@@ -83,8 +83,10 @@ interface CareerNote {
 export interface CoachState {
   readonly heads: Map<number, HeadState>;
   readonly careers: Map<number, CareerNote>;
-  /** Team id to seasons in a row its offense and its defense were below the head coach's standard. */
+  /** Old states only: seasons in a row a unit was below the standard (the rule before TO-32). Not read. */
   readonly units: Map<number, { offense: number; defense: number }>;
+  /** TO-32: each team's offense and defense last season, points per game against the competition mean (positive is better). Absent in older states. */
+  unitDev?: Map<number, { offense: number; defense: number }>;
   /** N2.6.1 public strength terms per team after last season, and the preseason total for this one. */
   readonly terms: Map<number, strength.StrengthTerms>;
   readonly total: Map<number, number>;
@@ -587,7 +589,15 @@ function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | unde
   });
 }
 
-/** K7.6.1 rule 5: a coordinator whose unit was below the head coach's standard for the starting seasons is let go. */
+/**
+ * K7.6.1 rule 5: a coordinator whose unit fell below the head coach's standard may be let go. TO-32: the standard
+ * is the unit's place against the competition and against its own last season. A unit that ended below the
+ * competition's mean (points scored per game for the offense, allowed for the defense) and worse than it did the
+ * season before puts its coordinator out with chance `coach.unitLetGoChance`. Read from real seasons (F-assistant-review-0016):
+ * every one of the 11 NFL offensive and defensive coordinators fired by head coaches who stayed after the 2024
+ * and 2025 seasons had a unit that did worse than the year before, 10 of them below the league mean, and 10 of
+ * the 33 units that were both were let go. The old rule (3 points under the mean two seasons running) matched 1 of the 11.
+ */
 function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
   const compMean = new Map<number, { pf: number; pa: number }>();
   for (const comp of c.world.competitions) {
@@ -595,16 +605,19 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     for (const id of comp.teamIds) { const l = lines.get(id); if (l) { pf += l.pf; pa += l.pa; g += l.games; } }
     if (g > 0) compMean.set(comp.id, { pf: pf / g, pa: pa / g });
   }
+  const dev = (c.st.unitDev ??= new Map());
   for (const t of [...c.world.teams].sort((a, b) => a.id - b.id)) {
     const l = lines.get(t.id), m = compMean.get(t.competitionId);
     const head = headJob(c, t.id);
-    if (!l || !m || l.games === 0 || !head || head.holderPersonId === null || head.holderPersonId === c.world.userPersonId) continue;
-    const u = c.st.units.get(t.id) ?? { offense: 0, defense: 0 };
-    u.offense = l.pf / l.games < m.pf - param('coach.unitBelowPoints') ? u.offense + 1 : 0;
-    u.defense = l.pa / l.games > m.pa + param('coach.unitBelowPoints') ? u.defense + 1 : 0;
-    c.st.units.set(t.id, u);
+    if (!l || !m || l.games === 0) continue;
+    // Points per game against the competition's mean, positive when better (more scored, fewer allowed).
+    const now = { offense: l.pf / l.games - m.pf, defense: m.pa - l.pa / l.games };
+    const before = dev.get(t.id);
+    dev.set(t.id, now);
+    if (!before || !head || head.holderPersonId === null || head.holderPersonId === c.world.userPersonId) continue;
     for (const side of ['offense', 'defense'] as const) {
-      if (!staffSearch.aiFiresAssistant(u[side], false)) continue;
+      if (!(now[side] < 0 && now[side] < before[side])) continue;
+      if (!stream(c.world.seed, STREAM_COACHES, ['unit_review', t.id, side, c.season]).chance(param('coach.unitLetGoChance'))) continue;
       const coord = jobsOf(c, t.id).find((j) => j.positionId === (side === 'offense' ? 'pos:offensive_coordinator' : 'pos:defensive_coordinator'));
       // A user coordinator answers to the head coach's standard like any other (K7.6.1 rule 5, K6.5.2).
       if (!coord || coord.holderPersonId === null || coord.holderPersonId === head.holderPersonId) continue;
@@ -613,22 +626,18 @@ function unitReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
       if (id === c.world.userPersonId) noteExit(c.world, { teamId: t.id, seatId: coord.id, rung: coord.rung, midSeason: false, role: 'coordinator' });
       else toPool(c, id);
       record(c, staffSearch.EVENT.fired, t.id, id, { seatId: coord.id, midSeason: false, ownerDemanded: false }, { kind: 'person', id });
-      u[side] = 0;
       bump(c, 'coordinator_fired');
+      bump(c, `coordinator_fired_${levelOfTeam(c.world, t.id)}`);
     }
   }
 }
 
-/**
- * S4.3.2 and S4.5.1 (K6.5.2): every assistant whose work was graded this season (the career staff work week,
- * through `b.workRecord`) is reviewed by his boss, the holder of the seat above. Two seasons under the same boss
- * below his standards floor and he is not renewed; one season below and his role is reduced. A head coach who is
- * the user decides his own staff on his screens, so his assistants are not reviewed here. See staff-review.ts.
- */
 function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
   const read = c.b.workRecord;
   if (!read) return;
   const seen = (c.st.workSeen ??= new Map());
+  // SR-9: the world's first review meets staffs with a past (founding history).
+  const founding = c.st.reviewLast === undefined;
   const last = (c.st.reviewLast ??= new Map());
   const u = c.world.userPersonId;
   // Pass 1: every assistant's season, so the job's standard (SR-6) reads the whole competition before anyone is judged.
@@ -667,7 +676,15 @@ function staffReviews(c: Cycle, lines: Map<number, SeasonLine>): void {
     const bossId = bossJob.holderPersonId;
     const prev = last.get(id);
     const boss = reviewingBoss(c.world, s.level, bossJob, bossId);
-    const r = reviewAssistant(boss, id, s.areas, s.losing, prev && prev.bossId === bossId ? prev.overall : null, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
+    let lastOverall = prev && prev.bossId === bossId ? prev.overall : null;
+    // The user starts his career this season, so he has no past season under this boss.
+    if (founding && !prev && id !== u) {
+      const h = stream(c.world.seed, STREAM_COACHES, ['staff_review_history', id]);
+      if (h.chance(param('coach.foundingSameBossShare'))) lastOverall = foundingLastOverall(standards.get(s.level)!, h);
+    }
+    const r0 = reviewAssistant(boss, id, s.areas, s.losing, lastOverall, stream(c.world.seed, STREAM_COACHES, ['staff_review', id, c.season]), { job: job.positionId, of: standards.get(s.level)! });
+    // SR-8: an offensive or defensive coordinator answers to his unit (unitReviews); a low review only reduces his role.
+    const r = r0.decision.kind === 'not_renewed' && r0.decision.reason === 'standards' && UNIT_JUDGED.has(job.positionId) ? { ...r0, decision: { kind: 'role_reduced' as const } } : r0;
     last.set(id, { bossId, overall: r.overall });
     if (id === u) noteReview(c.world, { season: c.season - 1, teamId: s.teamId, seatId: job.id, rung: job.rung, bossPersonId: bossId, areas: r.areas, overall: r.overall, decision: r.decision.kind });
     bump(c, `staff_review_${r.decision.kind}`);

@@ -204,6 +204,6 @@ for (let n = 1; n <= SEASONS; n++) {
   y.runOffseason();
   y.delegateWeek(); // the next season's first pass runs the coach offseason (reviews of the season just played)
   const d = caught[caught.length - 1] ?? {};
-  const pick = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith('staff_review_') || k === 'coordinator_fired'));
+  const pick = Object.fromEntries(Object.entries(d).filter(([k]) => k.startsWith('staff_review_') || k.startsWith('coordinator_fired')));
   console.log(JSON.stringify({ season: n, ms: Math.round(performance.now() - t), rowsRecorded: rows.length, digest: pick }));
 }
