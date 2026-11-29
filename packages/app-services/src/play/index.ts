@@ -1,8 +1,8 @@
 // The season session the browser app plays a season and its games through (handoff "Let the player start and play a game", item A).
 export { SeasonPlay, ALL_UNITS, contentKeyOfWorldTeam, type WorldTeams, type WorldSeasonOptions, type SeasonPlayOptions, type SeasonPlaySave, type SeatGame, type SeatGameMods, type GameHost, type SeasonToday, type StandingRow } from './season-session.ts';
 export {
-  createOtherGameRunner, inlinePool, workerPool, serveWeekWorker, jobOfContext,
-  type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress, type PoolWorker, type WorkerRequest, type WorkerReply,
+  createOtherGameRunner, createWorldGameRunner, inlinePool, workerPool, serveWeekWorker, jobOfContext,
+  type OtherGameJob, type WorldGameJob, type OtherGameResult, type WeekPool, type WeekProgress, type PoolWorker, type WorkerRequest, type WorkerReply,
 } from './other-games.ts';
 export { CareerYear, seasonSeedHex, type CareerYearOptions, type CareerYearSave, type CareerYearView } from './career-year.ts';
 export { encodePlain, decodePlain } from './plain.ts';
@@ -19,7 +19,14 @@ export { FootballDesk, bookContent, installUnits, normalPracticeDays, type Footb
 export { PlayDesignerDesk, type PlayDesignerDeskOptions, type PublishedPlay, type PlayDesignerSave } from './play-designer-desk.ts';
 export { DECISION_LOG_KEY, decisionLogOf, appendGameLog, gameLogOf, type DecisionLogStore, type StoredGameLog } from './decision-store.ts';
 export { encodeDeskValue, decodeDeskValue, DESK_SAVE_VERSION } from './desk-save.ts';
+// The staff work week (S3.1.1; gap audit 2026-11-29 item 1): every staff's duties graded against the season's film.
+export {
+  runStaffWorkWeek, userTasks, userForm, handIn, workRecordOf, staffWorkState, openWeek, filmWeek, STAFF_WORK_KEY,
+  type StaffWeekContext, type StaffWorkState, type SeasonFilm, type OpenWeek, type OpenTeamWeek, type UserWeek, type UserProduct, type FamilyRecord, type HandInResult,
+} from './staff-work-desk.ts';
 export { LiveSeat, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, type SeatDay, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
 export { LOCKER_ROOM_KEY, CRISIS_CATALOGUE, lockerRoomState, lockerRoomView, lockerRoomWeek, queueTalks, roomGameMods, halftimeTalk, crisisOptions, takeCrisisAct, applyOrders, userPowers, changeCaptains, captainsView, rosterStandings, type CaptainChange, type CaptainsView, CRISIS_ACTS, teamDisciplineNow, disciplineModelOf, type DisciplineModel, type RoomGameMods, giveTalks, talkMoraleNow, credibility, type QueuedTalks, type TalkRecord, type LockerRoomState, type LockerRoomView, type LockerWeek } from './locker-room.ts';
 export { electCaptains, standings as playerStandings, rosterTies, SLOT_OF_POSITION, type CaptainsRecord, type PlayerStanding } from './captains.ts';
 export { PLAYER_TALKS_KEY, CAREER_PROMISE_TYPES, playerTalksState, playerTalksWeek, talkTo, answerDemotion, meetingInputs, userSeat, roleOf, type PlayerTalksState, type TalkLog, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
+export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';

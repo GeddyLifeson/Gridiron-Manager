@@ -32,7 +32,8 @@ const BOUNCE = 'J9.3.1 punt touchback share 7.4% (J15); loose ball dead within 1
 const OP = 'J9.4.1 non-clean operation share (starting target 2%)';
 const FG = 'J9.4.2 acceptance 1: pro make table by distance (J15)';
 const WIND = 'J9.7.1 check value: 1.5 to 2.5 yd drift on a 45 yd field goal per 10 mph crosswind';
-const BLOCK = 'J9.4.3 block rates: punts 0.46%, field goals 1.95%, tries 0.72% (J15)';
+const BLOCK = 'J9.4.3 block rates: punts 0.46%, field goals 1.99%, tries 0.78% (nflverse 2022-2025; research/tuning/kick-blocks)';
+const BLOCK_BY_DIST = 'J9.4.3 FG block rate by distance 0-29 0.43%, 30-39 1.8%, 40-49 2.3%, 50-59 3.0%, 60+ 10% (nflverse and ESPN 2022-2025, research/tuning/kick-blocks)';
 const PUNT = 'J9.5.1 pro gross 47.3 yd, hang 4.40 to 4.44 s, touchbacks 7.4% (J15)';
 const KO = 'J9.6.1 kickoff result shares and touchback rate for the modelled rule set (J15)';
 const ONSIDE = 'J9.6.2 onside recovery 5.4% (2022 to 2024) and 9.6% (2025), small samples';
@@ -105,6 +106,10 @@ const ROWS: readonly ParamRow[] = [
   ['fg.accDecay', 0.12, 0.05, 0.25, '1/z', 'bible', 'J9.4.2', FG],
   ['fg.composureGain', 0.1, 0, 0.3, '1/z', 'assumption', 'J9.4.2', FG],
   ['fg.launchDeg', 35, 25, 45, 'deg', 'assumption', 'J9.4.2', WIND],
+  ['fg.launchPerYd', 0.6, 0, 0.8, 'deg/yd', 'assumption', 'J9.4.3', BLOCK_BY_DIST + '; a short kick goes up steeper than a long one (Burke 2010, Advanced NFL Stats)'],
+  ['fg.launchRefYd', 40, 30, 50, 'yd', 'assumption', 'J9.4.3', BLOCK_BY_DIST],
+  ['fg.launchMinDeg', 28, 20, 35, 'deg', 'assumption', 'J9.4.3', BLOCK_BY_DIST],
+  ['fg.launchMaxDeg', 45, 35, 55, 'deg', 'assumption', 'J9.4.3', BLOCK_BY_DIST],
   ['fg.dragPerYd', 0.009, 0.002, 0.015, '1/yd', 'assumption', 'J9.7.1', WIND],
   ['fg.postHitYd', 0.1, 0.03, 0.2, 'yd', 'assumption', 'J9.4.2', FG],
   // J9.4.3 blocks
@@ -113,6 +118,20 @@ const ROWS: readonly ParamRow[] = [
   ['block.puntSnapS', 0.75, 0.6, 0.9, 's', 'bible', 'J9.4.3', BLOCK],
   ['block.puntGetOffS', 1.30, 1.1, 1.5, 's', 'bible', 'J9.4.3', BLOCK],
   ['block.puntPerZS', 0.03, 0, 0.06, 's/z', 'bible', 'J9.4.3', BLOCK],
+  ['block.reachPerHeight', 1.33, 1.25, 1.4, 'ratio', 'assumption', 'J9.4.3', BLOCK + '; standing reach over height'],
+  ['block.leapYd', 0.6, 0.3, 1, 'yd', 'assumption', 'J9.4.3', BLOCK],
+  ['block.leapPerZYd', 0.08, 0, 0.2, 'yd/z', 'assumption', 'J9.4.3', BLOCK],
+  ['block.engagedReachYd', 1.2, 0, 1.6, 'yd', 'assumption', 'J9.4.3', BLOCK + '; reach a rusher still engaged with a protector loses'],
+  ['block.handHalfWidthYd', 0.5, 0.3, 0.8, 'yd', 'assumption', 'J9.4.3', BLOCK],
+  ['block.maxAlongYd', 12, 8, 16, 'yd', 'assumption', 'J9.4.3', STRUCT + ': no rusher beyond this distance from the foot can reach the kick'],
+  ['block.b0', -5, -8, 2, 'logit', 'assumption', 'J9.4.3', BLOCK],
+  ['block.b0Punt', -5, -8, 2, 'logit', 'assumption', 'J9.4.3', BLOCK],
+  ['block.clearPerYd', 3, 1, 12, 'logit/yd', 'assumption', 'J9.4.3', BLOCK],
+  ['block.latPerYd', 6, 2, 12, 'logit/yd', 'assumption', 'J9.4.3', BLOCK],
+  ['block.reboundAlongMin', -0.35, -0.8, 0, 'share', 'assumption', 'J9.4.3', BLOCK + '; blocked kick: along-kick speed share, low end'],
+  ['block.reboundAlongMax', 0.15, 0, 0.5, 'share', 'assumption', 'J9.4.3', BLOCK + '; blocked kick: along-kick speed share, high end'],
+  ['block.reboundLat', 0.3, 0, 0.6, 'share', 'assumption', 'J9.4.3', BLOCK + '; blocked kick: sideways speed share either way'],
+  ['block.reboundUpYps', 3, 0, 8, 'yd/s', 'assumption', 'J9.4.3', BLOCK + '; blocked kick: most upward speed'],
   // J9.5.1 punts
   ['punt.distMeanYd', 48.5, 40, 52, 'yd', 'assumption', 'J9.5.1', PUNT + '; open-field punts (own 40 or deeper) gross 50.5 (nflverse 2022-2024). J9.5.1 states 46, which was the league gross with short-field punts in it; this row is the open-field mean and punt.pinTargetYd shortens the rest'],
   ['punt.hangMeanS', 4.4, 3.8, 5, 's', 'bible', 'J9.5.1', PUNT],

@@ -2,7 +2,7 @@
 // the same world seed. Every value written to the record is class truth except the identity and body
 // fields the contract marks public (P3.2.2); no estimate is produced here (scouting is G-19).
 import { ATTRIBUTE_IDS, PersonRecord, type DeterministicMath, type RandomStream } from '@gm/schema';
-import { GROUPS, POSITION_RELEVANCE, RELEVANCE_OFFSET_ISS, profileOf, type ProfilePosition } from './catalogue.ts';
+import { ATTRIBUTE_RELEVANCE, GROUPS, POSITION_RELEVANCE, RELEVANCE_OFFSET_ISS, profileOf, type ProfilePosition } from './catalogue.ts';
 import { proProfile } from './profiles.ts';
 import {
   changeOfDirectionZ, drawAdultBody, durabilityMultiplier, physicalIss, youthBody, type BodyVector, type Tier,
@@ -12,7 +12,7 @@ import { drawTraitBlock, type PopulationGroup } from './traits.ts';
 import { AGE_GAP_ISS, TIER_CEILING_MEAN, interp, param } from './params.ts';
 import { clamp, normalInv } from './normal.ts';
 
-export const GENERATOR_VERSION = 'g17.1';
+export const GENERATOR_VERSION = 'g17.2';
 
 /** Stream names this module opens. Both are keyed so a person never depends on generation order (D13.2.1 step 1, X1.2.1 rule 6). */
 export const STREAM_GEN = 'person.gen';
@@ -174,7 +174,9 @@ export function generatePlayer(req: PlayerRequest, rnd: GeneratorRandom, names: 
     const rel = POSITION_RELEVANCE[position][group] ?? 'o';
     const groupCeiling = tb.mean + RELEVANCE_OFFSET_ISS[rel] + shift + tb.sd * (L * g + Math.sqrt(1 - L * L) * s.normal());
     for (const a of list) {
-      const c = clamp(groupCeiling + param('attributeOffsetSd') * s.normal(), 0, 100);
+      const own = ATTRIBUTE_RELEVANCE[position]?.[a as keyof typeof ATTRIBUTE_RELEVANCE[typeof position]];
+      const shiftOwn = own ? RELEVANCE_OFFSET_ISS[own] - RELEVANCE_OFFSET_ISS[rel] : 0;
+      const c = clamp(groupCeiling + shiftOwn + param('attributeOffsetSd') * s.normal(), 0, 100);
       const cur = clamp(c - gap + param('currentNoiseSd') * s.normal(), 0, c);
       ceilings[a] = r1(c);
       attributes[a] = Math.min(r1(cur), r1(c));
