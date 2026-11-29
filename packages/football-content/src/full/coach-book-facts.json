@@ -177,10 +177,10 @@
    "id": "F-playbook-0005",
    "level": "pro",
    "domain": "measured-rate",
-   "statement": "A gap-run offense calls outside zone far less than the league: the 2019 Giants ran it on 6% of rushes against 22.7% (0.26 times).",
-   "value": 0.26,
+   "statement": "The seven offenses that run outside zone least carry about half their share of the league's outside zone runs: 0.44 times their share of teams (7 of 32) in PFF charting (2022, weeks 1-9) and 0.56 times in NGS tracking (2026 to date). Value is the midpoint, 0.5. The single lowest team is lower: 0.26 (2019 Giants, PFF), 0.34 (2022 Raiders and Cardinals, PFF), 0.35 (2026 Patriots, NGS).",
+   "value": 0.5,
    "unit": "ratio",
-   "validFor": "2019",
+   "validFor": "2022, 2026",
    "sources": [
     {
      "citation": "PFF, Sam Monson, \"2020 NFL season preview: popular concepts in 2019\" (2020-07-27), pff.com/news/nfl-preview-2020-nfl-season-popular-concepts-2019",
@@ -192,8 +192,16 @@
      "quote": "just 6% of the Giants' rushes were outside zone calls"
     },
     {
+     "citation": "NFL Big Data Bowl 2025 release (NFL Football Operations, Kaggle; PFF charting columns in plays.csv, initial pass rushers in player_play.csv; 2022 regular season weeks 1-9, 136 games, 16124 plays; read from the Hugging Face mirror ameau01/Big-Data-Bowl-2025, plays.csv sha256 a103cbc3...); computed by the project",
+     "locator": "research/playbook-sources/bdb_pff.py and bdb_pff_output.txt (project files) (pff_runConceptPrimary on designed runs, n=6374; league outside zone 0.257; bottom seven LV, ARI, TB, BUF, PHI, NYG, NE hold 0.095 of league outside zone runs, 0.435 times 7/32; pooled rate 0.447 times; top seven 1.66 times, beside 0003)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "pff",
+     "primary": false
+    },
+    {
      "citation": "NFL Next Gen Stats, Next Gen Trends (nfl.com/stats/ngs/trends and the 32 team pages, run blocking concepts from player tracking), league history 2018-2026 and team rates 2026 to 2026-11-29; computed by the project",
-     "locator": "research/playbook-sources/ngs_runs.py and ngs_runs_output.txt (project files) (2026 to date: New England 0.107 and the Giants 0.154 outside zone against a league 0.304, 0.35 and 0.51 times; the four most gap-heavy offenses MIA, TEN, HOU, TB run it 0.57 to 0.91 times; league 2019 0.247)",
+     "locator": "research/playbook-sources/ngs_runs.py and ngs_runs_output.txt (project files) (2026 to date: bottom seven NE, NYG, LAR, TEN, CIN, HOU, DAL ran 302 of 2472 outside zone runs, 0.122, 0.558 times 7/32; lowest team New England 0.107 against a league 0.304, 0.35 times; league 2019 0.247)",
      "dateRead": "2026-11-29",
      "howRead": "dataset computed",
      "independenceGroup": "ngs",
@@ -202,12 +210,12 @@
    ],
    "status": "2 of 3",
    "usedBy": [],
-   "notes": "PFF: one team, one season. NGS tracking (second group) agrees on direction but not size: the lowest outside-zone offense in 2026 is at 0.35 times the league, and the most gap-heavy offenses still run outside zone 0.57 to 0.91 times as often, so 0.26 is an extreme case. NGS 2019 league outside zone 24.7% (PFF 22.7%).",
+   "notes": "Refit 2026-11-29 (was 0.26 from one team). The row first read the 2019 Giants as a gap offense, but PFF lists them among the four inside-zone leaders (46% of runs), so 0.26 was one extreme team, not a family. Defined now as the mirror of 0003 (seven most outside-zone offenses, 1.69 PFF 2019, 1.66 PFF 2022, 1.55 NGS 2026): the seven least. PFF (article and Big Data Bowl charting) is one group, NGS tracking the second; the two disagree by 0.12 on different seasons, so the midpoint is used. A third group is owed (Sports Info Solutions run concepts via Pro Football Reference, Marlon's PC browser).",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "2 of 3",
-     "reason": "Read 2026-11-29; NGS Next Gen Trends added 2026-11-29."
+     "reason": "Refit 2026-11-29 with PFF Big Data Bowl 2025 charting and NGS Next Gen Trends."
     }
    ]
   },
@@ -1101,29 +1109,38 @@
    "id": "F-playbook-0025",
    "level": "pro",
    "domain": "measured-rate",
-   "statement": "A defense uses about 10 distinct coverage-and-rush calls in a game (median; 7 to 14 for the middle 80% of team-games), and 7 of them cover 90% of its pass snaps (pro, 2022-2023). Coverage and rusher count only, so this is a floor on the calls a game plan carries.",
+   "statement": "A defense uses about 10 distinct coverage-and-rush calls in a game (median; 7 to 13 or 14 for the middle 80% of team-games), and 7 of them cover 90% of its pass snaps (pro, 2022-2023). Coverage and rusher count only, so this is a floor on the calls a game plan carries.",
    "value": 10,
    "unit": "calls",
    "validFor": "2022-2023",
    "sources": [
     {
      "citation": "NFL Next Gen Stats participation feed (nflverse-data release pbp_participation: defense_coverage_type, defense_man_zone_type, number_of_pass_rushers), 2022-2023 pass plays; computed by the project",
-     "locator": "research/playbook-sources/ngs_def.py and ngs_def_output.txt (project files) (coverage type x rushers 4-/5/6+, team-games with 20+ tagged pass snaps, n=1114)",
+     "locator": "research/playbook-sources/ngs_def.py and ngs_def_output.txt (project files) (coverage type x rushers 4-/5/6+, team-games with 20+ tagged pass snaps, n=1114: median 10, p10 7, p90 14; 7 calls for 90%)",
      "dateRead": "2026-11-29",
      "howRead": "dataset computed",
      "independenceGroup": "ngs",
      "primary": false,
      "value": 10
+    },
+    {
+     "citation": "NFL Big Data Bowl 2025 release (NFL Football Operations, Kaggle; PFF charting columns in plays.csv, initial pass rushers in player_play.csv; 2022 regular season weeks 1-9, 136 games, 16124 plays; read from the Hugging Face mirror ameau01/Big-Data-Bowl-2025, plays.csv sha256 a103cbc3...); computed by the project",
+     "locator": "research/playbook-sources/bdb_pff.py and bdb_pff_output.txt (project files) (pff_passCoverage in NGS-like buckets x initial pass rushers 4-/5/6+, team-games with 20+ dropbacks, n=265: median 10, p10 7, p90 13; 7 calls for 90%. Every PFF coverage label kept apart: median 11)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "pff",
+     "primary": false,
+     "value": 10
     }
    ],
-   "status": "1 of 3",
+   "status": "2 of 3",
    "usedBy": [],
-   "notes": "Not counted as sources because they give parts of a sheet, not a total: Coach Kou (Substack, 2023-10-30) \"In reality there are 8-12 3rd down calls per game\"; Illinois DC Aaron Henry (News-Gazette, 2024-10-26) called \"two calls on early downs, maybe three\" his smallest call sheet. Not yet used to cut defensive books: a front and pressure count per call is still owed.",
+   "notes": "Two charting providers with their own coverage tags (NGS, PFF) give the same median on different game sets. Not counted as sources because they give parts of a sheet, not a total: Coach Kou (Substack, 2023-10-30) \"In reality there are 8-12 3rd down calls per game\"; Illinois DC Aaron Henry (News-Gazette, 2024-10-26) called \"two calls on early downs, maybe three\" his smallest call sheet. Not yet used to cut defensive books: a front and pressure count per call is still owed.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "1 of 3",
-     "reason": "Computed and read 2026-11-29."
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29; PFF Big Data Bowl charting added 2026-11-29."
     }
    ]
   },
