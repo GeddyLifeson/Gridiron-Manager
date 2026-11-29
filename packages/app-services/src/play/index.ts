@@ -26,4 +26,5 @@ export {
 } from './staff-work-desk.ts';
 export { LiveSeat, seatDayOf, seatRoleOf, seatRulesOf, staffSeatsOf, keepForRole, mayMoveUnits, padFor, type SeatDay, type SeatWorldTables, type SeatRuleReader, type SeatSessionLike } from './gameday-seat.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
+export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';

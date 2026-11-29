@@ -30,6 +30,7 @@ import { runStaffWorkWeek, type StaffWeekContext, type UserWeek } from './staff-
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
+import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 
 export interface CareerYearOptions {
   /** The world after the history run (newgame `startCareer`). It is kept and changed in place. */
@@ -65,6 +66,8 @@ export interface CareerYearSave {
    * callers' own books all season (F14.1.1). Absent in saves from before coach books: those seasons use the starter book.
    */
   readonly bookCallers?: readonly turnover.TeamCallers[];
+  /** The user's cutdown requests on his club and the last cut's report (absent in saves from before the desk). */
+  readonly cutdown?: CutdownDeskSave;
 }
 
 /** What the office shows for the year: where the world and the season stand. */
@@ -111,6 +114,8 @@ export class CareerYear {
   scouting: ScoutingDesk = new ScoutingDesk();
   /** The user's own recruiting acts (T4, college careers). */
   recruiting: RecruitingDesk = new RecruitingDesk();
+  /** The user's cutdown requests on his club (M6.4). */
+  cutdown: CutdownDesk = new CutdownDesk();
   /** Practices and seat games folded into the scouting desk by the last pass. */
   private lastPass: { practices: readonly PracticeRecord[]; gamesSeen: number } = { practices: [], gamesSeen: 0 };
   /** The user's staff week graded at the last pass (S3.1.1), or null when he holds no seat with duties. */
@@ -129,6 +134,8 @@ export class CareerYear {
       livingWorld: true,
       // A college career's own program recruits through the user's desk, not as an AI program.
       recruitingUser: (w) => (turnover.levelOfTeam(w, this.seatTeamId) === 'college' && this.onSeatStaff() ? this.recruiting.binding(this.seatTeamId) : undefined),
+      // His cutdown requests on his own club, laid over the general manager's board (M6.4, L5.2.1).
+      cutdownUser: (w) => this.cutdown.binding(w, this.seatTeamId, this.onSeatStaff()),
       ...(o.worldContent ? { content: o.worldContent } : {}),
       // The seat's competition is played by the season session; its games are written in, not scheduled.
       // The base schedule reads a view of the world without it (its brackets read results it never scheduled).
@@ -199,6 +206,7 @@ export class CareerYear {
     if (save.scouting) y.scouting = ScoutingDesk.restore(save.scouting);
     if (save.recruiting) y.recruiting = RecruitingDesk.restore(save.recruiting);
     if (save.bookCallers) y.bindBooks(save.bookCallers);
+    if (save.cutdown) y.cutdown = CutdownDesk.restore(save.cutdown);
     return y;
   }
 
@@ -386,6 +394,7 @@ export class CareerYear {
     return { version: 1, seatTeamId: this.seatTeamId, world: encodePlain(loop.packWorld(this.world)), season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(),
       ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),
+      cutdown: this.cutdown.save(),
     };
   }
 }
