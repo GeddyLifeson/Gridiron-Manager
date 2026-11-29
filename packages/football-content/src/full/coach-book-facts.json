@@ -910,15 +910,82 @@
      "independenceGroup": "fox",
      "primary": false,
      "quote": "four run plays and six pass plays"
+    },
+    {
+     "citation": "Coach Vint (Rich Vint), \"Building a defensive call sheet to dominate\" (2025-06)",
+     "locator": "coachvint.blogspot.com/2025/06/building-defensive-call-sheet-to.html",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coachvint",
+     "primary": false,
+     "quote": "list our favorite calls. Typically we will have 2 or 3 calls we list."
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
-   "notes": "Missouri carries four runs and six passes for second and long, more than two; the floor is two.",
+   "notes": "Missouri carries four runs and six passes for second and long, more than two; the floor is two. Vint lists 2 or 3 calls per down-and-distance situation by hash. Coach Kou adds that a game has 8 to 12 third-down calls.",
    "statusHistory": [
     {
      "date": "2026-11-29",
-     "status": "2 of 3",
+     "status": "Verified",
+     "reason": "Read 2026-11-29; third source (Vint) read 2026-11-29."
+    }
+   ]
+  },
+  {
+   "id": "F-playbook-0024",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "College three-safety defenses lean on no single coverage: Clemson, Iowa State and Baylor each played four coverages for at least 60 early-down snaps in 2019 (LSU two); Iowa State's Cover 3 share moved 28.8% (2020), 41.6% (2021), 20s (2022) with Quarters the 2022 base; its 2023 calls were about 70% zone, 20% man.",
+   "value": 4,
+   "unit": "coverages",
+   "validFor": "2019-2023",
+   "sources": [
+    {
+     "citation": "PFF, Seth Galina, \"How the three-safety defense is taking over the Big 12 and beyond\" (2020-05-21)",
+     "locator": "pff.com/news/college-football-college-football-how-the-three-safety-defense-is-taking-over-the-big-12-and-beyond",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff-galina",
+     "primary": false,
+     "quote": "Clemson, Iowa State and Baylor each played four different coverages on early downs for at least 60 snaps last season. For reference, LSU played two.",
+     "value": 4
+    },
+    {
+     "citation": "MatchQuarters, Cody Alexander, \"Fitting the run from a 3-High defense\" (2023-07-31)",
+     "locator": "matchquarters.com/p/iowa-state-heacock-3-high-run-fits (free preview)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "matchquarters",
+     "primary": false,
+     "quote": "the Cover 3 percentages have fluctuated from 28.8% in '20 to 41.6% in '21, only to fall back to the 20s in '22"
+    },
+    {
+     "citation": "Coach Kou, \"Iowa State fitting the run from the 3 high defense with split field principles\" (Substack, 2024-07-18, 2023 season)",
+     "locator": "coachkoufootball.substack.com/p/iowa-state-fitting-the-run-from-the",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "coachkou",
+     "primary": false,
+     "quote": "they played approximately 70% zone and 20% man"
+    },
+    {
+     "citation": "Jordan Fox, Black 41 Flash Reverse, \"Tendencies: 2024 full-season defense\" (Nebraska charting)",
+     "locator": "black41flashreverse.substack.com/p/tendencies-2024-full-season-defense",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "black41",
+     "primary": false,
+     "quote": "Nebraska went above 21% usage of three-high structures in the first half of the year, almost doubling the total usage from 2023."
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "notes": "Used as the reason the three-safety family gets no single-coverage lean (its core already spans Cover 3, Quarters, Cloud and a safety creeper). Shell usage: Nebraska's 3-3-5 showed three-high structures on about 11% of plays in 2023 and over 21% in the first half of 2024 (one charter). MatchQuarters adds Baylor, a three-high Tite front, led the Big 12 in Cover 2. No FBS-wide three-safety coverage table was found (PFF, SIS and cfbstats searched 2026-11-29).",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
      "reason": "Read 2026-11-29."
     }
    ]

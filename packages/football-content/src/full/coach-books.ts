@@ -184,9 +184,11 @@ export const FAMILY_LEAN: Readonly<Record<string, FamilyLean>> = {
   },
   'family.def.three-safety': {
     core: ['def_cover3_match', 'def_cover4_quarters', 'def_cover3_cloud', 'def_creeper_safety_insert'],
+    // Three-safety defenses lean on no single coverage (four coverages at 60+ early-down snaps each, F-playbook-0024),
+    // so the family takes no coverage lean; its core spans Cover 3, Quarters, Cloud and a safety creeper.
     leans: [],
     kinds: {},
-    basis: { claim: 'College three-safety structure: no published usage shares found (searched 2026-11-29), so no lean is applied', status: 'Assumption', sources: [] },
+    basis: factBasis('F-playbook-0024'),
   },
 };
 
