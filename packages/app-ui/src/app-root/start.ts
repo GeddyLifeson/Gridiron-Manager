@@ -140,8 +140,11 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   const seat: SeatWorld = {
     world: live.world, teamId: s.seat.teamId, userPersonId: live.userPersonId, level: s.level,
     leagueRules: s.level === 'pro' ? c.proLeagueRules : c.collegeLeagueRules,
+    ruleSetId: s.ruleSetId, setDepthChart: (d) => sp.setDepthChart(d),
     ...(s.year ? { year: s.year } : {}),
   };
+  // The seat's games are played from the user's depth chart (the staff's opening chart until he edits it).
+  sp.setDepthChart(play.seatDepthOf(seat.world, seat.teamId));
   // One live seat per open game, built at kickoff from the sheet and the game's rule set (headset cap).
   let seatOf: { session: GameSession; seat: LiveSeat | null } | null = null;
   const liveSeat = (session: GameSession): LiveSeat | null => {
