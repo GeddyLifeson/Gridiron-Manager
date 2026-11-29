@@ -103,6 +103,8 @@ export function createInteract(): Interact {
   const freeNoted = new Uint8Array(SLOT_COUNT);
   /** `beaten[blocker * SLOT_COUNT + coverMan]`: this blocker's hold-up of this cover man is over for the play. */
   const beaten = new Uint8Array(SLOT_COUNT * SLOT_COUNT);
+  /** J9.4.3: this rusher has already slipped past a punt-shield protector this play (he is in space, at speed). */
+  const slipped = new Uint8Array(SLOT_COUNT);
   /** The play is a punt: the shield's protectors can whiff on their man (J9.4.3 protection breakdown). */
   let puntShield = false;
 
@@ -326,8 +328,8 @@ export function createInteract(): Interact {
     if (puntShield && pass && existing < 0 && beaten[b * SLOT_COUNT + best] === 0 && w.ball.kind === 'held') {
       const ib = w.slots[b]!.playerId, id = w.slots[best]!.playerId, sit = w.situation;
       const u = w.streams('contest', [sit.gameId, sit.playNumber, ib < id ? ib : id, ib < id ? id : ib, 'puntWhiff']).uniform();
-      if (u < q['interact.puntWhiffRate']!) {
-        beaten[b * SLOT_COUNT + best] = 1;
+      if (u < q[slipped[best] === 1 ? 'interact.puntWhiffPastRate' : 'interact.puntWhiffRate']!) {
+        beaten[b * SLOT_COUNT + best] = 1; slipped[best] = 1;
         // Past him as after a shed: he slips by the protector's body and no one can pick him up again at once.
         freeUntil[best] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S);
         w.emit({ type: 'detail', t: roundSimS((w.tick + 1) * TICK_S), code: 'protection.punt_whiff', playerIds: [ib, id], spot: null, value: null });
@@ -378,7 +380,7 @@ export function createInteract(): Interact {
     begin(w: TickWorld): void {
       p = tickResolverParams(w.params);
       open.length = 0; interior.length = 0; held.length = 0; countered.length = 0;
-      freeUntil.fill(-2147483648); everEngaged.fill(0); freeNoted.fill(0); beaten.fill(0);
+      freeUntil.fill(-2147483648); everEngaged.fill(0); freeNoted.fill(0); beaten.fill(0); slipped.fill(0);
     },
     run(w: TickWorld): void {
       if (w.tick < 0 || w.deadAtTick !== null || contests === null) return;
