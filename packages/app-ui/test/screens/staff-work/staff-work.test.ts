@@ -31,7 +31,7 @@ const report: StaffFormScreenView = { kind: 'tendency', dutyId: 'duty:tendency',
 const forms = (id: string) => (id === rows.dutyId ? rows : id === report.dutyId ? report : null);
 
 describe('staff work screen', () => {
-  const html = renderToStaticMarkup(createElement(StaffWorkScreen, { model, form: forms, onCommand: () => 'ok' }));
+  const html = renderToStaticMarkup(createElement(StaffWorkScreen, { model, form: forms, onCommand: () => 'ok' as const }));
   it('lists the week\'s tasks with due slot, hours and state, and the hours on his list', () => {
     expect(html).toContain('Opponent film breakdown');
     expect(html).toContain('G-4 08:00');
@@ -50,7 +50,7 @@ describe('staff work screen', () => {
     expect(html).toContain('waiting on the boss');
   });
   it('a tag form shows blank rows a page at a time with the tag vocabulary and no answers', () => {
-    const f = renderToStaticMarkup(createElement(StaffWorkScreen, { model, form: forms, onCommand: () => 'ok', openDuty: rows.dutyId }));
+    const f = renderToStaticMarkup(createElement(StaffWorkScreen, { model, form: forms, onCommand: () => 'ok' as const, openDuty: rows.dutyId }));
     expect(f).toContain('Rows 1 to 20 of 25');
     expect(f).toContain('Coverage after snap');
     expect(f).toContain('<option value="cover3">cover3</option>');
@@ -58,14 +58,14 @@ describe('staff work screen', () => {
     expect(f).toContain('Hand in');
   });
   it('a tendency report form lists the cells he may claim and keeps what he handed in', () => {
-    const f = renderToStaticMarkup(createElement(StaffWorkScreen, { model, form: forms, onCommand: () => 'ok', openDuty: report.dutyId }));
+    const f = renderToStaticMarkup(createElement(StaffWorkScreen, { model, form: forms, onCommand: () => 'ok' as const, openDuty: report.dutyId }));
     expect(f).toContain('Plays in the sample: 140');
     expect(f).toContain('offense:d1:run');
     expect(f).toContain('value="62"');
   });
   it('says so when the seat has no duties, and routes under its registry id', () => {
-    expect(renderToStaticMarkup(createElement(StaffWorkScreen, { model: null, form: forms, onCommand: () => 'ok' }))).toContain('no staff duties');
+    expect(renderToStaticMarkup(createElement(StaffWorkScreen, { model: null, form: forms, onCommand: () => 'ok' as const }))).toContain('no staff duties');
     expect(STAFF_WORK_SCREEN_ID).toBe('people.staff_work');
-    expect(typeof staffWorkRoute(() => model, forms, () => 'ok').render).toBe('function');
+    expect(typeof staffWorkRoute(() => model, forms, () => 'ok' as const).render).toBe('function');
   });
 });
