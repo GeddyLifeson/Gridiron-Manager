@@ -28,9 +28,10 @@ export const BOOK_MENTORS = 2;
 export type BookLevel = 'pro' | 'college';
 export type CallSide = 'offense' | 'defense';
 
-/** Pro or college book for a world level (lower college divisions use the college families and starter book). */
+/** The coach-population level of a world level (the population's own level list; anything else reads as college). */
 export function bookLevelOf(level: string): BookLevel {
-  return level === 'pro' ? 'pro' : 'college';
+  const known = profile.LEVELS as readonly string[];
+  return (known.includes(level) ? level : 'college') as BookLevel;
 }
 
 function drawFamily(weights: Readonly<Record<string, number>>, u: number): string {
