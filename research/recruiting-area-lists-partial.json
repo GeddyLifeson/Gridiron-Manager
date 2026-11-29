@@ -1,0 +1,407 @@
+{
+ "note": "Partial staff recruiting-territory lists found 2026-11-29 while testing whether home share depends on home talent (MA-94). None is complete, so none is pooled into recruiting-area-lists.json; Texas and Ohio State are fan or forum posts (low reliability), Tennessee covers the whole staff but in-state areas only (10 of 10 assistants hold a piece of Tennessee). Complete lists for Texas, Georgia, California and Ohio programs were not found outside paywalled pages.",
+ "lists": [
+  {
+   "program": "Texas",
+   "homeState": "TX",
+   "year": "2016 (forum thread started March 22, 2016)",
+   "publisher": "Hookem/HornFans forum thread (new-coaches-recruiting-assignments)",
+   "url": "https://hornfans.com/threads/new-coaches-recruiting-assignments.101792",
+   "dateRead": "2026-11-29",
+   "quote": "Perhaps the most important hire of the offseason, Gilbert will spend most of his time close to campus in Central Texas.",
+   "scope": "Partial: only the five newly hired 2016 assistants; returning assistants not listed. Fan-forum post, some details reported as rumor (\"we're hearing\", \"more than likely\").",
+   "pooled": false,
+   "crossCheck": [],
+   "assistants": [
+    {
+     "name": "Clay Jennings",
+     "position": "not stated (replaces Chris Vaughn)",
+     "areas": [
+      {
+       "text": "West Houston",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Anthony Johnson",
+     "position": "running backs",
+     "areas": [
+      {
+       "text": "Houston-area (East Houston, Golden Triangle, Piney Woods per page summary)",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Sterlin Gilbert",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "Central Texas",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Charlie Williams",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "Jay Norvell's old area in North Dallas",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Matt Mattox",
+     "position": "offensive line",
+     "areas": [
+      {
+       "text": "Joe Wickline's area out in West Texas and Fort Worth",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Tennessee",
+   "homeState": "TN",
+   "year": "2021 (published April 27, 2021)",
+   "publisher": "All for Tennessee (Caleb Calhoun)",
+   "url": "https://allfortennessee.com/2021/04/27/tennessee-football-assistant-in-state",
+   "dateRead": "2026-11-29",
+   "quote": "Certain major places have two coaches recruiting that area, and coaches often times recruit a couple of areas.",
+   "scope": "In-state Tennessee areas only for all 10 assistants; no out-of-state assignments given, so not a full geographic list.",
+   "pooled": false,
+   "crossCheck": [],
+   "assistants": [
+    {
+     "name": "Alex Golesh",
+     "position": "offensive coordinator, tight ends",
+     "areas": [
+      {
+       "text": "Nashville",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Rodney Garner",
+     "position": "defensive line",
+     "areas": [
+      {
+       "text": "Nashville",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Jerry Mack",
+     "position": "running backs",
+     "areas": [
+      {
+       "text": "Memphis",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tim Banks",
+     "position": "defensive coordinator",
+     "areas": [
+      {
+       "text": "Memphis",
+       "states": [
+        "TN"
+       ]
+      },
+      {
+       "text": "East and Middle Tennessee regions outside of Nashville",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Willie Martinez",
+     "position": "secondary",
+     "areas": [
+      {
+       "text": "East and Middle Tennessee (incl. Chattanooga, Murfreesboro)",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Brian Jean-Mary",
+     "position": "linebackers",
+     "areas": [
+      {
+       "text": "East and Middle Tennessee (incl. Chattanooga, Murfreesboro)",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Glen Elarbee",
+     "position": "offensive line",
+     "areas": [
+      {
+       "text": "purely East Tennessee portion of the state (Tri-Cities)",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Mike Ekeler",
+     "position": "outside linebackers, special teams",
+     "areas": [
+      {
+       "text": "purely East Tennessee portion of the state (Tri-Cities)",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kodi Burns",
+     "position": "wide receivers",
+     "areas": [
+      {
+       "text": "West Tennessee outside Memphis (Jackson area)",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Joey Halzle",
+     "position": "quarterbacks",
+     "areas": [
+      {
+       "text": "West Tennessee outside Memphis (Jackson area)",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "program": "Ohio State",
+   "homeState": "OH",
+   "year": "2015 (URL path dated 2015/02; page itself shows no date)",
+   "publisher": "Eleven Warriors forum (user post)",
+   "url": "https://www.elevenwarriors.com/forum/ohio-state-football/2015/02/50027/crootin-territory",
+   "dateRead": "2026-11-29",
+   "quote": "Tim Hinton: Florida, Southern Ohio, Tennessee",
+   "scope": "Partial and unofficial: a fan's own guess at assignments, with stated unknowns (Northeast Ohio, Illinois, the South outside Florida, the West) and overlaps. Low reliability.",
+   "pooled": false,
+   "crossCheck": [],
+   "assistants": [
+    {
+     "name": "Tim Hinton",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Southern Ohio",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Tennessee",
+       "states": [
+        "TN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Luke Fickell",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "Pennsylvania",
+       "states": [
+        "PA"
+       ]
+      },
+      {
+       "text": "Central Ohio",
+       "states": [
+        "OH"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Kerry Coombs",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "Cincinnati",
+       "states": [
+        "OH"
+       ]
+      },
+      {
+       "text": "Michigan",
+       "states": [
+        "MI"
+       ]
+      },
+      {
+       "text": "Indiana",
+       "states": [
+        "IN"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Zach Smith",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      },
+      {
+       "text": "Southern Virginia",
+       "states": [
+        "VA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Ed Warinner",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "New Jersey",
+       "states": [
+        "NJ"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Larry Johnson",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "DC",
+       "states": [
+        "DC"
+       ]
+      },
+      {
+       "text": "MD",
+       "states": [
+        "MD"
+       ]
+      },
+      {
+       "text": "Northern Virginia",
+       "states": [
+        "VA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Chris Ash",
+     "position": "not stated",
+     "areas": [
+      {
+       "text": "Illinois",
+       "states": [
+        "IL"
+       ]
+      },
+      {
+       "text": "Minnesota",
+       "states": [
+        "MN"
+       ]
+      },
+      {
+       "text": "Arkansas",
+       "states": [
+        "AR"
+       ]
+      },
+      {
+       "text": "Georgia",
+       "states": [
+        "GA"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tim Beck",
+     "position": "not stated (new hire)",
+     "areas": [
+      {
+       "text": "Texas",
+       "states": [
+        "TX"
+       ]
+      }
+     ]
+    },
+    {
+     "name": "Tony Alford",
+     "position": "not stated (new hire)",
+     "areas": [
+      {
+       "text": "Florida",
+       "states": [
+        "FL"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

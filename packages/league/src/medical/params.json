@@ -875,7 +875,7 @@
    "belongsTo": "league.medical",
    "basis": "assumption",
    "leaf": "D11.3.2",
-   "constrainedBy": "Spread of skill between people in the same chair. Test \"clinicians: profile spread\"",
+   "constrainedBy": "Spread of skill between people in the same chair. Soak 2026-11-29 (test \"clinic soak\"): club days out year-to-year r 0.02 at this value and 0.02-0.05 even at the 0.5 maximum, far under the real AGL r 0.29 (F-medcal-0002, Verified), so the persistence target bounds it only loosely; no source fixes the value itself (Assumption). Test \"clinicians: profile spread\"",
    "status": "starting"
   },
   {
@@ -911,7 +911,7 @@
    "belongsTo": "league.medical",
    "basis": "assumption",
    "leaf": "D11.3.1",
-   "constrainedBy": "Spread of caution not explained by traits. Test \"clinicians\"",
+   "constrainedBy": "Spread of caution not explained by traits. Soak 2026-11-29 (test \"clinic soak\"): club days out year-to-year r stays 0.02-0.05 from this value up to the 0.5 maximum, under the real AGL r 0.29 (F-medcal-0002); caution moves days out only through cautionShift (0.1), so this spread is not identified by club injury data (Assumption). Test \"clinicians\"",
    "status": "starting"
   },
   {
@@ -1084,14 +1084,14 @@
   },
   {
    "name": "league.medical.clinic.yieldBase",
-   "value": 0.6,
+   "value": 0.475,
    "min": 0,
    "max": 1,
    "unit": "probability",
    "belongsTo": "league.medical",
    "basis": "assumption",
    "leaf": "D11.3.3",
-   "constrainedBy": "Chance a person with no independence gives way when leaned on; scales with 1 - independence. Test \"clinicians\"",
+   "constrainedBy": "Calibrated to F-medcal-0013 (2 of 3: about 19% of collegiate athletic trainers report a coach played an athlete deemed medically out): a person of middle independence (0.6) gives way on 0.475 x 0.4 = 0.19 of presses. Proxy, not a per-press measure; no third group found 2026-11-29 (no peer-reviewed paper of the NATA 2019 survey). Test \"clinicians\"",
    "status": "starting"
   },
   {

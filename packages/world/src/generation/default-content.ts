@@ -120,6 +120,45 @@ export function makeHomeRegionSource(raw: RawContent): (s: RandomStream) => stri
   return (s) => regions[s.pick(weights)]!;
 }
 
+/**
+ * State a newcomer grew up in, weighted by where college players come from (G-18 hometowns: each state's
+ * players counted on 2010-2026 college rosters). Returns the postal code, the same code recruiting area
+ * pieces use. Players from outside the states (international, about 1.2% of known homes) are not drawn: a
+ * world person needs a state for recruiting areas and ties to read.
+ */
+export function makeHomeStateSource(raw: RawContent): (s: RandomStream) => string {
+  const table = raw.hometowns.states as Record<string, { players: number }>;
+  const states = Object.keys(table).filter((k) => table[k]!.players > 0).sort();
+  const weights = states.map((k) => table[k]!.players);
+  return (s) => states[s.pick(weights)]!;
+}
+
+/** Town a person grew up in ("City, ST"), drawn inside the state already drawn for him; null when none is drawn. */
+export type HometownSource = (state: string, s: RandomStream) => string | null;
+
+/**
+ * Hometown inside a state, weighted by where college players come from (G-18 hometowns: players counted per
+ * town on 2010-2026 college rosters). The table ships towns with at least TOWN_MIN players; the rest of the
+ * state's players (the tail) are drawn as no town, as the table's own rule says (the state only). A state the
+ * table does not hold (a founding person's broad region) gives no town. Same "City, ST" form as imported people.
+ */
+export function makeHometownSource(raw: RawContent): HometownSource {
+  const table = raw.hometowns.states as Record<string, { players: number; towns?: readonly (readonly [string, number, number, number])[] }>;
+  const byState = new Map<string, { names: string[]; weights: number[] }>();
+  for (const st of Object.keys(table).sort()) {
+    const row = table[st]!;
+    const towns = row.towns ?? [];
+    const shipped = towns.reduce((a, t) => a + t[1], 0);
+    byState.set(st, { names: [...towns.map((t) => `${t[0]}, ${st}`), ''], weights: [...towns.map((t) => t[1]), Math.max(0, row.players - shipped)] });
+  }
+  return (state, s) => {
+    const t = byState.get(state);
+    if (!t) return null;
+    const name = t.names[s.pick(t.weights)]!;
+    return name === '' ? null : name;
+  };
+}
+
 export interface DefaultContentInput {
   readonly pro: Pick<LevelSpec, 'rosterLimit' | 'seasonGames' | 'staffLimits'>;
   readonly college: Pick<LevelSpec, 'rosterLimit' | 'seasonGames' | 'staffLimits'>;

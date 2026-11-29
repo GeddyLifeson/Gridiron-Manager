@@ -28,6 +28,25 @@ export interface ConsoleConfig {
   /** The rest of the week's game plan, off the sheet: reachable in game by the playbook search (in-game.ts). */
   readonly pool?: Readonly<Partial<Record<Unit, readonly SheetEntry[]>>>;
   readonly table?: Table;
+  /**
+   * The boss's book gate (F14.1.1, F-first-hire-0004; world turnover/user-book.ts): the play and call ids he has
+   * learned of his head coach's book. A scrimmage call whose content id is not here cannot be sent. Absent or
+   * null: no gate (he is the head coach, or the host does not gate).
+   */
+  readonly learned?: ReadonlySet<string> | null;
+}
+
+/** The content id the book gate reads: the play of an offensive call, the call of a defensive one. Kicks and returns are not gated. */
+export function gatedContentId(e: SheetEntry): string | null {
+  const c = e.call as { readonly playContentId?: string | null; readonly callContentId?: string | null };
+  return c.playContentId ?? c.callContentId ?? null;
+}
+
+/** True when the book gate lets this entry be sent. */
+export function entryLearned(cfg: ConsoleConfig, e: SheetEntry): boolean {
+  if (!cfg.learned) return true;
+  const id = gatedContentId(e);
+  return id === null || cfg.learned.has(id);
 }
 
 /** I2.3.6: a queued next call, kept for one box of the sheet. */
@@ -254,6 +273,7 @@ function logged(s: ConsoleState, atMs: number, what: string, detail?: string): C
 function send(s: ConsoleState, atMs: number): StepResult {
   const e = selectedEntry(s);
   if (!s.open || !s.selected || !e) return { state: { ...s, notice: 'console.nothingSelected' }, commands: [], handled: true };
+  if (!entryLearned(s.cfg, e)) return { state: { ...s, notice: 'console.notLearned' }, commands: [], handled: true };
   const call: SentCall = {
     requestId: s.open.request.requestId, unit: s.selected.unit, entry: e, tags: s.tags, personnel: s.personnel, tempo: s.tempo,
     relay: s.relay, cadence: s.cadence, acceptedAtPlayClockTenths: playClockAt(s, atMs), committed: false,

@@ -27,7 +27,8 @@
   "review.hall.none": "No classes yet: the hall opens some seasons after a league is founded.",
   "review.rerun": "Rerun the past (new seed)", "review.change": "Change the length", "review.keep": "Keep this world",
   "confirm.lead": "Your coach, checked against this world.", "confirm.team": "Team", "confirm.team.none": "Choose a team",
-  "confirm.team.vacant": "{name} (open job)", "confirm.openOnly": "Open jobs only", "confirm.problems": "Fix before starting:",
+  "confirm.team.vacant": "{name} (open job)", "confirm.openOnly": "Open jobs only", "confirm.sandbox": "Sandbox world",
+  "confirm.sandbox.note": "The player designer stays open after the world starts. A sandbox career can never be certified.", "confirm.problems": "Fix before starting:",
   "confirm.notices": "Changed to fit the rules:", "confirm.back": "Back to the past", "confirm.start": "Start the career in {year}",
   "busy": "Working…", "error": "Something went wrong: {message}"
 }

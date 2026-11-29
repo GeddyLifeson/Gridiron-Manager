@@ -42,6 +42,13 @@ export interface SeasonPortHost {
    * coordinator keeps only his own unit on the console; any other seat below head coach calls nothing.
    */
   seatRole?(): ReturnType<typeof play.seatRoleOf>;
+  /**
+   * The user's own breakdown tags of the coming opponent (S3.3.1 rule 4), by play ref: the career year's
+   * `opponentTagsOf`. The seat's opponent study uses them as he entered them.
+   */
+  userTags?(opponentId: number): ReturnType<play.CareerYear['opponentTagsOf']>;
+  /** A live world person's name (players and coaches), or null with no world or no such person. */
+  personName?(personId: number): string | null;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -73,12 +80,14 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   let field: LiveField | null = null;
   // The desk's game week is the seat's next game: a new game gets the staff's fresh sheets, the same game keeps edits.
   const syncDesk = () => { if (host.football) { const g = sp.nextSeatGame(); host.football.prepare(g ? String(g.context.fixture.gameId) : null); } };
+  // The user's breakdown tags reach the staff's opponent study (S3.3.1 rule 4).
+  const loopOptions: weekLoop.WeekLoopOptions = host.userTags ? { userTags: (o) => host.userTags!(o) } : {};
   // The seat's week for the coming step, opened when the office first advances into it.
   let loop: weekLoop.SeatWeekLoop | null = null;
   const openLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     sp.advanceToGame();
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, loopOptions);
     return loop;
   };
   /** Runs the week to kickoff and hands the season its record. */
@@ -92,7 +101,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   const viewLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     if (sp.nextSeatGame() === null) return null;
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, loopOptions);
     return loop;
   };
   // An away week's trip: the seat's home venue to the home team's (a neutral site counts as the home team's venue).
@@ -235,7 +244,17 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
         .then(() => { closeLoop(); return sp.nextSeatGame() ? sp.delegateGameIn(pool, onProgress) : null; })
         .then(done);
     },
-    // PLACEHOLDER rosters have no names yet: a player is his jersey slot until generated people play (G-17).
-    names: () => ({ playerName: (id: number) => `#${id % 100}`, teamName: (side: 0 | 1) => sides[side] }),
+    // A player is his jersey number from the game's rosters, with his name when he is a live world person; a
+    // coach is his name, or his staff number with no world.
+    names: () => {
+      const jersey = new Map<number, number>();
+      for (const t of sp.gameInput?.teams ?? []) for (const p of t.players) jersey.set(p.playerId, p.jersey);
+      const playerName = (id: number) => {
+        const n = jersey.get(id), who = host.personName?.(id) ?? null;
+        const num = n === undefined ? `#${id % 100}` : `#${n}`;
+        return who ? `${num} ${who}` : num;
+      };
+      return { playerName, teamName: (side: 0 | 1) => sides[side], staffName: (id: number) => host.personName?.(id) ?? null };
+    },
   };
 }

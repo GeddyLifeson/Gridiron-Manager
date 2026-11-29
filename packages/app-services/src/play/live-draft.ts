@@ -43,15 +43,9 @@ interface Ctx {
   readonly power: gm.Power;
 }
 
-/** LD-02: the pick value chart from this year's pool (C7.5.1 rule 2 in spirit, until a soak chart ships). */
+/** LD-02: the pick value chart from this year's pool (the world's DT-05 chart, so the room and the world price alike). */
 export function poolChart(consensusGrades: readonly number[], slots: number): draft.PickValueChart {
-  const sorted = [...consensusGrades].sort((a, b) => b - a);
-  // The value of a slot is how far the consensus player expected there stands above the first player past the
-  // last slot (the replacement the club could still sign undrafted).
-  const floor = sorted[slots] ?? sorted[sorted.length - FIRST] ?? 0;
-  const lowest = liveParam('live_draft.chart_floor_value');
-  const samples = Array.from({ length: slots }, (_, i) => ({ overall: i + FIRST, value: Math.max(lowest, (sorted[i] ?? floor) - floor + lowest) }));
-  return draft.fitChart(samples, slots);
+  return turnover.poolChart(consensusGrades, slots, liveParam('live_draft.chart_floor_value'));
 }
 
 export class LiveDraftRoom {
@@ -123,11 +117,42 @@ export class LiveDraftRoom {
       stance: this.stance,
       gmVoiceWeight: liveParam('live_draft.gm_voice_weight'),
       insistsMade: this.insists,
+      beforePick: this.aiTrades(c),
     });
     if (this.stance !== null && r.state.log.length > this.s.log.length) this.stance = null;
     this.s = r.state;
     this.refreshOffers(c);
     return { awaitingUser: r.awaitingUser };
+  }
+
+  /**
+   * LD-09 (DT-01): AI clubs trade among themselves as each selection comes on the clock, by the world's rule, so a
+   * draft the user watches trades like the world's. The user's club is never a party (his offers are LD-06's).
+   */
+  private aiTrades(c: Ctx): (s: draft.DraftState) => draft.DraftState {
+    const g = this.grades(c);
+    const pool = this.s.available.concat(this.s.made.flatMap((m) => (m ? [m.personId] : [])));
+    const consensus = [...pool].sort((a, b) => g.publicGrade(b) - g.publicGrade(a) || a - b);
+    const boards = new Map<number, number[]>();
+    const board: turnover.DraftTradeBoard = {
+      rules: this.rules, order: this.s.order, consensus, chart: this.chart(c),
+      gradeOf: (club, id) => g.grade(club, id),
+      boardOf: (club) => {
+        let x = boards.get(club);
+        if (!x) { x = [...pool].sort((a, b) => g.grade(club, b) - g.grade(club, a) || a - b); boards.set(club, x); }
+        return x;
+      },
+      exclude: new Set([this.teamId]),
+    };
+    return (s) => {
+      const at = s.onClock;
+      if (at === null) return s;
+      const taken = new Set(s.made.flatMap((m) => (m ? [m.personId] : [])));
+      const t = turnover.aiTradeUp(board, { ledger: s.ledger, at, used: (k) => s.made[k] !== null, taken }, `a${this.season}-${at}`);
+      if (!t) return s;
+      const r = draft.tradeDuringDraft(s, t, s.nowSec, this.rules);
+      return r.ok ? r.state : s;
+    };
   }
 
   /** LD-04: an AI club takes this share of its pick clock (the middle rounds' clock as the measure). */

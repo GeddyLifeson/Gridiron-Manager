@@ -423,6 +423,109 @@
      "reason": "First load: derived from the assistant-departures tally, one independence group."
     }
    ]
+  },
+  {
+   "id": "F-assistant-review-0014",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Lower bound on NFL assistant coaches fired after the 2024 season by teams whose head coach stayed (25 teams), counted from league-wide news trackers: 16 to 20 of 572 to 597 assistant slots, 2.7 to 3.5 percent. Trackers list about half the firings a staff-box tally finds, so this is a floor that agrees with, but does not confirm, the 4.3 percent of F-assistant-review-0012.",
+   "value": 0.03,
+   "unit": "ratio",
+   "validFor": "2025 offseason",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, second count from league-wide coaching trackers (Fox Sports and NFL.com 2025 and 2026 NFL coaching trackers, Steelers Depot 2025 staff-size study), /mnt/project-files/research/assistant-departures-second-count-2026-11-29.md",
+     "locator": "Results, B. All assistants",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-tracker-count",
+     "primary": false,
+     "quote": "16/597 = 2.7% to 17/572 = 3.0%; with Panthers 20/572 = 3.5%.",
+     "value": 0.03
+    }
+   ],
+   "usedBy": [],
+   "notes": "Different source type and teams from 0012 (news trackers, all retained-head-coach teams vs Wikipedia staff boxes for 12 teams). Staff size from Steelers Depot 2025 (23.9 a team). Tracker completeness check: the trackers show 7 of the first tally's 14 firings on its 12 teams. All page reads are fetch summaries.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: tracker count, one independence group."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0015",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL coordinator slots (OC, DC, STC) fired after the season by teams whose head coach stayed, 2025 and 2026 offseasons (47 team-offseasons): 14 of 141 on both trackers, 9.9 percent a year (17 of 141, 12.1 percent, on either tracker).",
+   "value": 0.099,
+   "unit": "ratio",
+   "validFor": "2025-2026 offseasons",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, second count from league-wide coaching trackers (Fox Sports and NFL.com 2025 and 2026 NFL coaching trackers, Steelers Depot 2025 staff-size study), /mnt/project-files/research/assistant-departures-second-count-2026-11-29.md",
+     "locator": "Results, A. Coordinator slots",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-tracker-count",
+     "primary": false,
+     "quote": "Strict, fired on both trackers: 14/141 (8 in 2025, 6 in 2026) = 9.9%",
+     "value": 0.099
+    }
+   ],
+   "usedBy": [],
+   "notes": "Coordinators are let go at about twice the all-slot rate. In the game, coordinators are let go by both the boss review (S4.5.1) and the K7.6.1 unit review (coordinator_fired); this is the target for the two together. In-season firings excluded.",
+   "status": "1 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load: tracker count, one independence group."
+    }
+   ]
+  },
+  {
+   "id": "F-assistant-review-0016",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL offensive and defensive coordinators fired by head coaches who stayed after the 2024 and 2025 seasons, against their unit's points per game: all 11 had a unit that did worse than the season before and 10 were below the league mean; of the 33 units (of 94) that were both below the mean and worse than the year before, 10 coordinators were let go, about 30 percent.",
+   "value": 0.3,
+   "unit": "ratio",
+   "validFor": "2025-2026 offseasons",
+   "sources": [
+    {
+     "citation": "Gridiron Manager research, coordinator firings against unit results, research/assistant-departures/coordinator-units.md (fired list from the strict Fox Sports and NFL.com tracker count of F-assistant-review-0015)",
+     "locator": "Rates, below the mean and worse",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gm-tracker-count",
+     "primary": false,
+     "quote": "below the mean and worse: 33 units, 10 fired, 30%",
+     "value": 0.3
+    },
+    {
+     "citation": "nflverse nfldata games.csv, every regular-season game score (https://raw.githubusercontent.com/nflverse/nfldata/master/data/games.csv)",
+     "locator": "seasons 2023-2025, REG games, home_score/away_score",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-scores",
+     "primary": false,
+     "quote": "2024 DET 564 points for, 342 against in 17 games; 2025 DAL 471 for, 511 against",
+     "value": 0.3
+    }
+   ],
+   "usedBy": [],
+   "notes": "Scores cross-checked: Lions 2024 564 points (SI and StatMuse agree with nflverse); StatsCrew player-scoring totals for Cowboys 2025 and 49ers 2024 agree within team points such as safeties. Either-tracker and parted-ways firings added: 15 of 15 worse than the year before, 13 of 33 = 39 percent. The old K7.6.1 game rule (3 points under the mean two seasons running) matched 1 of the 11. Small sample: two offseasons.",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "First load: fired list from the tracker count, unit scores from nflverse (two groups)."
+    }
+   ]
   }
  ]
 }

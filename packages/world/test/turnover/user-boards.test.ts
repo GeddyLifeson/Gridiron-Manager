@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { COLLEGE_LOOKUP, NAMES, PRO_LOOKUP, loop, setup, testGamePort, testSchedule, trimmed } from '../fixtures.ts';
 import * as turnover from '../../src/turnover/index.ts';
+import * as compliance from '../../src/compliance/index.ts';
 
 const content = trimmed();
 const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP)(k);
@@ -57,8 +58,15 @@ describe('the user lists in the offseason moves (gmPolicy user)', () => {
     expect(turnover.draftPreview(g.w, g.binding, 'pro')).toBeNull(); // the moves ran
     const picks = movesOf(g.w, from, turnover.PLAYER_DRAFTED);
     const drafted = g.w.log.rows().slice(from).filter((e) => e.type === turnover.PLAYER_DRAFTED);
-    // The order is the preview's: overall pick n went to the club the preview put at n.
-    drafted.forEach((e) => expect(e.payload.team).toBe(pre.selections[(e.payload.overall as number) - 1]!.ownerClubId));
+    // The order is the preview's: overall pick n went to the club the preview put at n, or to whoever that pick
+    // was traded to during the draft (DT-01: AI clubs trade among themselves; the user's club never does here).
+    const owner = new Map(pre.selections.map((sel) => [sel.pickId, sel.ownerClubId]));
+    for (const t of g.w.log.rows().slice(from).filter((e) => e.type === turnover.DRAFT_PICK_TRADED)) {
+      expect([t.payload.team, t.payload.withTeam]).not.toContain(seat);
+      owner.set(pre.selections[(t.payload.overall as number) - 1]!.pickId, t.payload.team as number);
+      for (const id of String(t.payload.gave).split(',')) owner.set(id, t.payload.withTeam as number);
+    }
+    drafted.forEach((e) => expect(e.payload.team).toBe(owner.get(pre.selections[(e.payload.overall as number) - 1]!.pickId)));
     expect(drafted.filter((e) => !pre.pool.includes(e.subjects[0]!.id))).toEqual([]);
     // With final say every one of his picks is the top of his board still there.
     expect(picks.some(([t]) => t === seat)).toBe(true);
@@ -83,6 +91,24 @@ describe('the user lists in the offseason moves (gmPolicy user)', () => {
     // Players who retired before the market opened (D8.4.1, same step) were never there to sign.
     const stillPlaying = list.filter((id) => g.w.status.get(id) === 'active' && !g.w.outOfFootballSince.has(id));
     expect(followsList(signed, seat, stillPlaying)).toBe(true);
+  });
+
+  it('logs the user\'s early contacts as his own acts in the L8.2.5 pipeline when the market opens (TM-01)', () => {
+    let boards: turnover.UserBoards | null = null;
+    const g = build(() => boards);
+    loop.runSeason(g.w, g.sys, testSchedule);
+    const seat = turnover.draftPreview(g.w, g.binding, 'pro')!.selections[0]!.ownerClubId;
+    const other = g.w.teams.find((t) => t.id !== seat && turnover.levelOfTeam(g.w, t.id) === 'pro')!.id;
+    const user = g.w.rosters.get(seat)![0]!;
+    const target = g.w.rosters.get(other)![0]!;
+    g.w.userPersonId = user;
+    boards = { teamId: seat, earlyContacts: [target] };
+    const before = (g.w.systemState.get(compliance.COMPLIANCE_KEY) as { log: readonly { actor: { personId: number }; classId: string; knew: readonly number[] }[] } | undefined)?.log.length ?? 0;
+    loop.runWeek(g.w, g.sys);
+    const log = (g.w.systemState.get(compliance.COMPLIANCE_KEY) as { log: readonly { actor: { personId: number }; classId: string; knew: readonly number[] }[] }).log;
+    const mine = log.slice(before).filter((r) => r.actor.personId === user);
+    expect(mine.length).toBe(1);
+    expect(mine[0]!.knew).toEqual([user, target]);
   });
 
   it('leaves the world as it was when the user has no lists (history and off-screen hashes hold)', () => {

@@ -2,7 +2,7 @@
 // records, and "My development" (the current work-on card, patterns over the career, duty offers).
 // Draws read-model data only; holds no football logic. Prerequisites are shown, never enforced.
 import TEXT from './text.json';
-import { SCHOOL_TABS, type Accuracy, type DrillsData, type DevelopmentPage, type MapCourse, type SchoolData, type SchoolTab, type WorkOnCard } from './types.ts';
+import { SCHOOL_TABS, type Accuracy, type DrillsData, type DevelopmentPage, type KneelAnswer, type KneelDrill, type MapCourse, type SchoolData, type SchoolTab, type WorkOnCard } from './types.ts';
 
 const STRINGS: Record<string, string> = (TEXT as { strings: Record<string, string> }).strings;
 
@@ -46,7 +46,34 @@ function AccuracyList({ rows }: { rows: Accuracy[] }) {
   return <ul>{rows.map((r) => <li key={r.key}>{st('school.drill.accuracy', { key: r.key, correct: r.correct, n: r.n })}</li>)}</ul>;
 }
 
-function Drills({ d }: { d: DrillsData }) {
+const clock = (s: number): string => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+
+/** The kneel-down card (N5.3.3): answer, then the worked answer step by step. */
+export function KneelCardView({ drill, onAnswer }: { drill: KneelDrill; onAnswer?: (a: KneelAnswer) => void }) {
+  const c = drill.card, last = drill.last;
+  return (
+    <div className="gm-school-kneel" data-problem={c.id}>
+      <p>{st('school.kneel.card', { clock: clock(c.clockS), down: c.down, to: c.opponentTimeouts, per: c.timeoutsPerHalf })}</p>
+      {c.pastTwoMinute ? <p>{st('school.kneel.past_two')}</p> : <p>{st('school.kneel.before_two')}</p>}
+      <p>{st('school.kneel.question')}</p>
+      <div className="gm-school-kneel-answers">
+        {Array.from({ length: 5 - c.down }, (_, i) => i + 1).map((k) => (
+          <button key={k} type="button" data-answer={`yes-${k}`} onClick={() => onAnswer?.({ canKneelOut: true, kneels: k })}>{st('school.kneel.yes', { k })}</button>
+        ))}
+        <button type="button" data-answer="no" onClick={() => onAnswer?.({ canKneelOut: false, kneels: 0 })}>{st('school.kneel.no')}</button>
+      </div>
+      {last && (
+        <section className="gm-school-kneel-review" data-correct={last.correct}>
+          <h4>{st(last.correct ? 'school.kneel.right' : 'school.kneel.wrong', { id: last.problem.id })}</h4>
+          <p>{last.plan.canKneelOut ? st('school.kneel.answer_yes', { k: last.plan.kneels }) : st('school.kneel.answer_no', { left: clock(last.plan.clockLeftS) })}</p>
+          <ol>{last.plan.steps.map((s) => <li key={s.down}>{st(`school.kneel.step.${s.stop}`, { down: s.down, at: clock(s.clockAtSnap), after: clock(s.clockAfterPlay), next: clock(s.clockAtNextSnap) })}</li>)}</ol>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function Drills({ d, kneel, onKneel }: { d: DrillsData; kneel?: KneelDrill; onKneel?: (a: KneelAnswer) => void }) {
   return (
     <div className="gm-school-drills">
       <section data-drill="call_speed"><h3>{st('school.drill.call_speed')}</h3>
@@ -57,7 +84,7 @@ function Drills({ d }: { d: DrillsData }) {
         {d.recognition.mostMissed && <p>{st('school.drill.most_missed', { key: d.recognition.mostMissed })}</p>}
       </section>
       <section data-drill="protection"><h3>{st('school.drill.protection')}</h3><AccuracyList rows={d.protection} /></section>
-      <section data-drill="clock"><h3>{st('school.drill.clock')}</h3><AccuracyList rows={d.clock} /></section>
+      <section data-drill="clock"><h3>{st('school.drill.clock')}</h3><AccuracyList rows={d.clock} />{kneel && <KneelCardView drill={kneel} onAnswer={onKneel} />}</section>
     </div>
   );
 }
@@ -96,9 +123,11 @@ export interface SchoolScreenProps {
   data: SchoolData;
   onTab: (tab: SchoolTab) => void;
   onOpenLesson?: (lessonId: string) => void;
+  /** Answers the kneel-down card (N5.3.3); the host grades and records it. */
+  onKneel?: (a: KneelAnswer) => void;
 }
 
-export function SchoolScreen({ tab, data, onTab, onOpenLesson }: SchoolScreenProps) {
+export function SchoolScreen({ tab, data, onTab, onOpenLesson, onKneel }: SchoolScreenProps) {
   return (
     <div className="gm-school">
       <div role="tablist" aria-label={st('school.tabs')}>
@@ -106,7 +135,7 @@ export function SchoolScreen({ tab, data, onTab, onOpenLesson }: SchoolScreenPro
       </div>
       <p className="gm-school-progress">{st('school.progress', { passed: data.map.passed, total: data.map.total, mastered: data.map.mastered })}</p>
       {tab === 'lessons' && data.map.courses.map((c) => <Course key={c.id} course={c} onOpenLesson={onOpenLesson} />)}
-      {tab === 'drills' && <Drills d={data.drills} />}
+      {tab === 'drills' && <Drills d={data.drills} kneel={data.kneel} onKneel={onKneel} />}
       {tab === 'development' && <Development dev={data.development} current={data.current} onOpenLesson={onOpenLesson} />}
       <p className="gm-school-note">{st('school.no_benefit')}</p>
     </div>
