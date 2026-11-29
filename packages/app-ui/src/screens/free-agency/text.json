@@ -23,6 +23,8 @@
     "fa.phase.before_window": "Before the negotiating window. Talking to other clubs' players now is tampering.",
     "fa.phase.negotiating_window": "Negotiating window: your front office may talk to agents. Nothing can be signed until the league year opens.",
     "fa.phase.open": "The league year is open. Contracts can be signed.",
+    "fa.advance.before_window": "Close the tag window: open the negotiating window",
+    "fa.advance.negotiating_window": "Open the new league year",
     "fa.firstWave": "First wave: the top players are going fast.",
     "fa.authority.decide": "You have final say on contracts. Your offers are the club's offers.",
     "fa.authority.delegated": "Your personnel man is handling contracts for you. The results are still yours.",

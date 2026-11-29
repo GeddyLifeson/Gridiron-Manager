@@ -151,11 +151,24 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   let seatOf: { session: GameSession; seat: LiveSeat | null } | null = null;
   const liveSeat = (session: GameSession): LiveSeat | null => {
     if (seatOf?.session === session) return seatOf.seat;
-    const day = seatRole() === null || seatRole() === 'head_coach' ? null : play.seatDayOf(live.world, seat.teamId, live.userPersonId, play.seatRulesOf(session.rules));
-    seatOf = { session, seat: day ? new play.LiveSeat(day, session.situation().gameId) : null };
+    const rules = play.seatRulesOf(session.rules);
+    const day = seatRole() === null || seatRole() === 'head_coach' ? null : play.seatDayOf(live.world, seat.teamId, live.userPersonId, rules);
+    seatOf = { session, seat: day ? new play.LiveSeat(day, session.situation().gameId, { rules }) : null };
     return seatOf.seat;
   };
-  return { ...hub, seatWorld: () => seat, liveSeat };
+  // The seat game's graded records go into the career when the game is finished (S5.5.1, `career.seat.records`),
+  // before the season moves, so the season line and the career report read them after a reload.
+  const keepSeat = (session: GameSession): void => {
+    const ls = liveSeat(session);
+    if (!ls || !session.final) return;
+    play.appendSeatGame(live.world, { gameId: session.situation().gameId, seasonYear: s.seasonYear, role: ls.role, records: ls.finish(session) });
+  };
+  const seatSeasonLine = (session: GameSession) => {
+    const ls = liveSeat(session);
+    return ls ? play.seatSeasonLine(live.world, s.seasonYear, ls.role, ls.finish(session)) : null;
+  };
+  const finishGame: CareerPort['finishGame'] = (session, p) => { keepSeat(session); return hub.finishGame(session, p); };
+  return { ...hub, finishGame, seatWorld: () => seat, liveSeat, seatSeasonLine };
 }
 
 /** The new-game picker's seat world is the whole generated world; a bare team list is not. */

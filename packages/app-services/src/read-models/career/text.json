@@ -199,5 +199,9 @@
  "reason.season_below": "A season worse than people expected",
  "reason.postseason_win": "A postseason win",
  "reason.championship": "A championship",
- "reason.fired_for_results": "Let go after results fell short"
+ "reason.fired_for_results": "Let go after results fell short",
+ "reason.win": "Games won",
+ "reason.loss": "Games lost",
+ "reason.unit_top_five": "A unit in the top five of the league",
+ "reason.assistant_hired_up": "A former assistant hired to a bigger job"
 }

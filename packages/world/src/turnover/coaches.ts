@@ -565,7 +565,7 @@ function userSeason(c: Cycle, teamId: number, h: HeadState, l: SeasonLine | unde
   const team = c.world.teams.find((t) => t.id === teamId);
   if (!team) return;
   noteSeason(c.world, {
-    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD,
+    season: c.season - 1, teamId, competitionId: team.competitionId, rung: mine.rung, headCoach: mine.positionId === HEAD, side: sideOf(mine),
     games: l.games, wins: l.wins, expectedWins: h.expected, postseasonWins: l.postWins, title: l.title,
   });
 }

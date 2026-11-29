@@ -6,6 +6,7 @@ export const ELIGIBILITY_ENDED = 'eligibility_ended';
 export const PLAYER_DRAFTED = 'player_drafted';
 export const PLAYER_SIGNED = 'player_signed';
 export const LEFT_UNSIGNED = 'left_unsigned';
+export const PLAYER_TERMS = 'player_terms_agreed';
 
 const CONSUMERS = ['world.turnover', 'front-office.gm', 'league.history'];
 
@@ -18,6 +19,8 @@ export const TURNOVER_EVENT_TYPES: readonly EventTypeDef[] = [
   { id: PLAYER_DRAFTED, family: 'roster', payloadSchema: { round: 'number', overall: 'number', team: 'number' }, witnessRule: 'public', lineTemplate: 'event.player_drafted', harmClass: 'none', importedAllowed: true, minTier: 3, consumers: CONSUMERS, compactable: true },
   // C8, M4, T4: a signing. `kind` is undrafted, free_agent, recruit or walk_on.
   { id: PLAYER_SIGNED, family: 'roster', payloadSchema: { kind: 'string', team: 'number' }, witnessRule: 'public', lineTemplate: 'event.player_signed', harmClass: 'none', importedAllowed: true, minTier: 3, consumers: CONSUMERS, compactable: true },
+  // C8.2.1, C8.1.1, Art. 10: terms the user's club set for a player (window agreement, tag, tender, new deal); the contracts step opens them.
+  { id: PLAYER_TERMS, family: 'roster', payloadSchema: { kind: 'string', team: 'number', termsApyCents: 'number', termsYears: 'number', termsGuaranteedYears: 'number' }, witnessRule: 'public', lineTemplate: 'event.player_terms_agreed', harmClass: 'none', importedAllowed: true, minTier: 3, consumers: CONSUMERS, compactable: true },
   // X12.1.2: no team wanted him for the set number of cycles; he leaves football ("not wanted", D8.4.1 path 1).
   { id: LEFT_UNSIGNED, family: 'career', payloadSchema: { cycles: 'number' }, witnessRule: 'none', lineTemplate: 'event.left_unsigned', harmClass: 'none', importedAllowed: true, minTier: 3, consumers: CONSUMERS, compactable: false },
 ];
