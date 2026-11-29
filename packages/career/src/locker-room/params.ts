@@ -12,7 +12,7 @@ export const LOCKER_ROOM_MODULE = 'career.locker_room';
 /** A seeded uniform draw in [0, 1). Callers pass an engine-core stream (career may not import engine-core). */
 export type Draw = () => number;
 
-type Row = readonly [name: string, value: number, min: number, max: number, unit: string, basis: 'bible' | 'assumption', leaf: string];
+type Row = readonly [name: string, value: number, min: number, max: number, unit: string, basis: 'bible' | 'assumption', leaf: string, source?: string];
 
 const ROWS: readonly Row[] = [
   // L2.2.1 captains
@@ -66,7 +66,7 @@ const ROWS: readonly Row[] = [
   ['specialist.tryoutTrust', -10, -30, 0, 'trust', 'bible', 'L2.3.2'],
   ['specialist.kickConfidenceEffect', 0, 0, 0, 'ratio', 'bible', 'L2.3.2 (kick_confidence_effect default 0, no evidence)'],
   // L2.5.1 players-only meetings and public complaints
-  ['trouble.meeting.losingStreak', 3, 1, 10, 'games', 'bible', 'L2.5.1; Conflict with news reports: players-only meetings after 1 loss (Dolphins 2025, Bengals defense), 4 (Falcons 2015) and 6 (Cowboys); no frequency data (research/locker-room-talk-sources-2026-11-29.md (project research file, 2026-11-29) item 10)'],
+  ['trouble.meeting.losingStreak', 2, 1, 10, 'games', 'bible', 'L2.5.1', 'bible said 3; tally of 35 reported players-only meetings (27 NFL, 8 FBS; research/players-only-meetings-tally-2026-11-29.md): streak before the meeting 1:16, 2:8, 3:6, 4:2, 5:2, 6+:1, median 2, mean 2.11, 31% at 3 or more. Set to the median. Reports only, no denominator (no rate per streak): the streaks are from Wikipedia season logs, 18 of 35 cross-checked in the article'],
   ['trouble.meeting.captainInfluenceAbove', 70, 0, 100, 'influence', 'bible', 'L2.5.1'],
   ['trouble.meeting.positiveTrustAbove', 55, 0, 100, 'trust', 'bible', 'L2.5.1'],
   ['trouble.meeting.warningTrustBelow', 40, 0, 100, 'trust', 'bible', 'L2.5.1'],
@@ -183,9 +183,9 @@ const ROWS: readonly Row[] = [
 export const PARAMS: ParamFile = {
   module: LOCKER_ROOM_MODULE,
   version: 'g45.1',
-  params: ROWS.map(([name, value, min, max, unit, basis, leaf]): TuningParam => ({
+  params: ROWS.map(([name, value, min, max, unit, basis, leaf, source]): TuningParam => ({
     name: `${LOCKER_ROOM_MODULE}.${name}`, value, min, max, unit, belongsTo: LOCKER_ROOM_MODULE, basis, leaf,
-    constrainedBy: basis === 'bible' ? `${leaf} acceptance (design starting value, no quantitative source)` : `${leaf} (assumption, needs research or Marlon's approval)`,
+    constrainedBy: source ? `${leaf}: ${source}` : basis === 'bible' ? `${leaf} acceptance (design starting value, no quantitative source)` : `${leaf} (assumption, needs research or Marlon's approval)`,
     status: 'starting',
   })),
 };
