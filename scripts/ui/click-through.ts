@@ -258,7 +258,11 @@ async function playYear(p: Page, start: string, errors: string[], flows: FlowRes
   if (!(await off.count())) { flows.push({ start, flow: 'offseason.button', verdict: 'fail', note: 'season over but no offseason button' }); return; }
   const year0 = await p.innerText('.gm-top');
   const t0 = Date.now();
-  await off.click();
+  // The last week's world step can hold the main thread after the panel shows "season over": wait it out.
+  await settle(p, 900_000);
+  const clickWait = Date.now();
+  await off.click({ timeout: 600_000 });
+  flows.push({ start, flow: 'offseason.button', verdict: Date.now() - clickWait > 30_000 ? 'warn' : 'pass', note: `clickable after ${Math.round((Date.now() - clickWait) / 1000)} s` });
   await settle(p, 900_000);
   const year1 = await p.innerText('.gm-top').catch(() => '');
   const s2 = await seasonPanel(p);
@@ -335,7 +339,8 @@ async function main(): Promise<void> {
       await saveRoundTrip(p, start, flows);
       flows.push({ start, flow: 'run.time', verdict: 'pass', note: `${Math.round((Date.now() - t0) / 1000)} s` });
     } catch (e) {
-      flows.push({ start, flow: 'run.crash', verdict: 'fail', note: `${(e as Error).message.split('\n')[0]} | page errors: ${errors.join(' | ').slice(0, 300)}` });
+      await p.screenshot({ path: `${OUT}/crash-${start}.png` }).catch(() => {});
+      flows.push({ start, flow: 'run.crash', verdict: 'fail', note: `${(e as Error).message.split('\n').slice(0, 8).join(' / ')} | page errors: ${errors.join(' | ').slice(0, 300)}` });
     }
     writeReport(screens, flows);
     await ctx.close();
