@@ -414,7 +414,7 @@ describe('corrections between series live', () => {
     expect(seat.corrEffects.every((e) => e.right && e.factor < 1)).toBe(true);
     // The corrections are in force for every later snap: true values the engine reads (PlayInput.repeat), never on a call.
     const m = seat.repeat()!;
-    expect(m['1']).toEqual([{ kind: 'lost_pass_block', factor: seat.corrEffects[0]!.factor, add: 0 }]);
+    expect(m['1']).toEqual([{ kind: 'lost_pass_block', factor: seat.corrEffects[0]!.factor }]);
     expect(m['3']![0]!.kind).toBe('mental_communication');
     expect(m['2']).toBeUndefined();
     const d = { requestId: 9, type: 'snapping_call', snappingCall: { unit: 'offense', players: [{ playerId: 1, role: 'LT' }] } } as never;
@@ -425,13 +425,13 @@ describe('corrections between series live', () => {
 describe('corrections in force by player (repeatMap)', () => {
   it('is null when no correction changes anything', () => {
     expect(repeatMap([])).toBeNull();
-    expect(repeatMap([{ playerId: 7, kind: 'foul_dpi', factor: 1, add: 0, correctionId: 'b', right: false }])).toBeNull();
+    expect(repeatMap([{ playerId: 7, kind: 'foul_dpi', factor: 1, correctionId: 'b', right: false }])).toBeNull();
   });
   it('lists each man\'s corrections, in the order given', () => {
     expect(repeatMap([
-      { playerId: 7, kind: 'tackle_missed', factor: 0.8, add: 0, correctionId: 'a', right: true },
-      { playerId: 7, kind: 'foul_dpi', factor: 1, add: 0.02, correctionId: 'b', right: false },
-    ])).toEqual({ '7': [{ kind: 'tackle_missed', factor: 0.8, add: 0 }, { kind: 'foul_dpi', factor: 1, add: 0.02 }] });
+      { playerId: 7, kind: 'tackle_missed', factor: 0.8, correctionId: 'a', right: true },
+      { playerId: 7, kind: '*', factor: 1.572, correctionId: 'b', right: false },
+    ])).toEqual({ '7': [{ kind: 'tackle_missed', factor: 0.8 }, { kind: '*', factor: 1.572 }] });
   });
 });
 

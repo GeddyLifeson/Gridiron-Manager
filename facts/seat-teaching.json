@@ -244,7 +244,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "Row value 0.25 is the mean of the two meta-analytic estimates (0.264, 0.24), computed. Gray 2004 supports the direction (skill-focused attention raises errors in skilled batters) with no pooled size in the abstract. Not yet used by a param: the model's hesitant add is an absolute chance, and this is an effect size; converting it needs hesitancy as an odds ratio above 1 (handoff). Direction-only support (no comparable number, so not counted as sources): Gray R. Attending to the execution of a complex sensorimotor skill: expertise differences, choking, and slumps. J Exp Psychol Appl 2004;10(1):42-54 (https://consensus.app/papers/details/w:a122104d-9c7e-45fe-965f-888e7e7010ba/): \"The skill-focused dual task increased batting errors and movement variability for experts but had no significant effect on novices.\".",
+   "notes": "Row value 0.25 is the mean of the two meta-analytic estimates (0.264, 0.24), computed. Gray 2004 supports the direction (skill-focused attention raises errors in skilled batters) with no pooled size in the abstract. Used by corr.hesitantOddsRatio (MA-96): a hesitant player's odds of every failure times exp(1.81 x 0.25) = 1.572, with 1.81 from F-seat-0004. Direction-only support (no comparable number, so not counted as sources): Gray R. Attending to the execution of a complex sensorimotor skill: expertise differences, choking, and slumps. J Exp Psychol Appl 2004;10(1):42-54 (https://consensus.app/papers/details/w:a122104d-9c7e-45fe-965f-888e7e7010ba/): \"The skill-focused dual task increased batting errors and movement variability for experts but had no significant effect on novices.\".",
    "status": "Verified",
    "statusHistory": [
     {
