@@ -11,7 +11,9 @@
 //   Reference's Play Index also adds returns, not used).
 // - Targets: the engine's `targets` credit (intended receiver of a forward pass attempt).
 // - Position: the play's role label (J1.4.1) mapped to the position slot (captains.ts SLOT_OF_POSITION keys),
-//   scrimmage snaps only. H is the move spot: counted at his own slot when that is WR or TE.
+//   scrimmage snaps only. H is the move spot: counted at his own slot when that is WR or TE. The reference
+//   resolver labels players by unit only; there he counts at his own listed slot (the tick engine, the careers'
+//   default, labels every spot).
 //
 // Snaps come from the stats credits (D14.1.1: a live play counts even when a penalty wipes it out), so the team
 // totals match the box score. Only sides made of world people are recorded (their engine ids are person ids).
@@ -58,9 +60,14 @@ const SLOT_OF_ROLE: Readonly<Record<string, string>> = {
   LDE: 'DE', RDE: 'DE', LDT: 'DT', RDT: 'DT', NT: 'DT', MIKE: 'LB', WILL: 'LB', SAM: 'LB', LCB: 'CB', RCB: 'CB', NB: 'CB', SS: 'S', FS: 'S',
 };
 
-/** The slot a role label stands for; `ownSlot` resolves the move spot H. Null: no slot (an unknown label). */
+/**
+ * The slot a role label stands for; `ownSlot` resolves the move spot H. A bare unit label (the reference resolver
+ * fields players by unit only, `offense` / `defense`) places him at his own listed slot: that engine has no spots.
+ * Null: no slot (a kicking or return label, or an unknown one).
+ */
 export function slotOfRole(role: string, ownSlot: string | null): string | null {
   if (role === 'H') return ownSlot === 'TE' ? 'TE' : 'WR';
+  if (role === 'offense' || role === 'defense') return ownSlot;
   return SLOT_OF_ROLE[role.toUpperCase()] ?? null;
 }
 
