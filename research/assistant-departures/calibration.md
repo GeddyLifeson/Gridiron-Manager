@@ -74,10 +74,14 @@ real run played 2.1, 2.1, 2.3, 3.1% (seasons 3-6, mean 2.4%; season 2 3.7%, no p
 | read sd | floor | share seasons 3+ | after losing | after winning | ratio |
 |---|---|---|---|---|---|
 | 20 | 58 | 3.6% | 4.9% | 2.5% | 1.95 |
-| 20 | **59.5** | **~4.25%** | ~5.7% | ~3.0% | ~1.92 |
+| 20 | 59.5 | ~4.25% | ~5.7% | ~3.0% | ~1.92 |
+| 20 | **60.5** | **~4.55% (play ~0.85x: ~3.9-4.1%)** | ~6.1% | ~3.2% | ~1.93 |
 | 20 | 61 | 5.0% | 6.8% | 3.4% | 1.99 |
 
-Chosen: floor 59.5 at standards 50, `floor_base` 44.5, `season_read_sd` 20.
+Check run at floor 59.5 (6 seasons; seasons 2-4 digests before the process was killed): not renewed 6.7%, 2.5%,
+4.3% (seasons 2, 3, 4). The replay over that run's own rows gave 4.06% at 59.5, so play runs at about 0.85x the
+replay (removals take out persistent low graders). Chosen: floor 60.5 at standards 50, `floor_base` 45.5,
+`season_read_sd` 20. Final verification run below.
 
 Second count (F-assistant-review-0014, league-wide trackers, 2025 offseason): 2.7-3.5% of slots, a floor
 (trackers list 7 of the tally's 14 firings on its own teams). Agrees, does not confirm: the 4.3% stays 1 of 3.
