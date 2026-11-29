@@ -1,6 +1,7 @@
 # Age by injury region PER SNAP from nflverse public data (regular season 2021-2024), position-adjusted.
 # Companion to nflverse-camp-age.py (same out definition, episode rule and regions; reuses its helpers by text).
-#   python3 -I scripts/research/nflverse-age-per-snap.py [DATA_DIR]
+#   python3 -I scripts/research/nflverse-age-per-snap.py [DATA_DIR] [FIRST-LAST]   (default 2021-2024; 2016-2020 is the
+#   out-of-sample span, written to nflverse-age-per-snap.2016-2020.out.json)
 # DATA_DIR holds injuries_YYYY.csv, roster_weekly_YYYY.csv and snap_counts_YYYY.csv from
 #   https://github.com/nflverse/nflverse-data/releases/download/{injuries,weekly_rosters,snap_counts}/<file>.csv
 # A game injury: an in-season out episode (weeks 2-18) whose player took snaps in the club's game the week before it
@@ -10,7 +11,9 @@
 import collections, csv, datetime, json, math, sys
 
 D = (sys.argv[1] if len(sys.argv) > 1 else '/tmp/claude-0/nv').rstrip('/') + '/'
-YEARS = (2021, 2022, 2023, 2024)
+SPAN = sys.argv[2] if len(sys.argv) > 2 else '2021-2024'
+YEARS = tuple(range(int(SPAN.split('-')[0]), int(SPAN.split('-')[1]) + 1))
+OUT = __file__.replace('.py', '.out.json' if SPAN == '2021-2024' else f'.{SPAN}.out.json')
 src = open(__file__.replace('nflverse-age-per-snap.py', 'nflverse-camp-age.py')).read()
 ns = {}
 ns['collections'] = collections
@@ -83,7 +86,7 @@ res = {
     'per1000SnapsAll': round(1000 * sum(starts.values()) / sum(snaps.values()), 3),
     'ratioByRegion': table(lambda rr, reg: reg == 'ALL' or rr == reg),
 }
-json.dump(res, open(__file__.replace('.py', '.out.json'), 'w'), indent=1)
+json.dump(res, open(OUT, 'w'), indent=1)
 print(json.dumps({k: v for k, v in res.items() if k != 'ratioByRegion'}))
 for reg, row in res['ratioByRegion'].items():
     print(f"{reg:12s}", '  '.join(f"{b} {v['ratio']:.2f} [{v['ci95'][0]:.2f},{v['ci95'][1]:.2f}] n{v['obs']}" for b, v in row.items()))
@@ -105,5 +108,5 @@ for reg, row in res['ratioByRegion'].items():
     se = 1 / math.sqrt(sum(x * x * e * math.exp(b * x) for x, o, e in pts))
     slopes[reg] = {'perYear': round(b, 4), 'se': round(se, 4), 'z': round(b / se, 2), 'n': sum(o for _, o, _ in pts)}
 res['slopePerYear'] = slopes
-json.dump(res, open(__file__.replace('.py', '.out.json'), 'w'), indent=1)
+json.dump(res, open(OUT, 'w'), indent=1)
 for reg, s in slopes.items(): print(f"{reg:12s} slope {s['perYear']:+.4f}/yr  se {s['se']:.4f}  z {s['z']:+.2f}  n {s['n']}")
