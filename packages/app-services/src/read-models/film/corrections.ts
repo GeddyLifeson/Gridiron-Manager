@@ -65,9 +65,10 @@ export function topPerUnit(items: readonly Correction[]): { shown: Correction[];
   return { shown, more };
 }
 
-export function setState(items: readonly Correction[], id: string, state: Correction['state']): Correction[] {
+/** Sets an item's state, and its fix when given (N1.5.1: the coach accepts, edits or dismisses). */
+export function setState(items: readonly Correction[], id: string, state: Correction['state'], fix?: Correction['fix']): Correction[] {
   if (!items.some((i) => i.id === id)) throw new Error(`no correction ${id}`);
-  return items.map((i) => (i.id === id ? { ...i, state } : i));
+  return items.map((i) => (i.id === id ? { ...i, state, ...(fix ? { fix } : {}) } : i));
 }
 
 /** Plays that beat their expectation by the line, for teaching tape (N1.5.1 "what went right"). */

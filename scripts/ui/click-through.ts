@@ -318,7 +318,11 @@ async function filmFlow(p: Page, start: string, flows: FlowResult[]): Promise<vo
     await accept.first().click(); await sleep(200);
     if (!/\[accepted\]/.test(await main())) return 'correction not accepted';
     // N1.5.1: an accepted item says where the week carries it out (a meeting, walkthrough, practice or the game plan).
-    return (await p.locator('main [data-correction-status]').count()) ? null : 'accepted correction shows no week status';
+    const status = p.locator('main [data-correction-status]');
+    if (!(await status.count())) return 'accepted correction shows no week status';
+    // The coach edits the fix (N1.5.1): a meeting cut-up waits for the next meeting.
+    await p.locator('main li').filter({ has: status }).first().locator('[data-correction-fix]').selectOption('meeting_cutup'); await sleep(200);
+    return /waiting for the next meeting|carried out in/.test(await status.first().innerText()) ? null : 'fix change did not reach the week status';
   });
   await step('film.statistics.strength', async () => {
     if (!(await goScreen(p, 'film', 'film.statistics'))) return 'could not open film.statistics';

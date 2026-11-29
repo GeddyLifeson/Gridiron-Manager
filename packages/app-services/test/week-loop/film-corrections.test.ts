@@ -11,6 +11,7 @@ import type { TrajectoryRecord } from '@gm/schema';
 import { SeasonPlay } from '../../src/play/index.ts';
 import { PracticeDesk } from '../../src/play/practice-desk.ts';
 import { mergeRepeat } from '../../src/commands/game-calling/session.ts';
+import { filmStatistics } from '../../src/week-loop/film-statistics.ts';
 import { seats } from '@gm/career';
 import {
   SeatFilmRoom, SeatWeekLoop, meetingItems, walkthroughItems, withCorrections, fixPlace, type WeekCorrection, type CorrectionTaught,
@@ -84,7 +85,10 @@ describe('accepted film corrections in the week', () => {
     const [a, b] = list as [typeof list[number], typeof list[number]];
     room.send('FilmSetCorrection', { gameId: 21, correctionId: a.id, state: 'accepted' });
     room.send('FilmSetCorrection', { gameId: 21, correctionId: b.id, state: 'accepted' });
+    // The coach edits a fix while accepting (N1.5.1): the week reads the edited fix.
+    room.send('FilmSetCorrection', { gameId: 21, correctionId: b.id, state: 'accepted', fix: 'walkthrough' });
     const pending = room.pendingCorrections();
+    expect(pending[1]!.fix).toBe('walkthrough');
     expect(pending.map((c) => c.key)).toEqual([`21:${a.id}`, `21:${b.id}`]);
     expect(pending[0]!.fix).toBe(a.fix);
 
@@ -162,6 +166,15 @@ describe('accepted film corrections in the week', () => {
     expect(mergeRepeat(a, null)).toBe(a);
     expect(mergeRepeat(null, b)).toBe(b);
     expect(mergeRepeat(a, b)).toEqual({ '1': [{ kind: 'lost_block', factor: 0.5 }, { kind: '*', factor: 1.5 }], '2': [{ kind: 'mental_alignment', factor: 0.4 }] });
+  });
+
+  it('the strength table starts from the league\'s home-advantage rule (F-film-0005/0006)', () => {
+    for (const [ruleSetId, want] of [['pro_2026', 1.8], ['college_2026', 2.5]] as const) {
+      const built = seasons.buildSeason(CONTENT, ruleSetId, { season: 2026, seedHex: SEED });
+      const sp = SeasonPlay.start(CONTENT, { ruleSetId, seasonYear: 2026, seedHex: SEED, seatTeamKey: built.spec.teams[0]!.key, resolver: 'reference' });
+      expect(filmStatistics(sp).strength.homeAdvantage).toBe(want);
+      expect(filmStatistics(sp, { homeAdvantagePrior: 0 }).strength.homeAdvantage).toBe(0);
+    }
   });
 
   it('a staff-run seat game reads the film\'s repeat scales and is played by the seat\'s staff', () => {

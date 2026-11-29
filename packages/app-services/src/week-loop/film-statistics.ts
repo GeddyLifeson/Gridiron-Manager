@@ -4,9 +4,9 @@
 // (world turnover/coaches.ts), so the numbers the user reads are the public ones.
 //
 // Inputs are public results only (scores, home and away, neutral site), as K9.1.1 allows any club.
-// The home-advantage prior is the rule key `analytics.home_advantage_pts`, which has no value in the rules
-// data yet; like the world pass, the fit then starts its prior at 0 points and learns the home edge from the
-// games (the host may pass the rule value once it has one).
+// The home-advantage prior is the league rule key `analytics.home_advantage_pts` (pro 1.8 points, F-film-0005;
+// college 2.5, F-film-0006), read from the season's league rules as the world pass reads it; the fit starts there
+// and learns the season's own home edge from the games. A host may pass another prior.
 //
 // Not here yet: the access, decision chart and tracking tabs read the user's analytics staff, the game plan's
 // chart and practice load (N2.5, N2.7); the career's staff are placeholders, so those tabs show their
@@ -19,7 +19,7 @@ import type { SeasonPlay } from '../play/season-session.ts';
 const SEASON_COMPETITION = 0;
 
 export interface FilmStatisticsOptions {
-  /** Rule `analytics.home_advantage_pts` for the level, when the rules data carries it. */
+  /** Overrides the season's league rule `analytics.home_advantage_pts`. */
   readonly homeAdvantagePrior?: number;
 }
 
@@ -35,7 +35,8 @@ export function filmStatistics(sp: SeasonPlay, o: FilmStatisticsOptions = {}): {
     teamIds: [g.fixture.home, g.fixture.away] as const, neutralSite: g.fixture.neutralSite, phase: g.fixture.phase,
     status: 'final', finalScore: g.outcome.points,
   }));
-  const prior = o.homeAdvantagePrior ?? 0;
+  const rule = sp.built.spec.leagueRules['analytics.home_advantage_pts'];
+  const prior = o.homeAdvantagePrior ?? (typeof rule === 'number' ? rule : 0);
   if (!games.length) return { strength: { competitionId: SEASON_COMPETITION, seasonYear, homeAdvantage: prior, homeAdvantageSe: 0, teams: [] } };
   return { strength: strength.strengthView(games, teams, SEASON_COMPETITION, seasonYear, prior, DMATH) };
 }
