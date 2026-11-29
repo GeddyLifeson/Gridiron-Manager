@@ -35,6 +35,7 @@ const code = (b: Behavior): number => BEHAVIORS.indexOf(b);
 const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick'), code('snapper')]);
 const RUSHERS = new Set([code('passRush'), code('blitz')]);
 const PULL = code('pull');
+const CARRIER = code('ballCarrier'), QB = code('quarterback');
 const RUN_BLOCKERS = new Set([code('runBlock'), PULL, code('returnBlock'), code('kickReturnBlock')]);
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);
 
@@ -135,6 +136,31 @@ export function createInteract(): Interact {
     }
     return false;
   };
+  /**
+   * J6.3.1 leverage at contact, "who has the play-side shoulder" (the `mLeverage` term of J6.1.1 for run blocks): the
+   * blocker's lateral offset from his man toward the runner's track, in body widths, clipped to one, times
+   * `runLev.zPerSide`. A down block or a kick-out puts the blocker between the man and the runner (plus); a reach on a
+   * man shaded to the play side puts him behind (minus); head-up is even. The runner is the offence's ball carrier, or
+   * before the hand-off the man whose job is to carry it, projected `runLev.leadS` ahead. Before this every run block
+   * was played head-up: down blocks had no angle (part 4: centre and back-side tackle lost at A -0.7 on power).
+   */
+  const runLeverage = (w: TickWorld, o: number, d: number, q: TickResolverParams): number => {
+    const pl = w.players, k = q['runLev.zPerSide']!;
+    if (k === 0) return 0;
+    let r = -1;
+    for (let s = 0; s < SLOT_COUNT; s++) { if (pl.hasBall[s] === 1) { r = s; break; } }
+    if (r < 0 || w.slots[r]!.side !== w.slots[o]!.side || pl.behavior[r] === QB) {
+      for (let s = 0; s < SLOT_COUNT; s++) if (w.slots[s]!.side === w.slots[o]!.side && pl.behavior[s] === CARRIER) { r = s; break; }
+    }
+    if (r < 0 || w.slots[r]!.side !== w.slots[o]!.side) return 0;
+    const ty = pl.posY[r]! + pl.velY[r]! * q['runLev.leadS']!, toward = ty - pl.posY[d]!;
+    const width = w.slots[o]!.movement.bodyRadiusYd + w.slots[d]!.movement.bodyRadiusYd;
+    let side = (pl.posY[o]! - pl.posY[d]!) / width;
+    side = side > 1 ? 1 : side < -1 ? -1 : side;
+    // A runner coming straight at the man gives no side; full weight once he is a body width off.
+    let wgt = (toward < 0 ? -toward : toward) / width; wgt = wgt > 1 ? 1 : wgt;
+    return k * side * (toward >= 0 ? 1 : -1) * wgt;
+  };
   const gap = (w: TickWorld, a: number, b: number): number => {
     const pl = w.players, dx = pl.posX[a]! - pl.posX[b]!, dy = pl.posY[a]! - pl.posY[b]!;
     return dSqrt(dx * dx + dy * dy) - w.slots[a]!.movement.bodyRadiusYd - w.slots[b]!.movement.bodyRadiusYd;
@@ -197,6 +223,7 @@ export function createInteract(): Interact {
     const pass = c.type === 'passBlock';
     // The players' own difference is scaled by the contest's rating response; help is a fact of numbers, not of skill, and is not.
     let dz = (pass ? lib.passRush.skillGain() : lib.runBlock.skillGain()) * (zEff(w, o, pass ? PASS_BLOCK_ATTRS : RUN_BLOCK_ATTRS) - zEff(w, d, pass ? PASS_RUSH_ATTRS : RUN_DEFENSE_ATTRS));
+    if (!pass) dz += lib.runBlock.skillGain() * runLeverage(w, o, d, q);
     if (c.helperSlots.length > 0) dz += pass ? lib.passRush.helpZ('double', (w.tick - c.startedTick) * TICK_S) : lib.runBlock.comboZ();
     // Exactly one normal per open contest per tick, whatever happens next.
     const before = c.advantage, ep = paramsOf(i, c);
