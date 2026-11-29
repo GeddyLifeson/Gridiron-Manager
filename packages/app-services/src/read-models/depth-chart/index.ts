@@ -4,3 +4,4 @@
 export * from './types.ts';
 export { buildDepthChartView, simDepthFor, unitOrder, availability, EMERGENCY_NEEDS, type DepthChartInput, type BattleInput, type PlayerCard } from './model.ts';
 export { applyDepthEdit, type EditResult } from './edit.ts';
+export { STANDARD_UNITS, openingChart, groupOfPosition, type ChartPlayer } from './units.ts';
