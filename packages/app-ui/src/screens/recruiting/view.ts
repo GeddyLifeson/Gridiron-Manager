@@ -81,6 +81,12 @@ export interface UiAreas {
     status: 'open' | 'committed' | 'signed'; ours: boolean; watched: boolean; offered: boolean; recruiter: string | null; positionCoach: string | null;
   }[];
   myBoardTotal: number;
+  /** Suggested area moves sent to the head coach and his answers, newest first (RB-05). */
+  requests?: readonly {
+    id: number; askedBy: string; toStaff: string; pieces: readonly string[]; day: number;
+    answer: 'pending' | 'accepted' | 'declined'; reason: 'home_ties' | 'no_ties' | 'not_on_staff' | null;
+    answeredDay: number | null; answeredBy: string | null;
+  }[];
 }
 
 /** What the screen asks the host to do. The host turns each into an app-services recruiting command. */

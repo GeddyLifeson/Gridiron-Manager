@@ -15,7 +15,8 @@
 //       board shows them and the host leaves them alone.
 // RB-04 The Area tab (gap 3) reads the world's area map for the user's program (the world step keeps it planned each
 //       week). Moving a piece follows the plan right: the head coach moves it at once; anyone else gets a request
-//       back, which has no head-coach inbox yet, so it changes nothing (the screen says the head coach sets areas).
+//       back, which is filed in the head coach's inbox on the recruiting desk and answered on the next recruiting
+//       day (RB-05, recruiting-desk.ts).
 import { recruiting as rec } from '@gm/league';
 import { recruiting as wrec, type loop } from '@gm/world';
 import { buildRecruitingAreasView, buildRecruitingBoardView, type RecruitingAreasView, type RecruitingBoardView, type RecruitingVerb, type RightButton } from '../read-models/recruiting/index.ts';
@@ -92,14 +93,17 @@ export function seatRecruitingAreasView(a: SeatRecruitingArgs): RecruitingAreasV
     state: wrec.recruitingOf(w).state, ctx: last.ctx, teamId: a.teamId, staffId, classYear: last.classYear,
     rights: recruitingRights(w, a.teamId, a.userPersonId),
     names: { person: (id) => personName(w, id), team: (id) => (w.teams.find((t) => t.id === id) as { name?: string } | undefined)?.name ?? `#${id}` },
+    requests: a.year.recruiting.areaRequests,
   });
 }
 
-/** Moves area pieces to an assistant by the user's plan right (RB-04). */
+/** Moves area pieces to an assistant by the user's plan right (RB-04); a suggestion goes to the head coach's inbox (RB-05). */
 export function seatAssignArea(a: SeatRecruitingArgs, toStaffId: number, pieces: readonly string[]): AreaOutcome {
   const w = a.year.world;
   const staffId = a.userPersonId ?? headCoachOf(w, a.teamId) ?? 0;
-  return assignArea({ state: wrec.recruitingOf(w).state, teamId: a.teamId, staffId, day: w.date.dayIndex, rights: recruitingRights(w, a.teamId, a.userPersonId) }, toStaffId, pieces);
+  const out = assignArea({ state: wrec.recruitingOf(w).state, teamId: a.teamId, staffId, day: w.date.dayIndex, rights: recruitingRights(w, a.teamId, a.userPersonId) }, toStaffId, pieces);
+  if (out.ok && out.kind === 'request') a.year.recruiting.fileAreaRequest({ teamId: a.teamId, askedBy: out.request.askedBy, toStaffId, pieces: out.request.pieces, day: out.request.day });
+  return out;
 }
 
 export type SeatRecruitingIntent =

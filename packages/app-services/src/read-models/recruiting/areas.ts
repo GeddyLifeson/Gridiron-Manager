@@ -51,6 +51,32 @@ export interface AreaBoardRow {
   readonly positionCoach: string | null;
 }
 
+/** A suggested area move and the head coach's answer (RB-05). */
+export interface AreaRequestInput {
+  readonly id: number;
+  readonly teamId: number;
+  readonly askedBy: number;
+  readonly toStaffId: number;
+  readonly pieces: readonly string[];
+  readonly day: number;
+  readonly answer: 'pending' | 'accepted' | 'declined';
+  readonly reason: 'home_ties' | 'no_ties' | 'not_on_staff' | null;
+  readonly answeredDay: number | null;
+  readonly answeredBy: number | null;
+}
+
+export interface AreaRequestView {
+  readonly id: number;
+  readonly askedBy: string;
+  readonly toStaff: string;
+  readonly pieces: readonly string[];
+  readonly day: number;
+  readonly answer: 'pending' | 'accepted' | 'declined';
+  readonly reason: 'home_ties' | 'no_ties' | 'not_on_staff' | null;
+  readonly answeredDay: number | null;
+  readonly answeredBy: string | null;
+}
+
 export interface RecruitingAreasView {
   readonly teamId: number;
   readonly classYear: number;
@@ -62,6 +88,8 @@ export interface RecruitingAreasView {
   /** The user's area board, best public rank first; at most `recruitingBoard.rowsMax` rows. */
   readonly myBoard: readonly AreaBoardRow[];
   readonly myBoardTotal: number;
+  /** Suggested area moves for this program, newest first; at most `recruitingBoard.rowsMax` rows (RB-05). */
+  readonly requests: readonly AreaRequestView[];
 }
 
 export interface RecruitingAreasInput {
@@ -73,6 +101,8 @@ export interface RecruitingAreasInput {
   readonly classYear: number;
   readonly rights: Partial<Record<RecruitingVerb, RightButton>>;
   readonly names: NameSource;
+  /** The head coach's inbox of suggested area moves (RB-05); none when left out. */
+  readonly requests?: readonly AreaRequestInput[];
 }
 
 export function buildRecruitingAreasView(input: RecruitingAreasInput): RecruitingAreasView {
@@ -127,5 +157,10 @@ export function buildRecruitingAreasView(input: RecruitingAreasInput): Recruitin
     uncovered: [...uncovered.entries()].map(([region, n]) => ({ region, prospects: n }))
       .sort((a, b) => b.prospects - a.prospects || (a.region < b.region ? -1 : a.region > b.region ? 1 : 0)),
     myBoard, myBoardTotal: mine.length,
+    requests: (input.requests ?? []).filter((r) => r.teamId === teamId).slice().sort((a, b) => b.id - a.id)
+      .slice(0, param('recruitingBoard.rowsMax')).map((r): AreaRequestView => ({
+        id: r.id, askedBy: input.names.person(r.askedBy), toStaff: input.names.person(r.toStaffId), pieces: [...r.pieces], day: r.day,
+        answer: r.answer, reason: r.reason, answeredDay: r.answeredDay, answeredBy: r.answeredBy === null ? null : input.names.person(r.answeredBy),
+      })),
   };
 }

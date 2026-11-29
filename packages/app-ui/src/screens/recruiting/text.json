@@ -202,6 +202,15 @@
     "rb.areas.piece": "{piece}: {prospects} prospects",
     "rb.areas.uncoveredTitle": "States no one covers",
     "rb.areas.allCovered": "Every state with a prospect in this class has an area coach.",
-    "rb.areas.uncovered": "{region}: {prospects} prospects"
+    "rb.areas.uncovered": "{region}: {prospects} prospects",
+    "rb.areas.requestsTitle": "Suggestions to the head coach",
+    "rb.areas.requestsNote": "A suggested move goes to the head coach, who answers on the next recruiting day.",
+    "rb.areas.request": "{date}: {asker} suggested {pieces} for {to}.",
+    "rb.areas.answer.pending": "Waiting for the head coach.",
+    "rb.areas.answer.accepted": "{head} agreed on {date}: {reason}",
+    "rb.areas.answer.declined": "{head} said no on {date}: {reason}",
+    "rb.areas.reason.home_ties": "it is his home ground.",
+    "rb.areas.reason.no_ties": "he has no ties there.",
+    "rb.areas.reason.not_on_staff": "he is no longer on the recruiting staff."
   }
 }
