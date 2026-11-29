@@ -26,7 +26,7 @@ describe('film truth', () => {
     expect(task.kind).toBe('tagging');
     if (task.kind !== 'tagging') return;
     expect(task.rows).toHaveLength(22); // kneels and wiped-out plays are not tagged
-    const a: ladder.DutyAssignment = { duty: duty('tagging'), ownership: 'own', source: 'performs', fromBand: null } as ladder.DutyAssignment;
+    const a: ladder.DutyAssignment = { duty: duty('tagging'), ownership: 'own', source: 'seat', fromBand: null };
     const p = ladder.gradeProduct(a, task, { kind: 'rows', answers: task.rows, missed: 0 }, null);
     expect(p.truthScore).toBe(100);
     const blank = ladder.gradeProduct(a, task, ladder.notDone(task), null);
