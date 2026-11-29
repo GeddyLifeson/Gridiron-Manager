@@ -46,6 +46,7 @@ export {
 } from './draft-circuit.ts';
 export { LOCKER_ROOM_KEY, CRISIS_CATALOGUE, lockerRoomState, lockerRoomView, lockerRoomWeek, queueTalks, roomGameMods, halftimeTalk, crisisOptions, takeCrisisAct, applyOrders, userPowers, changeCaptains, captainsView, rosterStandings, type CaptainChange, type CaptainsView, CRISIS_ACTS, teamDisciplineNow, disciplineModelOf, type DisciplineModel, type RoomGameMods, giveTalks, talkMoraleNow, credibility, type QueuedTalks, type TalkRecord, type LockerRoomState, type LockerRoomView, type LockerWeek } from './locker-room.ts';
 export { electCaptains, standings as playerStandings, rosterTies, SLOT_OF_POSITION, type CaptainsRecord, type PlayerStanding } from './captains.ts';
+export { PLAYER_TALKS_KEY, CAREER_PROMISE_TYPES, playerTalksState, playerTalksWeek, talkTo, answerDemotion, meetingInputs, userSeat, roleOf, type PlayerTalksState, type TalkLog, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
 export { campPlanView, campRuleSet, keptCampBreaches, type CampPlanView, type CampLevel } from './camp.ts';
 export { CutdownDesk, type CutdownDeskSave, type CutdownReport, type CutdownAuthority } from './cutdown-desk.ts';
 export { resolveCutdown, defaultKeep, STREAM_CUTDOWN_VOICE, type CutdownRequest, type CutdownOrders, type CutdownInput, type CutdownVoice, type CutdownOutcome, type CutdownOutcomeReason, type CutdownResult } from './cutdown.ts';
