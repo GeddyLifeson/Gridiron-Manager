@@ -36,7 +36,7 @@ const EXPECTED: Readonly<Record<string, Expected>> = {
   'practice.runs': { status: 'pass' },
   'practice.world': { status: 'break', owner: 'gap audit item 2 (teaching and practice have no effect); no fix thread named' },
   'scouting.observes': { status: 'pass' },
-  'roster.seat-games': { status: 'break', owner: 'PR 429 (play the user games with real world rosters)' },
+  'roster.seat-games': { status: 'pass' },
   'offseason.development': { status: 'pass' },
   'offseason.draft': { status: 'pass' },
   'offseason.free-agency': { status: 'pass' },

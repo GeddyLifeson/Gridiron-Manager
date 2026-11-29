@@ -60,22 +60,24 @@ describe('seat games on world rosters', () => {
       expect(starters.filter((id) => r.has(id))).toHaveLength(22);
     }
 
-    // 2. A roster move reaches the next game: the starting quarterback released, another club's quarterback signed.
+    // 2. A roster move reaches the next game: every seat quarterback released, another club's quarterback signed (he starts).
     const qb = own.depth.offense![Q]!;
-    const signed = (world.rosters.get(opp) ?? []).find((id) => world.people.get(id)?.playing?.position === 'QB' && id !== theirs.depth.offense![Q])!;
+    const isQb = (id: number) => world.people.get(id)?.playing?.position === 'QB';
+    const signed = (world.rosters.get(opp) ?? []).find((id) => isQb(id) && id !== theirs.depth.offense![Q])!;
     expect(signed).toBeDefined();
-    world.rosters.set(seat, [...world.rosters.get(seat)!.filter((id) => id !== qb), signed]);
+    world.rosters.set(seat, [...world.rosters.get(seat)!.filter((id) => !isQb(id)), signed]);
     world.rosters.set(opp, world.rosters.get(opp)!.filter((id) => id !== signed));
     const moved = setup();
     const ownNow = moved.input.teams[moved.side];
     expect(ownNow.players.some((p) => p.playerId === qb)).toBe(false);
-    expect(ownNow.players.some((p) => p.playerId === signed)).toBe(true);
+    expect(ownNow.depth.offense![Q]).toBe(signed);
 
     // 3. A rating change (development, practice) reaches the next game.
     const starter = ownNow.depth.defense![0]!;
     const person = world.people.get(starter)!;
     const attr = Object.keys(person.playing!.attributes)[0]!;
-    (person.playing!.attributes as Record<string, number>)[attr] = 99;
+    // A new rating block, as the development step writes one (blocks are frozen once packed).
+    world.people.set(starter, { ...person, playing: { ...person.playing!, attributes: { ...person.playing!.attributes, [attr]: 99 } } });
     const rated = setup();
     expect(rated.input.teams[rated.side].players.find((p) => p.playerId === starter)!.attributes[attr]).toBe(99);
 
