@@ -304,7 +304,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       playerAi.setMissedCalls(missed);
       plan = thePlan; presnap = createPresnapStages(thePlan, presnapInput);
       perceptionFrom = -q['setup.perceptionLeadTicks']!;
-      interact.setPlay(contests!, (blocker, defender) => startingAdvantage(thePlan.startS[blocker]!, thePlan.startS[defender]!, pp));
+      interact.setPlay(contests!, (blocker, defender) => startingAdvantage(thePlan.startS[blocker]!, thePlan.startS[defender]!, pp), s0.carrier?.designed?.aimPy ?? null);
       // F5, J5.4.2: the called protection as the identifier set it. Each blocker in it blocks his own man, gap or
       // scan list, and football-lang aims him there; a blocker outside it (or any play with none) takes the nearest.
       const bound = thePlan.protection.binding;

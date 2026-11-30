@@ -506,13 +506,37 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
   }
 }
 
-/** The ball carrier's designed run (J8): aim at the play-side guard's outside leg, or the centre on a draw. */
-function carrierOf(def: starter.PlayDef, O: readonly Assignment[], dir: 'left' | 'right' | 'middle'): tickResolver.PlaySetup['carrier'] {
+/**
+ * The ball carrier's designed run (J8): aim at the play-side guard's outside leg, or the centre on a draw. The
+ * content draws every run one way and `offenseOf` mirrors it, so the play-side guard is always the drawn play's
+ * guard slot (RG); which way is outside comes from where he stands. Picking the guard by the called direction
+ * aimed every run called one way at the back-side A gap (the mirrored LG), 1.4 yd a carry short.
+ */
+function carrierOf(O: readonly Assignment[], dir: 'left' | 'right' | 'middle'): tickResolver.PlaySetup['carrier'] {
   const slot = O.findIndex((a) => a.behavior.type === 'ballCarrier');
   if (slot < 0) return null;
-  const guard = dir === 'left' ? O[1]! : O[3]!;
-  const aimPy = dir === 'middle' ? 0 : guard.preSnap.align.py + (dir === 'left' ? 0.5 : -0.5);
-  return { designed: { slot, aimPx: 1, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId } };
+  const gy = O[3]!.preSnap.align.py;
+  const back = O[slot]!.behavior;
+  const hole = back.params['aim'] === 'drawnHole' ? pathCrossing(back.path, AIM_PX) : null;
+  const aimPy = dir === 'middle' ? 0 : hole ?? gy + (gy < 0 ? -GUARD_LEG_YD : GUARD_LEG_YD);
+  return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId } };
+}
+/** The guard's outside leg, yards outside his centre line (design value, Assumption). */
+const GUARD_LEG_YD = 0.5;
+/** The designed aim point's depth, yards past the line. */
+const AIM_PX = 1;
+/**
+ * Where a drawn path crosses `px` across the field, or null when it never does. A run drawn to its own hole (aim
+ * `drawnHole`, the counter: the back steps away, then follows the second puller to the off-tackle hole) aims there.
+ * Pressing the guard's leg instead took the counter back from his counter step straight up the A gap into the nose
+ * (part 9: 34% stuffed, the nose and the 3-technique made 57% of its tackles).
+ */
+function pathCrossing(path: readonly { px: number; py: number }[], px: number): number | null {
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!, b = path[i]!;
+    if (a.px <= px && b.px >= px && b.px > a.px) return a.py + ((b.py - a.py) * (px - a.px)) / (b.px - a.px);
+  }
+  return null;
 }
 
 /** Yards from the kicking team's own goal line to the ball. */
@@ -694,7 +718,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         qb = qbPlayOf(def, O, defenseSlotOf);
         const ran = def.kind === 'run' || def.kind === 'draw' || def.kind === 'qb_run' || def.kind === 'rpo' || def.kind === 'kneel';
         phase = ran ? 'running_play' : 'pass_play';
-        if (ran) carrier = carrierOf(def, O, runDir);
+        if (ran) carrier = carrierOf(O, runDir);
         if (o.unit !== 'defense') {
           // The other side read the down as a kick (the chart predicts the kick from its side) and sent its
           // return or block unit out against an offensive play: those eleven play the snap as they stand.
