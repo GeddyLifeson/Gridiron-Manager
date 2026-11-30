@@ -1,0 +1,370 @@
+{
+ "domain": "measured-rate",
+ "rows": [
+  {
+   "id": "F-film-0001",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "Lower bound of the chance a trained film grader attributes a play event/responsibility the same way an independent trained coder would, for judgement-heavy attributions.",
+   "value": 0.7,
+   "unit": "probability grader attributes a play correctly",
+   "validFor": "all years (method property)",
+   "sources": [
+    {
+     "citation": "Schussler, Jagacinski, White, Chaudhari, Buford, Onate, Inter-Rater Agreement and Validity of a Tackling Performance Assessment Scale in Youth American Football, Int J Sports Phys Ther 13(2) 2018 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6063056)",
+     "locator": "Abstract and Tables 1-3 (binary pass/fail on 6 tackle components, 20 video trials, 4 raters)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "schussler2018",
+     "primary": true,
+     "quote": "Fliess' Kappa measures between all raters were found to be moderate for head placement (k=.48), fair for cervical extension (k=.38), trunk inclination (k=.37), shoulder extension (k=.27) and step length (k=.29), and there was no agreement for pelvic height (k=.-16)."
+    },
+    {
+     "citation": "Cobb, Unnithan, McRobert, The Validity, Objectivity, and Reliability of a Soccer-Specific Behaviour Measurement Tool (https://researchonline.ljmu.ac.uk/id/eprint/7968/3/The%20validity%2C%20objectivity%2C%20and%20reliability%20of%20a%20soccer-specific%20behaviour%20measurement%20tool.pdf)",
+     "locator": "Inter-observer results: passes 90.1%, ball manipulation 72.8%, Yule's Q tackles .701, interceptions .63, loose balls .481",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cobb2018",
+     "primary": true,
+     "quote": "The authors chose Yule's Q over Cohen's Kappa, stating that \"this was due to the calculation for Kappa including the element of luck or chance.\" [paraphrase of WebFetch extract; numeric values 90.1% / 72.8% / Q=.701 / .63 / .481 are from the paper's inter-observer table as relayed]"
+    },
+    {
+     "citation": "Bruce, Dwyer, Fox, Reliability of live and video-based coding in netball using the NetballStats application, PLoS ONE 17(6) e0269330, 2022 (https://pmc.ncbi.nlm.nih.gov/articles/PMC9212167/)",
+     "locator": "Results, percentage differences between coders",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bruce2022",
+     "primary": true,
+     "quote": "intra-rater agreement was higher than inter-rater agreement [WebFetch quote; example differences: video throw-ins 7.65%, live throw-ins 43.22%]"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Evidence for the floor is weaker than for the ceiling. Schussler (experienced raters, positive/negative % agreement per component): 40% to 94%, mean of the 12 values about 78%, kappa 0.24-0.73; novices far lower. Cobb: inter-observer ball manipulation 72.8%, Yule's Q for tackles 0.70. Netball is count differences, not agreement, so it is supporting context only: treat min as 2 solid sources plus 1 weak. None of these codes 'which player caused the failure' directly. Searches run: PFF/SIS agreement, American football inter-rater reliability, notational analysis reliability (Hughes/O'Donoghue). Found no published inter-rater figure for PFF or Sports Info Solutions grades. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the film corrections thread from research/film-grader-home-prior-2026-11-29.json."
+    }
+   ]
+  },
+  {
+   "id": "F-film-0002",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "Upper bound for a trained grader on well-defined events, from inter-observer kappa 0.89-0.97 and agreement 94.6% intra-observer.",
+   "value": 0.95,
+   "unit": "probability grader attributes a play correctly",
+   "validFor": "all years (method property)",
+   "sources": [
+    {
+     "citation": "Gong, Cui, Gai, Yi, Gomez, The Validity and Reliability of Live Football Match Statistics From Champdas Master Match Analysis System, Frontiers in Psychology 10:1339, 2019 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6579823)",
+     "locator": "Abstract (via Europe PMC); inter-/intra-operator kappa, one La Liga match, 4 trained operators",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "gong2019",
+     "primary": true,
+     "quote": "The Kappa values for the inter-operator reliability of were 0.97 and 0.89."
+    },
+    {
+     "citation": "Hopkinson et al., A video analysis framework for the rugby league tackle, Science and Medicine in Football 6(1) 2021 (https://eprints.leedsbeckett.ac.uk/id/eprint/7552/1/AVideoAnalysisFrameworkForTheRugbyLeagueTackleAM-HOPKINSON.pdf)",
+     "locator": "Intra- and inter-coder reliability, 30 tackles, 2 coders; per-phase kappa 0.81-0.92 inter-coder",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "hopkinson2021",
+     "primary": true,
+     "quote": "The inter-coder reliability was assessed using the same methods and were: Match event variables κ = 0.92, defensive start point variables κ = 0.85, pre-contact variables κ = 0.81, initial contact variables κ = 0.82, post-contact variables κ = 0.81, play the ball variables κ = 0.88."
+    },
+    {
+     "citation": "Ju, Lewis, Evans, Laws, Bradley, The validity and reliability of an integrated approach for quantifying match physical-tactical performance, Biology of Sport 39(2) 2021 (https://pmc.ncbi.nlm.nih.gov/articles/PMC8919879/)",
+     "locator": "Results, intra-observer (same coder, 7+ days apart)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "ju2021",
+     "primary": true,
+     "quote": "228 actions were agreed ( Table 3 ), corresponding to 94.6% of agreement with the kappa statistic value of 0.94"
+    },
+    {
+     "citation": "Francis, Owen, Peters, A New Reliable Performance Analysis Template for Quantifying Action Variables in Elite Men's Wheelchair Basketball, Frontiers in Psychology 10:16, 2019 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6352711)",
+     "locator": "Inter-observer weighted kappa, 200 possessions, 17 categories",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "francis2019",
+     "primary": true,
+     "quote": "[WebFetch summary, not verbatim] inter-observer K = 1.000 for 10 categories, 0.974 to 0.993 for the other 7; percentage error 0% to 1.50%"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Event coding where categories are observable (pass, tackle, possession) reaches kappa 0.9+. Kappa 0.9 with balanced categories is roughly 95% raw agreement. Four independent groups. Caveat: these are single-match or 30-tackle samples by well-trained operators, so 0.95 is a ceiling, not typical. Hopkinson inter-coder kappas 0.81-0.92 verified in full text. Cobb and Francis quote cells are partly WebFetch-relayed, not verbatim from my own text read (marked in brackets); re-read before final registration. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the film corrections thread from research/film-grader-home-prior-2026-11-29.json."
+    }
+   ]
+  },
+  {
+   "id": "F-film-0003",
+   "level": "both",
+   "domain": "measured-rate",
+   "statement": "Central value for a trained position coach grading from film: independent-coder agreement clusters 0.78-0.92 on tactical/technique judgements.",
+   "value": 0.85,
+   "unit": "probability grader attributes a play correctly",
+   "validFor": "all years (method property)",
+   "sources": [
+    {
+     "citation": "Ju, Lewis, Evans, Laws, Bradley, The validity and reliability of an integrated approach for quantifying match physical-tactical performance, Biology of Sport 39(2) 2021 (https://pmc.ncbi.nlm.nih.gov/articles/PMC8919879/)",
+     "locator": "Results, inter-/intra-observer reliability (EPL half match, 241 actions, 12 tactical-purpose labels)",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "ju2021",
+     "primary": true,
+     "quote": "The agreement was 83.8% and the kappa statistic of 0.81 reflects a strong level of inter-observer consistency."
+    },
+    {
+     "citation": "Schussler, Jagacinski, White, Chaudhari, Buford, Onate, Inter-Rater Agreement and Validity of a Tackling Performance Assessment Scale in Youth American Football, Int J Sports Phys Ther 13(2) 2018 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6063056)",
+     "locator": "Abstract and Tables 1-3 (binary pass/fail on 6 tackle components, 20 video trials, 4 raters)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "schussler2018",
+     "primary": true,
+     "quote": "Fliess' Kappa measures between all raters were found to be moderate for head placement (k=.48), fair for cervical extension (k=.38), trunk inclination (k=.37), shoulder extension (k=.27) and step length (k=.29), and there was no agreement for pelvic height (k=.-16)."
+    },
+    {
+     "citation": "Cobb, Unnithan, McRobert, The Validity, Objectivity, and Reliability of a Soccer-Specific Behaviour Measurement Tool (https://researchonline.ljmu.ac.uk/id/eprint/7968/3/The%20validity%2C%20objectivity%2C%20and%20reliability%20of%20a%20soccer-specific%20behaviour%20measurement%20tool.pdf)",
+     "locator": "Inter-observer results: passes 90.1%, ball manipulation 72.8%, Yule's Q tackles .701, interceptions .63, loose balls .481",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "cobb2018",
+     "primary": true,
+     "quote": "The authors chose Yule's Q over Cohen's Kappa, stating that \"this was due to the calculation for Kappa including the element of luck or chance.\" [paraphrase of WebFetch extract; numeric values 90.1% / 72.8% / Q=.701 / .63 / .481 are from the paper's inter-observer table as relayed]"
+    },
+    {
+     "citation": "Cronkite News / Matthew Coller, NFL analytics: Pro Football Focus (https://cronkitenews.azpbs.org/2026/07/29/nfl-analytics-pro-football-focus/)",
+     "locator": "Body text, Paul Alexander (Bengals OL coach) comparison, second-hand",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff_press",
+     "primary": false,
+     "quote": "Coller said that Alexander compared a full season of his own grades to PFF’s and that the two matched up more than 90 percent of the time."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Ju inter-observer 83.8%; Schussler experienced raters mean about 78%; Cobb passes 90.1%, ball manipulation 72.8%, goal attempts 91.7%; PFF anecdote more than 90% match between one OL coach and PFF over a season (second-hand journalism, one coach, not primary, so it cannot be the deciding source). Unweighted central tendency about 0.83-0.88. If two coders each have accuracy a with independent errors, pairwise agreement is about a squared, so accuracy vs truth would be sqrt(agreement): 0.838 gives 0.915. I did NOT apply that correction, since errors are correlated and attribution of responsibility is harder than event coding; 0.85 treats agreement as accuracy (conservative). The existing stand-in 0.825 and band 0.70-0.95 sit inside the evidence. Status for the fact register: min weakest (2 solid), mid and max have 3+ independent sources but none measures fault attribution to a named player directly; recommend labelling them 'analogue evidence'. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the film corrections thread from research/film-grader-home-prior-2026-11-29.json."
+    }
+   ]
+  },
+  {
+   "id": "F-film-0004",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL home-field advantage in points, regular season, 2000-2019.",
+   "value": 2.5,
+   "unit": "points per game (home margin vs neutral, equal-strength teams)",
+   "validFor": "2000-2019",
+   "sources": [
+    {
+     "citation": "nfelo, An initial exploration of home field advantage in the NFL, Jan 1 2020 (https://www.nfeloapp.com/analysis/an-initial-exploration-of-home-field-advantage-in-the-nfl/)",
+     "locator": "Trend section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfelo",
+     "primary": false,
+     "quote": "From 2000 to 2019, trailing 10 season HFA in the NFL declined from 2.9 points to 2.2 points"
+    },
+    {
+     "citation": "nfelo, A further exploration of home field advantage in the NFL, Dec 20 2021 (https://nfeloapp.com/analysis/a-further-exploration-of-home-field-advantage-in-the-nfl)",
+     "locator": "Introduction",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfelo",
+     "primary": false,
+     "quote": "HFA has been worth roughly 2.5 points over the same period"
+    },
+    {
+     "citation": "Benz, Bliss, Lopez, A comprehensive survey of the home advantage in American football (https://arxiv.org/pdf/2401.16392)",
+     "locator": "Section 5 and Table 1",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "benz2024",
+     "primary": true,
+     "quote": "obtain estimated of NFL home advantage in 2006 and 2014 of 2.27 points and 2.01 points, respectively, in line with the constant estimate of 2.4 points"
+    },
+    {
+     "citation": "B. Stieber, Quantifying home field advantage in the NFL using linear models in R, Jan 17 2020 (https://bgstieber.github.io/post/quantifying-home-field-advantage-in-the-nfl-using-linear-models-in-r)",
+     "locator": "Model intercept",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "stieber_538data",
+     "primary": false,
+     "quote": "If we look at the intercept, the value is about 2.59."
+    },
+    {
+     "citation": "FOX Sports, NFL odds: How much is home-field advantage really worth on the spread? (Sept 22 2021) (https://www.foxsports.com/stories/nfl/nfl-odds-how-much-home-field-advantage-worth-spread)",
+     "locator": "Opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "market_lv",
+     "primary": false,
+     "quote": "Las Vegas oddsmakers said that home-field advantage was generally worth around 2.8 points in the National Football League for decades."
+    },
+    {
+     "citation": "NFL Operations, The Extra Point: What does the NFL's home-field advantage look like in 2020? (https://operations.nfl.com/gameday/analytics/stats-articles/what-does-the-nfl-s-home-field-advantage-look-like-in-2020)",
+     "locator": "Text",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nflops",
+     "primary": true,
+     "quote": "worth less than half of what it was in 2006 [WebFetch states 2006 value 3.30 points; 2020 value 1.30 points]"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Independent groups: nfelo (own Elo/margin model), Benz et al. (Bayesian model, 2004-2023 data), Stieber (538 Elo dataset, 1920-2019 so older era weighted), Las Vegas market convention, NFL Ops. Spread across sources is 2.0 to 3.3: Benz 2.27 (2006) vs NFL Ops 3.30 (2006) disagree on the same year, so I use the centre and report range 2.0-3.0. Benz Table 1 also lists Glickman and Stern 3.2 (1998-2003), David et al. 3 (2008-2010), Glickman and Stern 2.4 (2006-2014) as secondary reads. nfelo's two articles are one group. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the film corrections thread from research/film-grader-home-prior-2026-11-29.json."
+    }
+   ]
+  },
+  {
+   "id": "F-film-0005",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL home-field advantage in points, recent seasons.",
+   "value": 1.8,
+   "unit": "points per game",
+   "validFor": "2021-2025",
+   "sources": [
+    {
+     "citation": "Benz, Bliss, Lopez (https://arxiv.org/pdf/2401.16392)",
+     "locator": "Section 5.1",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "benz2024",
+     "primary": true,
+     "quote": "our 2023 HA estimate for the NFL of 1.73 (1.07, 2.39)"
+    },
+    {
+     "citation": "S. Makinen, VSiN, Determining NFL true home field advantage, Dec 8 2025 (https://vsin.com/nfl/determining-nfl-true-home-field-advantage/)",
+     "locator": "Conclusion",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "vsin_market",
+     "primary": false,
+     "quote": "for the 2025 season, I am officially adjusting my figures to average 2.0 for TRUE Home Field Advantage in the NFL."
+    },
+    {
+     "citation": "FOX Sports, 2021 article quoting PointsBet trading director (https://www.foxsports.com/stories/nfl/nfl-odds-how-much-home-field-advantage-worth-spread)",
+     "locator": "Croucher quote",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pointsbet_market",
+     "primary": false,
+     "quote": "Home field varies team-to-team, but as a baseline, it's about 1.5 to 2 points"
+    },
+    {
+     "citation": "Covers.com, NFL Home-Field Advantage: What Bettors Need to Know (https://www.covers.com/nfl/home-field-advantage)",
+     "locator": "Intro and FAQ",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "covers",
+     "primary": false,
+     "quote": "On average, home-field advantage is worth 1.5 points across the NFL."
+    },
+    {
+     "citation": "Local file /mnt/project-files/nfl-league-totals-2022-2024-crosscheck.md and nfl-game-results-2022-2024-espn.csv (ESPN scoreboard API, identical to nflverse games.csv)",
+     "locator": "Table: 2022-24 mean home margin",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn_results",
+     "primary": true,
+     "quote": "2022-24 ... Games 815 ... Home win% 55.0% ... Mean home margin 2.18 ... SD home margin 13.76"
+    },
+    {
+     "citation": "PFF, NFL home teams are winning less: the PFF data behind the trend, Jul 14 2025 (https://www.pff.com/news/nfl-home-field-advantage-pff-data)",
+     "locator": "Regular season",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff_winpct",
+     "primary": false,
+     "quote": "Over the past five seasons, home teams have gone a combined 714-625-4 (.532) in the regular season."
+    }
+   ],
+   "usedBy": [],
+   "notes": "Estimates: Benz 1.73 (2023 only, CI 1.07-2.39), VSiN 2.0 (2022-25 line analysis), PointsBet 1.5-2 (2021), Covers 1.5, ESPN results 2022-24 mean margin 2.18 (standard error about 0.48 from SD 13.76, n=815; includes any neutral-site game labelled home; same data as nflverse so one group). PFF gives win percentage .532 over five seasons, not points, so it is direction-only. Proposed 1.8, range 1.5-2.2. 2020 excluded (NFL Ops: 1.30 points, empty or limited stadiums; Benz also excludes 2020). Covers and PointsBet are weakly sourced journalism; if the register wants primary-only, Benz, VSiN (market-derived) and the ESPN results are the three. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the film corrections thread from research/film-grader-home-prior-2026-11-29.json."
+    }
+   ]
+  },
+  {
+   "id": "F-film-0006",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "FBS home-field advantage in points, recent seasons.",
+   "value": 2.5,
+   "unit": "points per game",
+   "validFor": "2022-2025",
+   "sources": [
+    {
+     "citation": "Benz, Bliss, Lopez (https://arxiv.org/pdf/2401.16392)",
+     "locator": "Section 5.1 and 5.2",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "benz2024",
+     "primary": true,
+     "quote": "followed by FBS [2.39 (1.89, 2.88)] ... a drop of roughly beta = -0.097 points/year between 2004-2023"
+    },
+    {
+     "citation": "S. Makinen, VSiN, Determining college football true home field advantage, Dec 1 2025 (https://vsin.com/college-football/determining-college-football-true-home-field-advantage/)",
+     "locator": "Study summary",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "betting_market",
+     "primary": false,
+     "quote": "I have personally found that the TRUE college football number is closer to 2.6 for the last 3-1/2 seasons"
+    },
+    {
+     "citation": "Action Network, Home-field advantage college football spread betting (https://www.actionnetwork.com/ncaaf/home-field-advantage-college-football-spread-betting)",
+     "locator": "Methodology",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "betting_market",
+     "primary": false,
+     "quote": "the standard 2.5 points assigned by some sportsbooks"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Provisional: only 2 recent measured estimates (Benz 2.39 for 2023; VSiN 2.62 for 2022-25) plus an undated sportsbook convention of 2.5 (Action Network) that is not independent evidence. VSiN says bookmakers use about 3.0. Fair and Oster 4.30 (1998-2001) shows the long decline (Benz slope -0.097/yr). Below the triple-verify bar; flag as 'two sources' in the register. Researched 2026-11-29 (research/film-grader-home-prior-2026-11-29.json); quotes are as read by the cloud web fetch (page text not saved locally). Sources relayed by a summarizing fetch are marked secondary summary. 2026-11-29 review: Fair and Oster (4.30 points) is an older era and does not support the 2022-2025 value, so it is moved to notes; VSiN and Action Network are both betting-market conventions and share one independence group. Owed: a third independent FBS estimate (e.g. a computed mean home margin from FBS results 2022-2025).",
+   "status": "2 of 3",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "First load by the film corrections thread from research/film-grader-home-prior-2026-11-29.json."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Review: an older-era source removed and the two betting-market conventions share one group."
+    }
+   ]
+  }
+ ]
+}

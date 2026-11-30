@@ -30,8 +30,8 @@ export const PARAMS: ParamFile = {
     // N1.2.3 notes
     row('note.softLimitChars', 280, 20, 5000, 'count', 'bible', 'N1.2.3', 'test film/annotations: soft note limit on the film screen'),
     // N1.3.2 staff attribution
-    row('staff.accuracyMin', 0.7, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: lowest staff attribution accuracy'),
-    row('staff.accuracyMax', 0.95, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: highest staff attribution accuracy'),
+    row('staff.accuracyMin', 0.7, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: lowest staff attribution accuracy; F-film-0001 (judgement-heavy video coding agreement ~0.70, analogue studies)'),
+    row('staff.accuracyMax', 0.95, 0, 1, 'ratio', 'bible', 'N1.3.2', 'test film/breakdown: highest staff attribution accuracy; F-film-0002 (inter-coder kappa 0.81-0.97, analogue studies)'),
     // N1.4.1 grade formula and loaf patterns
     row('grade.plusPlus', 1, -4, 4, 'ratio', 'bible', 'N1.4.1', 'test film/grading: snap score, correct with plus technique'),
     row('grade.zero', 0, -4, 4, 'ratio', 'bible', 'N1.4.1', 'test film/grading: snap score, correct with zero technique'),
@@ -61,6 +61,7 @@ export const PARAMS: ParamFile = {
     row('correction.repeatGames', 2, 1, 8, 'count', 'bible', 'N1.5.1', 'test film/corrections: games looked back for repeats'),
     row('correction.topPerUnit', 8, 1, 50, 'count', 'assumption', 'N1.5.1', 'test film/corrections: default list length per unit'),
     row('correction.wentRightEp', 2, 0, 7, 'points', 'bible', 'N1.5.1', 'test film/corrections: what-went-right line'),
+    row('correction.effectGames', 4, 1, 17, 'count', 'assumption', 'N1.5.1', 'week-loop/film-room repeatScales: games a carried-out correction stays in force (the acceptance test window; no source on how long a correction lasts)'),
     row('correction.uncorrectedRepeat', 1.5, 1, 5, 'ratio', 'bible', 'N1.5.1', 'repeat multiplier read by D9 and the engine (not applied here)'),
     // N1.6.1 film time
     row('time.freePlays', 60, 0, 1000, 'count', 'bible', 'N1.6.1', 'test film/access: weekly free allowance'),

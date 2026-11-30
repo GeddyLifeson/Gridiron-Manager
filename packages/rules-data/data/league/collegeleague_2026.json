@@ -570,6 +570,11 @@
    "factId": "F-medrule-0005"
   },
   {
+   "key": "medical.concussion_protocol",
+   "value": "graduated_six_stage",
+   "factId": "F-medrule-0009"
+  },
+  {
    "key": "medical.concussion_consultant_confirms",
    "value": false,
    "factId": "F-medrule-0006"
@@ -592,17 +597,29 @@
    "factId": "F-camp-0018"
   },
   {
+   "key": "work.acclimation_full_pads_day",
+   "value": 6,
+   "unit": "days",
+   "factId": "F-camp-0021"
+  },
+  {
    "key": "work.live_contact_days_max",
    "value": 9,
    "unit": "days",
-   "factId": "F-camp-0019",
-   "note": "PROVISIONAL: 2 of 3 (NCAA reports and National Football Post; no third group found)."
+   "factId": "F-camp-0019"
   },
   {
    "key": "work.live_contact_window_days",
    "value": 31,
    "unit": "days",
    "factId": "F-camp-0020"
+  },
+  {
+   "key": "analytics.home_advantage_pts",
+   "value": 2.5,
+   "unit": "points",
+   "factId": "F-film-0006",
+   "note": "PROVISIONAL: status 2 of 3 (Q6.3.1). Measured home margin (N2.6.1 rule 5), not a rulebook value: the fact row is a measured rate."
   }
  ]
 }

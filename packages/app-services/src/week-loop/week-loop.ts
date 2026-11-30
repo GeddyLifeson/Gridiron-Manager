@@ -30,6 +30,7 @@ import type { ConsoleConfig } from '../commands/game-calling/index.ts';
 import { consoleConfigFor } from '../sheet-bridge/config.ts';
 import { bookMenu, staffDraft, type DraftUnit, type StaffDraft } from '../sheet-bridge/staff.ts';
 import { P } from './params.ts';
+import { meetingItems, walkthroughItems, type CorrectionFeed } from './film-corrections.ts';
 
 type ChartedPlay = tendencies.ChartedPlay;
 type Block = weekly.Block;
@@ -75,6 +76,16 @@ export interface WeekLoopOptions {
    * kept on the block's report. Without it the week counts the block's exposures and team reps only.
    */
   readonly runPractice?: (block: Block, info: { readonly gMinus: number; readonly delegated: boolean }) => unknown;
+  /**
+   * The seat's accepted film corrections (N1.5.1, the film room's `correctionFeed`): each team, unit or position
+   * meeting carries out the meeting-fix items of its units (film-corrections.ts `meetingItems`) and reports them.
+   */
+  readonly corrections?: CorrectionFeed;
+  /**
+   * The user's own breakdown tags of the opponent, by play ref (S3.3.1 rule 4: the staff uses his tags as he entered
+   * them). From the career's staff work desk (`opponentTagsOf`); null or absent leaves the staff's charting alone.
+   */
+  readonly userTags?: (opponentId: number) => ReadonlyMap<string, preparation.UserTags> | null;
 }
 
 export type WeekReport =
@@ -82,8 +93,8 @@ export type WeekReport =
   | { readonly kind: 'scouting'; readonly blockId: string; readonly delegated: boolean; readonly gamesCharted: readonly number[]; readonly partial: boolean; readonly strong: number }
   | { readonly kind: 'sheets'; readonly blockId: string; readonly delegated: boolean; readonly boxes: Readonly<Record<DraftUnit, number>>; readonly entries: Readonly<Record<DraftUnit, number>> }
   | { readonly kind: 'film_review' | 'plan_review'; readonly blockId: string; readonly delegated: boolean }
-  | { readonly kind: 'meeting'; readonly blockId: string; readonly delegated: boolean; readonly type: string; readonly gMinus: number }
-  | { readonly kind: 'walkthrough'; readonly blockId: string; readonly delegated: boolean; readonly gMinus: number; readonly record?: unknown }
+  | { readonly kind: 'meeting'; readonly blockId: string; readonly delegated: boolean; readonly type: string; readonly gMinus: number; readonly corrections?: readonly string[] }
+  | { readonly kind: 'walkthrough'; readonly blockId: string; readonly delegated: boolean; readonly gMinus: number; readonly record?: unknown; readonly corrections?: readonly string[] }
   | { readonly kind: 'practice'; readonly blockId: string; readonly delegated: boolean; readonly gMinus: number; readonly minutes: number; readonly teamReps: number; readonly record?: unknown }
   | { readonly kind: 'media'; readonly blockId: string; readonly delegated: boolean; readonly session: string | null; readonly gMinus: number }
   | { readonly kind: 'travel'; readonly blockId: string; readonly delegated: boolean; readonly gMinus: number; readonly minutes: number }
@@ -258,7 +269,8 @@ export class SeatWeekLoop {
       }
       case 'walkthrough': {
         const record = this.o.runPractice?.(b, { gMinus, delegated });
-        return { kind: 'walkthrough', ...base, gMinus, ...(record === undefined ? {} : { record }) };
+        const keys = this.carryOut(b, walkthroughItems, 'practice');
+        return { kind: 'walkthrough', ...base, gMinus, ...(record === undefined ? {} : { record }), ...(keys.length ? { corrections: keys } : {}) };
       }
       case 'practice': {
         const tempo = PRACTICE_TEMPO[b.contact ?? 'none'];
@@ -269,9 +281,21 @@ export class SeatWeekLoop {
       case 'media': return { kind: 'media', ...base, session: b.session ?? null, gMinus };
       case 'travel': return { kind: 'travel', ...base, gMinus, minutes: b.minutes };
       default:
-        if (MEETINGS.has(b.type)) return { kind: 'meeting', ...base, type: b.type, gMinus };
+        if (MEETINGS.has(b.type)) {
+          const keys = this.carryOut(b, meetingItems, 'meeting');
+          return { kind: 'meeting', ...base, type: b.type, gMinus, ...(keys.length ? { corrections: keys } : {}) };
+        }
         return { kind: 'block', ...base, type: b.type };
     }
+  }
+
+  /** N1.5.1: the accepted film corrections a block carries out, reported to the film room; returns their keys. */
+  private carryOut(b: Block, pick: typeof meetingItems, how: 'meeting' | 'practice'): string[] {
+    const feed = this.o.corrections;
+    if (!feed) return [];
+    const keys = pick(feed.pending(), b).map((c) => c.key);
+    if (keys.length) feed.taught(keys, { how, season: this.ctx.season, week: this.ctx.week, at: b.id });
+    return keys;
   }
 
   /** G8 self-scout over the team's own film (G8.1.1 default window: the last games). */
@@ -318,9 +342,11 @@ export class SeatWeekLoop {
     const gamesWanted = gamesAvailable.slice(Math.max(0, gamesAvailable.length - wanted));
     const { lateHours } = tendencies.breakdownJobs([...gamesWanted].reverse(), ['offense', 'defense'], this.staff.qc, hours);
     const disguise = this.staff.disguise;
+    const userTags = this.o.userTags?.(opponentId) ?? null;
     const report = preparation.buildScoutingReport({
       opponentId, season, film, staff: this.staff.qc, hoursUntilPlanDay: hours,
       charting: { tagger: { skill: this.staff.taggerSkill }, disguise: () => disguise },
+      ...(userTags ? { userTags } : {}),
     }, depth, this.rng('scouting'));
     this.studyDone = {
       opponentId, gamesAvailable, gamesWanted, report, partial: report.gamesCharted.length < gamesWanted.length, lateHours,

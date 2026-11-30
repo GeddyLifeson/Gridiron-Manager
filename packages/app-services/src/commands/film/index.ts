@@ -86,7 +86,7 @@ export function applyFilmCommand(room: FilmRoom, specs: readonly CommandSpec[], 
     case 'FilmSetCorrection': {
       const list = room.corrections.get(p.gameId);
       if (!list) throw new FilmCommandError(`FilmSetCorrection: no correction list for game ${p.gameId}`);
-      try { room.corrections.set(p.gameId, setState(list, p.correctionId, p.state)); } catch (e) { throw new FilmCommandError((e as Error).message); }
+      try { room.corrections.set(p.gameId, setState(list, p.correctionId, p.state, p.fix)); } catch (e) { throw new FilmCommandError((e as Error).message); }
       return { touched: ['filmCorrections'] };
     }
     case 'FilmSetGradePolicy': room.policies.set(p.room, { policy: p.policy as GradePolicy, forms: p.forms as PolicyForm[] }); return { touched: [] };

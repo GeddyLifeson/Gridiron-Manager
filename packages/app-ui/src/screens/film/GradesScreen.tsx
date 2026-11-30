@@ -5,6 +5,9 @@ import { useState } from 'react';
 import { v } from '../../tokens/index.ts';
 import type { FilmScreenSource, SnapMarkLike } from './types.ts';
 
+/** N1.5.1 fixes the coach can set on an item: a meeting cut-up, a walkthrough rep, an individual drill, a simpler rule, or the play changed or dropped. */
+export const FIXES = ['meeting_cutup', 'walkthrough', 'individual_drill', 'simpler_rule', 'drop_play', 'change_call'] as const;
+
 export const SCALES = ['decimal', 'letter', 'hundred', 'tiers', 'assignment', 'zeroToFour'] as const;
 
 export interface GradesScreenProps {
@@ -28,8 +31,8 @@ export function GradesScreen({ source, gameId: askedGame, personId: askedPerson,
     const m = { ...r, ...change };
     try { source.send('FilmGradeSnap', { gameId, personId, playId: r.playId, assignment: m.assignment, technique: m.technique, lostContest: m.lostContest, loaf: m.loaf, note: m.note }); setError(null); bump((n) => n + 1); } catch (e) { setError((e as Error).message); }
   };
-  const setCorrection = (id: string, state: 'accepted' | 'dismissed') => {
-    try { source.send('FilmSetCorrection', { gameId, correctionId: id, state }); bump((n) => n + 1); } catch (e) { setError((e as Error).message); }
+  const setCorrection = (id: string, state: 'open' | 'accepted' | 'dismissed', fix?: string) => {
+    try { source.send('FilmSetCorrection', { gameId, correctionId: id, state, ...(fix ? { fix } : {}) }); bump((n) => n + 1); } catch (e) { setError((e as Error).message); }
   };
   const s = data.sheet;
   return (
@@ -74,7 +77,11 @@ export function GradesScreen({ source, gameId: askedGame, personId: askedPerson,
       <ol>
         {corrections.shown.map((c) => (
           <li key={c.id}>
-            {c.concept}: {c.cause} x{c.count}{c.repeats ? `, repeated ${c.repeats}` : ''}, {c.meanEpLost.toFixed(2)} EP lost each. Fix: {c.fix.replace(/_/g, ' ')}{c.forCoach ? ' (for the coach)' : ''}. [{c.state}]
+            {c.concept}: {c.cause} x{c.count}{c.repeats ? `, repeated ${c.repeats}` : ''}, {c.meanEpLost.toFixed(2)} EP lost each.{' '}
+            <label>Fix <select data-correction-fix value={c.fix} onChange={(e) => setCorrection(c.id, c.state, e.target.value)}>
+              {FIXES.map((f) => <option key={f} value={f}>{f.replace(/_/g, ' ')}</option>)}
+            </select></label>{c.forCoach ? ' (for the coach)' : ''}. [{c.state}]
+            {c.state === 'accepted' && source.correctionStatus && <span data-correction-status> This week: {source.correctionStatus(gameId, c.id, c.fix)}.</span>}
             <button onClick={() => setCorrection(c.id, 'accepted')}>Accept</button>
             <button onClick={() => setCorrection(c.id, 'dismissed')}>Dismiss</button>
           </li>

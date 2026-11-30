@@ -48,6 +48,9 @@ export function pregameTalk(i: PregameTalkInput): PregameTalkEffect {
   return { focusZ: clamp(PRE[i.theme][ctx] * bound * rep, -bound, bound), readinessItems, trustStrength };
 }
 
+/** I1.6.1: game minutes from kickoff by which the pregame shift is gone (the end of the first quarter). */
+export function pregameDecayGameMin(): number { return gp('pretalk.decayGameMin'); }
+
 /** I1.6.1: the shift decays linearly to zero by the end of the first quarter (game minutes from kickoff). */
 export function pregameFocusAt(focusZ: number, gameMinute: number): number {
   const end = gp('pretalk.decayGameMin');

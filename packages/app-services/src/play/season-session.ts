@@ -33,7 +33,7 @@ import { postseason, standings } from '@gm/league';
 import { field, seedFromHex, stream } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
 import { ep } from '@gm/models';
-import type { DriveRecord, GameDeps, GameInput, PersonRecord, PlayRecord, Side, SimPlayer, SimTeam } from '@gm/schema';
+import type { DriveRecord, GameDeps, GameInput, PersonRecord, PlayRecord, RepeatScale, Side, SimPlayer, SimTeam } from '@gm/schema';
 import {
   DEFAULT_KEEP, GameCallingSession, SEAT_UNITS, chartCallerStaff, placeholderStaffChart,
   type GameSessionOptions, type LineupFor, type SeatStaff, type SeatUnit, type WatchOptions,
@@ -64,7 +64,7 @@ export interface SeasonPlayOptions {
 
 /** What the host supplies to put the seat's game on the console: the console setup and the key map. */
 export type GameHost = Pick<GameSessionOptions, 'console' | 'resolve'>
-  & Partial<Pick<GameSessionOptions, 'keyIntervalMs' | 'startMs' | 'liveMs' | 'bookLine' | 'flowOptions' | 'firstPersonnel'>>
+  & Partial<Pick<GameSessionOptions, 'keyIntervalMs' | 'startMs' | 'liveMs' | 'bookLine' | 'flowOptions' | 'firstPersonnel' | 'halftimeStop'>>
   & {
     /** Wraps the game's resolver (presentation live `liveTap`, so the field gets each play's trajectory). */
     readonly tapResolver?: (resolver: GameDeps['resolver']) => GameDeps['resolver'];
@@ -208,6 +208,12 @@ export interface StaffGameTap {
   done(game: { readonly records: readonly PlayRecord[]; readonly geometry: GameCallingSession['geometry']; readonly params: GameCallingSession['params']; readonly input: GameInput; readonly teams: readonly [number, number] }): void;
 }
 
+/** The room's part of the seat's game (schema SimTeam `teamDiscipline` and `talkFocus`). */
+export interface SeatGameMods {
+  readonly teamDiscipline?: Partial<SimTeam['teamDiscipline']>;
+  readonly talkFocus?: Readonly<NonNullable<SimTeam['talkFocus']>>;
+}
+
 export class SeasonPlay {
   readonly options: SeasonPlayOptions;
   readonly built: seasons.BuiltSeason;
@@ -343,7 +349,7 @@ export class SeasonPlay {
   stepJobs(o: { readonly seat?: boolean } = {}): OtherGameJob[] {
     const d = this.dryRun();
     // With a depth chart the seat's game is not the all-AI input, so it stays out of the pool (delegateGame plays it here).
-    const withSeat = o.seat && this.seatDepth === null && this.teamSource === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
+    const withSeat = o.seat && this.seatDepth === null && this.teamSource === null && this.seatMods === null && (this.seatRepeat?.() ?? null) === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
     const ctxs = withSeat && d.game ? [...d.others, d.game.context] : d.others;
     return ctxs.filter((c) => !this.ready.has(c.fixture.gameId)).map((c) => this.jobOf(c));
   }
@@ -521,6 +527,13 @@ export class SeasonPlay {
    */
   staffGameTap: (() => StaffGameTap | null) | null = null;
 
+  /**
+   * The seat's carried-out film corrections in force for its next game (N1.5.1; the film room's `repeatScales`), by
+   * player id, for the engine (`PlayInput.repeat`, tick/repeat.ts). Read when a seat game starts, on the console or
+   * staff-run. Null, or a null answer: none, and the game is the one every AI team plays.
+   */
+  seatRepeat: (() => Readonly<Record<string, readonly RepeatScale[]>> | null) | null = null;
+
   /** The seat's game on the console, or null between games. */
   get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
 
@@ -538,10 +551,34 @@ export class SeasonPlay {
     return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture)), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
   }
 
+  /**
+   * What the head coach's room brings to the seat's games (L3.4.1 team discipline, I1.6.1 and I8.2.2 talks): read
+   * when the seat's game is built, for the seat team only. Null: the neutral team every AI team plays as.
+   */
+  seatMods: ((game: { readonly gameId: number; readonly postseason: boolean }) => SeatGameMods | null) | null = null;
+
+  /** The seat team with the room's modifiers applied (L3.4.1, I1.6.1). */
+  private withMods(team: SimTeam, game: { readonly gameId: number; readonly postseason: boolean }): SimTeam {
+    const m = this.seatMods?.(game) ?? null;
+    if (m === null) return team;
+    return {
+      ...team,
+      ...(m.teamDiscipline ? { teamDiscipline: { ...team.teamDiscipline, ...m.teamDiscipline } } : {}),
+      ...(m.talkFocus && m.talkFocus.length ? { talkFocus: [...(team.talkFocus ?? []), ...m.talkFocus] } : {}),
+    };
+  }
+
   /** The seat's game input for the coming step: the all-AI input, with the seat team from the depth chart when one is set. */
   private seatInput(seat: SeatGame): { input: GameInput; lineup: LineupFor } {
     const base = seasons.fixtureInput(this.port.game, seat.context.fixture, seat.context.seedHex);
-    const input = this.withWorldTeams(base, seat.context.fixture);
+    const world = this.withWorldTeams(base, seat.context.fixture);
+    const modded = this.withMods(world.teams[seat.side], { gameId: seat.context.fixture.gameId, postseason: seat.context.fixture.phase === 'postseason' });
+    let input: GameInput = world;
+    if (modded !== world.teams[seat.side]) {
+      input = { ...world, teams: (seat.side === 0 ? [modded, world.teams[1]] : [world.teams[0], modded]) as unknown as GameInput['teams'] };
+      const sides = this.worldSidesOf.get(world);
+      if (sides) this.worldSidesOf.set(input, sides);
+    }
     if (this.seatDepth === null) {
       const roster = seasons.chart.depthRoster(input.teams[seat.side].depth);
       return { input, lineup: (unit, personnel) => roster(unit, personnel) };
@@ -589,7 +626,9 @@ export class SeasonPlay {
     let live: GameCallingSession | null = null;
     const sheets = this.seatConsole ? () => live?.driver.state.cfg.sheets ?? rest.console.sheets : null;
     const staff = { seat: this.seatStaff(seat, input, deps, lineup, sheets), keep: keep ?? DEFAULT_KEEP, ...(watch === null ? {} : { watch: watch ?? { mode: 'watch' as const } }) };
-    const session = live = new GameCallingSession({ ...rest, input, deps, userSide: seat.side, lineup, staff });
+    const repeat = this.seatRepeat?.() ?? null;
+    const flowOptions = repeat ? { ...(rest.flowOptions ?? {}), repeat: () => repeat } : rest.flowOptions;
+    const session = live = new GameCallingSession({ ...rest, ...(flowOptions ? { flowOptions } : {}), input, deps, userSide: seat.side, lineup, staff });
     session.start();
     this.open = { context: seat.context, input, session };
     return session;
@@ -620,7 +659,8 @@ export class SeasonPlay {
     // Without a depth chart or call sheets the staff play the all-AI input (filmed through the pool). With either, the
     // seat's own coordinators run the game through the staff session: each calls his unit, every unit handed over,
     // and with the sheets they call from the head coach's call sheet, drawn plays included.
-    if (this.seatDepth === null && this.seatConsole === null) {
+    const repeat = this.seatRepeat?.() ?? null;
+    if (this.seatDepth === null && this.seatConsole === null && this.seatMods === null && repeat === null) {
       // World rosters: the all-AI game on the world teams, played here (the pool plays placeholder jobs).
       outcome = this.teamSource ? this.playFilmed(seat.context, this.seatInput(seat).input) : this.playFilmed(seat.context);
     } else {
@@ -631,7 +671,7 @@ export class SeasonPlay {
       const deps = tap ? { ...base, resolver: tap.wrap(base.resolver) } : base;
       const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
       const session = new GameCallingSession({
-        input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
+        input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined, ...(repeat ? { flowOptions: { repeat: () => repeat } } : {}),
         staff: { seat: this.seatStaff(seat, input, deps, lineup, own ? () => own : null), keep: [] },
       });
       session.start();

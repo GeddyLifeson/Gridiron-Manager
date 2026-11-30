@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import type { GameEvent, JobRecord } from '@gm/schema';
 import { resolveRuleSet } from '@gm/rules-data';
-import { LiveSeat, shownLook, appendSeatGame, seatCareerReport, seatRecordsOf, seatSeasonLine, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
+import { LiveSeat, fieldedDecision, repeatMap, shownLook, appendSeatGame, seatCareerReport, seatRecordsOf, seatSeasonLine, keepForRole, mayMoveUnits, seatDayOf, seatRoleOf, seatRulesOf, type SeatSessionLike } from '../../src/play/index.ts';
 import { gameManagement } from '../../src/index.ts';
 
 const TEAM = 7;
@@ -394,8 +394,10 @@ describe('corrections between series live', () => {
     s.at(10).push(driveEnd);
     seat.hear(s);
     const v = seat.view(10);
-    // Three real causes in his group (the receiver's loss is not his), and decoys; no cause ids in the live view.
-    expect(v.corrections).toHaveLength(6);
+    // Three real causes in his group (the receiver's loss is not his), and two decoys each as far as the catalogue
+    // allows (F-seat-0001); no cause ids in the live view.
+    expect(v.corrections.length).toBeGreaterThan(6);
+    expect(v.corrections.length).toBeLessThanOrEqual(9);
     expect(v.correctionsLeft).toBe(2);
     expect(JSON.stringify(v)).not.toContain('causeId');
     const lt = v.corrections.find((c) => c.playerId === 1 && c.kind === 'lost_pass_block')!;
@@ -410,5 +412,78 @@ describe('corrections between series live', () => {
     const corr = seat.roleRecords.filter((r) => r.kind === 'correction');
     expect(corr.map((r) => [r.entry, r.grade, r.workedOut])).toEqual([['1 lost_pass_block (picture)', 1, false], ['3 mental_communication (words)', 1, true]]);
     expect(seat.corrEffects.every((e) => e.right && e.factor < 1)).toBe(true);
+    // The corrections are in force for every later snap: true values the engine reads (PlayInput.repeat), never on a call.
+    const m = seat.repeat()!;
+    expect(m['1']).toEqual([{ kind: 'lost_pass_block', factor: seat.corrEffects[0]!.factor }]);
+    expect(m['3']![0]!.kind).toBe('mental_communication');
+    expect(m['2']).toBeUndefined();
+    const d = { requestId: 9, type: 'snapping_call', snappingCall: { unit: 'offense', players: [{ playerId: 1, role: 'LT' }] } } as never;
+    expect(JSON.stringify(seat.call(d, 50_000) ?? {})).not.toContain('repeat');
+  });
+});
+
+describe('corrections in force by player (repeatMap)', () => {
+  it('is null when no correction changes anything', () => {
+    expect(repeatMap([])).toBeNull();
+    expect(repeatMap([{ playerId: 7, kind: 'foul_dpi', factor: 1, correctionId: 'b', right: false }])).toBeNull();
+  });
+  it('lists each man\'s corrections, in the order given', () => {
+    expect(repeatMap([
+      { playerId: 7, kind: 'tackle_missed', factor: 0.8, correctionId: 'a', right: true },
+      { playerId: 7, kind: '*', factor: 1.572, correctionId: 'b', right: false },
+    ])).toEqual({ '7': [{ kind: 'tackle_missed', factor: 0.8 }, { kind: '*', factor: 1.572 }] });
+  });
+});
+
+describe('the seat changes the game (SeatGamePort)', () => {
+  const analystWorld = () => { const w = world(); w.jobs.set(50, { ...job('job:college.analyst', 4, 'whole_team', 'booth', 110), id: 50 }); return w; };
+  const wrWorld = () => { const w = world(); const wr = w.jobs.get(8)!; w.jobs.set(8, { ...wr, positionGroup: 'WR', holderPersonId: 120 }); return w; };
+  const note = (requestId: number, best: string) => ({ requestId, situation: { down: 4 } as never, truth: { best } });
+  const eleven = (wrs: number[]) => [[1, 'LT'], [2, 'LG'], [3, 'C'], [4, 'RG'], [5, 'RT'], [10, 'Q'], [20, 'R'], [30, 'Y'], ...wrs.map((p, i) => [p, ['X', 'Z', 'H'][i]!])].map(([playerId, role]) => ({ playerId: playerId as number, role: role as string }));
+  const dec = (requestId: number, players: { playerId: number; role: string }[]) =>
+    ({ requestId, type: 'snapping_call', side: 0, optionId: null, snappingCall: { ...offenseCall('11'), players }, opposingCall: null, acceptedAtPlayClockTenths: 100, actor: { kind: 'staff', personId: 101 } }) as never;
+
+  it('the head coach waits for the card and takes advice he follows (full trust) but not advice that came too late', () => {
+    const seat = new LiveSeat(seatDayOf(analystWorld(), TEAM, 110, NO_CAP)!, 1, { headCoach: { analyticsTrust: 1, userTrust: 1 }, playClockS: 40 });
+    expect(seat.lastDown(note(7, 'go'), 100_000)).toBe('wait');
+    expect(seat.view(100).decision?.momentId).toBe(7);
+    seat.apply({ type: 'seat.advise', momentId: 7, choice: 'go', reason: '' }, 105);
+    expect(seat.lastDown(note(7, 'go'), 105_000)).toBe('go');
+    expect(seat.lastDown(note(8, 'punt'), 200_000)).toBe('wait');
+    expect(seat.lastDown(note(8, 'punt'), 233_000)).toBeNull(); // the 32 s card ran out with nothing sent
+  });
+
+  it('with no trust at all the head coach still follows at the base rate only, never more', () => {
+    let taken = 0;
+    for (let g = 1; g <= 200; g++) {
+      const seat = new LiveSeat(seatDayOf(analystWorld(), TEAM, 110, NO_CAP)!, g, { headCoach: { analyticsTrust: 0, userTrust: 0 }, playClockS: 40 });
+      seat.lastDown(note(1, 'go'), 0);
+      seat.apply({ type: 'seat.advise', momentId: 1, choice: 'go', reason: '' }, 1);
+      if (seat.lastDown(note(1, 'go'), 1000) === 'go') taken++;
+    }
+    expect(taken / 200).toBeGreaterThan(0.18);
+    expect(taken / 200).toBeLessThan(0.42); // advice.followBase 0.3
+  });
+
+  it('the call waits for his substitution; a missed sub fields the wrong man, ten or twelve', () => {
+    const seat = new LiveSeat(seatDayOf(wrWorld(), TEAM, 120, NO_CAP)!, 1, { rules: NO_CAP });
+    expect(seat.call(dec(1, eleven([80, 81, 82])), 0)).toBeNull(); // first call: starters run on
+    // 10 personnel to 11 with a new receiver 83 for 82: he sends 83 but forgets to take 82 off -> twelve.
+    expect(seat.call(dec(2, eleven([80, 81, 83])), 10_000)).toBe('wait');
+    seat.apply({ type: 'seat.substitute', sendIn: [83], takeOut: [] }, 12);
+    const r = seat.call(dec(2, eleven([80, 81, 83])), 12_000);
+    expect(r).not.toBe('wait');
+    const out = r as { decision: { snappingCall: { players: { playerId: number }[] } }; timeout?: boolean } | null;
+    if (out?.timeout) expect(out.decision.snappingCall.players).toHaveLength(11);
+    else expect(out!.decision.snappingCall.players.map((p) => p.playerId)).toEqual([1, 2, 3, 4, 5, 10, 20, 30, 80, 81, 83, 82]);
+  });
+
+  it('fielded calls: wrong man keeps the slot, a missing man leaves ten, a man left on makes twelve', () => {
+    const d = dec(5, eleven([80, 81, 83]));
+    const players = eleven([80, 81, 83]);
+    const ids = (x: unknown) => (x as { snappingCall: { players: { playerId: number; role: string }[] } }).snappingCall.players.map((p) => `${p.playerId}${p.role}`);
+    expect(ids(fieldedDecision(d, players, [80, 81, 83], [80, 81, 82]))).toContain('82H');
+    expect(ids(fieldedDecision(d, players, [80, 81, 83], [80, 81]))).toHaveLength(10);
+    expect(ids(fieldedDecision(d, players, [80, 81, 83], [80, 81, 82, 83])).at(-1)).toBe('82extra');
   });
 });

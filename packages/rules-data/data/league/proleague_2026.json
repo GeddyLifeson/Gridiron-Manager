@@ -1233,6 +1233,18 @@
    "note": "PROVISIONAL: status 2 of 3 (Q6.3.1)"
   },
   {
+   "key": "league_rules.draft.facility_visits_max",
+   "value": 30,
+   "unit": "count",
+   "factId": "F-draft-circuit-0001"
+  },
+  {
+   "key": "league_rules.draft.facility_visit_last_days_before",
+   "value": 8,
+   "unit": "days",
+   "factId": "F-draft-circuit-0003"
+  },
+  {
    "key": "club_discipline.club_suspension_roster_status",
    "value": "reserve_suspended",
    "factId": "F-league-0196"
@@ -1888,6 +1900,13 @@
    "value": 3,
    "unit": "week",
    "factId": "F-league-0233"
+  },
+  {
+   "key": "analytics.home_advantage_pts",
+   "value": 1.8,
+   "unit": "points",
+   "factId": "F-film-0005",
+   "note": "Measured home margin (N2.6.1 rule 5), not a rulebook value: the fact row is a measured rate."
   }
  ]
 }

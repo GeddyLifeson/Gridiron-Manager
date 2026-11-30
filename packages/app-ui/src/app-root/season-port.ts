@@ -49,6 +49,11 @@ export interface SeasonPortHost {
   readonly film?: weekLoop.SeatFilmRoom;
   /** Called after the film screens change the room (a grade, a note, a correction accepted, a reel built). */
   filmChanged?(): void;
+  /**
+   * The user's own breakdown tags of the coming opponent (S3.3.1 rule 4), by play ref: the career year's
+   * `opponentTagsOf`. The seat's opponent study uses them as he entered them.
+   */
+  userTags?(opponentId: number): ReturnType<play.CareerYear['opponentTagsOf']>;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -80,12 +85,18 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   let field: LiveField | null = null;
   // The desk's game week is the seat's next game: a new game gets the staff's fresh sheets, the same game keeps edits.
   const syncDesk = () => { if (host.football) { const g = sp.nextSeatGame(); host.football.prepare(g ? String(g.context.fixture.gameId) : null); } };
+  // The user's breakdown tags reach the staff's opponent study (S3.3.1 rule 4).
+  // N1.5.1: the week's meetings and walkthroughs carry out the film room's accepted corrections (the room is set below).
+  const loopOptions: weekLoop.WeekLoopOptions = {
+    corrections: { pending: () => film.pendingCorrections(), taught: (keys, t) => film.markTaught(keys, t) },
+    ...(host.userTags ? { userTags: (o: number) => host.userTags!(o) } : {}),
+  };
   // The seat's week for the coming step, opened when the office first advances into it.
   let loop: weekLoop.SeatWeekLoop | null = null;
   const openLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     sp.advanceToGame();
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, loopOptions);
     return loop;
   };
   /** Runs the week to kickoff and hands the season its record. */
@@ -99,7 +110,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   const viewLoop = (): weekLoop.SeatWeekLoop | null => {
     if (loop) return loop;
     if (sp.nextSeatGame() === null) return null;
-    loop = weekLoop.SeatWeekLoop.open(sp);
+    loop = weekLoop.SeatWeekLoop.open(sp, loopOptions);
     return loop;
   };
   // An away week's trip: the seat's home venue to the home team's (a neutral site counts as the home team's venue).

@@ -110,6 +110,11 @@ export interface FilmScreenSource {
   players?(gameId: number): readonly GradedPlayerLike[];
   /** Builds a standard reel (N1.2.2) of the club's own film into the cut-ups; returns its plays. */
   reel?(templateId: string): number;
+  /**
+   * Where an accepted correction stands in the week (N1.5.1 to H4/H3): 'waiting' until a meeting, walkthrough or
+   * practice carries it out, then where and when; 'coach' for a fix that is the coach's own work. Null when not accepted.
+   */
+  correctionStatus?(gameId: number, correctionId: string, fix: string): string | null;
 }
 
 export interface FilmGameLike { readonly gameId: number; readonly opponent: string; readonly plays: number }
