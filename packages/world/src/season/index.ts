@@ -15,5 +15,5 @@ export {
 export { buildProSeason, buildCollegeSeason, buildSeason, LEVEL_BUILDERS, type LeagueContent, type BuiltSeason, type BuildOptions } from './leagues.ts';
 export * as chart from './chart/index.ts';
 export * as gameday from './gameday/index.ts';
-export { playHistoryGame, historyGamePort, type HistoryPortOptions } from './history-game.ts';
+export { playHistoryGame, historyGamePort, historyGameInput, type HistoryPortOptions, type HistoryGameWorld } from './history-game.ts';
 export { createStarterContentPort, OFFENSE_ROLES, DEFENSE_ROLES, KICK_ROLES, RETURN_ROLES, UNIT_JERSEYS, PROVISIONAL as TICK_CONTENT_PROVISIONAL, type StarterContentPort, type StarterContentOptions } from './tick-content.ts';
