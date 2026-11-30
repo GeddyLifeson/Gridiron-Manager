@@ -340,7 +340,8 @@
     "world.health"
    ],
    "options": [
-    "league_five_step"
+    "league_five_step",
+    "graduated_six_stage"
    ]
   },
   {
@@ -2082,6 +2083,28 @@
     "league (G-10 data)"
    ],
    "unit": "hours"
+  },
+  {
+   "key": "league_rules.draft.facility_visits_max",
+   "type": "number",
+   "meaning": "Most draft prospects a club may bring to its facility for pre-draft visits",
+   "ownerLeaf": "M4.3.3",
+   "readBy": [
+    "league (G-10 data)",
+    "app.draftCircuit"
+   ],
+   "unit": "count"
+  },
+  {
+   "key": "league_rules.draft.facility_visit_last_days_before",
+   "type": "number",
+   "meaning": "Last day a club may visit, time, test or examine a prospect at its facility, in days before the draft opens",
+   "ownerLeaf": "M4.3.3",
+   "readBy": [
+    "league (G-10 data)",
+    "app.draftCircuit"
+   ],
+   "unit": "days"
   },
   {
    "key": "club_discipline.club_suspension_roster_status",

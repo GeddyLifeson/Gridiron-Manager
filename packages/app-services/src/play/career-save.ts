@@ -37,11 +37,12 @@ export interface LiveWorldMeta {
 const PARTS = ['meta', 'world', 'season', 'injected'] as const;
 /**
  * Optional parts, optional on read for saves written before them: the desks (practice, the staff's eye, the user's
- * recruiting), written always, and the season's book callers (coach books, F14.1.1), written when the year has them, and the league's roster state (G-15) once built.
+ * recruiting, the user's draft board and signing list, the cutdown desk), written always, and the season's book callers (coach
+ * books, F14.1.1), written when the year has them, and the league's roster state (G-15) once built.
  * A part CareerYear.save() returns but this list leaves out is lost on reload (the season's games then call from the
  * starter book and the world drifts a week later), so keep the two lists in step.
  */
-const OPTIONAL_PARTS = ['practice', 'scouting', 'recruiting', 'bookCallers', 'rosters'] as const;
+const OPTIONAL_PARTS = ['practice', 'scouting', 'recruiting', 'offseason', 'bookCallers', 'rosters', 'cutdown'] as const;
 
 /** Entries per row of a big world field. One JSON string per field overflows the engine's string limit after a season. */
 export const LIVE_WORLD_CHUNK = 2000;

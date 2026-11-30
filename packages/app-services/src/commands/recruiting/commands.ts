@@ -176,3 +176,40 @@ export function setUserGrade(c: RecruitingCommandContext, prospectId: number, gr
   recruiting.setUserGrade(c.state, c.teamId, prospectId, grade);
   return { ok: true, kind: 'done', hours: 0, grade: c.state.boards[c.teamId]!.grades[prospectId]!.userGrade! };
 }
+
+/** A suggested area change to whoever owns the plan (S3 "suggest"; fact F-recruiting-area-0003: the head coach assigns areas). */
+export interface AreaRequest {
+  readonly verb: 'plan';
+  readonly what: 'assign_area';
+  readonly toStaffId: number;
+  readonly pieces: readonly string[];
+  readonly askedBy: number;
+  readonly day: number;
+  readonly answer: 'pending';
+}
+export type AreaOutcome =
+  | { readonly ok: true; readonly kind: 'done'; readonly map: recruiting.AreaMap }
+  | { readonly ok: true; readonly kind: 'request'; readonly request: AreaRequest }
+  | CommandRefusal;
+
+/**
+ * Move area pieces (a state, or one slice of one) to an assistant (gap 3, T4.6.1). The `plan` right decides:
+ * the owner moves them, a suggester sends a request, anyone else is refused. Only an assistant already on
+ * the area map can take pieces, and an unknown piece is refused, so a typo cannot drop a state.
+ */
+export function assignArea(
+  c: Pick<RecruitingCommandContext, 'state' | 'teamId' | 'staffId' | 'day' | 'rights'>, toStaffId: number, pieces: readonly string[],
+): AreaOutcome {
+  const map = c.state.areas?.[c.teamId];
+  if (!map || map[toStaffId] === undefined) return refuse('T4.6.1', `staff member ${toStaffId} has no recruiting area`, 'pick an assistant who recruits off campus');
+  const bad = pieces.find((k) => {
+    const p = recruiting.parsePiece(k);
+    return !recruiting.AREA_REGIONS.includes(p.region) || !Number.isInteger(p.part) || !Number.isInteger(p.parts) || p.part < 0 || p.part >= p.parts;
+  });
+  if (bad !== undefined) return refuse('T4.6.1', `unknown area piece ${bad}`, 'pick a state or a slice shown on the area screen');
+  if (pieces.length === 0) return refuse('T4.6.1', 'no pieces to move', 'pick at least one state or slice');
+  const right = c.rights.plan ?? 'none';
+  if (right === 'suggest') return { ok: true, kind: 'request', request: { verb: 'plan', what: 'assign_area', toStaffId, pieces: [...pieces], askedBy: c.staffId, day: c.day, answer: 'pending' } };
+  if (right !== 'do_it') return refuse('S3', 'your job does not include setting recruiting areas', 'ask the head coach or the recruiting coordinator');
+  return { ok: true, kind: 'done', map: recruiting.assignPieces(c.state, c.teamId, toStaffId, pieces) };
+}

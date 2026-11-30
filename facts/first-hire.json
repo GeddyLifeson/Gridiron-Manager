@@ -210,6 +210,72 @@
      "reason": "SI, Nebraska Public Media and AJC independently describe new coaches learning the system's terms."
     }
    ]
+  },
+  {
+   "id": "F-first-hire-0005",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "Small-college (NCAA Division III, some NAIA) offensive and defensive coordinators are rarely first-time coaches: the usual path is graduate assistant, then a full-time position coach, then coordinator, most often by promotion on the same staff. In 43 coordinator hires sampled from school announcements (2021-22 to 2025-26), 1 came straight from graduate-assistant work (2.3%), 20 were position coaches promoted on the same staff, 10 position coaches elsewhere, 9 coordinators, head coaches or others, 3 unknown. The game reads this as: a brand-new coach's first job is a position coach's chair under a play-calling coordinator, not the coordinator chair.",
+   "value": "position_coach",
+   "unit": "qualitative",
+   "validFor": "2021-2026",
+   "sources": [
+    {
+     "citation": "Northwestern College (IA) Athletics, 'Moser promoted to defensive coordinator', 2025-01-23 (https://nwcraiders.com/news/2025/1/23/football-moser-promoted-to-defensive-coordinator.aspx)",
+     "locator": "graduate assistant 2021, full-time from 2023 as special teams coordinator and defensive line coach, then defensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nwc-raiders",
+     "primary": false,
+     "quote": "promoted to defensive coordinator"
+    },
+    {
+     "citation": "FootballScoop, '13 months after starring for Division III program, a former standout has earned a coordinator title', 2026-01-16 (https://footballscoop.com/2026/01/16/13-months-after-starring-for-division-iii-program-a-former-standout-has-earned-a-coordinator-title)",
+     "locator": "North Park: defensive graduate assistant, then full-time linebackers coach in 2025, then co-defensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "earned a coordinator title"
+    },
+    {
+     "citation": "Pacific Lutheran Athletics, 'Smith promoted to defensive coordinator', 2026-03-05 (https://golutes.com/news/2026/3/5/football-smith-promoted-to-defensive-coordinator.aspx)",
+     "locator": "PLU defensive line coach three seasons, TCU defensive graduate assistant three seasons, then defensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "golutes",
+     "primary": false,
+     "quote": "promoted to defensive coordinator"
+    },
+    {
+     "citation": "Springfield College Athletics, 'Football announces changes to coaching staff ahead of 2026 campaign', 2026-04-09 (https://springfieldcollegepride.com/news/2026/4/9/football-announces-changes-to-coaching-staff-ahead-of-2026-campaign.aspx)",
+     "locator": "the one sampled exception: offensive coordinator elevated from two years as a graduate assistant",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "springfield",
+     "primary": false,
+     "quote": "elevated"
+    },
+    {
+     "citation": "Wheaton College (IL) Athletics, 'Wyatt Lee named offensive coordinator', 2026-05-08 (https://athletics.wheaton.edu/news/2026/5/8/general-wyatt-lee-named-offensive-coordinator-for-the-thunder-football-team.aspx)",
+     "locator": "assistant 2022-23, full-time special teams coordinator and defensive backs coach two seasons, then offensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wheaton",
+     "primary": false,
+     "quote": "named offensive coordinator"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Sample built from school announcements found by search (the d3football.com coaching carousels list head-coach moves only), so it leans to in-house promotions and to a few schools (Wheaton IL, Middlebury, Ithaca, Hope). Announcements rarely say full-time or part-time: if all 8 in-house promotions with an unstated earlier job were really first jobs, the first-job share would be 9 of 43 (21%), a ceiling not an estimate. NAIA: 5 hires only (3 promoted position coaches, 2 position coaches elsewhere). No study of Division III or NAIA paths found (Division I only: Huske 2009 Oregon thesis; AthleticDirectorU carousel study). Quotes as returned by the cloud web fetch on 2026-11-29 (model extract). Full table: /mnt/project-files/plans/research/d3-coordinator-first-job-2026-11-29.md.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Five independent school or press announcements show the graduate assistant, position coach, coordinator path; 43-hire sample count in notes."
+    }
+   ]
   }
  ]
 }

@@ -10,6 +10,8 @@ import { buildRoutes } from '../routes.ts';
 import { CallSheet, GameConsole, type ConsoleViewModel } from '../screens/game-calling/GameConsole.tsx';
 import { RoleReportPanel, SeasonLinePanel, SeatPanel, type RoleReportPanelView, type SeatCommandOut, type SeatPanelView } from '../screens/seats/SeatPanel.tsx';
 import { gameCalling, type settings as appSettings } from '@gm/app-services';
+import { HalftimeScreen, PostgameScreen, PregameScreen } from '../screens/game-frame/GameFrame.tsx';
+import { frameSource, newFrame, type LiveFrame } from './frame.ts';
 import { homeFromSeason, recordText } from './today.ts';
 import { FinalPanel, PlayLog, StaffStrip, keyForIn, useLiveSession } from './ConsoleHost.tsx';
 import { rt } from './text.ts';
@@ -69,10 +71,10 @@ export function WeekProgressLine({ progress, label }: { progress: WeekProgress; 
   );
 }
 
-interface LiveConsoleProps { readonly port: CareerPort; readonly session: GameSession; readonly bindings: readonly Binding[]; readonly now?: (() => number) | undefined; readonly soundStage: SoundStage | null; onDone(): void }
+interface LiveConsoleProps { readonly port: CareerPort; readonly session: GameSession; readonly bindings: readonly Binding[]; readonly now?: (() => number) | undefined; readonly soundStage: SoundStage | null; onDone(): void; readonly frame?: LiveFrame | null; onFrame?(): void }
 
 /** The console route while a game is open: the live session drawn through the G-60 console. */
-function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveConsoleProps): ReactNode {
+function LiveConsole({ port, session, bindings, now, soundStage, onDone, frame = null, onFrame }: LiveConsoleProps): ReactNode {
   // The user's seat below head coach, if he has one (G-79): he works his panel; only the head coach moves units.
   const seat = useMemo(() => port.liveSeat?.(session) ?? null, [port, session]);
   useLiveSession(session, { bindings, keysActive: true, mayMoveUnits: seat === null, ...(now ? { now } : {}) });
@@ -84,6 +86,9 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
   else seen.current = session.driver.commands.length;
   const keyFor = useMemo(() => keyForIn(bindings), [bindings]);
   const names = useMemo(() => port.names(session), [port, session]);
+  // The frame stops the clock at halftime and opens the postgame after the final (I8.2, I10): the root redraws.
+  const framePhase = frame?.phase() ?? null;
+  useEffect(() => { if (framePhase === 'halftime' || framePhase === 'postgame') onFrame?.(); }, [framePhase]); // eslint-disable-line react-hooks/exhaustive-deps
   const view = gameCalling.consoleViewOfSession(session, { keyFor }) as unknown as ConsoleViewModel;
   // The newest play the resolver drew runs on the live field and goes to the sound stage once (I9.1, O2.3.4).
   const live = port.liveField(session);
@@ -109,7 +114,7 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
   }) : undefined;
   return (
     <div data-live-console data-seat-role={seat?.role ?? 'head_coach'} data-step={session.final ? 'final' : session.driver.state.step} data-unit={session.driver.state.open?.unit ?? ''} style={{ height: '100%', position: 'relative' }}>
-      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} />}
+      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} {...(names.staffName ? { staffName: names.staffName } : {})} />}
       {session.final && seat ? createElement(RoleReportPanel, { view: seat.report(session) as unknown as RoleReportPanelView }) : null}
       {session.final && seat ? createElement(SeasonLinePanel, { view: (port.seatSeasonLine?.(session) ?? null) as unknown as RoleReportPanelView | null }) : null}
       {!session.final ? (
@@ -128,6 +133,8 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   const settingsSource = useMemo(() => (settings ? settingsSources(settings, { onApplied: bump }) : {}), [settings]);
   const settingValues = useMemo(() => settings?.all() ?? null, [settings, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const [session, setSession] = useState<GameSession | null>(null);
+  // The game-day frame of the open game (pregame, halftime, postgame): kickoff waits for it (G-62).
+  const frame = useMemo(() => (session ? newFrame(session, port) : null), [session, port]);
   // The week's other games while a worker pool plays them; null when nothing is running.
   const [progress, setProgress] = useState<WeekProgress | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
@@ -167,8 +174,10 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   const done = useCallback(() => {
     const s = session;
     if (!s) return;
+    frame?.close();
+    if (frame && s.final) port.keepFrame?.(s, frame.record());
     move((p) => port.finishGame(s, p), () => { setSession(null); nextShell(); });
-  }, [port, session, move]);
+  }, [port, session, frame, move]);
   const delegate = useCallback(() => move((p) => port.delegateGame(p)), [port, move]);
   // The offseason hands the career a new port (the next season); the panel offers it once the season is over.
   const offseason = useMemo(() => (port.offseason ? () => { setBusy(rt('root.offseasonRunning')); move((p) => port.offseason!(p)); } : undefined), [port, move]);
@@ -180,13 +189,27 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
       ...settingsSource,
       ...port.sources?.(),
       ...port.routeSources?.(bump),
+      ...(frame && session ? { gameFrame: frameSource(frame, session, port, bump, done) } : {}),
       home: { view: () => homeFromSeason(port.today(), 0, port.week?.() ?? null), dispatch: (i) => { if (i.kind === 'advance') step(i.target); } },
     });
+    // Before kickoff and at halftime the frame takes the console's place, so the game clock does not run (the
+    // live loop runs only while the console is mounted); after the final the postgame sits above the final panel.
+    const fsrc = frame && session ? frameSource(frame, session, port, bump, done) : null;
+    const consoleOrFrame = (navigate?: (path: string) => void): ReactNode => {
+      const live = createElement(LiveConsole, { port, session: session!, bindings, now, soundStage, onDone: done, frame, onFrame: bump });
+      if (!frame || !fsrc) return live;
+      const phase = frame.phase();
+      const ex = fsrc.extras();
+      if (phase === 'pregame') return <div data-frame-console="pregame">{createElement(PregameScreen, { view: fsrc.pregame(), send: fsrc.send, readOnly: false, extras: ex })}</div>;
+      if (phase === 'halftime') return <div data-frame-console="halftime">{createElement(HalftimeScreen, { view: fsrc.halftime(), send: fsrc.send, readOnly: false, extras: ex })}</div>;
+      if (phase === 'postgame') return <div data-frame-console="postgame">{createElement(PostgameScreen, { view: fsrc.postgame(), send: fsrc.send, readOnly: false, extras: ex, ...(navigate ? { navigate } : {}), done })}{live}</div>;
+      return live;
+    };
     t['game.console'] = {
-      render: () => (
+      render: (p) => (
         <>
           {status}
-          {session ? createElement(LiveConsole, { port, session, bindings, now, soundStage, onDone: done }) : createElement(GameConsole, { view: null })}
+          {session ? consoleOrFrame(p.navigate) : createElement(GameConsole, { view: null })}
         </>
       ),
     };
@@ -205,6 +228,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
                 <p>{rt('root.window')}</p>
                 <button type="button" data-go-draft onClick={() => p.navigate('/team/draft')}>{rt('root.window.draft')}</button>{' '}
                 <button type="button" data-go-free-agency onClick={() => p.navigate('/team/free-agency')}>{rt('root.window.fa')}</button>
+                {' '}<button type="button" data-go-draft-circuit onClick={() => p.navigate('/team/draft-circuit')}>{rt('root.window.circuit')}</button>
               </section>
             ) : null}
             {todayRoute.render(p)}
@@ -213,7 +237,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
       };
     }
     return t;
-  }, [port, session, bindings, now, soundStage, step, done, version, status, settingsSource]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [port, session, frame, bindings, now, soundStage, step, done, version, status, settingsSource]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const context: ShellContext = {
     teamName: today.teamName, record: recordText(today.record), phaseLabel: today.stageLabel,

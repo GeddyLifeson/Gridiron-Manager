@@ -23,8 +23,9 @@ export interface WordRead { readonly textKey: string; readonly reasons: readonly
 export const FOOTBALL_SUBJECTS: readonly string[] = ['correction', 'injury_check', 'playing_time', 'praise', 'qb_weekly', 'role_definition'];
 /** Conversation types where a promise can be attached (L1.3.1: role, snaps, touches). */
 const PROMISE_SUBJECTS: Readonly<Record<string, readonly players.PromiseType[]>> = {
-  role_definition: ['start', 'compete', 'position'],
-  playing_time: ['snap_share', 'touches', 'targets', 'start'],
+  role_definition: ['start', 'compete', 'position', 'hear_first'],
+  playing_time: ['snap_share', 'touches', 'targets', 'start', 'speak_to_gm'],
+  redshirt: ['redshirt', 'no_redshirt'],
 };
 
 export type Stance = 'honest' | 'encouraging' | 'demanding' | 'promise' | 'hand_off';

@@ -138,6 +138,30 @@ function OwnPlayer({ row, view, readOnly, onIntent }: { row: UiOwnRow; view: Fre
   );
 }
 
+// OS-03, CBA Art. 9 s.3: another club signed an offer sheet with a tendered player; the club matches or lets him go.
+function Sheets({ view, readOnly, onIntent }: { view: FreeAgencyUi; readOnly: boolean; onIntent(i: FaIntent): void }) {
+  const act = !readOnly && view.authority.authority === 'decide';
+  return (
+    <div style={box} role="alert" data-board="offer-sheets">
+      <h3>{ft('fa.sheet.title')}</h3>
+      <p className="gm-line">{ft('fa.sheet.rule')}</p>
+      {(view.sheets ?? []).map((s) => (
+        <article key={s.personId} data-sheet={s.personId} data-matched={s.matched === null ? 'open' : s.matched ? 'true' : 'false'}>
+          <p>{ft('fa.sheet.line', { name: s.name, club: s.newClubName, years: s.years, salary: money(s.apyCents), guaranteed: s.guaranteedYears, tender: money(s.tenderCents) })}</p>
+          <p className="gm-line">{s.compRound === null ? ft('fa.sheet.noPick') : ft('fa.sheet.pick', { round: s.compRound })}</p>
+          {s.matched !== null ? <p>{ft(s.matched ? 'fa.sheet.matched' : 'fa.sheet.letGo')}</p> : null}
+          {act ? (
+            <p>
+              {s.canMatch ? <button type="button" onClick={() => onIntent({ kind: 'answer_sheet', personId: s.personId, match: true })}>{ft('fa.sheet.match')}</button> : <span className="gm-line">{ft('fa.sheet.noRoom')}</span>}
+              {' '}<button type="button" onClick={() => onIntent({ kind: 'answer_sheet', personId: s.personId, match: false })}>{ft('fa.sheet.decline')}</button>
+            </p>
+          ) : null}
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export function FreeAgencyScreen({ view, tab, readOnly, onTab, onIntent }: FreeAgencyScreenProps) {
   if (!view) return <p className="gm-line">{ft('fa.none')}</p>;
   return (
@@ -155,6 +179,7 @@ export function FreeAgencyScreen({ view, tab, readOnly, onTab, onIntent }: FreeA
         {view.mayAdvance && !readOnly && view.phase !== 'open' ? <button type="button" onClick={() => onIntent({ kind: 'advance' })}>{ft(`fa.advance.${view.phase}`)}</button> : null}
       </div>
       {readOnly ? <p className="gm-line">{ft('fa.readOnly')}</p> : null}
+      {view.sheets?.length ? <Sheets view={view} readOnly={readOnly} onIntent={onIntent} /> : null}
       <div role="tablist">
         {TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => onTab(t)}>{ft(`fa.tab.${t}`)}</button>)}
       </div>

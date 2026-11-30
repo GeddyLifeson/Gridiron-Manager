@@ -9,7 +9,7 @@ import type { DraftOutcome } from '../commands/draft-room/commands.ts';
 import type { DraftProspect } from '../read-models/draft-room/model.ts';
 import type { DraftRoomView } from '../read-models/draft-room/types.ts';
 import { authorityFor } from '../read-models/draft-room/authority.ts';
-import type { FreeAgencyView, MarketRow, OwnRow, TagOption, TenderOption } from '../read-models/free-agency/types.ts';
+import type { FreeAgencyView, MarketRow, OwnRow, SheetRow, TagOption, TenderOption } from '../read-models/free-agency/types.ts';
 import { contracts as wc, turnover as tv } from '@gm/world';
 import type { MarketCtx, MarketPhase, OfferReply, Terms } from './fa-market.ts';
 import type { LiveDraftRoom, ProposalAnswer } from './live-draft.ts';
@@ -165,12 +165,19 @@ export function seatMarketView(a: SeatLiveArgs): FreeAgencyView | null {
     };
   });
   const room = m.capRoom(c);
+  // OS-03: offer sheets on the user's tendered players, each with the cap test for matching it.
+  const clubs = clubNamesOf(w);
+  const sheets: SheetRow[] = m.offerSheets(c).map(({ sheet: s, matched }) => ({
+    personId: s.personId, name: nameOfPerson(w, s.personId), newClubName: clubs[String(s.bid.newClubId)] ?? `#${s.bid.newClubId}`,
+    years: s.bid.years, apyCents: s.bid.apyCents, guaranteedYears: s.bid.guaranteedYears, tenderCents: s.tenderCents, compRound: s.compRound, matched,
+    canMatch: s.bid.apyCents <= room + (matched === true ? s.bid.apyCents : s.tenderCents),
+  }));
   const committed = marketRows.reduce((s, r) => s + (r.offer && r.offer.status === 'open' ? r.offer.apyCents : 0), 0);
   return {
     clubId: a.teamId, authority: authorityFor(power(a), 'final_say_contracts'), phase: PHASE_VIEW[phase], firstWave: phase !== 'tags',
     mayExecute: phase === 'open', capRoomCents: room, committedCents: committed, roomAfterOffersCents: room - committed,
     rosterCount: (w.rosters.get(a.teamId) ?? []).length, rosterLimit: wc.ruleSetFor(a.contracts, 'pro').num('roster.offseason_limit'), windowCallsUsed: 0, windowCalls: null,
-    market: marketRows, own: ownRows, tagsUsed,
+    market: marketRows, own: ownRows, tagsUsed, ...(sheets.length > 0 ? { sheets } : {}),
   };
 }
 
@@ -184,6 +191,8 @@ export type MarketAct =
   | { readonly kind: 'tender'; readonly personId: number; readonly level: string }
   | { readonly kind: 'tag'; readonly personId: number; readonly tag: string }
   | { readonly kind: 'release'; readonly personId: number }
+  /** OS-03: match another club's offer sheet on a tendered player, or let him go for the pick. */
+  | { readonly kind: 'answer_sheet'; readonly personId: number; readonly match: boolean }
   | { readonly kind: 'advance' };
 
 export type MarketResult = OfferReply | { readonly ok: true; readonly phase?: MarketPhase } | LiveRefusal;
@@ -211,6 +220,7 @@ export function seatMarketAct(a: SeatLiveArgs, act: MarketAct): MarketResult {
       return r.ok ? { ok: true } : r;
     }
     case 'release': m.release(c, act.personId); return { ok: true };
+    case 'answer_sheet': return m.answerSheet(c, act.personId, act.match);
   }
 }
 

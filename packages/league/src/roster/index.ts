@@ -6,7 +6,7 @@ export { PARAMS } from './params.ts';
 export * from './types.ts';
 export { isVested, subjectToWaivers, practiceSquadGroup, practiceSquadGroupCaps, type PracticeSquadGroup } from './eligibility.ts';
 export {
-  applyTransaction, applyEvent, emptyLeagueRosters, validateRosters, waiverOrder, clubCounts, rosterLimit,
+  applyTransaction, signFreeAgentsInBulk, applyEvent, emptyLeagueRosters, validateRosters, waiverOrder, clubCounts, rosterLimit,
   allowedDesignations, effectiveDay, claimDeadline, absHour, fromAbsHour, type ClubCounts,
 } from './engine.ts';
 export { validateGameDayList, gameDayCandidates, activeLimitFor, emergencyQbMayPlay, gameDayListLocked, type GameDayList, type GameDayVerdict } from './gameday.ts';

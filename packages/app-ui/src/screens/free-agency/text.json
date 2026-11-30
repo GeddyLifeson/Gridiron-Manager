@@ -112,6 +112,16 @@
     "fa.tag.franchise_nonexclusive": "franchise, non-exclusive",
     "fa.tag.franchise_exclusive": "franchise, exclusive",
     "fa.tag.transition": "transition",
-    "fa.readOnly": "You can look but not act from this seat."
+    "fa.readOnly": "You can look but not act from this seat.",
+    "fa.sheet.title": "Offer sheets on your restricted free agents",
+    "fa.sheet.rule": "You have five days to match. Match and he stays on the sheet's terms; let him go and you take the tender's pick. A sheet you leave unanswered when the market closes is not matched.",
+    "fa.sheet.line": "{name}: {club} offers {years} years at {salary} a year, {guaranteed} years guaranteed (your tender: {tender}).",
+    "fa.sheet.pick": "If you let him go you get their round {round} pick.",
+    "fa.sheet.noPick": "If you let him go you get no pick.",
+    "fa.sheet.match": "Match the offer",
+    "fa.sheet.decline": "Let him go",
+    "fa.sheet.matched": "You matched. He stays.",
+    "fa.sheet.letGo": "You let him go.",
+    "fa.sheet.noRoom": "No cap room to match."
   }
 }

@@ -32,11 +32,17 @@ export interface UiOwnRow {
   personId: number; name: string; position: string; age: number; cls: string; grade: UiGrade; tender: { level: string; salaryCents: number } | null;
   tenders: readonly UiTenderOption[]; tags: readonly UiTagOption[]; askYears: number; askApyCents: UiRange;
 }
+export interface UiSheetRow {
+  personId: number; name: string; newClubName: string; years: number; apyCents: number; guaranteedYears: number; tenderCents: number;
+  compRound: number | null; matched: boolean | null; canMatch: boolean;
+}
 export interface FreeAgencyUi {
   clubId: number; authority: { field: string; authority: 'decide' | 'delegated' | 'advise'; holder: string };
   phase: 'before_window' | 'negotiating_window' | 'open'; firstWave: boolean; mayExecute: boolean;
   capRoomCents: number; committedCents: number; roomAfterOffersCents: number; rosterCount: number; rosterLimit: number;
   windowCallsUsed: number; windowCalls: number | null; market: readonly UiMarketRow[]; own: readonly UiOwnRow[]; tagsUsed: number;
+  /** OS-03: other clubs' offer sheets on the user's tendered players (match or let go). */
+  sheets?: readonly UiSheetRow[];
   /** The offseason window's market: the stage can be moved on from the screen. */
   mayAdvance?: boolean;
   /** The last answer to the user's act (an agent's counter, a refusal), in words. */
@@ -49,6 +55,8 @@ export type FaIntent =
   | { kind: 'call'; personId: number; emphasis: Emphasis; specificPromise: boolean }
   | { kind: 'tender'; personId: number; level: string }
   | { kind: 'tag'; personId: number; tag: string }
+  /** OS-03, Art. 9 s.3: match an offer sheet on a tendered player, or let him go for the pick. */
+  | { kind: 'answer_sheet'; personId: number; match: boolean }
   /** The window's next stage: tag window, negotiating window, league year open (C4.2, C8.2.1). */
   | { kind: 'advance' };
 

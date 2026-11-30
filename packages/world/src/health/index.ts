@@ -2,7 +2,9 @@
 export { MODULE, PARAMS, param } from './params.ts';
 export { PLAYER_INJURED, HEALTH_EVENT_TYPES } from './events.ts';
 export {
-  HEALTH_KEY, STREAM_HEALTH, FALLBACK_RULES, emptyHealth, healthOf, openCaseOf, isOut, injuryHistoryOf, medicalRulesFrom, diagnosisOf, dayOf, healthStep,
+  HEALTH_KEY, STREAM_HEALTH, FALLBACK_RULES, emptyHealth, healthOf, openCaseOf, isOut, injuryHistoryOf, medicalRulesFrom, diagnosisOf, dayOf, healthStep, clinicianOf,
   type InjuryHistory, type HealthState, type MedicalRulesFor, type HealthBinding,
 } from './binding.ts';
 export { injuriesFromTruth, type EnginePlayer } from './from-engine.ts';
+export { campDraw } from './camp.ts';
+export { clubLoad, clubLoadOf, CLUB_LOAD_YEARS } from './club-load.ts';

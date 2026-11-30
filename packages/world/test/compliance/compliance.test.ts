@@ -213,7 +213,13 @@ describe('penalties cost clubs in the world (L8.2.5 orders)', () => {
     loop.runWeek(w, sys);
     const firstRound = w.log.rows().filter((e) => e.type === turnover.PLAYER_DRAFTED && e.when.date.seasonYear === draftYear && e.payload.round === 1);
     expect(firstRound.length).toBe(proTeams(w).length - 1);
-    expect(firstRound.some((e) => e.payload.team === teamId)).toBe(false);
+    // The club lost its own first-round pick, but C7.2.3 draft trades (DT-01) may still give it another club's: a
+    // trade-up on draft day, or a future first it took in an earlier draft. It can make no more first-round picks than that.
+    const trades = w.log.rows().filter((e) => e.type === turnover.DRAFT_PICK_TRADED);
+    const tradedUp = trades.filter((e) => e.when.date.seasonYear === draftYear && e.payload.team === teamId && e.payload.round === 1).length;
+    const futureFirsts = trades.filter((e) => e.payload.withTeam === teamId)
+      .flatMap((e) => String(e.payload.gave).split(',')).filter((id) => id.startsWith(`${draftYear}-r1-`)).length;
+    expect(firstRound.filter((e) => e.payload.team === teamId).length).toBeLessThanOrEqual(tradedUp + futureFirsts);
     expect(compliance.penaltiesOf(w).forfeited).toEqual([draft(draftYear, teamId)]);
     expect(compliance.penaltiesOf(w).forfeits).toEqual([]);
   });

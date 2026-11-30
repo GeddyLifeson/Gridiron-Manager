@@ -34,7 +34,11 @@ export interface ContentCollege {
   readonly schools: readonly ContentSchool[];
   readonly rivalries: readonly { readonly a: string; readonly b: string; readonly strength: number }[];
 }
-export interface ContentLocation { readonly id: string; readonly region: string; readonly lat: number; readonly lon: number; readonly elevationM: number; readonly timeZone: string }
+export interface ContentLocation {
+  readonly id: string; readonly region: string; readonly lat: number; readonly lon: number; readonly elevationM: number; readonly timeZone: string;
+  /** Postal code of the state the location is in (reference-locations.json `state`); recruiting area pieces are state codes. */
+  readonly state?: string;
+}
 
 /** Per competition level: rule ids, staff catalogue level and the numbers generation reads. Keyed by level so no code branches on a level word (P1.3.3). */
 export interface LevelSpec {

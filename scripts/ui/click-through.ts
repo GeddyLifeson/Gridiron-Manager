@@ -25,6 +25,10 @@ const WEEKS = Number(opt('weeks', '40'));
 const BUTTONS = !args.includes('--no-buttons');
 const SEASON = !args.includes('--no-season');
 const MAX_CONTROLS = Number(opt('max-controls', '60'));
+// --screens a,b: crawl only these screen ids (a quick recheck of a few screens).
+// --open-timeout ms: how long a screen may take to open (default 30 s); a slower open is a WARN with its time.
+const OPEN_MS = Number(opt('open-timeout', '30000'));
+const ONLY = opt('screens', '').split(',').filter((x) => x.length > 0);
 
 // Controls that move the career (tested in the season flow, not during the screen crawl), or leave it.
 const FLOW_CONTROL = /^(advance|advance to it|play the game|start the offseason|run the offseason|let the staff|delegate|quit|new career|load|delete)/i;
@@ -134,6 +138,9 @@ async function listScreens(p: Page): Promise<{ hub: string; id: string; title: s
   return all;
 }
 
+/** Screens that took more than 5 s to open (the hub click to a settled screen), reported as flows. */
+const slowOpens: { id: string; ms: number }[] = [];
+
 async function goScreen(p: Page, hub: string, id: string): Promise<boolean> {
   const cur = await p.getAttribute('.gm-shell', 'data-screen');
   if (cur === id) return true;
@@ -141,8 +148,11 @@ async function goScreen(p: Page, hub: string, id: string): Promise<boolean> {
   await sleep(100);
   const b = p.locator(`.gm-screens [data-screen="${id}"]`);
   if (!(await b.count())) return false;
-  await b.click();
+  const t0 = Date.now();
+  await b.click({ timeout: OPEN_MS });
   await stable(p);
+  const ms = Date.now() - t0;
+  if (ms > 5000) slowOpens.push({ id, ms });
   return (await p.getAttribute('.gm-shell', 'data-screen')) === id;
 }
 
@@ -157,6 +167,30 @@ async function classify(p: Page): Promise<{ verdict: Verdict; note: string; char
   if (bad.test(body)) return { verdict: 'warn', note: `text: ${(body.match(new RegExp(`.{0,60}(${bad.source}).{0,60}`)) ?? [''])[0]}`, chars: body.length };
   if (body.length < 40) return { verdict: 'warn', note: `nearly empty: "${body.replace(/\n/g, ' / ')}"`, chars: body.length };
   return { verdict: 'pass', note: 'renders', chars: body.length };
+}
+
+/** The first line of a failed click, plus Playwright's reason (what intercepts the pointer, or what it waited on last). */
+function clickReason(e: Error): string {
+  const lines = e.message.split('\n');
+  const why = lines.filter((l) => /intercepts pointer|not visible|not enabled|not stable|outside of the viewport/.test(l)).pop();
+  return `${lines[0]}${why ? ` / ${why.replace(/\x1b\[[0-9;]*m/g, '').trim()}` : ''}`;
+}
+
+/** Shows (true) or hides (false) the side panel with its own toggle; no-op when the panel is already that way or absent. */
+async function setSidePanel(p: Page, show: boolean): Promise<void> {
+  const b = p.locator(`[data-side-toggle="${show ? 'show' : 'hide'}"]`);
+  if (await b.count()) await b.first().click({ timeout: 5000 }).catch(() => undefined);
+}
+
+async function sidePanelToggle(p: Page, start: string): Promise<FlowResult> {
+  const side = () => p.locator('.gm-side').count();
+  if (!(await side())) return { start, flow: 'side-panel.toggle', verdict: 'warn', note: 'no side panel on this screen' };
+  if (!(await p.locator('[data-side-toggle="hide"]').count())) return { start, flow: 'side-panel.toggle', verdict: 'fail', note: 'side panel has no Hide button' };
+  await setSidePanel(p, false);
+  const hidden = (await side()) === 0;
+  await setSidePanel(p, true);
+  const back = (await side()) > 0;
+  return { start, flow: 'side-panel.toggle', verdict: hidden && back ? 'pass' : 'fail', note: `hide ${hidden ? 'removes' : 'did not remove'} the panel; show ${back ? 'brings it back' : 'did not bring it back'}` };
 }
 
 async function crawlControls(p: Page, hub: string, id: string, errors: string[]): Promise<ControlResult[]> {
@@ -178,8 +212,22 @@ async function crawlControls(p: Page, hub: string, id: string, errors: string[])
     if (c.disabled) { res.push({ label, kind, verdict: 'skip', note: 'disabled' }); continue; }
     if (FLOW_CONTROL.test(c.label)) { res.push({ label, kind, verdict: 'skip', note: 'career flow control: tested in the season flow' }); continue; }
     if (!(await goScreen(p, hub, id))) { res.push({ label, kind, verdict: 'fail', note: 'could not return to the screen' }); break; }
-    const el = p.locator('main button, main select, main input, main textarea, main a[href]').nth(i);
+    // Find the control again by tag and label (an earlier click, such as a theme change, can shift the indexes).
+    const find = async (): Promise<number> => {
+      const nowList = await describe();
+      return nowList[i] && `${nowList[i]!.tag}:${nowList[i]!.label}` === key ? i
+        : nowList.findIndex((x, k) => `${x.tag}:${x.label}` === key && nowList.slice(0, k + 1).filter((y) => `${y.tag}:${y.label}` === key).length === n);
+    };
+    let at = await find();
+    if (at < 0 && id !== 'office.today') {
+      // A tab or filter clicked earlier can hide it: leave the screen and come back to start from its first view.
+      await goScreen(p, 'office', 'office.today');
+      if (await goScreen(p, hub, id)) at = await find();
+    }
+    if (at < 0) { res.push({ label, kind, verdict: 'warn', note: 'control gone after re-render' }); continue; }
+    const el = p.locator('main button, main select, main input, main textarea, main a[href]').nth(at);
     if (!(await el.count())) { res.push({ label, kind, verdict: 'warn', note: 'control gone after re-render' }); continue; }
+    if (await el.isDisabled().catch(() => false)) { res.push({ label, kind, verdict: 'skip', note: 'disabled after an earlier click' }); continue; }
     const before = await snapshot(p);
     const errN = errors.length;
     try {
@@ -190,13 +238,18 @@ async function crawlControls(p: Page, hub: string, id: string, errors: string[])
         await el.selectOption({ index: curIdx === opts - 1 ? 0 : opts - 1 }, { timeout: 3000 });
       } else if (c.tag === 'input' && (c.type === 'checkbox' || c.type === 'radio')) {
         await el.click({ timeout: 3000 });
+      } else if (c.tag === 'input' && c.type === 'range') {
+        // A slider cannot be typed into: move it to its other end with the keyboard, as a user would.
+        await el.focus({ timeout: 3000 });
+        const atMax = await el.evaluate((n) => (n as HTMLInputElement).value === (n as HTMLInputElement).max);
+        await el.press(atMax ? 'Home' : 'End');
       } else if (c.tag === 'input' || c.tag === 'textarea') {
         await el.fill(c.type === 'number' ? '3' : 'ct', { timeout: 3000 });
         await el.press('Enter').catch(() => undefined);
       } else {
         await el.click({ timeout: 3000 });
       }
-    } catch (e) { res.push({ label, kind, verdict: 'fail', note: `click failed: ${(e as Error).message.split('\n')[0]}` }); continue; }
+    } catch (e) { res.push({ label, kind, verdict: 'fail', note: `click failed: ${clickReason(e as Error)}` }); continue; }
     await sleep(300);
     await settle(p, 60_000);
     const after = await snapshot(p);
@@ -259,7 +312,11 @@ async function playYear(p: Page, start: string, errors: string[], flows: FlowRes
   if (!(await off.count())) { flows.push({ start, flow: 'offseason.button', verdict: 'fail', note: 'season over but no offseason button' }); return; }
   const year0 = await p.innerText('.gm-top');
   const t0 = Date.now();
-  await off.click();
+  // The last week's world step can hold the main thread after the panel shows "season over": wait it out.
+  await settle(p, 900_000);
+  const clickWait = Date.now();
+  await off.click({ timeout: 600_000 });
+  flows.push({ start, flow: 'offseason.button', verdict: Date.now() - clickWait > 30_000 ? 'warn' : 'pass', note: `clickable after ${Math.round((Date.now() - clickWait) / 1000)} s` });
   await settle(p, 900_000);
   const year1 = await p.innerText('.gm-top').catch(() => '');
   const s2 = await seasonPanel(p);
@@ -380,7 +437,12 @@ async function main(): Promise<void> {
       if (!(await p.locator('.gm-shell').count())) throw new Error('no career root after the new-game flow');
       const list = await listScreens(p);
       flows.push({ start, flow: 'shell.screens', verdict: 'pass', note: `${list.length} screens in ${new Set(list.map((s) => s.hub)).size} hubs` });
+      // Below 1440 px the side panel overlays the screen (O1.5.1) and covers buttons on the right. Check that the
+      // panel's Hide and Show buttons work, then crawl with it hidden; it comes back before the season flow.
+      flows.push(await sidePanelToggle(p, start));
+      await setSidePanel(p, false);
       for (const s of list) {
+        if (ONLY.length && !ONLY.includes(s.id)) continue;
         errors.splice(0);
         const ok = await goScreen(p, s.hub, s.id);
         if (!ok) { screens.push({ start, ...s, verdict: 'fail', note: 'could not open', textChars: 0, controls: [], errors: [] }); continue; }
@@ -391,12 +453,15 @@ async function main(): Promise<void> {
         screens.push({ start, ...s, verdict, note: openErr.length ? `error on open: ${openErr.join(' | ').slice(0, 200)}` : c.note, textChars: c.chars, controls, errors: openErr });
         process.stdout.write(`${start} ${s.id} ${verdict} ${controls.length} controls\n`);
       }
+      for (const o of slowOpens.splice(0)) flows.push({ start, flow: `open.${o.id}`, verdict: 'warn', note: `took ${Math.round(o.ms / 1000)} s to open` });
       errors.splice(0);
+      await setSidePanel(p, true);
       if (SEASON) await playYear(p, start, errors, flows);
       await saveRoundTrip(p, start, flows);
       flows.push({ start, flow: 'run.time', verdict: 'pass', note: `${Math.round((Date.now() - t0) / 1000)} s` });
     } catch (e) {
-      flows.push({ start, flow: 'run.crash', verdict: 'fail', note: `${(e as Error).message.split('\n')[0]} | page errors: ${errors.join(' | ').slice(0, 300)}` });
+      await p.screenshot({ path: `${OUT}/crash-${start}.png` }).catch(() => {});
+      flows.push({ start, flow: 'run.crash', verdict: 'fail', note: `${(e as Error).message.split('\n').slice(0, 8).join(' / ')} | page errors: ${errors.join(' | ').slice(0, 300)}` });
     }
     writeReport(screens, flows);
     await ctx.close();

@@ -47,9 +47,6 @@ const ROWS: readonly Row[] = [
   ['need.unmetWeeks', 6, 1, 52, 'weeks', 'bible', 'L4.3.1'],
   ['need.trustLossPerWeek', 1, 0, 10, 'points', 'bible', 'L4.3.1'],
   ['need.weightMin', 0.2, 0, 1, 'ratio', 'assumption', 'L4.3.1'],
-  // Gap 3 recruiting areas: an area's class is judged only on enough offers; above the program by this margin.
-  ['recruit.minAreaOffers', 3, 1, 50, 'count', 'assumption', 'T4.6.1'],
-  ['recruit.aboveMargin', 0.05, 0, 0.5, 'ratio', 'assumption', 'T4.6.1'],
   // L4.3.2 autonomy and rooms.
   ['autonomy.unmetGap', 30, 0, 100, 'points', 'bible', 'L4.3.2'],
   ['room.followBondAbove', 70, 0, 100, 'points', 'bible', 'L4.3.2'],

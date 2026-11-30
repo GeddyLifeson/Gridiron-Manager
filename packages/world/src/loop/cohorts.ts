@@ -5,7 +5,13 @@ import { DMATH, deriveSeed, seedToHex, stream } from '@gm/engine-core';
 import { cohorts, generator } from '@gm/people';
 import type { PersonRecord, RandomStream } from '@gm/schema';
 import type { PersonNameSource } from '../generation/content.ts';
+import type { HometownSource } from '../generation/default-content.ts';
 import type { LiveWorld, StepHandler } from './types.ts';
+
+/** Stream a newcomer's home region is drawn from, scoped by cohort kind, class type and slot. */
+export const STREAM_HOME_REGION = 'world.cohort_home_region';
+/** The town inside the drawn state, its own stream so no other draw moves. */
+export const STREAM_HOMETOWN = 'world.cohort_hometown';
 
 export const GENERATED_COHORTS: readonly cohorts.CohortKind[] = ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'];
 
@@ -15,8 +21,14 @@ export interface CohortBinding {
   readonly names: PersonNameSource;
   /** Position code to weight for new players (the real roster mix). */
   readonly positionMix: Readonly<Record<string, number>>;
-  /** Region a newcomer is from, drawn by the caller's tables (G-18 hometowns). */
+  /**
+   * Region a newcomer is from, drawn by the caller's tables (G-18 hometowns: the app draws a state code, which
+   * recruiting areas read). Drawn from its own stream per person (STREAM_HOME_REGION), so the person's other
+   * draws do not depend on the table.
+   */
   readonly homeRegion: (s: RandomStream) => string;
+  /** Town inside that state (G-18 hometowns), from STREAM_HOMETOWN. Absent: no town, as before. */
+  readonly hometown?: HometownSource;
   readonly packNames?: cohorts.PackNameIndex;
   readonly nameDraw?: cohorts.NameDraw;
   readonly kinds?: readonly cohorts.CohortKind[];
@@ -68,14 +80,15 @@ export function cohortStep(b: CohortBinding): StepHandler {
         made.set(slot, personId);
         const age = cohorts.entryAge(kind, s) - younger;
         const classKey = { classYear: season, classType: tag === '' ? `${kind}:${attempt}` : `${kind}:${tag}:${attempt}`, slotIndex: slot };
-        const homeRegion = b.homeRegion(s);
+        const homeRegion = b.homeRegion(stream(world.seed, STREAM_HOME_REGION, scoped([classKey.classType, season, slot])));
+        const hometown = b.hometown ? b.hometown(homeRegion, stream(world.seed, STREAM_HOMETOWN, scoped([classKey.classType, season, slot]))) : null;
         if (!makeup.plays) {
-          return generator.generateNonPlayer({ personId, roles: makeup.roles, group: makeup.group, ageYears: age, seasonYear: season, classKey, homeRegion, hometown: null, name: b.names(s, season - age) }, r0);
+          return generator.generateNonPlayer({ personId, roles: makeup.roles, group: makeup.group, ageYears: age, seasonYear: season, classKey, homeRegion, hometown, name: b.names(s, season - age) }, r0);
         }
         const talent: generator.Talent = makeup.group === 'pro_player' ? { kind: 'pro_entrant' } : { kind: 'tier', tier: TIERS[s.pick(tierWeights)]! };
         return generator.generatePlayer({
           personId, position: positions[s.pick(weights)]!, ageYears: age, seasonYear: season, talent, classKey,
-          group: makeup.group, homeRegion, hometown: null,
+          group: makeup.group, homeRegion, hometown,
         }, r0, (ns) => b.names(ns, season - age)).record;
       };
       const r = cohorts.runCohort({

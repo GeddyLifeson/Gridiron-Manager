@@ -327,6 +327,16 @@ export function dayAfter(i: DayAfterInput): DayAfterEffect {
   return { ...base, correctionsEfficiency: gp('dayafter.offEfficiency'), recoveryDays: gp('dayafter.offRecoveryDays'), moraleZ: m, credibilityDelta: cred, wednesdaySessionMin: gp('dayafter.offWednesdayMin') };
 }
 
+/**
+ * I10.5.2 rule 3: the Victory Monday morale gain "decaying to zero by the next game". The bible gives no shape, so
+ * the plain reading is used: a straight line from the gain on the day after to zero on the next game day.
+ */
+export function dayAfterMoraleAt(moraleZ: number, daysSince: number, daysToNextGame = 7): number {
+  if (daysSince <= 0) return moraleZ;
+  if (daysSince >= daysToNextGame) return 0;
+  return moraleZ * (1 - daysSince / daysToNextGame);
+}
+
 // ---------------------------------------------------------------------------------------------- I10.5.3
 
 export interface OfficeSubmission {

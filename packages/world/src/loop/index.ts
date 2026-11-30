@@ -6,7 +6,7 @@ export {
   TEAM_FOUNDED, TEAM_FOLDED, TITLE_WON, WORLD_EVENT_TYPES, RELEASED_FALLBACK, TITLE_WON_FALLBACK, worldEventTypes,
 } from './events.ts';
 export {
-  WEEKLY_ORDER, SEASON_POINT_ORDER, STEP_OWNER, GAME_INJURIES_KEY,
+  WEEKLY_ORDER, SEASON_POINT_ORDER, STEP_OWNER, GAME_INJURIES_KEY, LATE_INJURIES_KEY, stashLateInjuries,
   type WeeklyStep, type SeasonStep, type StepId, type PersonStatus, type Scalar, type GameResult, type StaffSeason, type SeasonSummary, type TeamRecordLine,
   type LiveWorld, type StepContext, type StepDigest, type StepHandler, type WorldSystems, type SchedulePort, type ScheduledGame,
   type GameRequest, type GamePlayed, type GameInjury, type WeekInjuries, type GamePort, type GameBatchPort,
@@ -14,7 +14,7 @@ export {
 export { createWorld, steppedSeed, worldLogOptions, type CreateWorldInput } from './world.ts';
 export { packWorld, unpackWorld, type PackedWorld } from './transfer.ts';
 export {
-  unbound, unboundSteps, systemsFrom, runWeek, runSeasonPoint, SeasonNotOverError, runSeason, summarizeSeason, recordStaffSeason, gamesStep, gamesStepBatch, batchOf, compactionStep, worldHash,
+  unbound, unboundSteps, systemsFrom, runWeek, runSidePass, runSeasonPoint, SeasonNotOverError, runSeason, summarizeSeason, recordStaffSeason, gamesStep, gamesStepBatch, batchOf, type GamesHooks, compactionStep, worldHash,
   type PassOptions,
 } from './order.ts';
 export { STREAM_LEAVING, DEFAULT_UNCLAIMED_POOLS, periodMortality, yearlyDeathChance, deathTableProblems, employedIds, ageOf, leavingStep, reactivate, searchable, type LeavingPorts } from './leaving.ts';
