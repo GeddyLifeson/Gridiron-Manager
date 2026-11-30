@@ -198,9 +198,11 @@ const ROWS = [
   // Part 4 (2026-11-29): 27% at A 0, 13% at A 0.3, 88% at A -1 (J6.3.1: he controls his gap, a beaten block frees
   // him). The old 83% at A 0 let blocked linemen make 68% of inside-run tackles (real 35%, nflverse 2023-24).
   // Part 10: -1 -> -1.3 with the wider run-block spread (contest runBlock.sigma 0.70), which frees more men by itself.
-  // Part 13: -1.3 -> -0.5 when contest runBlock.sigma went back to the J6 0.40 (one-gap multiplier 1.5): fewer men beat
-  // their blocks outright, so a held man has to get off at the carrier more often (38% at A 0).
-  ['shed.beta0', -0.5, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
+  // Part 13: -1.3 -> -0.5 when contest runBlock.sigma went back to the J6 0.40 (one-gap multiplier 1.5), then -> +0.5 when
+  // the run work moved onto main without the position-body refit (main's contest tackle.beta0 1.7 misses more tackles in
+  // the open field): a held man gets off at the carrier 62% of the time at A 0. Pro 64 games 4.82 ypc, stuff 19%, 10+ 9.6%,
+  // 20+ 3.7%; college 5.22, 18%. Main before the run work: 4.35, 15%, 8.0% (research/run-game/inside-runs.md Part 13).
+  ['shed.beta0', 0.5, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.betaA', 3, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
   // J6.3.1 "a defender controls a gap when his body is in it": a blocked defender holds the carrier's gap only when
