@@ -84,7 +84,7 @@ export function teamSeasonRows(input: EraInput): TeamSeasonRow[] {
     const k = `${teamId}:${seasonYear}`;
     return acc.get(k) ?? acc.set(k, { teamId, seasonYear, wins: 0, losses: 0, ties: 0, titles: 0, conferenceTitles: 0, coaches: new Set() }).get(k)!;
   };
-  const fromGames = new Set<string>();
+  const games: EventRow[] = [];
   const lines: EventRow[] = [];
   for (const e of input.rows) {
     if (rev.has(e.id)) continue;
@@ -92,11 +92,7 @@ export function teamSeasonRows(input: EraInput): TeamSeasonRow[] {
     if (y < input.firstSeason || y > input.lastSeason) continue;
     if (input.competitionId !== undefined && e.competitionId !== input.competitionId) continue;
     if (e.type === t.gameResult) {
-      const g = scoreOf(e);
-      if (!g) continue;
-      const h = get(g.homeTeamId, y), a = get(g.awayTeamId, y);
-      if (g.homeScore > g.awayScore) { h.wins++; a.losses++; } else if (g.homeScore < g.awayScore) { a.wins++; h.losses++; } else { h.ties++; a.ties++; }
-      fromGames.add(`${g.homeTeamId}:${y}`); fromGames.add(`${g.awayTeamId}:${y}`);
+      games.push(e);
     } else if (e.where.teamId !== null && t.teamSeason !== undefined && e.type === t.teamSeason) {
       lines.push(e);
     } else if (e.where.teamId !== null && e.type === t.title) get(e.where.teamId, y).titles++;
@@ -105,14 +101,27 @@ export function teamSeasonRows(input: EraInput): TeamSeasonRow[] {
       for (const a of e.actors) get(e.where.teamId, y).coaches.add(a.personId);
     }
   }
-  // Season lines stand in for game results only where no game of that team season is in the log.
+  // A team's season line, when there is one, is its whole record; game rows count only for team seasons
+  // with no line (a season still being played). Compaction can drop some game rows of a season but keeps
+  // the line, so the line wins.
   const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  const withLine = new Set<string>();
   for (const e of lines) {
     const y = e.when.date.seasonYear, team = e.where.teamId!;
+    withLine.add(`${team}:${y}`);
     const r = get(team, y);
     for (const a of e.actors) if (a.role === t.headCoachRole) r.coaches.add(a.personId);
-    if (fromGames.has(`${team}:${y}`)) continue;
     r.wins += n(e.payload['wins']); r.losses += n(e.payload['losses']); r.ties += n(e.payload['ties']);
+  }
+  for (const e of games) {
+    const g = scoreOf(e);
+    if (!g) continue;
+    const y = e.when.date.seasonYear;
+    const hk = withLine.has(`${g.homeTeamId}:${y}`), ak = withLine.has(`${g.awayTeamId}:${y}`);
+    const h = get(g.homeTeamId, y), a = get(g.awayTeamId, y);
+    if (g.homeScore > g.awayScore) { if (!hk) h.wins++; if (!ak) a.losses++; }
+    else if (g.homeScore < g.awayScore) { if (!ak) a.wins++; if (!hk) h.losses++; }
+    else { if (!hk) h.ties++; if (!ak) a.ties++; }
   }
   return [...acc.values()].map((r) => ({ teamId: r.teamId, seasonYear: r.seasonYear, wins: r.wins, losses: r.losses, ties: r.ties, titles: r.titles, conferenceTitles: r.conferenceTitles, headCoaches: [...r.coaches].sort((a, b) => a - b) }))
     .sort((a, b) => a.seasonYear - b.seasonYear || a.teamId - b.teamId);

@@ -5,7 +5,8 @@
 import { describe, expect, it } from 'vitest';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { newgame } from '@gm/app-services';
+import { legends as legendsModels, newgame, play } from '@gm/app-services';
+import { filmSeries } from '../../../src/app-root/sources/league.ts';
 import { season } from '@gm/world';
 import { LegendsScreen, LEGENDS_TABS, lt, type LegendsData } from '../../../src/screens/legends/index.ts';
 
@@ -82,5 +83,54 @@ describe('history tabs over a played past (Marlon 2026-11-30: stuck on "Loading 
       expect(html, tab).not.toMatch(/legends\.(rec|role|rivalry)\./);
       expect(ms, tab).toBeLessThan(250);
     }
+  });
+
+  it('builds the rivalry series from the save film catalogue, every game of the pair (film ruling 2026-11-30)', async () => {
+    const cat = new play.FilmCatalogue(play.memoryShelf());
+    cat.add(d.film);
+    await cat.flush();
+    let redrawn!: () => void;
+    const done = new Promise<void>((r) => { redrawn = r; });
+    const series = filmSeries(cat, () => redrawn());
+    const reading = newgame.draftLegends(w, { series: series.of });
+    expect(reading.rivalry!.source).toBe('reading');
+    const html0 = renderToStaticMarkup(createElement(LegendsScreen, { tab: 'rivalry', data: reading as unknown as LegendsData, onTab: () => {}, onOpen: () => {} }));
+    expect(html0).toContain('data-source="reading"');
+    await done;
+    const x = newgame.draftLegends(w, { series: series.of });
+    const { teamA, teamB } = x.rivalry!;
+    const want = d.film.filter((g) => (g.teamIds[0] === teamA && g.teamIds[1] === teamB) || (g.teamIds[0] === teamB && g.teamIds[1] === teamA));
+    expect(want.length).toBeGreaterThan(0);
+    const p = x.rivalry!.page!;
+    expect(p.winsA + p.winsB + p.ties).toBe(want.length);
+    const aWins = want.filter((g) => (g.teamIds[0] === teamA ? g.score[0] > g.score[1] : g.score[1] > g.score[0])).length;
+    expect(p.winsA).toBe(aWins);
+    expect(p.coaches.length).toBeGreaterThan(0);
+    const html = renderToStaticMarkup(createElement(LegendsScreen, { tab: 'rivalry', data: x as unknown as LegendsData, onTab: () => {}, onOpen: () => {} }));
+    expect(html).toContain('data-view="rivalry"');
+    expect(html).not.toContain('data-source=');
+  });
+
+  it('a team page with no rival says so for that team, never another pair', () => {
+    const lone = { ...w, teams: w.teams.map((t, i) => (i === 0 ? { ...t, rivalTeamIds: [] } : t)) } as typeof w;
+    const x = newgame.draftLegends(lone, { link: { kind: 'team', id: lone.teams[0]!.id } });
+    expect(x.rivalry!.exists).toBe(false);
+    expect(x.rivalry!.teamA).toBe(lone.teams[0]!.id);
+  });
+});
+
+describe('era season rows: the season line is the record, game rows count only without one', () => {
+  it('a season line of 12-4 is not undercut by the one title game left after compaction', () => {
+    const row = (id: number, type: string, payload: Record<string, unknown>, teamId: number | null) => ({
+      id, type, when: { date: { seasonYear: 2030, dayIndex: 120 }, period: null, clockTenths: null }, competitionId: 1, where: { teamId, venueId: null },
+      actors: [], subjects: [], payload, witnesses: { kind: 'public' }, causeId: null, notability: 50, tier: 3, source: 'test',
+    });
+    const rows = [
+      row(1, 'team_season_finished', { wins: 12, losses: 4, ties: 0 }, 1),
+      row(2, 'game_result', { homeTeamId: 1, awayTeamId: 2, homeScore: 30, awayScore: 10 }, 1),
+    ] as unknown as Parameters<typeof legendsModels.teamSeasonRows>[0]['rows'];
+    const out = legendsModels.teamSeasonRows({ rows, firstSeason: 2030, lastSeason: 2030 });
+    expect(out.find((r) => r.teamId === 1)).toMatchObject({ wins: 12, losses: 4, ties: 0 });
+    expect(out.find((r) => r.teamId === 2)).toMatchObject({ wins: 0, losses: 1, ties: 0 });
   });
 });

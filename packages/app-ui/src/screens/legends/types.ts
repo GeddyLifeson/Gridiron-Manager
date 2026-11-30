@@ -46,6 +46,8 @@ export interface TreeData { rootId: number; nodes: TreeNode[]; depth: number; he
 
 export interface RivalryData {
   teamA: number; teamB: number; exists: boolean;
+  /** Where the series comes from: film (or the log), still reading the film catalogue, or no game record. */
+  source?: 'film' | 'reading' | 'none';
   page: {
     teamA: number; teamB: number; winsA: number; winsB: number; ties: number;
     first: { eventId: number; seasonYear: number } | null; last: { eventId: number; seasonYear: number } | null;
