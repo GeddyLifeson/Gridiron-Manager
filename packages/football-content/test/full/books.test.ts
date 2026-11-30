@@ -52,8 +52,11 @@ describe('starter books', () => {
     expect(n).toBeGreaterThan(0);
   });
 
-  it('a middle run calls a draw or trap; college and pro books differ', () => {
-    expect(['draw_rb', 'run_trap_right']).toContain(full.bookPlay(full.PRO_BOOK, 'run', 'middle', 'any', 0.2)!.id);
+  it('a middle run calls an inside run, a draw is its own kind; college and pro books differ', () => {
+    for (const book of full.STARTER_BOOKS) {
+      for (let i = 0; i < 20; i++) expect(['run_inside_zone_right', 'run_trap_right']).toContain(full.bookPlay(book, 'run', 'middle', 'any', i / 20)!.id);
+      expect(full.bookPlay(book, 'draw', null, 'any', 0.5)!.id).toBe('draw_rb');
+    }
     expect(full.starterBookFor('college').id).toBe('college');
     expect(full.starterBookFor('pro').id).toBe('pro');
   });

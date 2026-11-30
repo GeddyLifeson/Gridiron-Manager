@@ -33,7 +33,7 @@ export interface StarterBook {
   readonly name: string;
   /** Menus by offensive call kind. A kind with no menu falls back to the caller's own default. */
   readonly offense: Readonly<Partial<Record<OffensePlayKind, readonly BookEntry[]>>>;
-  /** Run calls aimed at the middle (the chart's "middle" direction): draws and traps. */
+  /** Run calls aimed at the middle (the chart's "middle" direction): inside runs. Draws are their own kind (`offense.draw`). */
   readonly runMiddle: readonly BookEntry[];
   /** Menus by coverage family. */
   readonly defense: Readonly<Partial<Record<CoverageFamily, readonly BookEntry[]>>>;
@@ -83,8 +83,9 @@ export const PRO_BOOK: StarterBook = {
     screen: [p('screen_slow_rb', undefined, 2), p('screen_tunnel'), p('screen_bubble'), p('screen_now')],
     rpo: [p('rpo_zone_bubble', undefined, 2), p('rpo_glance'), p('rpo_stick')],
     movement_pass: [p('movement_boot_flood'), p('movement_naked_boot'), p('movement_leak')],
+    draw: [p('draw_rb')],
   },
-  runMiddle: [p('draw_rb', undefined, 3), p('run_trap_right', undefined, 1)],
+  runMiddle: [p('run_inside_zone_right'), p('run_trap_right', undefined, 1)],
   defense: {
     cover3: [d('def_cover3_sky'), d('def_nickel_cover3'), d('def_cover3_match'), d('def_cover3_cloud', 2), d('def_cover3_sky_flat', 2), d('def_cover3_flip', 1), d('def_34_cover3', 2), ...PRESSURE_COVER3],
     cover1: [d('def_cover1_man_free'), d('def_nickel_cover1'), d('def_cover1_robber', 2), ...PRESSURE_COVER1],
@@ -110,8 +111,9 @@ export const COLLEGE_BOOK: StarterBook = {
     screen: [p('screen_bubble', undefined, 2), p('screen_tunnel', undefined, 2), p('screen_now', undefined, 2), p('screen_slow_rb')],
     rpo: [p('rpo_zone_bubble', undefined, 3), p('rpo_glance', undefined, 2), p('rpo_stick', undefined, 2)],
     movement_pass: [p('movement_boot_flood'), p('movement_naked_boot')],
+    draw: [p('draw_rb')],
   },
-  runMiddle: [p('draw_rb', undefined, 3), p('run_trap_right', undefined, 1)],
+  runMiddle: [p('run_inside_zone_right'), p('run_trap_right', undefined, 1)],
   defense: {
     cover3: [d('def_cover3_sky'), d('def_nickel_cover3'), d('def_cover3_match'), d('def_cover3_cloud', 2), d('def_cover3_sky_flat', 2), d('def_34_cover3', 1), ...PRESSURE_COVER3],
     cover1: [d('def_cover1_man_free'), d('def_nickel_cover1'), d('def_cover1_robber', 1), ...PRESSURE_COVER1],
