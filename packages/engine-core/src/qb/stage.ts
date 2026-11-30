@@ -1353,8 +1353,11 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
       const lo = qbId < rusherId ? qbId : rusherId, hi = qbId < rusherId ? rusherId : qbId;
       const stream = w.streams('contest', [w.situation.gameId, w.situation.playNumber, lo, hi, 'tackle']);
       let outcome = contests.passRush.resolveArrival({
-        dz: zFinish - (zPocket + zScramble) / 2, blindside, qbMovingAway: dodge, secondRusherNear: second, releaseInProgress: phase === RELEASE,
+        dz: zFinish - (zPocket + zScramble) / 2, blindside, qbMovingAway: dodge, secondRusherNear: second, releaseInProgress: phase === RELEASE && releaseAt - t <= p['arrival.armForwardS'] + EPS,
       }, stream);
+      // Caught in the wind-up, before the arm comes forward (J6.7 edge case: the release state at contact decides): he
+      // is sacked or gets the ball out with the man on him.
+      if (phase === RELEASE && outcome === 'escape') outcome = 'hit';
       // Two hands on the ball, going down: his choice (J7.4.2). The draw above is still taken.
       if (takeSack) outcome = 'sack';
       if (outcome === 'hit') {
