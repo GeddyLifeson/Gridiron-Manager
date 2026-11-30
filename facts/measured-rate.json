@@ -4156,15 +4156,29 @@
      "howRead": "dataset computed",
      "independenceGroup": "nflverse",
      "primary": false
+    },
+    {
+     "citation": "ESPN NFL team rushing statistics, regular seasons 2022 to 2024, summed over 32 teams (44,063 attempts, 192,355 yards)",
+     "locator": "research/tuning/espn-rushing-2022-2024.md",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-team-stats",
+     "primary": false,
+     "value": 4.37
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "2 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third independent source added: ESPN team rushing totals 2022-2024 summed over 32 teams give 4.366 (research/tuning/espn-rushing-2022-2024.md). Status as computed by npm run facts (Q6.1.2)."
     }
    ]
   },
@@ -11955,6 +11969,116 @@
      "reason": "Thread Fix rivalries, draw calls and vet contract lengths: PFF 2022 and SIS 2016-18 charting; a third independent charting source not found."
     }
    ]
+  },
+  {
+   "id": "F-measured-rate-0508",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Missed tackles per defense per game: 7.4, the middle of the charted range 6 to 10 (pro, 2023-2024). Charting sources differ by definition: SIS about 6.1, PFF about 8.5 to 9.3, Next Gen Stats about 7 to 10 for mid-table teams. Calibration target is the range.",
+   "value": 7.4,
+   "unit": "count per team-game",
+   "validFor": "2023-2024",
+   "sources": [
+    {
+     "citation": "Sports Info Solutions charting via Pro Football Reference advanced defense (nflverse-data pfr_advstats season files, columns m_tkl); computed by the project",
+     "locator": "research/tuning/margins.md section 16: missed per team-game 2023 5.95, 2024 6.21",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sis",
+     "primary": false
+    },
+    {
+     "citation": "Pro Football Focus charting as quoted in SI team pages, 2024 season",
+     "locator": "Giants 156 missed in 17 games = 9.2 a game; Bengals 9.3 a game, 10th through week 12, Jets highest at 10.2 (margins.md section 16)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false
+    },
+    {
+     "citation": "Next Gen Stats with AWS (Tackle Probability model), 'Tackling grades for all 32 NFL teams', NFL.com, 2025 (2024 season)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-ngs",
+     "primary": false,
+     "locator": "nfl.com/news/ranking-all-32-teams-by-tackling-metrics-chiefs-dominate-broncos-crack-top-three-lions-pace-nfc : Panthers 'led the NFL in ... missed tackles (208)' = 12.2 a game (the most); Ravens 544 yards at 4.5 a miss = about 121 = 7.1 a game; Giants 1,081 yards at 6.3 a miss = about 172 = 10.1 a game"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed 2026-11-29: three independent charting groups (SIS, PFF, NFL Next Gen Stats) all put the league middle between 6 and 10 a team-game; the row value is the middle of that range, not a single source's number."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0509",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Missed tackle rate, share of tackle attempts: 0.13 league average (pro, 2024; Next Gen Stats tracking model).",
+   "value": 0.13,
+   "unit": "share",
+   "validFor": "2024",
+   "sources": [
+    {
+     "citation": "Next Gen Stats with AWS (Tackle Probability model), 'Tackling grades for all 32 NFL teams', NFL.com, 2025 (2024 season)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-ngs",
+     "primary": false,
+     "locator": "same article, Giants entry: '13.3% missed tackle rate hovered right around the league average (13%)'; Panthers 208 missed v 1,189 made = 14.9%, 'conversion' 85.1%",
+     "value": 0.13
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29; one source. Engine at contest.tackle.beta0 2.45 on profile bodies fails 12.7% of attempts."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0510",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Club spread, defense against offense: true sd of points allowed is 0.62 of the true sd of points scored (pro, 2018-2024; offense about 3.6 points a game, defense about 2.2). Calibration target for the world probe's offense/defense refit.",
+   "value": 0.62,
+   "unit": "ratio",
+   "validFor": "2018-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular season 2018-2024, team-season points for and against; odd/even-week split-half true sd, computed by the project",
+     "locator": "research/tuning/margins.md section 19; fit-tools/pts_spread.py: offense 3.60, defense 2.25 (0.63); EPA/play 0.065 v 0.040 (0.62)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false
+    },
+    {
+     "citation": "ESPN scoreboard API (site.api.espn.com), every regular-season NFL score 2018-2024; opponent-adjusted offense and defense ratings per season, true sd = rating variance less sampling variance, computed by the project",
+     "locator": "research/tuning/margins.md section 20; fit-tools/offdef_espn.py on research/tuning/data/espn-nfl-reg-scores-2002-2024.jsonl: offense 3.65, defense 2.18 (0.60); split-half 3.57 v 2.04 (0.57)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29: two independent score collections (nflverse 0.63; ESPN 0.60 opponent-adjusted, 0.57 split-half) for 2018-2024. Football Perspective (notes) agrees in direction and method but does not give the ratio, so it is not counted. Row value 0.62 is the middle of the two estimates."
+    }
+   ],
+   "notes": "Direction check, not a third number: Neil Paine, 'Another note on the relative impact of offense vs. defense on scoring', Football Perspective, 2013-05-08: relaimpo on team points by game since 1978 against offensive and opposing defensive SRS: offense 57.8%, defense 42.2% of explained variance. The same raw-rating method on ESPN 2002-2012 gives 61.5% v 38.5% (agrees); true-sd ratio for 2002-2009 on ESPN 0.71, falling to 0.60 in 2018-2024."
   }
  ]
 }

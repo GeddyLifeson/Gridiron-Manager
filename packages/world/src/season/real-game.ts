@@ -16,6 +16,7 @@ import * as officiating from '@gm/officiating';
 import { resolver } from '@gm/resolver-reference';
 import { full } from '@gm/football-content';
 import { resolveRuleSet } from '@gm/rules-data';
+import { generator } from '@gm/people';
 import * as chart from './chart/index.ts';
 import { UNIT_JERSEYS, createStarterContentPort, type StarterContentOptions } from './tick-content.ts';
 import { PARAMS as ST_LOOK_PARAMS } from './st-look-params.ts';
@@ -74,8 +75,33 @@ export function engineParamTable(files: readonly ParamFile[] = ENGINE_PARAM_FILE
 const UNITS = ['offense', 'defense', 'kick', 'return'] as const;
 const PER_UNIT = 11;
 
+/**
+ * Profile position of each placeholder unit slot, in the tick content's slot order (OFFENSE_ROLES ... RETURN_ROLES): the
+ * position whose generated body a `bodies: 'profile'` placeholder slot takes.
+ */
+export const PLACEHOLDER_SLOT_PROFILE: Readonly<Record<(typeof UNITS)[number], readonly generator.ProfilePosition[]>> = {
+  offense: ['OT', 'IOL', 'IOL', 'IOL', 'OT', 'QB', 'RB', 'WR', 'WR', 'TE', 'WR'],
+  defense: ['EDGE', 'DT', 'DT', 'EDGE', 'LB', 'LB', 'LB', 'CB', 'CB', 'S', 'S'],
+  kick: ['LS', 'IOL', 'IOL', 'OT', 'OT', 'TE', 'TE', 'LB', 'LB', 'P', 'K'],
+  return: ['LB', 'LB', 'LB', 'TE', 'TE', 'RB', 'CB', 'CB', 'WR', 'RB', 'RB'],
+};
+
+/**
+ * Body of a placeholder slot. 'flat' (default): every man 74 in, 220 lb, 4.6 forty, 1.6 ten split. 'profile': the slot's
+ * position mean from the generator's combine profiles (D13.2.2), ten split = forty / the generator's split ratio, so
+ * placeholder rosters move like the generated people the world plays with. (Margins pass 22 made 'profile' the default with
+ * three contest refits; pass 28 put 'flat' back because the run rebuild on main, PR 602, was fitted on flat bodies.)
+ */
+export type PlaceholderBodies = 'flat' | 'profile';
+function slotBody(unit: (typeof UNITS)[number], i: number, bodies: PlaceholderBodies): { heightIn: number; weightLb: number; fortyS: number; tenSplitS: number } {
+  if (bodies === 'flat') return { heightIn: 74, weightLb: 220, fortyS: 4.6, tenSplitS: 1.6 };
+  const pr = generator.proProfile(PLACEHOLDER_SLOT_PROFILE[unit][i]!);
+  const forty = Math.round(pr.mean('fortyS') * 100) / 100;
+  return { heightIn: Math.round(pr.mean('heightIn') * 10) / 10, weightLb: Math.round(pr.mean('weightLb')), fortyS: forty, tenSplitS: Math.round((forty / generator.param('splitRatio')) * 100) / 100 };
+}
+
 /** PLACEHOLDER roster: four units of eleven, every grade at `iss`. Not real people, not generated people. */
-export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Record<string, readonly number[]>>): SimTeam {
+export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Record<string, readonly number[]>>, bodies: PlaceholderBodies = 'flat'): SimTeam {
   const base = (side + 1) * 1000;
   const players: SimPlayer[] = [];
   const depth: Record<string, number[]> = {};
@@ -86,9 +112,10 @@ export function placeholderTeam(side: Side, iss: number, jerseys?: Readonly<Reco
       const attributes: Record<string, number> = {};
       // `decision_risk` is a tendency (D4.5.1: 50 is neither careful nor bold), not a grade, so it does not follow the level.
       for (const a of ATTRIBUTE_IDS) attributes[a] = a === 'decision_risk' ? 50 : iss;
+      const b = slotBody(unit, i - 1, bodies);
       players.push({
-        playerId, position: unit, jersey: jerseys?.[unit]?.[i - 1] ?? (u * PER_UNIT + i) % 100, heightIn: 74, weightLb: 220, ageYears: 25, attributes,
-        tests: { fortyS: 4.6, tenSplitS: 1.6, threeConeS: null, shuttleS: null, verticalIn: null, broadIn: null, changeOfDirectionZ: 0 },
+        playerId, position: unit, jersey: jerseys?.[unit]?.[i - 1] ?? (u * PER_UNIT + i) % 100, heightIn: b.heightIn, weightLb: b.weightLb, ageYears: 25, attributes,
+        tests: { fortyS: b.fortyS, tenSplitS: b.tenSplitS, threeConeS: null, shuttleS: null, verticalIn: null, broadIn: null, changeOfDirectionZ: 0 },
         gameDay: { freshness: 1, freshnessLongTerm: 1, conditioning: 50, playingHurt: [], knowledge: {}, snapsThisGame: 0, requiredAbsenceDowns: 0, ejected: false, unavailable: false },
       });
       depth[unit]!.push(playerId);

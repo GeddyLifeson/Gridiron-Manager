@@ -53,8 +53,17 @@ export function riskOffsetEp(decisionRisk: number, instruction: RiskInstruction,
 }
 
 /** J7.3.2 threshold. `sinceSetS` below 0 counts as 0. */
-export function throwThresholdEp(baseEp: number, riskOffset: number, sinceSetS: number, pressureNear: boolean, p: QbParams): number {
-  return baseEp - riskOffset - p['risk.timeDecayEpPerS'] * (sinceSetS > 0 ? sinceSetS : 0) - (pressureNear ? p['risk.pressureDropEp'] : 0);
+export function throwThresholdEp(baseEp: number, riskOffset: number, sinceSetS: number, pressureNear: boolean, p: QbParams, holdMult = 1): number {
+  return baseEp - riskOffset - holdMult * (p['risk.timeDecayEpPerS'] * (sinceSetS > 0 ? sinceSetS : 0) + (pressureNear ? p['risk.pressureDropEp'] : 0));
+}
+
+/**
+ * How much of the threshold's fall with time and pressure a passer of this ball-holding habit takes (1 at the middle).
+ * `zHold` is his tendency to wait for a play (D5 demonstrated habit, J7.3.2); a holder lets the threshold fall slower.
+ */
+export function holdMultiplier(zHold: number, p: QbParams): number {
+  const m = 1 - p['hold.decayPerZ'] * zHold;
+  return m < p['hold.multMin'] ? p['hold.multMin'] : m > p['hold.multMax'] ? p['hold.multMax'] : m;
 }
 
 /**

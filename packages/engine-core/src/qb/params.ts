@@ -20,6 +20,7 @@ const EST = 'J7.3.1 acceptance (estimate error falls with coverage reading)';
 const RATES = 'J15 interception, sack, scramble and throwaway rates, fitted together (J7.3.2, J7.4.2)';
 const HOT = 'J7.3.3 acceptance (ball out under 1.8 s on 90% of recognised hot throws)';
 const SACK = 'J7.4.1 acceptance; J15 sack rate and strip-sack share';
+const HOLD = 'passer sack rate true sd net of quality about 1.4 pts (qb_sack_quality.py, 1 of 3); air yards r +0.25';
 const SCR = 'J15 scramble rate 4.9% of dropbacks (1 of 3); J7.5.1 acceptance';
 const GRD = 'J15 grounding flags per game 0.16 (1 of 3); J7.5.2 acceptance';
 const ARM = 'J7.6.1 acceptance; open question: sourced ball velocity (R3)';
@@ -36,6 +37,15 @@ const ROWS = [
   // opponent term of its own (accuracy, pocket movement, anticipation, the reads of coverage and blitz, football
   // intelligence, ball handling, composure). 1: equal rosters play the 50 v 50 game at any level. 0: the leaf's formulas.
   ['oppose.gradeShare', 1, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
+  // Margins pass 25: the part of that reference taken from his own eleven instead of the other (0: the other eleven alone).
+  // Any value keeps equal rosters on the same game at every level; above 0 a defense's reading counts for less.
+  // Set 1 (from 0) in margins pass 27 with acc.perZ and the two ball-speed slopes below: world club true spread 5.51 -> 4.61
+  // (real 4.0-4.7), defense 3.47 -> 2.75 (real 2.25), pro 52 v 48 margin 18.2 -> 15.4, college world mean |margin| 23.0 -> 20.6
+  // (real 16.3), points unchanged at both levels (research/tuning/margins.md sections 21-22).
+  ['oppose.fieldShare', 1, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
+  // Margins pass 26: the same, for the five accuracy grades alone (ball placement). 1: a defense's reading no longer
+  // moves where his ball goes (coverage still decides the window); equal rosters still play the same game at any level.
+  ['oppose.accFieldShare', 0, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
   // J7.1.1 drops: set time and depth at grade 50
   ['drop.gunQuick.setS', 0.9, 0.6, 1.2, 's', 'bible', 'J7.1.1', TTT],
   ['drop.gunQuick.depthYd', 5, 4, 6, 'yd', 'bible', 'J7.1.1', TTT],
@@ -159,6 +169,21 @@ const ROWS = [
   // lets it go as early as he did before.
   ['risk.timeDecayEpPerS', 0.10, 0, 0.2, 'EP/s', 'assumption', 'J7.3.2', RATES],
   ['risk.pressureDropEp', 0.15, 0, 0.4, 'EP', 'bible', 'J7.3.2', RATES],
+  // Margins pass 27: a passer's habit of holding the ball for a play (tendency `ball_hold`, 50 = middle). Real passer
+  // sack rate true sd 1.63 pts, of which only 0.3-0.9 goes with passing quality (research/tuning/fit-tools/
+  // qb_sack_quality.py, nflverse 2018-24, 1 of 3): the rest, about 1.4 pts, is this habit. Holders also throw a little
+  // deeper (true r of sack rate with air yards +0.25). Slopes sized so one z of habit moves sack rate about 1.4 pts.
+  // Off: at 0.3 a holder's threshold falling slower moved sacks the wrong way in a 96-game test (6.6 v 6.0 at 60 v 40).
+  ['hold.decayPerZ', 0, 0, 1, 'ratio/z', 'assumption', 'J7.3.2', HOLD],
+  ['hold.multMin', 0.25, 0.25, 0.25, 'ratio', 'assumption', 'J7.3.2', STRUCT],
+  ['hold.multMax', 2, 2, 2, 'ratio', 'assumption', 'J7.3.2', STRUCT],
+  // 0.12: 192 games at 50 v 50 with habits 60 v 40 gave 7.8 v 5.5% sacks (1.15 pts per z). On world a1 (1088 games) 0.14
+  // put club offense sack spread at 1.63 against real team 1.38 (from 0.55 with no habit); 0.12 sizes it to about 1.38.
+  // Side effect: a holder completes more (fewer throwaways), +1.5 cmp pts per z against about +0.75 implied by real data
+  // (passer cov of sack rate and CPOE net of quality, qb_sack_quality.py): completion spread rises 2.85 -> about 3.7
+  // (real raw 2.76). Flagged; an outlet-value lever (0.15 EP/z) and a slower threshold fall (hold.decayPerZ) did not
+  // help (the second even made holders throw shorter).
+  ['hold.throwAwayPerZEp', 0.12, 0, 0.3, 'EP/z', 'assumption', 'J7.4.2', HOLD],
   ['risk.pressureWindowS', 1.0, 0.5, 1.5, 's', 'bible', 'J7.3.2', RATES],
   ['risk.intCeiling', 0.25, 0.1, 0.4, 'probability', 'bible', 'J7.3.2', RATES],
   ['risk.intCeilingTrailing', 0.40, 0.25, 0.6, 'probability', 'bible', 'J7.3.2', RATES],
@@ -256,10 +281,13 @@ const ROWS = [
   ['throw.releaseRushPerZS', 0.03, 0, 0.06, 's/z', 'assumption', 'J7.6.1', LEVEL],
   ['throw.releaseFloorS', 0.2, 0.1, 0.3, 's', 'assumption', 'J7.6.1', STRUCT],
   ['throw.vBallBaseYps', 26, 22, 30, 'yd/s', 'bible', 'J7.6.1', ARM],
-  ['throw.vBallPerZYps', 1.5, 0.5, 3, 'yd/s/z', 'bible', 'J7.6.1', ARM],
+  // Tuned from the bible's 1.5 (margins pass 27): at 1.5 deep-throwing clubs also completed more at each depth; at 0.75 the
+  // club air-yards spread matches real (0.85 v 0.70 yd, margins.md section 21).
+  ['throw.vBallPerZYps', 0.75, 0.5, 3, 'yd/s/z', 'assumption', 'J7.6.1', ARM],
   // The other side of ball speed: yd/s per z of the eleven it is thrown against, same size as his own slope, so the
   // race between the ball and the men breaking on it is the same at any level. How far he can throw stays his own arm.
-  ['throw.vBallDefensePerZYps', 1.5, 0, 3, 'yd/s/z', 'assumption', 'J7.6.1', LEVEL],
+  // Kept equal to vBallPerZYps so equal rosters throw the same ball at every level (0.75 from 1.5, margins pass 27).
+  ['throw.vBallDefensePerZYps', 0.75, 0, 3, 'yd/s/z', 'assumption', 'J7.6.1', LEVEL],
   ['throw.vBallFloorYps', 15, 10, 20, 'yd/s', 'assumption', 'J7.6.1', STRUCT],
   ['throw.touchRoomYd', 3, 1.5, 6, 'yd', 'assumption', 'J7.6.1', ACC],
   ['throw.driveSepYd', 3, 1, 5, 'yd', 'assumption', 'J7.6.1', ACC],
@@ -272,7 +300,8 @@ const ROWS = [
   ['acc.sdDeepYd', 1.8, 1.2, 2.6, 'yd', 'bible', 'J7.6.2', ACC],
   ['acc.midFromYd', 10, 10, 10, 'yd', 'bible', 'J7.6.2', STRUCT],
   ['acc.deepFromYd', 20, 20, 20, 'yd', 'bible', 'J7.6.2', STRUCT],
-  ['acc.perZ', 0.12, 0, 0.25, 'share/z', 'bible', 'J7.6.2', ACC],
+  // Tuned from the bible's 0.12 (margins pass 27): club depth-adjusted completion spread 4.46 -> 3.49 (real CPOE 2.44).
+  ['acc.perZ', 0.06, 0, 0.25, 'share/z', 'assumption', 'J7.6.2', ACC],
   ['acc.minShare', 0.3, 0.1, 0.6, 'share', 'assumption', 'J7.6.2', STRUCT],
   ['acc.movingMult', 1.3, 1, 1.8, 'ratio', 'bible', 'J7.6.2', ACC],
   ['acc.movingThrowSideMult', 1.15, 1, 1.5, 'ratio', 'bible', 'J7.6.2', ACC],
