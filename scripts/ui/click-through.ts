@@ -227,6 +227,7 @@ async function crawlControls(p: Page, hub: string, id: string, errors: string[])
     if (at < 0) { res.push({ label, kind, verdict: 'warn', note: 'control gone after re-render' }); continue; }
     const el = p.locator('main button, main select, main input, main textarea, main a[href]').nth(at);
     if (!(await el.count())) { res.push({ label, kind, verdict: 'warn', note: 'control gone after re-render' }); continue; }
+    if (await el.isDisabled().catch(() => false)) { res.push({ label, kind, verdict: 'skip', note: 'disabled after an earlier click' }); continue; }
     const before = await snapshot(p);
     const errN = errors.length;
     try {
