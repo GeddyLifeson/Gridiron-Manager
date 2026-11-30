@@ -1,7 +1,8 @@
 // One draft of the past, bound like the master data run (packages/world/test/loop/tools/master-history.ts):
 // the real game for every game, the changing-league schedule, team founding and folding, lost clubs,
-// leaving and death, the Hall of Fame, the yearly cohorts, development, coach turnover and roster moves. Steps whose
-// owning system is not built yet stay unbound and are listed on the review screen; nothing is faked.
+// leaving and death, the Hall of Fame, the yearly cohorts, development, coach turnover and roster moves, plus the
+// living world and recruiting a career runs. Steps whose owning system is not built yet stay unbound and are
+// listed on the review screen; nothing is faked.
 // Today's rules for the whole span (Marlon 2026-11-26: "the rules have always been the rules").
 import { compliance, contracts, generation, health, loop, news, people, portal, recruiting, records, season, turnover } from '@gm/world';
 import { calendar, medical } from '@gm/league';
@@ -45,7 +46,11 @@ export function bindDraft(setupOf: (seedHex: string) => generation.SetupRecord, 
       setup, content, names, hometown: app.hometown, seedStep, ...worldLogInput(),
       foundingCurves: generation.defaultFoundingCurves(), lostClubs: { fraction: 1 },
     });
-    const { systems, schedule } = bindSystems(world, { games, content: app, unboundReason: 'new game history: owning system not built yet' });
+    // Every world system runs in the played past, as in a career (Marlon 2026-11-30: none left out): the
+    // living world (health, statistics, notability, labels, memory, ties, needs, culture, compliance, news,
+    // the transfer portal and off-ladder staff). Off-screen recruiting (T4) stays a career-only step for now:
+    // it more than doubles each history season (measured 2026-11-30, about 2.6x on the small world).
+    const { systems, schedule } = bindSystems(world, { games, content: app, livingWorld: true, unboundReason: 'new game history: owning system not built yet' });
     return { world, systems, plan: { seasons: setup.historySeasons, schedule, ...(opts.onSeason ? { onSeason: opts.onSeason } : {}) } };
   };
 }
