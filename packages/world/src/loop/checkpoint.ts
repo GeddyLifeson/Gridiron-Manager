@@ -47,15 +47,17 @@ function isPlain(v: unknown): v is Record<string, unknown> {
 }
 
 /** Write `src` into `dst` keeping `dst`'s own containers. Returns the value to store when `dst` cannot be kept. */
-function fill(dst: unknown, src: unknown): unknown {
+function fill(dst: unknown, src: unknown, consume = false): unknown {
   if (dst instanceof PeopleTable && src instanceof Map) {
     dst.clear();
-    for (const [k, v] of src) dst.setRaw(k, v);
+    // Consuming drops each source entry once copied, so the decoded people and the restored table are not
+    // both held whole (deleting the entry being visited is safe while iterating a Map).
+    for (const [k, v] of src) { dst.setRaw(k, v); if (consume) src.delete(k); }
     return dst;
   }
   if (dst instanceof Map && src instanceof Map) {
     dst.clear();
-    for (const [k, v] of src) dst.set(k, v);
+    for (const [k, v] of src) { dst.set(k, v); if (consume) src.delete(k); }
     return dst;
   }
   if (dst instanceof Set && src instanceof Set) {
@@ -80,16 +82,23 @@ function fill(dst: unknown, src: unknown): unknown {
  * Restore a checkpoint into `fresh`, a world just made by createWorld with the same setup, content and
  * options as the checkpointed one. Throws when the seed differs or the restored hash does not match.
  */
-export function restoreCheckpoint(fresh: LiveWorld, cp: WorldCheckpoint, seedHex: string): LiveWorld {
+export function restoreCheckpoint(fresh: LiveWorld, cp: WorldCheckpoint, seedHex: string, opts: { consume?: boolean } = {}): LiveWorld {
   if (cp.version !== CHECKPOINT_VERSION) throw new Error(`checkpoint version ${cp.version} is not ${CHECKPOINT_VERSION}`);
   if (cp.seedHex !== seedHex) throw new Error(`checkpoint seed ${cp.seedHex} is not the run's seed ${seedHex}`);
   const w = fresh as unknown as Record<string, unknown>;
   const fieldKeys = Object.keys(cp.fields);
   for (const k of Object.keys(w)) if (!SKIP.has(k) && !fieldKeys.includes(k)) throw new Error(`checkpoint has no field ${k}`);
-  for (const k of fieldKeys) w[k] = fill(w[k], cp.fields[k]);
+  // `consume` (for multi-GB checkpoints): `cp` is emptied as it is restored, so the decoded checkpoint and
+  // the restored world are never both held whole. Storage only: the restored world and its hash are the same.
+  const fields = cp.fields as Record<string, unknown>;
+  for (const k of fieldKeys) {
+    w[k] = fill(w[k], fields[k], opts.consume === true);
+    if (opts.consume) delete fields[k];
+  }
   // Rows that were packed at the checkpoint (any text row) are packed again as the log refills (storage only).
   const packed = cp.logRows.some((r) => typeof r === 'string');
   fresh.log = history.EventLog.fromRows(cp.logRows, fresh.logOptions, packed ? fresh.date.seasonYear - 1 : undefined);
+  if (opts.consume) (cp.logRows as unknown[]).length = 0;
   const h = worldHash(fresh);
   if (h !== cp.worldHash) throw new Error(`checkpoint restore gave world hash ${h}, not ${cp.worldHash}`);
   return fresh;

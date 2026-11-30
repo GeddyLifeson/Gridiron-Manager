@@ -209,13 +209,16 @@ let alreadyDone = 0, elapsedBeforeMs = 0;
 function restoreFromCheckpoint(): { done: number; elapsedMs: number; worldHash: string } {
   // readFileSync stops at 2 GiB, so the checkpoint is read in slices too.
   const fd = openSync(CHECKPOINT, 'r');
-  const buf = Buffer.allocUnsafe(fstatSync(fd).size);
+  let buf: Buffer | null = Buffer.allocUnsafe(fstatSync(fd).size);
   for (let at = 0; at < buf.length; ) at += readSync(fd, buf, at, Math.min(1 << 30, buf.length - at), at);
   closeSync(fd);
   const cp = deserialize(buf) as loop.WorldCheckpoint;
+  // The file buffer (external memory the size of the checkpoint) is dropped before the restore, and the
+  // restore consumes the decoded checkpoint: at ~4 GB both held at once passed the container's memory.
+  buf = null;
   const extra = cp.extra as { done: number; elapsedMs: number; identity: typeof identity };
   if (JSON.stringify(extra.identity) !== JSON.stringify(identity)) throw new Error(`checkpoint is from another run: ${JSON.stringify(extra.identity)}`);
-  loop.restoreCheckpoint(w, cp, SEED);
+  loop.restoreCheckpoint(w, cp, SEED, { consume: true });
   return { done: extra.done, elapsedMs: extra.elapsedMs, worldHash: cp.worldHash };
 }
 if (RESUME && existsSync(CHECKPOINT)) {
