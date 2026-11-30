@@ -17,6 +17,10 @@ export interface TokenScale {
   spaceUnitPx: number; tableRowPx: number; gridColumns: number;
   typePx: Record<string, number>; lineWeightPx: Record<string, number>;
   fontFamily: string; fontFeatures: string;
+  /** Condensed display face for headings, labels and the scoreboard (Classic overhaul, MA-84); bundled under the SIL OFL. */
+  fontDisplay: string;
+  /** Corner radius of panels, fields and buttons. */
+  radiusPx: number;
 }
 export interface ContrastPair { fg: string; bg: string; floor: 'text' | 'large' }
 export interface TokenFile {
@@ -115,6 +119,8 @@ export function tokenVariables(o: StyleOptions, file: TokenFile = TOKENS): Recor
   for (const [k, px] of Object.entries(s.typePx)) out[`--gm-type-${k}`] = `${px * ui * tx}px`;
   for (const [k, px] of Object.entries(s.lineWeightPx)) out[`--gm-line-weight-${k}`] = `${px * ui}px`;
   out['--gm-font'] = s.fontFamily;
+  out['--gm-font-display'] = s.fontDisplay;
+  out['--gm-radius'] = `${s.radiusPx * ui}px`;
   out['--gm-font-features'] = s.fontFeatures;
   out['color-scheme'] = o.theme === 'light' ? 'light' : 'dark';
   return out;

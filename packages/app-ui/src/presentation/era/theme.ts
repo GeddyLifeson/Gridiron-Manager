@@ -11,7 +11,7 @@ import {
 export const ERA_KEYS = [
   'lampPanel', 'lampOn', 'lampAlert', 'lampOff', 'segmentOn', 'segmentOff',
   'cgBar', 'cgBarAlt', 'cgText', 'cgShadow',
-  'leaderBg', 'leaderInk', 'grainLight', 'grainDark', 'vignette', 'counterInk', 'counterBg',
+  'leaderBg', 'leaderInk', 'grainLight', 'grainDark', 'vignette', 'stripeA', 'stripeB', 'stripeC', 'counterInk', 'counterBg',
 ] as const;
 export type EraKey = (typeof ERA_KEYS)[number];
 
