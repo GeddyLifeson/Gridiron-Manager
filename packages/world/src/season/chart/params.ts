@@ -123,6 +123,8 @@ export const PARAMS: ParamFile = {
     // Run direction (J15.5.1 rush.directionShare rows); right takes the remainder
     p('chart.run.leftShare', 0.38, 0, 1, 'share', 'J15.5.1', 'rush.directionShare(left)'),
     p('chart.run.middleShare', 0.256, 0, 1, 'share', 'J15.5.1', 'rush.directionShare(middle)'),
+    // Draws (running back draws) as a share of all runs: F-measured-rate-0507 (PFF 2022 3.04%; SIS 2016-18 2.4-4.5%).
+    p('chart.run.drawShare', 0.0304, 0, 1, 'share', 'J15.5.1', 'F-measured-rate-0507 draw share of rushes'),
     // Fourth down (J15.3.2 situation.fourthDown.* rows; T12.4.1 for college)
     // Share of fourth downs on which the offense goes for it, by field zone and yards to go: `FOURTH_GO` below.
     ...FOURTH_ZONE_NAMES.flatMap((z, zi) => FOURTH_TOGO_NAMES.map((t, ti) => p(`chart.fourth.go.${z}.${t}`, FOURTH_GO[zi]![ti]!, 0, 1, 'share', 'J15.3.2', 'situation.fourthDown.share(go)'))),
@@ -140,6 +142,9 @@ export const PARAMS: ParamFile = {
     // Tries and kickoffs
     p('chart.try.twoPointShare', 0.0985, 0, 1, 'share', 'J15.6.1', 'game.twoPointAttempts'),
     p('chart.onside.trailingLateTenths', 1800, 0, 9000, 'tenths_s', 'J15.6.1', 'game.kickoffs'),
+    // Punt block call (st.pr.block, eight rush): share of punts with seven or more rushers, 230 of 5,991 (PFF puntRushers,
+    // NFL Big Data Bowl 2022, 2018-2020; research/tuning/kick-blocks/punt_rush_output.txt). 1 of 3: one charting source.
+    p('chart.puntBlock.share', 0.0384, 0, 1, 'share', 'J9.4.3', 'kick.puntBlocked'),
     // Kneel-downs: leading in the last period with this little clock left
     p('chart.kneel.clockTenths', 1200, 0, 9000, 'tenths_s', 'J15.3.2', 'game.scrimmagePlays'),
     // Defense (J15.8.1 coverage shares, J15.4.2 rusher counts); cover 3 and 4 rushers take the remainder

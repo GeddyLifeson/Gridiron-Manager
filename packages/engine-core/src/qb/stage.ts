@@ -38,6 +38,8 @@ const WAIT = 0, MESH = 1, DROP = 2, POCKET = 3, RELEASE = 4, EXTEND = 5, RUN = 6
 export const PRESSURE_LEVELS = ['none', 'felt', 'imminent'] as const;
 export type PressureLevel = (typeof PRESSURE_LEVELS)[number];
 const NONE = 0, FELT = 1, IMMINENT = 2;
+/** Ticks a perceived rusher may go unseen before the passer reads him by feel instead (about one reaction time). Structural. */
+const STALE_FEEL_TICKS = 4;
 
 /** J7.4.2 options, in the softmax's tie-break order. */
 export const PRESSURE_RESPONSES = ['throwNow', 'pocketMovement', 'escape', 'throwAway', 'takeSack'] as const;
@@ -427,6 +429,9 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
   function sense(w: TickWorld, v: PerceivedView): void {
     const p = P!, pl = w.players, s = cur!.qbSlot, qx = v.self.px, qy = v.self.py;
     const feel = blindsideFeelChance(zPocket, p), cosCone = dCos(p['pressure.faceConeDeg'] * RAD), rQ = w.slots[s]!.movement.bodyRadiusYd;
+    // A passer on the move sees what is ahead of him (J7.5.3 movement): the face cone also points along his run. With
+    // the cone downfield only, a booting quarterback never saw the end he was running at and ran into the sack.
+    const sp = hyp(v.self.velPx, v.self.velPy), runs = sp > p['judge.movingYps'], rx = runs ? v.self.velPx / sp : 1, ry = runs ? v.self.velPy / sp : 0;
     let blind = 0;
     level = NONE; threat = -1; threatTtc = Infinity; pressureNear = false; inFace = false;
     for (let d = SLOTS_PER_TEAM; d < SLOT_COUNT; d++) {
@@ -436,9 +441,12 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
       const c = pl.engagement[d]!;
       if (c >= 0 && !(c < w.contests.length && w.contests[c]!.advantage < p['pressure.feltAdvantage'])) continue;
       const tx = playX(w, d), ty = playY(w, d), tDist = hyp(tx - qx, ty - qy);
-      const e = v.entity(d);
+      // A rusher he last looked at a while ago is not seen where he was (J3.1.1 stale entity): he is felt or seen in his
+      // face like any unseen rusher. Read from the stale memory a booting passer took the end chasing him for a man
+      // standing at the line, six yards away, and never answered him.
+      const e0 = v.entity(d), e = e0 !== null && e0.staleTicks <= STALE_FEEL_TICKS ? e0 : null;
       let ex: number, ey: number, evx: number, evy: number;
-      const front = tDist > 0 && (tx - qx) / tDist >= cosCone && tDist <= p['pressure.feltDistYd'];
+      const front = tDist > 0 && ((tx - qx) / tDist >= cosCone || (runs && ((tx - qx) * rx + (ty - qy) * ry) / tDist >= cosCone)) && tDist <= p['pressure.feltDistYd'];
       if (e !== null) { ex = e.px; ey = e.py; evx = e.velPx; evy = e.velPy; } else {
         // Truth read 2: a rusher in his face is always perceived; one behind him is felt by a draw per tick, and stays felt.
         if (!front && felt[d] === 0) {
@@ -991,8 +999,9 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     const p = P!, bp = BP!, play = cur!, h = play.handoff!, s = play.qbSlot, pl = w.players;
     lookAtSlot(w, h.backSlot);
     if (h.meet !== null) move(w, h.meet.px, h.meet.py, 'run', 1, 'arrive'); else stay(w, v);
-    if (handGap(w, s, h.backSlot) > bp['exchange.handoffRangeYd']!) {
-      if (t - gotBallT >= p['handoff.giveUpS']) { handoff = { tick: w.tick, given: false, fumbled: false }; detail(w, 'qb.handoff.missed'); note(w, 'handoff missed', h.backSlot); startRun(w, v, 'keep'); }
+    const early = h.notBeforeS !== undefined && t < h.notBeforeS;
+    if (early || handGap(w, s, h.backSlot) > bp['exchange.handoffRangeYd']!) {
+      if (!early && t - gotBallT >= p['handoff.giveUpS'] + (h.notBeforeS ?? 0)) { handoff = { tick: w.tick, given: false, fumbled: false }; detail(w, 'qb.handoff.missed'); note(w, 'handoff missed', h.backSlot); startRun(w, v, 'keep'); }
       return;
     }
     const spot = { x: roundYd(pl.posX[s]!), y: roundYd(pl.posY[s]!) };

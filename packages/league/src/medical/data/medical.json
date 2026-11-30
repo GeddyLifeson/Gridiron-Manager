@@ -17,7 +17,7 @@
  "concussion": ["concussion"],
  "surgeryOptional": [
   { "id": "turf_toe", "operativeMonths": 7.3, "leaf": "D11.6.3", "factId": "F-injury-cat-0030", "note": "221.4 days surgical (2 of 3) / daysPerMonth" },
-  { "id": "high_ankle_sprain", "operativeMonths": 3, "leaf": "D11.6.3", "factId": null, "note": "Assumption: tightrope fixation path; no sourced time in the catalogue" }
+  { "id": "high_ankle_sprain", "operativeMonths": 1.65, "leaf": "D11.6.3", "factId": "F-injury-0043", "note": "50.3 days return to play, meta-analysis of collegiate and pro athletes, n 171, 96 percent suture button (1 of 3) / daysPerMonth. Sources disagree (NCAA 39 d n 7; pro soccer 103 d n 110; NFL 189.6 d to first game n 14, inflated by off-season surgery): research/surgery-timing-2026-11-29.md" }
  ],
  "rungView": [
   { "role": "head_coach", "scope": "team", "ranges": true },

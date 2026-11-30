@@ -7,9 +7,18 @@ import type { FilmScreenSource, SnapMarkLike } from './types.ts';
 
 export const SCALES = ['decimal', 'letter', 'hundred', 'tiers', 'assignment', 'zeroToFour'] as const;
 
-export interface GradesScreenProps { readonly source: FilmScreenSource; readonly gameId: number; readonly personId: number; readonly scale?: (typeof SCALES)[number] }
+export interface GradesScreenProps {
+  readonly source: FilmScreenSource; readonly gameId: number; readonly personId: number; readonly scale?: (typeof SCALES)[number];
+  /** Picks another game or player (the route keeps them in the view options). */
+  readonly onPick?: (gameId: number, personId: number) => void;
+}
 
-export function GradesScreen({ source, gameId, personId, scale: initial = 'decimal' }: GradesScreenProps) {
+export function GradesScreen({ source, gameId: askedGame, personId: askedPerson, scale: initial = 'decimal', onPick }: GradesScreenProps) {
+  // With the hub's pickers, an unset game or player opens the newest game and its first graded player.
+  const games = source.games?.() ?? null;
+  const gameId = games && !games.some((g) => g.gameId === askedGame) ? games[0]?.gameId ?? askedGame : askedGame;
+  const players = source.players?.(gameId) ?? null;
+  const personId = players && !players.some((x) => x.personId === askedPerson) ? players[0]?.personId ?? askedPerson : askedPerson;
   const [scale, setScale] = useState<string>(initial);
   const [, bump] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -27,6 +36,17 @@ export function GradesScreen({ source, gameId, personId, scale: initial = 'decim
     <section aria-label="Player grades" style={{ color: v('text.ink') }}>
       <h2>Grade sheet</h2>
       {error && <p role="alert" style={{ color: v('state.bad') }}>{error}</p>}
+      {games && games.length === 0 && <p data-film-empty>No games on film yet. After each game the position coaches grade every player on every snap, and the sheets appear here.</p>}
+      {games && games.length > 0 && (
+        <p>
+          <label>Game <select data-grade-game value={gameId} onChange={(e) => onPick?.(Number(e.target.value), -1)}>
+            {games.map((g) => <option key={g.gameId} value={g.gameId}>{`Game ${g.gameId} vs ${g.opponent}`}</option>)}
+          </select></label>{' '}
+          {players && <label>Player <select data-grade-player value={personId} onChange={(e) => onPick?.(gameId, Number(e.target.value))}>
+            {players.map((x) => <option key={x.personId} value={x.personId}>{`#${x.jersey} ${x.role} (${x.snaps} snaps${x.grader === 'user' ? ', your grades' : ''})`}</option>)}
+          </select></label>}
+        </p>
+      )}
       <label>Scale <select value={scale} onChange={(e) => setScale(e.target.value)}>{SCALES.map((x) => <option key={x} value={x}>{x}</option>)}</select></label>
       {!s ? <p>No sheet yet for this player and game.</p> : (
         <>

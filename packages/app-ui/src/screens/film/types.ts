@@ -3,6 +3,8 @@
 // declared here structurally. The tests prove the app-services read-model data fits them. Request
 // CR-G63-2 asks for the barrel line so these copies can go.
 
+import type { FieldGeometryLike } from '../../field-view/index.ts';
+
 export type SideLike = 0 | 1;
 export type CauseLike = 'physical' | 'technique' | 'mental' | 'communication' | 'alignment' | 'effort' | 'scheme' | 'freelance' | 'adjustment';
 export type FieldSourceLike = 'call' | 'staff' | 'user' | 'uncharted';
@@ -104,4 +106,40 @@ export interface FilmScreenSource {
   cutups(): CutUpsDataLike;
   /** Sends a film command (FilmTagPlay, FilmGradeSnap, ...). Throws with the reason when refused. */
   send(type: string, payload: unknown): void;
+  /** The film hub's pickers (career film room): games on film, newest first. */
+  games?(): readonly FilmGameLike[];
+  /** The club's players graded for a game (the position coaches' sheets, or the user's). */
+  players?(gameId: number): readonly GradedPlayerLike[];
+  /** Builds a standard reel (N1.2.2) of the club's own film into the cut-ups; returns its plays. */
+  reel?(templateId: string): number;
+}
+
+export interface FilmGameLike { readonly gameId: number; readonly opponent: string; readonly plays: number }
+export interface GradedPlayerLike { readonly personId: number; readonly jersey: number; readonly role: string; readonly snaps: number; readonly grader: string }
+
+// ---- League film library (the save's film catalogue, app-services play/film-catalogue.ts) ----
+
+/** One game of the save's league film: a list row, with the clubs' names already looked up. */
+export interface LibraryRowLike {
+  readonly gameId: number; readonly week: number; readonly home: string; readonly away: string;
+  readonly score: readonly [number, number];
+  /** False when this build's engine differs from the one that played it: the score stands, the film cannot be rebuilt. */
+  readonly replayable: boolean;
+  /** The user's own team played it (his games are filed with what each snap took, not replayed whole). */
+  readonly mine?: boolean;
+}
+
+/** A library game opened on film: its own film room's source and the plays in order. */
+export interface LibraryFilmLike {
+  readonly source: FilmScreenSource;
+  readonly playIds: readonly string[];
+  readonly geometry: FieldGeometryLike;
+}
+
+/** The save's league film catalogue as the library screen reads it. */
+export interface FilmLibrarySource {
+  seasons(): Promise<readonly number[]>;
+  rows(season: number): Promise<readonly LibraryRowLike[]>;
+  /** Replays the game into film (a few seconds on the tick engine). Rejects when the replay does not match. */
+  open(season: number, gameId: number): Promise<LibraryFilmLike>;
 }

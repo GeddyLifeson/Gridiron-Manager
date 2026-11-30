@@ -1,0 +1,281 @@
+{
+ "domain": "career",
+ "rows": [
+  {
+   "id": "F-first-hire-0001",
+   "level": "both",
+   "domain": "career",
+   "statement": "Coaching hires, first jobs included, go through people the hiring coach knows or someone he trusts knows: a candidate with no tie to the staff is rarely considered. The game reads this as: a hiring panel shortlists by ties and referrals, and a new coach's ties come from the staffs he played for or worked on.",
+   "value": "ties",
+   "unit": "qualitative",
+   "validFor": "2015-2025",
+   "sources": [
+    {
+     "citation": "Dallas Morning News, Joe Hoyt, 'How do you get on a college football staff at SMU? It's all about relationships', 2022-12-16 (https://dallasnews.com/sports/smu-mustangs/2022/12/16/how-do-you-get-on-a-college-football-staff-at-smu-its-all-about-relationships)",
+     "locator": "SMU offensive coordinator Casey Woods quoted",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "dallas-morning-news",
+     "primary": false,
+     "quote": "It all boils down to who you know"
+    },
+    {
+     "citation": "FootballScoop, Joe Henry Jr., 'I could give a crap about your resume: notes from inside the AFCA GA forum' (undated) (https://footballscoop.com/i-could-give-a-crap-about-your-resume-notes-from-inside-the-afca-ga-forum)",
+     "locator": "Charles Huff remarks at the AFCA graduate assistant forum",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "If you want to work for Coach Huff, I've got to know you. Someone on my staff has to know you."
+    },
+    {
+     "citation": "USA TODAY, Paul Myerberg, college football coaches welcoming assistants, 2023-06-22, via Yahoo Sports (https://ca.sports.yahoo.com/news/college-football-coaches-welcoming-assistants-115202450.html)",
+     "locator": "assistant coach Brophy quoted",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "usa-today",
+     "primary": false,
+     "quote": "it would be ignorant for me to say I wouldn't be here without those connections"
+    },
+    {
+     "citation": "UCL News, 'Having the right connections only gets you so far', 2015-09-25 (https://www.ucl.ac.uk/news/2015/sep/having-right-connections-only-gets-you-so-far)",
+     "locator": "study of 1,298 NFL coaches 1980-2010; promotion, not entry",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ucl",
+     "primary": false,
+     "quote": "junior coaches with connections to highly reputable head coaches are 52% more likely to receive a promotion"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Qualitative only: no study found giving the share of entry hires with a prior tie to the hiring head coach, so the tie sizes stay the world's Assumption params (coach.tiePerSeason, pipeline.playedUnderTiePerSeason). The UCL study is about promotion and says the edge fades. Web quotes as returned by the cloud web fetch on 2026-11-29 (a model extract of the page, page text not saved locally); re-read on the live page before quoting further. Research notes: /mnt/project-files/plans/research/first-coaching-hire-sources-2026-11-29.md.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Three independent journalism sources plus one study agree that hiring runs on ties."
+    }
+   ]
+  },
+  {
+   "id": "F-first-hire-0002",
+   "level": "both",
+   "domain": "career",
+   "statement": "A common first coaching job is a graduate assistant seat, or a seat on the staff of a coach the young coach played for, given by that head coach.",
+   "value": "ga_or_former_coach",
+   "unit": "qualitative",
+   "validFor": "1980-2025",
+   "sources": [
+    {
+     "citation": "ESPN, 'How they started: first jobs in football of all 32 NFL head coaches' (undated) (https://global.espn.com/nfl/story/_/id/26955877/how-started-first-jobs-football-all-32-nfl-head-coaches)",
+     "locator": "Andy Reid and Pat Shurmur entries",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "espn",
+     "primary": false,
+     "quote": "was invited to be a graduate assistant for the Cougars by head coach LaVell Edwards"
+    },
+    {
+     "citation": "Sports Illustrated, Andy Staples, 2018-02-19 (https://www.si.com/college/2018/02/19/coaching-mike-brewster-ricky-rahne-tony-elliott)",
+     "locator": "Mike Brewster section",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "Brewster figured his next step was to try to land a graduate assistant job at the college level."
+    },
+    {
+     "citation": "FootballScoop, Joe Henry Jr., AFCA GA forum notes (undated) (https://footballscoop.com/i-could-give-a-crap-about-your-resume-notes-from-inside-the-afca-ga-forum)",
+     "locator": "Charles Huff on filling a GA opening",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "I go to the coordinator first. Who do you know for this job?"
+    }
+   ],
+   "usedBy": [],
+   "notes": "The ESPN extract counted 12 of 32 NFL head coaches whose first job was a GA seat; that count is not hand-checked and is not used. Former players hired by their own head coach: ESPN cases (Reid, Shurmur) only, so that narrower claim alone would be 1 of 3. Web quotes as returned by the cloud web fetch on 2026-11-29 (a model extract of the page, page text not saved locally); re-read on the live page before quoting further. Research notes: /mnt/project-files/plans/research/first-coaching-hire-sources-2026-11-29.md.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "ESPN, SI and FootballScoop independently describe the GA seat as the usual entry."
+    }
+   ]
+  },
+  {
+   "id": "F-first-hire-0003",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "At small college programs (NCAA Division III) the offensive coordinator calls the plays, and young coordinators are hired there a few years after playing, often from the head coach's network or the school's own former players.",
+   "value": "coordinator_calls",
+   "unit": "qualitative",
+   "validFor": "2020-2026",
+   "sources": [
+    {
+     "citation": "Sports Illustrated FanNation, Matt De Lima, '22-year-old becomes nation's youngest college football coordinator', 2026-01-15 (https://www.si.com/fannation/college/cfb-hq/news/22-year-old-becomes-nation-s-youngest-college-football-coordinator)",
+     "locator": "Nebraska Wesleyan (Division III) hire",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "the person calling the plays is effectively a peer to the athletes executing them"
+    },
+    {
+     "citation": "The Mac Weekly, Daniel Graham, 'How Coach Nic changed his role and changed Mac football', 2025-11-21 (https://themacweekly.com/2025/11/how-coach-nic-changed-his-role-and-changed-mac-football/)",
+     "locator": "Macalester (Division III) offensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "mac-weekly",
+     "primary": false,
+     "quote": "Reed called the plays and relayed them to the players through a group of backup quarterbacks on the sidelines."
+    },
+    {
+     "citation": "Central College Athletics, 'Central's Maiuri given new football post', 2022-07-22 (https://athletics.central.edu/news/2022/7/22/football-centrals-maiuri-given-new-football-post.aspx)",
+     "locator": "head coach Jeff McMartin on his offensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "central-college",
+     "primary": false,
+     "quote": "Maiuri is more than a play-caller"
+    },
+    {
+     "citation": "FootballScoop, Memphis adds Drew Chance, 2026-01-21 (https://footballscoop.com/2026/01/21/charles-huff-and-memphis-adding-one-of-college-footballs-top-young-coordinators-to-staff-deep-choice-illinois-college-bethel-college)",
+     "locator": "Illinois College (Division III) coordinator at his alma mater",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "In his first season back at his alma mater calling the offense"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Division III only; nothing found for NAIA or FCS. Not found by any small-college source: that these coordinators run the head coach's own system rather than theirs (0 of 3; FBS/NFL sources in F-first-hire-0004 only). That part of F14.1.1 stays unverified for small colleges. Web quotes as returned by the cloud web fetch on 2026-11-29 (a model extract of the page, page text not saved locally); re-read on the live page before quoting further. Research notes: /mnt/project-files/plans/research/first-coaching-hire-sources-2026-11-29.md.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Four independent Division III sources show the coordinator calling plays."
+    }
+   ]
+  },
+  {
+   "id": "F-first-hire-0004",
+   "level": "both",
+   "domain": "coaching-convention",
+   "statement": "Coaches joining a staff learn the head coach's (or play caller's) terminology and system: new play calls, concepts and signals, before they can work in it.",
+   "value": "learn_boss_system",
+   "unit": "qualitative",
+   "validFor": "2020-2022",
+   "sources": [
+    {
+     "citation": "Sports Illustrated (All Sooners), Josh Callaway, 'Oklahoma assistants adjusting to new offensive terminology under Jeff Lebby', 2022-03-08 (https://www.si.com/college/oklahoma/football/oklahoma-assistants-adjusting-to-new-offensive-terminology-under-jeff-lebby)",
+     "locator": "Bill Bedenbaugh quoted",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "si",
+     "primary": false,
+     "quote": "play calls will be all totally new"
+    },
+    {
+     "citation": "Nebraska Public Media, Aaron Bonderson, 'Frost says new coaches and players learning Husker system as spring practice begins', 2022-02-28 (https://nebraskapublicmedia.org/en/news/news-articles/frost-says-new-coaches-and-players-learning-husker-system-as-spring-practice-begins/)",
+     "locator": "Scott Frost quoted",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nebraska-public-media",
+     "primary": false,
+     "quote": "We've got to get familiar with some new concepts and ideas and terms and signals"
+    },
+    {
+     "citation": "Atlanta Journal-Constitution, Jason Butt, 'Dirk Koetter feels caught up on calling Kyle Shanahan's scheme', 2020-09-09 (https://www.ajc.com/sports/atlanta-falcons/dirk-koetter-feels-caught-up-on-calling-kyle-shanahans-scheme/RZZRVTMEUBC6VPYLBHNDETA6TM)",
+     "locator": "Dirk Koetter quoted",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ajc",
+     "primary": false,
+     "quote": "This was just a little bit of a different language for me."
+    }
+   ],
+   "usedBy": [],
+   "notes": "FBS and NFL sources; no small-college source. Supports gating calls by what the user has learned of the boss's book (league/knowledge); no source gives how long learning takes, so learning rates stay Assumption. Web quotes as returned by the cloud web fetch on 2026-11-29 (a model extract of the page, page text not saved locally); re-read on the live page before quoting further. Research notes: /mnt/project-files/plans/research/first-coaching-hire-sources-2026-11-29.md.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "SI, Nebraska Public Media and AJC independently describe new coaches learning the system's terms."
+    }
+   ]
+  },
+  {
+   "id": "F-first-hire-0005",
+   "level": "college",
+   "domain": "coaching-convention",
+   "statement": "Small-college (NCAA Division III, some NAIA) offensive and defensive coordinators are rarely first-time coaches: the usual path is graduate assistant, then a full-time position coach, then coordinator, most often by promotion on the same staff. In 43 coordinator hires sampled from school announcements (2021-22 to 2025-26), 1 came straight from graduate-assistant work (2.3%), 20 were position coaches promoted on the same staff, 10 position coaches elsewhere, 9 coordinators, head coaches or others, 3 unknown. The game reads this as: a brand-new coach's first job is a position coach's chair under a play-calling coordinator, not the coordinator chair.",
+   "value": "position_coach",
+   "unit": "qualitative",
+   "validFor": "2021-2026",
+   "sources": [
+    {
+     "citation": "Northwestern College (IA) Athletics, 'Moser promoted to defensive coordinator', 2025-01-23 (https://nwcraiders.com/news/2025/1/23/football-moser-promoted-to-defensive-coordinator.aspx)",
+     "locator": "graduate assistant 2021, full-time from 2023 as special teams coordinator and defensive line coach, then defensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nwc-raiders",
+     "primary": false,
+     "quote": "promoted to defensive coordinator"
+    },
+    {
+     "citation": "FootballScoop, '13 months after starring for Division III program, a former standout has earned a coordinator title', 2026-01-16 (https://footballscoop.com/2026/01/16/13-months-after-starring-for-division-iii-program-a-former-standout-has-earned-a-coordinator-title)",
+     "locator": "North Park: defensive graduate assistant, then full-time linebackers coach in 2025, then co-defensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "footballscoop",
+     "primary": false,
+     "quote": "earned a coordinator title"
+    },
+    {
+     "citation": "Pacific Lutheran Athletics, 'Smith promoted to defensive coordinator', 2026-03-05 (https://golutes.com/news/2026/3/5/football-smith-promoted-to-defensive-coordinator.aspx)",
+     "locator": "PLU defensive line coach three seasons, TCU defensive graduate assistant three seasons, then defensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "golutes",
+     "primary": false,
+     "quote": "promoted to defensive coordinator"
+    },
+    {
+     "citation": "Springfield College Athletics, 'Football announces changes to coaching staff ahead of 2026 campaign', 2026-04-09 (https://springfieldcollegepride.com/news/2026/4/9/football-announces-changes-to-coaching-staff-ahead-of-2026-campaign.aspx)",
+     "locator": "the one sampled exception: offensive coordinator elevated from two years as a graduate assistant",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "springfield",
+     "primary": false,
+     "quote": "elevated"
+    },
+    {
+     "citation": "Wheaton College (IL) Athletics, 'Wyatt Lee named offensive coordinator', 2026-05-08 (https://athletics.wheaton.edu/news/2026/5/8/general-wyatt-lee-named-offensive-coordinator-for-the-thunder-football-team.aspx)",
+     "locator": "assistant 2022-23, full-time special teams coordinator and defensive backs coach two seasons, then offensive coordinator",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "wheaton",
+     "primary": false,
+     "quote": "named offensive coordinator"
+    }
+   ],
+   "usedBy": [],
+   "notes": "Sample built from school announcements found by search (the d3football.com coaching carousels list head-coach moves only), so it leans to in-house promotions and to a few schools (Wheaton IL, Middlebury, Ithaca, Hope). Announcements rarely say full-time or part-time: if all 8 in-house promotions with an unstated earlier job were really first jobs, the first-job share would be 9 of 43 (21%), a ceiling not an estimate. NAIA: 5 hires only (3 promoted position coaches, 2 position coaches elsewhere). No study of Division III or NAIA paths found (Division I only: Huske 2009 Oregon thesis; AthleticDirectorU carousel study). Quotes as returned by the cloud web fetch on 2026-11-29 (model extract). Full table: /mnt/project-files/plans/research/d3-coordinator-first-job-2026-11-29.md.",
+   "status": "Verified",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Five independent school or press announcements show the graduate assistant, position coach, coordinator path; 43-hire sample count in notes."
+    }
+   ]
+  }
+ ]
+}

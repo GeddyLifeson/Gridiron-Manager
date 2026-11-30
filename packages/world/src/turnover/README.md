@@ -64,8 +64,8 @@ cycle (C4: coaching changes come before free agency and the draft).
   public pregame chance from the N2.6.1 strength fit (`models.strength`). A game that leaves confidence below 30 brings an
   emergency review (`stakeholders.review`, E4.3.1, E4.3.3). A firing names the senior assistant interim (`interim_named`).
 - First pass of a season (the loop's results array has turned over): the season-end reading and the main review (E4.3.1);
-  coordinators whose unit was below standard for `fire.seasonsBelowStandard` seasons are let go (`staff.aiFiresAssistant`,
-  K7.6.1 rule 5); chair holders and pool coaches retire by `market.retireHazard` (E2.3.4 rule 4), pool coaches unsigned for
+  an offensive or defensive coordinator whose unit finished below the competition's mean and worse than the season before
+  is let go with chance `coach.unitLetGoChance` (TO-32, K7.6.1 rule 5; F-assistant-review-0016); chair holders and pool coaches retire by `market.retireHazard` (E2.3.4 rule 4), pool coaches unsigned for
   `career.jobCyclesBeforeLeaving` cycles leave; deals that ran out renew. Head chairs are searched worst record first by the
   owner (`stakeholders.rankCandidates`/`runSearch`, K8.4.2); a hire who held a head chair elsewhere opens that one in turn. The
   new head coach offers chairs to former colleagues (`positions.decideFollow`, E2.3.4 rule 2) and reviews the staff he inherits
@@ -94,6 +94,13 @@ Decisions:
   `interim_named`, `staff_released`, `staff_followed`, `job_opened`, `promoted_within`) are marked compactable, which the world
   registry refuses (X2.4.1 rule 4: career is never compacted). `COACH_EVENT_TYPES` registers them with `compactable: false`;
   the fix belongs in the career modules. They have min tier 1, so tier 2 and 3 teams record nothing (X13.1.1).
+
+## Permission to interview and the head interview staff plan (permission.ts, coaches.ts)
+
+- The user's applications ask his club first (C11.6.1, L4.2.1). Pro: permission is needed while he is under contract; a club may not block a head coach or bona fide promotion interview, and may refuse a lateral one (F-coach-exit-0001 to 0004, Verified). College has no permission system; buyouts do that work (F-coach-exit-0007, 2 of 3). A refusal ends the application as `denied`; the chair goes back to the AI search.
+- `user.lateralRefuseShare` is 1: no count or share of refused lateral requests exists; sources say clubs use the right "almost every offseason" (F-coach-exit-0006). **Flagged: Assumption for the number.**
+- AI moves need no refusable permission: staff searches promote from the own staff or hire from the unemployed pool, and head searches cannot be blocked. The candidate window (E2.3.1) is not applied to the user: his chairs are held and applied for in the offseason, when it is open.
+- E2.4.3 staff segment: in head searches every candidate (the user by `nameStaffPlan`, AI candidates by the colleagues `newStaff` would bring) is scored on the share of named coaches who would truly come (tie with him, active, not a head coach elsewhere, the X8.4.1 follow draw on the key `newStaff` uses for that chair), with the bluff penalty. It is one of the six equal segments (`coach.headSegments`); the work and fit blend stands for the other five. This changes AI head hires, so world hashes move.
 
 ## Keeping, cutting and re-signing veterans (2026-11-26)
 
@@ -165,6 +172,24 @@ and lost on cost: the club had paid them far above its own value of them. Causes
   `contract_expired`). Before this every expiring player stayed at the price the contracts step set, whatever the club thought.
 - TO-31. No count limits street signings: each must beat the kept player by `roster.claimMargin` after dead money, at the market
   price within the cap (TO-20). With TO-23 to TO-30 in place, lifting the limit moved the all-tier rate from 32.0 to 30.7 percent.
+- TO-40 (numbered high to stay clear of open branches; F-draft-circuit-0004/0005 Verified, the rule is the career's DC-02). Other clubs'
+  staffs work the draft circuit (circuit.ts). The roster cycle's grade context gets the draft pool and the drafting clubs; every
+  drafting club except the user's (which runs its own circuit in app-services) sends each coach, day by day, to the pro day richest
+  in his groups' prospects, one place a day, on the one pro day calendar both sides draw. Each staff look is one workout
+  (`grade.workoutUnits`), pooled with the club's film look by precision before the prior. Nothing is stored; a club's schedule is
+  worked out once per grade context.
+- TO-41 (F-draft-circuit-0001/0002 Verified, 0010 2 of 3, 0012 Verified, 0013 Verified, 0015 Verified; the career's DC-05, DC-08 to DC-10). AI
+  clubs' facility visits (visits.ts). Every drafting club but the user's brings in its own habit of non-local prospects
+  (`clubVisitCount`: one draw per club, kept every season, from 64 reported club counts, WalterFootball 2025 and PFN 2026, capped at 30), the top of its own board before the visits, and sees every local prospect (college or hometown in
+  its metro, `isLocalTo`) at an uncapped local day, where locals also work out (one more workout pooled). Each seen prospect is
+  interviewed on the DC-09 lines (board work, bad-play review, the incident), one D6.4.2 interview unit per key, at
+  `grade.aiSkill`, no lean on attributes and the DC-10 lift on presented facets. A visit adds no whole-player look (no drills,
+  DC-05): the mental attributes the position works are a part of the whole value (each 1/n of the worked mean), so the
+  interview updates that part only. The prior splits the whole value into that part (prior mean the draft pool's mean of those
+  attributes at the family, variance k/n of the prior, attributes taken as alike and independent) and the rest, and the film or
+  workout look and the interview look are combined over both (`partUpdate`, exact for that model; with no interview it is the
+  plain update). Character looks are kept (`GradeContext.interview`) but nothing in the world reads them yet: no sourced size
+  for how character moves a board. Measured: not yet (the new test only checks counts, determinism and narrowing).
 - PC-15 (contracts README). After founding, new money is not scaled up to the owner's budget; a club with room front-loads its new
   multi-year deals, so later years cost less to keep.
 
@@ -201,8 +226,69 @@ S4.3.2 and S4.5.1 (K6.5.2): at the coach offseason, after the main and unit revi
 - SR-3 (Assumption) duty families weigh equally.
 - SR-4 no promotion, raise, breach or term limit is decided here.
 - SR-5 an assistant with no held seat above him at the review is not reviewed; his work counts as seen.
-- Measured bar (own tally, `research/assistant-departures/`): NFL head coaches who stayed let go about 4.3% of assistant slots per offseason (34 of 790, 12 teams, 2022-2025; upper bound 6.1%; F-assistant-review-0012, 1 of 3, 95 of 197 departure reasons unknown). Firings are 17.3% of departures (0013). No sample team had two losing seasons in a row, so the two-season rule is neither confirmed nor refuted. Calibrating `floor_base` to the 4.3% rate is owed.
+- SR-6 (Assumption) the job's standard: each area is placed against that duty family's spread in the competition that season and the overall against the spread of the same job title (at least 5 holders on 3 staffs), back on the competition's pooled scale. Before it, boss-only families sat at the neutral 60 and truth-graded ones at 80-90, so one floor cut plan-slice-only seats (rung 6) every year and almost never coordinators or taggers.
+- SR-7 (Assumption, fitted) the boss's read of the season: a normal error, coach-ai boss `season_read_sd` 20 points, on the overall he acts on. Fitted with `floor_base` 45.5 (floor 60.5 at standards 50) to 4.3% not renewed per review and to the tally's after-losing let-go rate being about twice the after-winning rate (10 of 34 firings after 6 of 36 losing team-years). Not modelled: 6 of 34 real firings came after one season on the staff, which the two-season rule cannot produce.
+- SR-8 offensive and defensive coordinators answer to their unit (TO-32), not the staff-work floor: a low review reduces their role only. All 11 OC/DCs fired by head coaches who stayed after the 2024 and 2025 seasons had a unit that did worse than the year before (F-assistant-review-0016, `research/assistant-departures/coordinator-units.md`); the families a boss grades them on sit at his neutral mark (SR-1). Special teams coordinators stay under the floor.
+- SR-9 (`coach.foundingSameBossShare` 0.75, from the tally's 197 of 790 slots emptied a year, 1 of 3, upper bound) founding history: at the world's first review an assistant has a last season under the same boss with that chance, read as a holder drawn from the job's spread plus the read error. Without it the first review let nobody go and the second met 93% same-boss pairs (about 65% later) and let go 8.2%.
+- Measured bar (own tally, `research/assistant-departures/`): NFL head coaches who stayed let go about 4.3% of assistant slots per offseason (34 of 790, 12 teams, 2022-2025; upper bound 6.1%; F-assistant-review-0012, 1 of 3, 95 of 197 departure reasons unknown). Firings are 17.3% of departures (0013). No sample team had two losing seasons in a row, so the two-season rule is neither confirmed nor refuted. Calibration: `research/assistant-departures/calibration.md`. A second count from league-wide trackers (F-assistant-review-0014, 2.7-3.5%, a floor because trackers miss about half the firings) agrees but does not confirm. Coordinator slots: 9.9% a year (0015), the target for boss reviews and K7.6.1 unit reviews together.
 - Real-world basis: `facts/assistant-review.json`. Release timing right after the season is Verified (F-assistant-review-0008). The boss module's `floor_base`, `floor_slope` and the "two low seasons" rule (S4.5.1) have NO source: no measured share of assistants let go by a retained head coach was found (rows 0001 to 0005 give coordinator and assistant turnover from all causes, 1 of 3 each). Flagged.
+
+## AI draft trades and future picks (draft-trades.ts, thread "Add AI draft trades and FA moves", 2026-11-29)
+
+- DT-01 (C7.2.3, K7.3). Before each AI pick, a club picking later may move up into the slot; the buyer with the largest grade gap wins, ties to the earlier slot. The world's moves step and the live draft room use the same rule. The user's club never trades here (only in the room, LD-06). Each trade emits `draft_pick_traded` (public).
+- DT-02. The buyer moves up when his top player stands `draftTrade.moveUpGradeGap` above the player the public board expects at his own slot and the public board ranks that player inside `draftTrade.goneBeforeFactor` times the selections between the clock and his slot (he fears losing him). Assumptions.
+- DT-03. The club on the clock moves down only when its top `draftTrade.moveDownAlikeCount` players sit within `draftTrade.moveDownAlikeBand` of each other (rule 2 "several players it grades alike"). Assumptions.
+- DT-04. The price is the pool chart value of the slot times 1 + `draftTrade.premium`. The buyer pays with his own pick, then his next picks this year, then future years' (earliest year, earliest round first), at most `draftTrade.maxPicksInPackage` picks. F-dmkt-0013 (22.2 percent over published charts, 1 of 3) is not used: the world prices on its own pool chart.
+- DT-05. The ledger now runs to the C7.2.1 horizon (3 drafts ahead) instead of this year only. Future picks whose owner changed are kept in `systemState` key `draft_picks` (pick id to owner) and applied to every later draft's ledger, with the room's `pickOwners` on top. The chart is `poolChart` (LD-02's, moved here so room and world price alike).
+- Calibration (2026-11-29): `goneBeforeFactor` is the binding knob (at 1 almost every buyer failed it; the grade gap and band barely bind). At 3, a 32-club test world drafted 42, 23, 37 and 28 trades in four drafts, mean 32.5, against real 28 (2024, F-dmkt-0002 Verified), 43 (2023, 2 of 3) and 41 (2026, 1 of 3). Measure: `DRAFT_TRADES=1 DRAFT_TRADES_SEASONS=4 npx vitest run packages/world/test/turnover/draft-trades.test.ts`. Flagged: the knobs are assumptions fitted to one target; round-by-round shares (2024: 5 / 11 / 12 by day) not yet compared.
+
+## AI tags and tenders, the user's early contacts (thread "Add AI draft trades and FA moves", 2026-11-29)
+
+- AK-01 (C8.1.1, CBA Art. 8 to 10). After `letWalk`, `keepTerms` sets terms on the expiring players an AI club keeps; the moves step posts each as `player_terms_agreed` (public) and the contracts step opens a one-year contract at the tag or tender salary. Players kept with no terms re-sign at the market as before (TO-30). The user's club is skipped (his own window, FM-06).
+- AK-02. An exclusive-rights player his club keeps gets the ERFA tender (one-year minimum) when its walk-away number covers it. A restricted player the highest RFA level (first round, second round, original round, right of first refusal) whose one-year salary his club's walk-away number pays for. The world keeps no draft round on a person, so the original-round level returns no pick (FM-03). Real tender counts read 2026-11-29 (1 of 3 each): 2015 34, 2019 34, 2020 33, 2021 26, 2023 13 (plans/research/ai-draft-trades-fa-sources-2026-11-29.md).
+- AK-03 (C6.4.3). At most one franchise tag a club a year, on the unrestricted player whose market line stands highest against his tag, when the line is at least `aiKeep.tagMarketShare` of the tag (top-five salary average at his position, or 120 percent of his prior salary) and his walk-away number covers the tag. Target F-dmkt-0014 (15, 10, 8, 6, 9, 2, 4 in 2020-26, Verified). No transition or exclusive tags from AI clubs yet. First measure (full app world, 2027-29): 0 tags and 0 RFA tenders a year, explained by AK-04.
+- AK-04 (X10.2, X8.4.3). Founding players start with 0 accrued pro seasons (founding people carry no past), and `advanceCounters` adds one a year, so nobody is restricted before year 4 or unrestricted before year 5 and every expiring player in the first years is exclusive-rights. That is why the first 3-season measure gave 0 tags, 0 RFA tenders and 400 to 575 ERFA tenders. Tag and tender counts are read only after the founding window (the first 5 seasons, X10 rule excluding them from calibration).
+- OS-01 (C8.1.1 rule 4, CBA Art. 9 s.3). After the AI tenders post, each AI-tendered restricted player may draw one offer sheet: every other AI club (not the user's) offers his market line, above the tender, and signs when its walk-away number tops the offer by `aiKeep.offerSheetMargin` plus `aiKeep.offerSheetPickMargin` divided by the compensation round, and the offer fits under its cap. The best ratio wins (one sheet at a time, Art. 9 s.3(d)). A club that no longer holds its pick in that round of this year's draft cannot sign (s.3(c)).
+- OS-02 (Art. 9 s.3). The prior club matches when the offer is within its own walk-away number: he stays at the offer's terms (`player_terms_agreed` kind `offer_sheet_matched`, replacing the tender). Otherwise he joins the new club (`player_signed` and `player_terms_agreed` kind `offer_sheet`) and the new club's pick in the compensation round of this year's draft goes to the prior club (systemState `draft_picks`). Real rate: offer sheets are rare (2006 two, 2010-13 one, Emmanuel Sanders, matched), research file plans/research/ai-keep-offer-sheets-2026-11-29.md; target 0 to 1 a league year (1 of 3).
+- AK-05 (CBA Art. 9 s.2(b)(iv), read on overthecap.com 2026-11-29, primary text). From 2023 the qualifying-offer amounts rise each year by the cap's percentage increase, so a world year with no tender table takes the last sourced table (2026) times the world cap ratio (league `marketRules` `capRatio`). Before this, every year after 2026 had no table and no AI club could tender a restricted player. Measure 2027-31 (before the fix, tender table missing): tags 0, 0, 0, 12, 27, so `aiKeep.tagMarketShare` 0.9 tags too many once unrestricted players exist (real 2 to 15); recalibration open.
+- OS-03 (Art. 9 s.3). AI clubs bid on the user's tendered restricted players too. When the user's market opens the
+  league year, `offerSheetPreview` reads the sheet each other club would sign (the same `offerSheet` rule as on AI
+  clubs' players; read only, nothing logged) and the free agency screen asks him to match (he stays at the sheet's
+  terms, which must fit under the cap) or let him go (he joins the new club; the user's club takes the tender's pick).
+  His answers ride in `UserBoards.offerSheets` and settle in the moves step after his kept players' terms post. A sheet
+  left unanswered is not matched: the right of first refusal lapses (Art. 9 s.3).
+- OS-04. A bidder offers at least one dollar above what it reads the prior club would pay the player (the prior club's
+  general manager profile and team needs applied to the bidder's own grade), since a matched sheet only ties up its cap
+  room for the five-day match window (Art. 9 s.3). The first measure without this read gave 27 sheets in one league year,
+  every one matched, against 0 to 1 a year in the real league. `aiKeep.offerSheetMargin` is then the share by which the
+  bidder's own walk-away number must top that offer.
+- AK-07. The franchise tag reads the position's top salaries in the league year just played, scaled to this year's
+  cap (C6.4.3 rule 3, a one-year cap-percentage average: the world keeps only the contracts still active). Reading
+  this league year's salaries before the market opened priced every tag near the minimum (top five DE salaries all
+  $1.2M in a 75-player pool), so 21-30 clubs tagged a year.
+- AK-08. AI clubs tender a restricted player only where his walk-away number tops the tender by `aiKeep.rfaTenderMargin`.
+  Exclusive-rights tenders keep no margin, but the world tenders 220-480 a year against a real floor of about 36
+  (F-dmkt-0017): the pool itself is too big, since world veterans sign mostly one-year deals (world-market-pay
+  finding), not a keep-terms threshold. Flagged, not tuned.
+- AK-09. With the tag priced from last year's salaries (AK-07), the walk-away test is what binds: only 1 to 4 clubs a
+  year keep an unrestricted player worth his tag, so `aiKeep.tagMarketShare` is 0 and the world tags 1 to 4 players a
+  year (mean 1.8) against 7.7 (2020-26, F-dmkt-0014; 2025 2, 2026 4). The gap is a missing mechanism, not a threshold:
+  real clubs tag when long-term talks fail, and world clubs re-sign every kept player at his market line. Flagged.
+- AK-10 (F-dmkt-0018: CBA Art. 10 s.2 plus PFN, SI, Fox Business). Clubs tag when long-term talks fail. A player whose
+  market line tops his club's walk-away number over the line's years has failed talks; `letWalk` keeps him back when
+  the club will tag him instead, and `keepTerms` tags him. The tag is one year, so the club weighs it against its
+  one-year walk-away number, at `aiKeep.tagOneYearShare` of the tag. Probe 2030-33 (seeds c0ffee02, c0ffee03): at
+  share 1.0 2.9 tags a year (up from 1.8 before failed talks counted), 0.8 6.5, 0.77 7.6 (range 0 to 12) against 7.7
+  (range 2 to 15). The share below 1 is a calibration value (no source for the premium a club pays over its own read
+  rather than lose a player for nothing). letWalk and keepTerms read one plan per club and cycle (`keepPlan`).
+  Fresh run at 0.77 (seed c0ffee02, 2030-34): tags 8, 10, 11, 1, 11 (mean 8.2); RFA tenders 13 to 26; offer sheets 1 to
+  2 a year, all matched (real 1.6, F-dmkt-0016).
+  Re-fit to 0.96 (2026-11-30) after PC-16 (first contracts are rookie deals) raised tags to 12.3 a year at 0.77:
+  probe 2030-35, seeds c0ffee02 and c0ffee03, 0.95 gives 9.0 and 7.0, 1.0 gives 7.7 and 5.3 (run at 1.0 on c0ffee03:
+  6, 6, 4, 8, 4, 4).
+- AK-06. `gmPolicy({ probe })` reports each AI club's best tag ratio and each tendered player's best offer-sheet ratio,
+  so one measure counts tags and sheets for any threshold. Calibration only; play never reads it.
+- TM-01 (C11.6.2, L8.2.5, FM-05). Other clubs' players the user's club reached before the window ride in `UserBoards.earlyContacts`; when the market opens the moves step commits each as the user's own act (`early_contact_player`, source user) into the compliance pipeline, so detection, cases and penalties are the league ladder's, as for AI general managers. The act is committed, never decided, and its gain is 0 wins.
 
 ## Acceptance runs (K7, 10/30/50 seasons)
 

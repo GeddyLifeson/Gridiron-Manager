@@ -81,6 +81,7 @@ export function JobMarketScreen({ view, onIntent }: { view: JobMarketView; onInt
   return (
     <section className="gm-market">
       <p className="gm-line" data-window={view.windowOpen ? 'open' : 'closed'}>{ct('market.window')}: {view.windowLine}</p>
+      {view.hunting ? <p className="gm-line" data-hunt="open">{ct('market.hunt')} <Act rights={view.rights} command="market.wait" label={ct('market.wait')} onIntent={onIntent} /></p> : null}
       <H2>{ct('market.openings')}</H2>
       {view.openings.length === 0 ? <p>{ct('market.none')}</p> : (
         <table>
@@ -190,7 +191,7 @@ export function FinanceScreen({ view, onIntent }: { view: FinanceView; onIntent?
       <div style={box}><H2>{ct('finance.holdings')}</H2><ul>{view.holdings.map((x) => <li key={x.name}>{x.name} · {words(x.risk)} · {m(x.valueCents)} · {ct('finance.return', { pct: x.returnPct.toFixed(1) })}</li>)}</ul></div>
       <div style={box}><H2>{ct('finance.advisers')}</H2><ul>{view.advisers.map((x) => <li key={x.name}>{x.name}: {x.feeLine}</li>)}</ul></div>
       <div style={box}><H2>{ct('finance.offers')}</H2>
-        {view.offers.length === 0 ? <p>{ct('finance.noOffers')}</p> : <ul>{view.offers.map((o) => <li key={o.id}>{words(o.kind)}: {o.terms} · {o.deadline} <Act rights={view.rights} command="finance.answer_offer" label={ct('finance.answer')} onIntent={onIntent} target={o.id} /></li>)}</ul>}
+        {view.offers.length === 0 ? <p>{ct('finance.noOffers')}</p> : <ul>{view.offers.map((o) => <li key={o.id}>{words(o.kind)}: {o.terms} · {o.deadline} <Act rights={view.rights} command="finance.answer_offer" label={ct('finance.accept')} onIntent={onIntent} target={o.id} value="accept" />{' '}<Act rights={view.rights} command="finance.answer_offer" label={ct('finance.decline')} onIntent={onIntent} target={o.id} value="decline" /></li>)}</ul>}
       </div>
       <div style={box}><H2>{ct('finance.plan')}</H2>
         <p>{ct('finance.savingRate', { pct: view.plan.savingRatePct })} · {ct('finance.risk', { risk: words(view.plan.risk) })}</p>

@@ -3,8 +3,10 @@
 // The world is a trimmed cut of the real content (4 clubs, 4 schools) so the real engine runs in seconds.
 import { describe, expect, it } from 'vitest';
 import * as career from '@gm/career';
-import { contracts, generation, loop, season } from '@gm/world';
+import { seedFromHex, stream } from '@gm/engine-core';
+import { contracts, generation, loop, season, turnover } from '@gm/world';
 import { newgame } from '../../src/index.ts';
+import { replayGame } from '../../src/play/film-catalogue.ts';
 
 function trimmed(clubs: number, schools: number): newgame.AppWorldContent {
   const app = newgame.appWorldContent();
@@ -43,6 +45,31 @@ describe('history length choices', () => {
     const e = newgame.estimate(newgame.FALLBACK_BAKED, { ...CHOICE, historySeasons: 10 });
     expect(e.provisional).toBe(true);
     expect(e.seconds).toBe(10 * newgame.MEASURED_SECONDS_PER_SEASON_SMALL);
+  });
+});
+
+describe('the history run as the app plays it (Marlon 2026-11-30: bar empty, timer wrong, a season far too slow)', { timeout: 300_000 }, () => {
+  it('plays on the reference resolver and reports a bar that only fills, game by game, with scores and leaders', () => {
+    let t = 0;
+    const progress: newgame.Progress[] = [];
+    // No game port given: the app's default. A fake clock 100 ms per read, so the quarter-second reports fire.
+    const d = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT }, now: () => (t += 100), onProgress: (p) => progress.push(p) });
+    expect(newgame.HISTORY_RESOLVER).toBe('reference');
+    expect(d.film.length).toBeGreaterThan(0);
+    expect(d.film.every((g) => g.resolverId === 'reference')).toBe(true);
+    const lastTry = progress.filter((p) => p.seedStep === progress.at(-1)!.seedStep);
+    const fr = lastTry.map((p) => p.fraction);
+    expect(fr.every((x, i) => i === 0 || x >= fr[i - 1]!)).toBe(true);
+    expect(fr.at(-1)).toBe(1);
+    // Reports inside a week, not only at its start: more reports than weeks, and part-filled values between seasons.
+    const weekReports = lastTry.filter((p) => p.week >= 0);
+    expect(weekReports.length).toBeGreaterThan(new Set(weekReports.map((p) => `${p.seasonYear}:${p.week}`)).size);
+    expect(fr.some((x) => x > 0 && x < 0.5)).toBe(true);
+    expect(fr.some((x) => x > 0.5 && x < 1)).toBe(true);
+    expect(weekReports.every((p) => p.seasonGames > 0 && p.seasonGamesPlayed <= p.seasonGames)).toBe(true);
+    expect(weekReports.some((p) => p.recent.length > 0 && p.recent[0]!.home.length > 0)).toBe(true);
+    expect(weekReports.some((p) => p.leaders.length > 0 && p.leaders[0]!.wins > 0)).toBe(true);
+    expect(lastTry.at(-1)!.elapsedMs).toBeGreaterThan(0);
   });
 });
 
@@ -103,7 +130,23 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(started.world.teams.length).toBe(8);
     // The contracts step runs in the history: the pro clubs hold player contracts (C6, PR 273 wired).
     expect(contracts.contractsOf(started.world).active.length).toBeGreaterThan(0);
-    expect(loop.worldHash(started.world)).toBe(started.start.worldHash);
+    // The start's hash is the history's; the career world also holds him now (X10.4.2), so its own hash differs.
+    expect(loop.worldHash(started.world)).not.toBe(started.start.worldHash);
+    // He is in the world as one more person with a past, holding no job: his first job comes by fit (Marlon 2026-11-29).
+    const me = started.start.coach.personId;
+    expect(started.world.userPersonId).toBe(me);
+    expect(started.world.people.get(me)?.origin).toBe('user');
+    expect([...started.world.jobs.values()].some((j) => j.holderPersonId === me)).toBe(false);
+    const chairs = started.start.firstJobChairs ?? [];
+    expect(chairs.length).toBeGreaterThan(0);
+    for (const c of chairs) { const j = started.world.jobs.get(c.seatId)!; expect(career.positions.CATALOGUE.position(j.positionId).cascadeKind).toBe(turnover.FIRST_JOB_KIND); expect(j.holderPersonId).toBeNull(); }
+    expect(turnover.userJobsOf(started.world).held.map((h) => h.seatId).sort()).toEqual(chairs.map((c) => c.seatId).sort());
+    // His background (a college player who stayed on) is logged; facts inside this short history name real staffs and give ties.
+    const facts = started.world.log.ofType(loop.USER_BACKGROUND);
+    expect(facts.length).toBeGreaterThan(0);
+    const last = started.world.seasons.at(-1)!.seasonYear;
+    const inside = facts.filter((e) => e.payload.in_world === true && e.where.teamId !== null);
+    expect(turnover.userTies(started.world, last).size > 0).toBe(inside.length > 0);
     expect(generation.decodeWorldCode(started.start.worldCode).ok).toBe(true);
     // No team named: the coach takes an entry seat at a college program, drawn from the seeds.
     expect(choices.firstTeamId).toBeNull();
@@ -124,7 +167,20 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(again.start.worldHash).toBe(started.start.worldHash);
     expect(again.start.seatTeamId).toBe(started.start.seatTeamId);
     expect(again.start.coach.personId).toBe(started.start.coach.personId);
+    expect(again.start.firstJobChairs).toEqual(started.start.firstJobChairs);
+    expect(loop.worldHash(again.world)).toBe(loop.worldHash(started.world));
     expect(newgame.rebuildMismatch(recipe, again.start)).toBeNull();
+  });
+
+  it('keeps every history game for the save\'s film catalogue, and a kept game replays to its score', () => {
+    const d = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) }, filmResolver: 'reference' });
+    const games = d.built.world.seasons.reduce((n, x) => n + x.games, 0);
+    expect(d.film.length).toBeGreaterThan(0);
+    expect(d.film.length).toBe(games);
+    expect(new Set(d.film.map((g) => g.seasonYear))).toEqual(new Set([2024, 2025]));
+    const g = d.film[Math.floor(d.film.length / 2)]!;
+    expect(g.teams).toBeUndefined();
+    expect(replayGame(g).score).toEqual(g.score);
   });
 
   it('the same choice and rerun give the same world (the history is a pure function of its seed)', () => {
@@ -200,7 +256,12 @@ describe('the worker protocol', { timeout: 300_000 }, () => {
     expect(r.seasonsRun).toBe(1);
     const started = await client.start({ ...career.coach.choicesFromOrigin('college_player_staying_on', 'college', 7), name: { first: 'Pat', last: 'Doe' } }, 'career-1');
     expect(started.ok).toBe(true);
-    if (started.ok) expect(loop.worldHash(started.world)).toBe(started.start.worldHash);
+    // The revived career world holds him (placed at the start); the start keeps the history's hash.
+    if (started.ok) {
+      expect(started.world.userPersonId).toBe(started.start.coach.personId);
+      expect(started.world.people.get(started.start.coach.personId)?.origin).toBe('user');
+      expect(turnover.userJobsOf(started.world).held.length).toBe(started.start.firstJobChairs?.length);
+    }
     // A cancel rejects what was pending and leaves a fresh worker that answers.
     const pending = client.run(CHOICE, 0, () => {});
     client.cancel();
@@ -208,3 +269,29 @@ describe('the worker protocol', { timeout: 300_000 }, () => {
     expect((await client.choices(2026)).at(-1)!.seasons).toBe(157);
   });
 });
+
+describe('every ladder start on a short history (X10 dating rule)', () => {
+  // Founding people have no past (X10.2.2), so written years before the first season carry no mentors;
+  // every preset must still start, with no hunting for a creation seed that validates.
+  for (const historySeasons of [0, 2]) {
+    it(`every preset starts after ${historySeasons} history seasons`, () => {
+      const d = newgame.runDraft({ ...CHOICE, historySeasons }, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
+      for (const p of career.coach.PRESETS) {
+        const team = d.built.world.teams.find((t) => turnover.levelOfTeam(d.built.world, t.id) === p.level)!.id;
+        const cw = newgame.creationWorld(d.built.world, CHOICE.careerStartYear);
+        for (let seed = 1; seed <= 30; seed++) {
+          const r = career.coach.createCoach({ ...career.coach.choicesFromPreset(p, seed, team, false), name: { first: 'Lee', last: 'Roe' } }, cw, newgame.coachRules(), stream(seedFromHex(CHOICE.seedHex), 'career.coach_creation', [seed]), 99_999);
+          expect(r.ok, `${p.id} seed ${seed} at ${historySeasons}: ${r.ok ? '' : JSON.stringify(r.problems)}`).toBe(true);
+          if (r.ok && historySeasons === 0) expect(r.coach.mentors).toEqual([]);
+        }
+      }
+      // And the whole start on this world: the head coach preset is seated in its chair.
+      const head = career.coach.PRESETS.find((p) => p.start === 'head_coach')!;
+      const team = d.built.world.teams.find((t) => turnover.levelOfTeam(d.built.world, t.id) === head.level)!.id;
+      const r = newgame.startCareer(d, { ...career.coach.choicesFromPreset(head, 11, team, false), name: { first: 'Lee', last: 'Roe' } }, 'short-head');
+      expect(r.ok, JSON.stringify(r).slice(0, 300)).toBe(true);
+      if (r.ok) expect(r.start.seatTeamId).toBe(team);
+    }, 600_000);
+  }
+});
+

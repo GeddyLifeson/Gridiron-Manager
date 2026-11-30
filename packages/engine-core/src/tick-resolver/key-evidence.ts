@@ -58,9 +58,15 @@ export function createKeyEvidence(): KeyEvidence {
     for (let s = 0; s < SLOTS_PER_TEAM; s++) {
       if (cls[s] !== C_LINE || hatTick[s]! >= 0) continue;
       const dx = px[base + s]! - px0[s]!, dy = py[base + s]! - py0[s]!, ady = dy < 0 ? -dy : dy;
+      // J3.2.2: the hat is the block he shows, run block or pass set. A lineman who fires into a man a foot away
+      // is locked in a run block before he has moved the step that would show it; the block itself is what a
+      // linebacker sees (pads low and driving, or sitting back in his set).
+      const ci = pl.engagement[s]!, k = ci >= 0 && ci < w.contests.length ? w.contests[ci]! : null;
+      // A play-action block is pass protection in the contest (interact.ts) but the lineman shows run: his hat is low.
+      const blockType = k !== null && k.offenseSlot === s ? (k.type === 'passBlock' && behaviors[s] === 'runBlock' ? 'runBlock' : k.type) : null;
       if (ady >= pull && ady > (dx < 0 ? -dx : dx)) { hat[s] = dy > 0 ? H_PULL_LEFT : H_PULL_RIGHT; hatTick[s] = w.tick; }
-      else if (dx >= step) { hat[s] = H_LOW; hatTick[s] = w.tick; }
-      else if (dx <= -step) { hat[s] = H_HIGH; hatTick[s] = w.tick; }
+      else if (dx >= step || blockType === 'runBlock') { hat[s] = H_LOW; hatTick[s] = w.tick; }
+      else if (dx <= -step || blockType === 'passBlock') { hat[s] = H_HIGH; hatTick[s] = w.tick; }
     }
     last = w.tick;
   };
@@ -113,6 +119,7 @@ export function createKeyEvidence(): KeyEvidence {
       // No back coming downhill and the quarterback already off his spot with the ball: he is dropping.
       else if (px[base + c]! - px0[c]! <= -q['keyRead.qbDropStepYd']!) out[2] = q['keyRead.qbDropEvidence']!;
     }
+    if (handed) out[6] = 1;
     // A defender keyed on the quarterback reads through him to the mesh: before it, what the back shows.
     if (cls[key] === C_QB && qbHolds && !meshed) { out[0] = out[2]!; out[1] = out[3]!; }
   };

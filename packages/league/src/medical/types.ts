@@ -54,6 +54,8 @@ export interface InjuryEvent {
   readonly fromPlayingThrough: boolean;
   /** A minor injury the player may keep to himself (D11.6.2). Major ones are always seen. */
   readonly hideable: boolean;
+  /** True recovery days fixed by the caller (a long injury on a row with no severe diagnosis); else drawn from the row. */
+  readonly recoveryDays?: number;
 }
 
 export interface CaseTruth {
@@ -108,6 +110,8 @@ export interface MedicalCase {
   /** Doctors were pressed for an earlier "cleared with limits" (D11.3.3). */
   readonly doctorsPressed: boolean;
   readonly status: 'active' | 'recovered' | 'season_ending';
+  /** Day of surgery when the player took the operative path of a `surgery_optional` row (D11.6.3); absent otherwise. */
+  readonly surgeryDay?: number;
 }
 
 /** A stream per scope, so each draw has its own fixed place in the J13 stream tree. */

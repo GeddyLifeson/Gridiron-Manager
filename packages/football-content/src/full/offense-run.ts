@@ -4,6 +4,11 @@ import type { PlayDef, Slot } from '../starter/types.ts';
 import { DESIGN_VALUES, OL, RIGHT_OF, ZONE_RULE, act, clause, cut, not, slot, test, through, type Basis, type OLRole } from './kit.ts';
 
 const blockMan = (text: string, type: 'base' | 'reach' | 'down' | 'kickOut' | 'cutOff' | 'combo' = 'base') => clause(text, test('defenderOn', { where: 'me' }), [act('block', { target: 'nearestDefender', type })]);
+// Gap schemes (F4 "gap, down, backer"): a down blocker takes the man head-up or in his gap away from the play, not only a man head-up.
+const downMan = (text: string, type: 'down' | 'combo' = 'down') => clause(text, test('defenderOn', { where: 'downSide' }), [act('block', { target: 'nearestDefender', type })]);
+// Hinge (F4 gap schemes): the back-side tackle with no one head-up steps to his inside gap and blocks the first man
+// to show, the end crashing down included; he does not stand still while the end runs the play down from behind.
+const hinge = () => clause('Hinge: no one on me, block the first man to show', not(test('defenderOn', { where: 'me' })), [act('block', { target: 'nearestDefender', type: 'base' })]);
 const comboClimb = (role: string) => clause('Uncovered: combo with my play-side neighbour, then climb', not(test('defenderOn', { where: 'me' })), [act('comboTo', { target: `role:${RIGHT_OF[role] ?? 'Y'}` }), act('climb')]);
 
 const SCHEME_FIT: Basis = { claim: 'Run schemes are named by blocking rules, not by the formation; the same scheme runs from many looks', status: 'Verified', sources: ['gibbs-zone', 'kuchar-splitzone', 'floden-duo', 'brown-power'] };
@@ -15,15 +20,15 @@ function wideZone(): PlayDef {
     behavior: 'runBlock', params: { scheme: 'wideZone', side: 'right' }, concept: 'wideZoneRight', load: 1, technique: { runBlock: 'zoneStep' }, gaze: 'key',
     rules: role === 'LT'
       ? [blockMan('Backside: cut off the man on me or the first defender inside', 'cutOff'), clause('No one on me: cut off', not(test('defenderOn', { where: 'me' })), [act('cutOff', { target: 'nearestDefender' })])]
-      : [blockMan('Covered: reach the man on me', 'reach'), comboClimb(role)],
+      : [clause('Covered (a man on me or in my play-side gap): reach him', test('defenderOn', { where: 'playSide' }), [act('block', { target: 'nearestDefender', type: 'reach' })]), comboClimb(role)],
   });
   return {
     id: 'run_wide_zone_right', name: 'Wide Zone Right', kind: 'run', personnel: '11', formationId: F, shotgun: false, runDirection: 'right', intent: 'base', drawnTo: 'right',
     slots: [
       ...OL.map(line),
-      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wideZone', side: 'right' }, concept: 'wideZoneRight', rules: [blockMan('Reach the defender outside me', 'reach')] }),
+      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wideZone', side: 'right' }, concept: 'wideZoneRight', rules: [clause('Reach the defender in my play-side gap, else the man outside me off the ball', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'reach' })])] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter', toss: 'open' }, concept: 'wideZoneRight', gaze: 'ball' }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', aim: 'outsideLegOfTightEnd', cuts: 1, hold: 'press' }, path: [through(-3.5, 3), through(-1, 6), cut(5, 8)], concept: 'wideZoneRight', load: 1.5, rules: [clause('One cut: bounce if reached, next defender inside if he widens, cut back if that one flows', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', aim: 'outsideLegOfTightEnd', cuts: 1, hold: 'press' }, path: [through(-3.5, 2), through(-1, 3.4), cut(4, 3.8)], concept: 'wideZoneRight', load: 1.5, rules: [clause('One cut: bounce if reached, next defender inside if he widens, cut back if that one flows', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       ...(['X', 'H', 'Z'] as const).map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'wideZoneRight', rules: [clause('Stalk the nearest defender', test('cushion', { target: 'nearestDefender', lt: 8 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
     ],
     coachingPoints: ['Everyone steps to the sideline; covered linemen reach, uncovered linemen help then climb to the linebacker over the top.', 'The back presses the line, holds his track and makes one cut.', 'The backside end is held honest by the bootleg that is built off this play.'],
@@ -100,13 +105,13 @@ function power(): PlayDef {
   return {
     id: 'run_power_right', name: 'Power Right', kind: 'run', personnel: '21', formationId: F, shotgun: false, runDirection: 'right', intent: 'base', drawnTo: 'right',
     slots: [
-      slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: 'powerRight', rules: [blockMan('Hinge: protect the back side')] }),
-      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerRight', load: 1.5, rules: [clause('Pull behind the line and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
-      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockBack' }, concept: 'powerRight', rules: [blockMan('Block back on the man to the pulling side')] }),
-      slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: 'powerRight', rules: [blockMan('Block down: double the down lineman with my tackle', 'down')] }),
-      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: 'powerRight', rules: [blockMan('Block down: double the down lineman, one of us peels to the linebacker', 'combo')] }),
-      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockDown' }, concept: 'powerRight', rules: [blockMan('Block down on the man inside me', 'down')] }),
-      slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'power', job: 'kickOut' }, path: [through(-3, 1.5), through(0, 3)], concept: 'powerRight', load: 1.5, rules: [clause('Kick out the end man on the line', test('timeGt', { s: 0.2 }), [act('block', { target: 'nearestDefender', type: 'kickOut' })])] }),
+      slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'hinge' }, concept: 'powerRight', rules: [blockMan('Hinge: protect the back side'), hinge()] }),
+      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerRight', load: 1.5, path: [through(-0.8, 0), through(-0.3, 3.5)], rules: [clause('Pull behind the line and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
+      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'blockBack' }, concept: 'powerRight', rules: [downMan('Block back on the man to the pulling side')] }),
+      slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'doubleDown' }, concept: 'powerRight', rules: [downMan('Block down: double the down lineman with my tackle'), comboClimb('RG')] }),
+      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'doubleDown' }, concept: 'powerRight', rules: [downMan('Block down: double the down lineman, one of us peels to the linebacker', 'combo'), comboClimb('RT')] }),
+      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'blockDown' }, concept: 'powerRight', rules: [downMan('Block down on the man inside me')] }),
+      slot(F, 'F', { behavior: 'pull', params: { scheme: 'power', type: 'kick' }, path: [through(-3, 1.5), through(0, 3)], concept: 'powerRight', load: 1.5, rules: [clause('Kick out the end man on the line', test('timeGt', { s: 0.2 }), [act('pull', { type: 'kick' })])] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: 'powerRight', gaze: 'ball' }),
       slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'power', follow: 'puller', cuts: 1 }, path: [through(-6, 1.5), through(-1, 3), cut(6, 4)], concept: 'powerRight', load: 1.5, rules: [clause('Follow the puller and read the kick-out block, cut off it', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       slot(F, 'X', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'powerRight' }),
@@ -129,15 +134,15 @@ function counter(): PlayDef {
   return {
     id: 'run_counter_right', name: 'Counter Right', kind: 'run', personnel: '21', formationId: F, shotgun: false, runDirection: 'right', intent: 'complement', drawnTo: 'right',
     slots: [
-      slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'counter', job: 'hinge' }, concept: 'counterRight', rules: [blockMan('Block the man on me or hinge to the play side')] }),
-      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'counter', type: 'kick' }, concept: 'counterRight', load: 1.5, rules: [clause('Pull and kick out the end man', test('timeGt', { s: 0.1 }), [act('pull', { type: 'kick' })])] }),
-      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'counter', job: 'down' }, concept: 'counterRight', rules: [blockMan('Block down the play side', 'down')] }),
-      slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'counter', job: 'down' }, concept: 'counterRight', rules: [blockMan('Block down', 'down')] }),
-      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'counter', job: 'down' }, concept: 'counterRight', rules: [blockMan('Block down', 'down')] }),
-      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'counter', job: 'seal' }, concept: 'counterRight', rules: [blockMan('Seal the end side', 'down')] }),
+      slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'counter', side: 'right', job: 'hinge' }, concept: 'counterRight', rules: [blockMan('Block the man on me or hinge to the play side'), hinge()] }),
+      slot(F, 'LG', { behavior: 'pull', params: { scheme: 'counter', type: 'kick' }, concept: 'counterRight', load: 1.5, path: [through(-0.8, 0), through(-0.3, 4)], rules: [clause('Pull and kick out the end man', test('timeGt', { s: 0.1 }), [act('pull', { type: 'kick' })])] }),
+      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'counter', side: 'right', job: 'down' }, concept: 'counterRight', rules: [downMan('Block down the play side')] }),
+      slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'counter', side: 'right', job: 'down' }, concept: 'counterRight', rules: [downMan('Block down'), comboClimb('RG')] }),
+      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'counter', side: 'right', job: 'down' }, concept: 'counterRight', rules: [downMan('Block down'), comboClimb('RT')] }),
+      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'counter', side: 'right', job: 'seal' }, concept: 'counterRight', rules: [downMan('Seal the end side')] }),
       slot(F, 'F', { behavior: 'pull', params: { scheme: 'counter', type: 'wrap' }, path: [through(-2, -1), through(0, 3)], concept: 'counterRight', load: 1.5, rules: [clause('Second puller: wrap behind the kick-out to the linebacker', test('timeGt', { s: 0.3 }), [act('pull', { type: 'wrap' })])] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter', counterStep: true }, concept: 'counterRight', load: 1.5, gaze: 'ball' }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'counter', follow: 'secondPuller', cuts: 1 }, path: [through(-6, -1.5), through(-3, 1), cut(2, 3), through(7, 4)], concept: 'counterRight', load: 1.5, rules: [clause('Step away first, then follow the second puller', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'counter', follow: 'secondPuller', aim: 'drawnHole', cuts: 1 }, path: [through(-6.3, -0.8), through(-2.5, 2.6), cut(1.5, 4.2), through(7, 4.8)], concept: 'counterRight', load: 1.5, rules: [clause('Step away first, then follow the second puller', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       slot(F, 'X', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'counterRight' }),
       slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'counterRight' }),
     ],
@@ -183,15 +188,15 @@ function buckSweep(): PlayDef {
   return {
     id: 'run_buck_sweep_right', name: 'Buck Sweep Right', kind: 'run', personnel: '21', formationId: F, shotgun: false, runDirection: 'right', intent: 'complement', drawnTo: 'right',
     slots: [
-      slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'buck', job: 'hinge' }, concept: 'buckSweepRight', rules: [blockMan('Hinge: block the man inside me')] }),
+      slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'buck', side: 'right', job: 'hinge' }, concept: 'buckSweepRight', rules: [blockMan('Hinge: block the man inside me')] }),
       slot(F, 'LG', { behavior: 'pull', params: { scheme: 'buck', type: 'wrap' }, path: [through(-1, 0), through(0, 4)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Pull and wrap behind the kick-out to the alley', test('timeGt', { s: 0.2 }), [act('pull', { type: 'wrap' })])] }),
-      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'buck', job: 'reach' }, concept: 'buckSweepRight', rules: [blockMan('Reach the nose', 'reach')] }),
+      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'buck', side: 'right', job: 'reach' }, concept: 'buckSweepRight', rules: [blockMan('Reach the nose', 'reach')] }),
       slot(F, 'RG', { behavior: 'pull', params: { scheme: 'buck', type: 'kick' }, path: [through(-1, 2), through(0, 5)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Pull and kick out the end man', test('timeGt', { s: 0.1 }), [act('pull', { type: 'kick' })])] }),
-      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'buck', job: 'down' }, concept: 'buckSweepRight', rules: [blockMan('Block down on the man inside me', 'down')] }),
-      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'buck', job: 'seal' }, concept: 'buckSweepRight', rules: [blockMan('Seal the man inside me', 'down')] }),
-      slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'buck', job: 'lead' }, path: [through(-3, 3), through(2, 7)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Lead through the alley', test('timeGt', { s: 0.3 }), [act('block', { target: 'nearestDefender', type: 'lead' })])] }),
+      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'buck', side: 'right', job: 'down' }, concept: 'buckSweepRight', rules: [blockMan('Block down on the man inside me', 'down')] }),
+      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'buck', side: 'right', job: 'seal' }, concept: 'buckSweepRight', rules: [blockMan('Seal the man inside me', 'down')] }),
+      slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'buck', side: 'right', job: 'lead' }, path: [through(-3, 3), through(2, 7)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Lead through the alley', test('timeGt', { s: 0.3 }), [act('block', { target: 'nearestDefender', type: 'lead' })])] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: 'buckSweepRight', gaze: 'ball' }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'buckSweep', follow: 'pullers', cuts: 1 }, path: [through(-6, 3), through(-3, 8), cut(2, 11)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Follow the pullers and run off the wrap block', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'buckSweep', follow: 'pullers', cuts: 1 }, path: [through(-3.5, 1.5), through(-2.5, 6), cut(2, 10)], concept: 'buckSweepRight', load: 1.5, rules: [clause('Follow the pullers and run off the wrap block', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       slot(F, 'X', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'buckSweepRight' }),
       slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'buckSweepRight' }),
     ],
@@ -200,6 +205,7 @@ function buckSweep(): PlayDef {
       { claim: 'Buck sweep: both guards pull, the first kicks out the end man, the second wraps behind', status: 'Verified', sources: ['forbes-iso', 'weeklyspiral-buck', 'glazier-gunsweep'] },
       { claim: 'The centre and tackles down-block inside defenders; the back-side tackle hinges (the book\'s "block back" is imprecise)', status: 'Verified', sources: ['weeklyspiral-buck', 'glazier-gunsweep', 'forbes-iso'] },
       { claim: 'Buck sweep is a Wing-T base run', status: '1 of 3', sources: ['weeklyspiral-buck'] },
+      { claim: 'The mesh three and a half yards deep and a yard and a half outside the centre, where an under-centre quarterback who opens to the play side can hand off (drawn six yards deep, every call ended as a quarterback keep)', status: 'Assumption', sources: [] },
       SCHEME_FIT, DESIGN_VALUES,
     ],
   };
@@ -212,11 +218,11 @@ function dart(): PlayDef {
     id: 'run_dart_right', name: 'Dart Right', kind: 'run', personnel: '11', formationId: F, shotgun: false, runDirection: 'right', intent: 'complement', drawnTo: 'right',
     slots: [
       slot(F, 'LT', { behavior: 'pull', params: { scheme: 'dart', type: 'wrap', gap: 'B' }, path: [through(-1, 0), through(0, 4)], concept: 'dartRight', load: 1.5, rules: [clause('Pull through the B gap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
-      slot(F, 'LG', { behavior: 'runBlock', params: { scheme: 'dart', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down to the play side', 'down')] }),
-      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'dart', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down to the play side', 'down')] }),
-      slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'dart', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down on the man inside me', 'down')] }),
-      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'dart', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down on the man inside me', 'down')] }),
-      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'dart', job: 'seal' }, concept: 'dartRight', rules: [blockMan('Block the end man on the line', 'base')] }),
+      slot(F, 'LG', { behavior: 'runBlock', params: { scheme: 'dart', side: 'right', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down to the play side', 'down')] }),
+      slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'dart', side: 'right', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down to the play side', 'down')] }),
+      slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'dart', side: 'right', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down on the man inside me', 'down')] }),
+      slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'dart', side: 'right', job: 'down' }, concept: 'dartRight', rules: [blockMan('Block down on the man inside me', 'down')] }),
+      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'dart', side: 'right', job: 'seal' }, concept: 'dartRight', rules: [blockMan('Block the end man on the line', 'base')] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: 'dartRight', gaze: 'ball' }),
       slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'dart', follow: 'tacklePuller', cuts: 1 }, path: [through(-4, 1.5), through(0, 3), cut(6, 4)], concept: 'dartRight', load: 1.5, rules: [clause('Follow the pulling tackle and cut off his block', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       ...(['X', 'H', 'Z'] as const).map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'dartRight' })),

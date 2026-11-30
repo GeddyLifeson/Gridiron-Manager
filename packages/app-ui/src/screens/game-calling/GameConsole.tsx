@@ -15,7 +15,7 @@ export function ct(id: string, slots: Record<string, string | number> = {}): str
   return raw.replace(/\{(\w+)\}/g, (_, k: string) => String(slots[k] ?? ''));
 }
 
-export interface ConsoleEntryVM { id: string; label: string; key: string | null; readiness: 'ready' | 'shaky' | 'not_installed'; replacement: string | null; selected: boolean }
+export interface ConsoleEntryVM { id: string; label: string; key: string | null; readiness: 'ready' | 'shaky' | 'not_installed'; replacement: string | null; selected: boolean; learned?: boolean }
 export interface ConsoleBoxVM { id: string; title: string; row: number; col: number; letter: string; focused: boolean; empty: boolean; count: number; entries: readonly ConsoleEntryVM[]; tooMany: boolean }
 export interface ConsoleControlVM { left: number; enabled: boolean; reason: string | null; key: string | null }
 
@@ -138,6 +138,7 @@ export function CallSheet({ v }: { v: ConsoleViewModel }): ReactNode {
                 <li key={e.id} aria-selected={e.selected}>
                   {e.key ?? ''} {e.label} <small>{ct(`console.${e.readiness}`)}</small>
                   {e.replacement && <small> {ct('console.replacement', { name: e.replacement })}</small>}
+                  {e.learned === false && <small data-learned="false"> {ct('console.notLearnedMark')}</small>}
                 </li>
               ))}
             </ul>

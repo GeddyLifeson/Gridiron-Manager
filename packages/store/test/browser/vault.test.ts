@@ -207,4 +207,16 @@ describe('browser parameters', () => {
       expect(p.value).toBeLessThanOrEqual(p.max);
     }
   });
+
+  it('keeps a save\'s film parts beside it: not listed as saves, removed with the save', async () => {
+    const v = await BrowserSaveVault.open({ backend: memoryBackend(), now: () => 0 });
+    await v.save('career', new Uint8Array([1, 2, 3]));
+    await v.filmPut('career', '2026.w01', new Uint8Array([9]));
+    await v.filmPut('career', '2025.season', new Uint8Array([8, 8]));
+    expect((await v.list()).map((s) => s.name)).toEqual(['career']);
+    expect(await v.filmParts('career')).toEqual(['2025.season', '2026.w01']);
+    expect(await v.filmGet('career', '2025.season')).toEqual(new Uint8Array([8, 8]));
+    await v.remove('career');
+    expect(await v.filmParts('career')).toEqual([]);
+  });
 });

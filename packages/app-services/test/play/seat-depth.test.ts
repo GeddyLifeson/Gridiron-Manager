@@ -6,7 +6,7 @@ import { describe, it, expect } from 'vitest';
 import type { depth } from '@gm/league';
 import { ATTRIBUTE_IDS } from '@gm/schema';
 import { season as seasons } from '@gm/world';
-import { engineUnits, seatTeamFromDepth, simPlayerFromPerson } from '../../src/play/index.ts';
+import { engineUnits, seatTeamFromDepth, simPlayerFromPerson, slotOrder } from '../../src/play/index.ts';
 import { DEFS, chart, input } from '../read-models/depth-chart/fixture.ts';
 
 const base = seasons.placeholderTeam(0, 50);
@@ -52,6 +52,17 @@ describe('seat team from the depth chart', () => {
     expect(t.team.depth['kick:punt']).toEqual(t.lineup('kick', null, 'punt').map((p) => p.playerId));
     const ids = new Set(t.team.players.map((p) => p.playerId));
     for (const list of Object.values(t.team.depth)) for (const id of list) expect(ids.has(id)).toBe(true);
+  });
+
+  it('puts an odd (3-4) front on the four-man slots: LOLB at end, the left end inside, the nose at RDT, ROLB at SAM', () => {
+    const jobs = ['LDE', 'NT', 'RDE', 'LOLB', 'MIKE', 'WILL', 'ROLB', 'LCB', 'RCB', 'FS', 'SS'].map((x) => j(x, x.endsWith('OLB') || x === 'MIKE' || x === 'WILL' ? 'lb' : /CB|S$/.test(x) ? 'db' : 'dl'));
+    const lineup = Object.fromEntries(jobs.map((x, i) => [x.job, 100 + i]));
+    const groupOf = (id: number) => jobs[id - 100]!.group;
+    // Slots: LDE LDT RDT RDE MIKE WILL SAM LCB RCB SS FS.
+    expect(slotOrder('defense', null, lineup, jobs, groupOf)).toEqual([103, 100, 101, 102, 104, 105, 106, 107, 108, 110, 109]);
+    // A four-man front keeps its own spots.
+    const four = ['LDE', 'LDT', 'RDT', 'RDE', 'MIKE', 'WILL', 'SAM', 'LCB', 'RCB', 'SS', 'FS'].map((x) => j(x, 'dl'));
+    expect(slotOrder('defense', null, Object.fromEntries(four.map((x, i) => [x.job, 200 + i])), four, () => 'dl')).toEqual([200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210]);
   });
 
   it('skips players ruled out', () => {

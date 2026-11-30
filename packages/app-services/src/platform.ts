@@ -26,6 +26,18 @@ export interface DesktopExtras {
   windowRole(): WindowRole;
 }
 
+/**
+ * Each save's film catalogue parts (play/film-catalogue.ts), kept beside the save file and never inside it: the
+ * browser writes the whole save database on every flush, and a long career's catalogue runs to hundreds of MB.
+ * Removing a save removes its shelf.
+ */
+export interface FilmShelf {
+  put(save: string, part: string, bytes: Uint8Array): Promise<void>;
+  get(save: string, part: string): Promise<Uint8Array | null>;
+  parts(save: string): Promise<string[]>;
+  remove(save: string, part: string): Promise<void>;
+}
+
 export interface Platform {
   readonly kind: 'desktop' | 'browser' | 'headless';
   /** Opens (or creates when absent) the named save database. */
@@ -41,4 +53,6 @@ export interface Platform {
   appVersion(): string;
   /** Present on the desktop shell only. */
   readonly desktop?: DesktopExtras;
+  /** The film catalogue's shelf; absent (desktop: native SQLite writes in place), a table in the save itself. */
+  readonly filmShelf?: FilmShelf;
 }

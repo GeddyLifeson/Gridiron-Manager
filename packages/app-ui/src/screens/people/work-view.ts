@@ -70,7 +70,23 @@ export interface UiMeeting {
   readonly tracker: readonly UiPromiseRow[];
   readonly honesty: { readonly kept: number; readonly broken: number; readonly caughtOut: number; readonly contradictedInPublic: number; readonly eventIds: readonly number[] };
   readonly mayPromise: boolean;
+  /** Where the usage promise controls start for the subject (his last game's numbers); absent outside a career. */
+  readonly promiseStart?: UiPromiseStart | null;
+  /** The roles the user may predict when he raises this player in the weekly roster meeting (L5.2.3); absent when he does not sit in it. */
+  readonly rosterRoles?: readonly string[];
 }
+
+/** L1.3.1 usage promises: what the meeting screen's size controls start at. */
+export interface UiPromiseStart {
+  readonly snapPct: number; readonly touches: number; readonly targets: number; readonly games: number;
+  readonly position: string; readonly positions: readonly string[];
+}
+
+/** The size the user gave a usage promise: snap share in points, touches or targets a game, a position, over games. */
+export interface UiPromiseSize { readonly games?: number; readonly snapPct?: number; readonly perGame?: number; readonly position?: string }
+
+/** Promise types whose size the user sets on the meeting screen. */
+export const SIZED_PROMISES: readonly string[] = ['snap_share', 'touches', 'targets', 'position'];
 
 export interface UiStaffOneOnOne {
   readonly staffId: number; readonly name: string; readonly titleKey: string; readonly hours: number;
@@ -86,8 +102,23 @@ export const MEETING_TABS = ['player', 'staff', 'promises'] as const;
 export type MeetingTab = (typeof MEETING_TABS)[number];
 
 export type MeetingIntent =
-  | { readonly kind: 'say'; readonly personId: number; readonly responseId: string }
+  | { readonly kind: 'say'; readonly personId: number; readonly responseId: string; readonly size?: UiPromiseSize }
   | { readonly kind: 'answerSuggestion'; readonly staffId: number; readonly index: number; readonly answer: SuggestionAnswer }
   | { readonly kind: 'answerSheetSuggestion'; readonly staffId: number; readonly boxId: string; readonly add: boolean }
   | { readonly kind: 'pickStaff'; readonly staffId: number }
+  | { readonly kind: 'pickPlayer'; readonly personId: number }
+  | { readonly kind: 'answerDemotion'; readonly playerId: number; readonly choice: DemotionChoice }
+  | { readonly kind: 'raiseInMeeting'; readonly personId: number; readonly predicted: string }
   | { readonly kind: 'open'; readonly to: string };
+
+/** A player the user's seat may talk to one on one (L1.5.2), for the meeting screen's picker. */
+export interface UiTalkable { readonly personId: number; readonly name: string; readonly roleKey: string; readonly unit: string }
+
+/** L1.2.3: how the head coach handles a player's drop on the depth chart. */
+export const DEMOTION_CHOICES = ['tell_now', 'position_coach', 'say_nothing'] as const;
+export type DemotionChoice = (typeof DEMOTION_CHOICES)[number];
+
+/** A demotion waiting for the coach's answer (L1.2.3). */
+export interface UiDemotion {
+  readonly playerId: number; readonly name: string; readonly fromKey: string; readonly toKey: string; readonly duringGame: boolean; readonly starterReturned: boolean;
+}

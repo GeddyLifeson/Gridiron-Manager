@@ -5,7 +5,7 @@
 // also owns the quota stop, the first-save notice and the export reminder the screens show.
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import wasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
-import { SqlJsDriver, type Platform, type SaveListing, type SqlDriver } from '@gm/app-services';
+import { SqlJsDriver, type FilmShelf, type Platform, type SaveListing, type SqlDriver } from '@gm/app-services';
 import { browser } from '@gm/store';
 
 let sql: Promise<SqlJsStatic> | undefined;
@@ -87,4 +87,9 @@ export class BrowserPlatform implements Platform {
     if (!result.ok) throw new SaveQuotaError(name, result);
   }
   appVersion() { return `browser (${this.storage})`; }
+  /** The film catalogue beside each save in the vault (never inside the save file the vault rewrites on every flush). */
+  readonly filmShelf: FilmShelf = {
+    put: (save, part, bytes) => this.vault.filmPut(save, part, bytes), get: (save, part) => this.vault.filmGet(save, part),
+    parts: (save) => this.vault.filmParts(save), remove: (save, part) => this.vault.filmRemove(save, part),
+  };
 }

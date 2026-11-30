@@ -386,14 +386,16 @@
       "gapInside",
       "gapOutside",
       "shadeInside",
-      "shadeOutside"
+      "shadeOutside",
+      "playSide",
+      "downSide"
      ]
     }
    },
    "reads": [
     "defense"
    ],
-   "glossary": "A defender is lined up on the player: head-up, on an inside or outside shade, or in the gap to either side.",
+   "glossary": "A defender is lined up on the player: head-up, on an inside or outside shade, in the gap to either side, or (playSide) head-up or anywhere in his play-side gap, or (downSide) head-up or in the gap away from the play out to the next man (gap schemes).",
    "leaf": "J4.1.2"
   },
   {
@@ -1085,6 +1087,18 @@
    "glossary": "Fill a gap in the offensive line, keeping the named shoulder free.",
    "leaf": "J4.1.3",
    "state": {
+    "runFit": "fit"
+   }
+  },
+  {
+   "name": "fill",
+   "group": "movement",
+   "args": {},
+   "glossary": "Come downhill to the line on the ball's side of my alignment, then play the runner once he reaches the line.",
+   "leaf": "J4.2.2",
+   "state": {
+    "zoneDrop": "rally",
+    "manCover": "playBall",
     "runFit": "fit"
    }
   },
@@ -2487,7 +2501,7 @@
    "default": {
     "action": "passSet",
     "args": {
-     "type": ""
+     "type": "kick"
     }
    },
    "events": {

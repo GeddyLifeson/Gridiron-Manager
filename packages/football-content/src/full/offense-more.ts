@@ -78,13 +78,13 @@ function trap(): PlayDef {
   const F = UC;
   const c = 'trapRight';
   return mk('run_trap_right', 'Trap Right', 'run', F, false, '11', 'right', 'complement', [
-    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'trap', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back-side 3 technique or linebacker: the key back-side block')] }),
+    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'trap', side: 'right', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back-side 3 technique or linebacker: the key back-side block')] }),
     slot(F, 'LG', { behavior: 'pull', params: { scheme: 'trap', type: 'kick', technique: 'squarePull' }, path: [through(-1, -0.5), through(-1, 1), through(0, 1.6)], concept: c, load: 1.5,
       rules: [clause('Pull flat behind the centre and kick out the first lineman past the centre, inside out', test('timeGt', { s: 0.1 }), [act('pull', { type: 'kick' })])] }),
-    slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'trap', job: 'nose' }, concept: c, rules: [blockMan('Handle the nose; block back toward the pulling side', 'down')] }),
-    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'trap', job: 'release', leave: 'trapKey' }, concept: c, rules: [climb('Release inside to the linebacker; leave the man on me for the trap')] }),
-    slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'trap', job: 'release' }, concept: c, rules: [climb('Release inside to the linebacker')] }),
-    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'trap', job: 'base' }, concept: c, rules: [blockMan('Block the end man')] }),
+    slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'trap', side: 'right', job: 'nose' }, concept: c, rules: [blockMan('Handle the nose; block back toward the pulling side', 'down')] }),
+    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'trap', side: 'right', job: 'release', leave: 'trapKey' }, concept: c, rules: [climb('Release inside to the linebacker; leave the man on me for the trap')] }),
+    slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'trap', side: 'right', job: 'release' }, concept: c, rules: [climb('Release inside to the linebacker')] }),
+    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'trap', side: 'right', job: 'base' }, concept: c, rules: [blockMan('Block the end man')] }),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'trap', aim: 'insideLegOfTackle', cuts: 1 }, path: [through(-5, 0.3), through(-1, 1.2), cut(5, 1.5)], concept: c, load: 1.5, rules: [clause('Hit the hole downhill off the trap block', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
     stalk(F, 'X', c), stalk(F, 'H', c), stalk(F, 'Z', c),
@@ -103,13 +103,13 @@ function wham(): PlayDef {
   const F = I21;
   const c = 'whamRight';
   return mk('run_wham_right', 'Wham Right', 'run', F, false, '21', 'right', 'complement', [
-    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'wham', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
-    slot(F, 'LG', { behavior: 'runBlock', params: { scheme: 'wham', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
-    slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'wham', job: 'back' }, concept: c, rules: [blockMan('Block the nose or back side', 'down')] }),
-    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'wham', job: 'release', leave: 'whamKey' }, concept: c, rules: [climb('Release to the play-side linebacker; leave the tackle for the wham')] }),
-    slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'wham', job: 'release' }, concept: c, rules: [climb('Release to the next linebacker')] }),
-    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wham', job: 'base' }, concept: c, rules: [blockMan('Block the end man')] }),
-    slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'wham', job: 'kickOut', target: 'firstLinemanOutsideCentre' }, path: [through(-2.5, 0.3), through(-0.5, 1.2)], concept: c, load: 1.5,
+    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'wham', side: 'right', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
+    slot(F, 'LG', { behavior: 'runBlock', params: { scheme: 'wham', side: 'right', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
+    slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'wham', side: 'right', job: 'back' }, concept: c, rules: [blockMan('Block the nose or back side', 'down')] }),
+    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'wham', side: 'right', job: 'release', leave: 'whamKey' }, concept: c, rules: [climb('Release to the play-side linebacker; leave the tackle for the wham')] }),
+    slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'wham', side: 'right', job: 'release' }, concept: c, rules: [climb('Release to the next linebacker')] }),
+    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wham', side: 'right', job: 'base' }, concept: c, rules: [blockMan('Block the end man')] }),
+    slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'wham', side: 'right', job: 'kickOut', target: 'firstLinemanOutsideCentre' }, path: [through(-2.5, 0.3), through(-0.5, 1.2)], concept: c, load: 1.5,
       rules: [clause('Kick out the first down lineman outside the centre from the side', test('timeGt', { s: 0.1 }), [act('block', { target: 'nearestDefender', type: 'kickOut' })])] }),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wham', cuts: 1 }, path: [through(-6, 0.3), through(-1, 1), cut(5, 1.2)], concept: c, load: 1.5, rules: [clause('Hit inside the wham block', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
@@ -128,22 +128,23 @@ function pinPull(): PlayDef {
   const c = 'pinPullRight';
   const pinOrPull = (text: string) => clause(text, test('defenderOn', { where: 'gapInside' }), [act('switchBehavior', { to: 'runBlock' }), act('block', { target: 'nearestDefender', type: 'down' })]);
   return mk('run_pin_pull_right', 'Pin and Pull Right', 'run', F, false, '11', 'right', 'base', [
-    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'pinPull', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
-    slot(F, 'LG', { behavior: 'runBlock', params: { scheme: 'pinPull', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
+    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'pinPull', side: 'right', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
+    slot(F, 'LG', { behavior: 'runBlock', params: { scheme: 'pinPull', side: 'right', job: 'cutOff' }, concept: c, rules: [cutOffBackside('Cut off the back side')] }),
     slot(F, 'C', { behavior: 'pull', params: { scheme: 'pinPull', type: 'lead', order: 2 }, path: [through(-1, 1), through(-1, 4), through(1, 6)], concept: c, load: 1.5,
       rules: [clause('Second puller: lead up to the point, the linebacker inside the kick-out', test('timeGt', { s: 0.2 }), [act('pull', { type: 'lead' })])] }),
-    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'pinPull', job: 'pin' }, concept: c, rules: [blockMan('Pin: block down on the man inside or on me', 'down')] }),
+    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'pinPull', side: 'right', job: 'pin' }, concept: c, rules: [blockMan('Pin: block down on the man inside or on me', 'down')] }),
     slot(F, 'RT', { behavior: 'pull', params: { scheme: 'pinPull', type: 'kick', order: 1 }, path: [through(-1, 3), through(-0.5, 6), through(1, 8)], concept: c, load: 1.5,
       rules: [pinOrPull('A defender in my inside gap: pin him instead of pulling'), clause('First puller: kick out the force player', not(test('defenderOn', { where: 'gapInside' })), [act('pull', { type: 'kick' })])] }),
-    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'pinPull', job: 'pin' }, concept: c, rules: [blockMan('Pin the end man down', 'down')] }),
+    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'pinPull', side: 'right', job: 'pin' }, concept: c, rules: [blockMan('Pin the end man down', 'down')] }),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
-    slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'pinPull', follow: 'secondPuller', cuts: 1 }, path: [through(-4.5, 2.5), through(-3, 7), cut(2, 9)], concept: c, load: 1.5, rules: [clause('Flat path; read the second puller\'s block and cut off it', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+    slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'pinPull', follow: 'secondPuller', cuts: 1 }, path: [through(-3, 1.2), through(-2, 5), cut(2, 8)], concept: c, load: 1.5, rules: [clause('Flat path; read the second puller\'s block and cut off it', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
     stalk(F, 'X', c), stalk(F, 'H', c), stalk(F, 'Z', c),
   ], ['Each play-side lineman pins down or pulls by whether a defender is in his inside gap.', 'Drawn against no play-side 3 technique: the tackle pulls first and kicks, the centre pulls second and leads to the point.', 'The back runs a flat path and reads the second puller.'], [
     { claim: 'Pin and pull: a play-side blocker pins (blocks down) when a defender is in his inside gap, otherwise he pulls', status: '2 of 3', sources: ['davis-pinpull', 'forbes-wham-pinpull'] },
     { claim: 'If the play-side tackle blocks down the guard is the first puller; with no 3 technique the tackle pulls first; the centre pulls second; the first puller kicks, the second takes the point', status: '1 of 3', sources: ['davis-pinpull'] },
     { claim: 'The back runs a flat path and reads the second puller\'s block', status: '1 of 3', sources: ['forbes-wham-pinpull'] },
     { claim: 'The back-side cut-offs and the drawn front (no play-side 3 technique) are design values', status: 'Assumption', sources: [] },
+    { claim: 'The mesh at three yards deep and a yard outside the guard, where an under-centre quarterback who opens to the play side can hand off before the back is past him (drawn at four and a half yards, every call ended as a quarterback keep)', status: 'Assumption', sources: [] },
     DESIGN_VALUES]);
 }
 
@@ -193,15 +194,15 @@ function goalLinePower(): PlayDef {
   const F = 'uc_goal_line_23';
   const c = 'goalLinePower';
   return mk('run_goal_line_power', 'Goal Line Power Right', 'run', F, false, '23', 'right', 'situational', [
-    slot(F, 'H', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: c, rules: [blockMan('Hinge: protect the back side')] }),
-    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: c, rules: [blockMan('Hinge: protect the back side')] }),
-    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: c, load: 1.5, rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
-    slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockBack' }, concept: c, rules: [blockMan('Block back on the man to the pulling side')] }),
-    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: c, rules: [blockMan('Block down with my tackle', 'combo')] }),
-    slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: c, rules: [blockMan('Block down; one of us peels to the linebacker', 'combo')] }),
-    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockDown' }, concept: c, rules: [blockMan('Block down on the man inside me', 'down')] }),
-    slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockDown' }, concept: c, rules: [blockMan('Wing: block down on the end man', 'down')] }),
-    slot(F, 'F', { behavior: 'runBlock', params: { scheme: 'power', job: 'kickOut' }, path: [through(-2.5, 2), through(0, 5)], concept: c, load: 1.5, rules: [clause('Kick out the end man on the line', test('timeGt', { s: 0.2 }), [act('block', { target: 'nearestDefender', type: 'kickOut' })])] }),
+    slot(F, 'H', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'hinge' }, concept: c, rules: [blockMan('Hinge: protect the back side')] }),
+    slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'hinge' }, concept: c, rules: [blockMan('Hinge: protect the back side')] }),
+    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: c, load: 1.5, path: [through(-0.8, 0), through(-0.3, 3.5)], rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
+    slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'blockBack' }, concept: c, rules: [blockMan('Block back on the man to the pulling side')] }),
+    slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'doubleDown' }, concept: c, rules: [blockMan('Block down with my tackle', 'combo')] }),
+    slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'doubleDown' }, concept: c, rules: [blockMan('Block down; one of us peels to the linebacker', 'combo')] }),
+    slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'blockDown' }, concept: c, rules: [blockMan('Block down on the man inside me', 'down')] }),
+    slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'power', side: 'right', job: 'blockDown' }, concept: c, rules: [blockMan('Wing: block down on the end man', 'down')] }),
+    slot(F, 'F', { behavior: 'pull', params: { scheme: 'power', type: 'kick' }, path: [through(-2.5, 2), through(0, 5)], concept: c, load: 1.5, rules: [clause('Kick out the end man on the line', test('timeGt', { s: 0.2 }), [act('pull', { type: 'kick' })])] }),
     slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'power', follow: 'puller', cuts: 1 }, path: [through(-5, 1.5), through(-1, 3.5), cut(3, 4)], concept: c, load: 1.5, rules: [clause('Follow the puller; get downhill', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
   ], ['Power from three tight ends: the extra blockers on the line meet a six- or seven-man front.'], [

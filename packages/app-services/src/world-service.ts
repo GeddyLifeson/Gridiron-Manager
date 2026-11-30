@@ -8,11 +8,14 @@ import { RULE_SET_FILES, LEAGUE_RULES_IDS } from '@gm/rules-data';
 import { DUMMY_PARAMETER_SET, ENGINE_VERSION } from '@gm/engine-game';
 import { type SaveHeader, type WorldState, type WorldSummaryModel, WorldSummaryModel as WorldSummarySchema } from '@gm/schema';
 import {
-  save as saveCore, migrations, type SqlDriver, type ContentItem, type ReplayDeps,
+  save as saveCore, migrations, retention, type SqlDriver, type ContentItem, type ReplayDeps,
 } from '@gm/store';
 import type { Platform } from './platform.ts';
 import type { CareerYear, CareerYearOptions } from './play/career-year.ts';
 import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta } from './play/career-save.ts';
+import { readFilm, writeFilm } from './play/film-save.ts';
+import { FilmCatalogue, copyShelf, dropShelfTable, hasShelfTable, shelfFor, sqlShelf, type CatalogueGame } from './play/film-catalogue.ts';
+import type { SeatFilmRoom } from './week-loop/film-room.ts';
 
 export const APP_SERVICES_VERSION = `app 0.0.1 / ${ENGINE_VERSION}`;
 
@@ -275,10 +278,96 @@ export class WorldService {
     return readCareerYear(this.driver, o);
   }
 
+  /**
+   * Writes the seat's film room into this save and flushes it (P5.4.1): first the room drops the games older than
+   * the save's user-film window (store.retention.<profile>.userFilm, the current season counting as one).
+   */
+  async saveFilm(room: SeatFilmRoom, currentSeason: number): Promise<void> {
+    room.prune(currentSeason, retention.retentionPolicy(this.save.header().settings.retentionProfile).userFilm);
+    await writeFilm(this.driver, room);
+    await this.platform.flushSave(this.saveName, this.driver);
+  }
+
+  /** The film room this save holds, or null when it has none. */
+  loadFilm(): Promise<SeatFilmRoom | null> { return readFilm(this.driver); }
+
+  private catalogue: FilmCatalogue | null = null;
+  /**
+   * The save's league film catalogue (play/film-catalogue.ts): every world game of this save, kept as its input and
+   * replayed into film on demand. On the platform's shelf beside the save file; where the platform has none (the
+   * desktop shell writes its native SQLite in place), a table in the save itself.
+   */
+  filmCatalogue(): FilmCatalogue {
+    return (this.catalogue ??= new FilmCatalogue(this.platform.filmShelf ? shelfFor(this.platform.filmShelf, this.saveName) : sqlShelf(this.driver)));
+  }
+
+  /** The chosen history's games (new career): one closed part per season. */
+  async saveHistoryFilm(games: readonly CatalogueGame[]): Promise<void> {
+    const bySeason = new Map<number, CatalogueGame[]>();
+    for (const g of games) bySeason.set(g.seasonYear, [...(bySeason.get(g.seasonYear) ?? []), g]);
+    for (const [season, list] of [...bySeason].sort((a, b) => a[0] - b[0])) await this.saveCatalogue(list, season);
+  }
+
+  /** Files games into the catalogue and writes them to the shelf (a shelf in the save itself is flushed with it). */
+  async saveCatalogue(games: readonly CatalogueGame[], closeSeason?: number): Promise<void> {
+    const c = this.filmCatalogue();
+    c.add(games);
+    await c.flush();
+    if (closeSeason !== undefined) await c.closeSeason(closeSeason);
+    if (!this.platform.filmShelf) await this.platform.flushSave(this.saveName, this.driver);
+  }
+
   /** Where the saved live world stands, without restoring it; null when the save has none. */
   liveWorldMeta(): Promise<LiveWorldMeta | null> { return readLiveWorldMeta(this.driver); }
 
   async close(): Promise<void> { await this.save.close(); }
+
+  /**
+   * The career file to download (O5, P5.7) with the save's league film catalogue inside it. The catalogue lives
+   * beside the save (platform.ts FilmShelf), so a plain export would leave every filmed game behind: the parts are
+   * copied into the file's own catalogue table on a scratch copy, and the save itself is never changed. A platform
+   * without a shelf (desktop) keeps that table in the save already.
+   */
+  static async exportCareer(platform: Platform, saveName: string): Promise<Uint8Array> {
+    const bytes = await platform.exportSave(saveName);
+    const shelf = platform.filmShelf;
+    if (!shelf || (await shelf.parts(saveName)).length === 0) return bytes;
+    const scratch = `${saveName} (export)`;
+    const drop = async () => { if ((await platform.listSaves()).some((s) => s.name === scratch)) await platform.deleteSave(scratch); };
+    await drop();
+    await platform.importSave(scratch, bytes);
+    const d = await platform.openSave(scratch, false);
+    try {
+      await copyShelf(shelfFor(shelf, saveName), sqlShelf(d));
+      if (d.exportBytes) return await d.exportBytes();
+      await platform.flushSave(scratch, d);
+      return await platform.exportSave(scratch);
+    } finally {
+      await d.close();
+      await drop();
+    }
+  }
+
+  /**
+   * Imports a career file as `saveName`. A file that carries a film catalogue table (exportCareer) puts its parts
+   * on the platform's shelf and drops the table, so the save the platform rewrites on every flush stays small; a
+   * platform without a shelf keeps the table where it is.
+   */
+  static async importCareer(platform: Platform, saveName: string, bytes: Uint8Array): Promise<void> {
+    await platform.importSave(saveName, bytes);
+    const shelf = platform.filmShelf;
+    if (!shelf) return;
+    const d = await platform.openSave(saveName, false);
+    try {
+      if (!(await hasShelfTable(d))) return;
+      await copyShelf(sqlShelf(d), shelfFor(shelf, saveName));
+      await dropShelfTable(d);
+      await d.exec('VACUUM;');
+      await platform.flushSave(saveName, d);
+    } finally {
+      await d.close();
+    }
+  }
 }
 
 /** The core functions a save replay needs (P1.1.3). */

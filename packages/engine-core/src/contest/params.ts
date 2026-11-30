@@ -116,6 +116,9 @@ export const PARAMS: ParamFile = {
     ...group('run block engagement', 'J6.3.1', RUN, [
       ['runBlock.kappa', 0.8, 0.3, 2.0, '1/s', 'b'],
       ['runBlock.lambda', 0.4, 0, 1.5, '1/s', 'b'],
+      // J6.3.1 starting value. Part 10 had raised it to 0.70; part 13 (2026-11-30) restored 0.40 and moved the spread to
+      // the one-gap multiplier (J6.3.1: one-gap is the noisier technique, size not stated) and the gap-control shed
+      // (carrier shed.beta0): research/run-game/inside-runs.md Part 13.
       ['runBlock.sigma', 0.40, 0.1, 1.0, 'A/sqrt(s)', 'b'],
       // As passBlock.skillGain. ESPN 2024 run block and run stop win rates: top-ten players sit about 8 to 10
       // points above the team averages (71.5% and 30.5%), again about 0.4 logit per z.
@@ -123,11 +126,16 @@ export const PARAMS: ParamFile = {
       ['runBlock.displacementYps', 1.5, 0.5, 3.0, 'yd/s', 'b'],
       ['runBlock.gapControlMaxA', 0.45, 0, 0.6, 'A', 'b'], // tuned from 0.3 against J15.4.1 yards per carry after runners stopped circling back to path points
       // J6.3.1 says one-gap technique has higher sigma and two-gap lower, without sizes.
-      ['runBlock.sigmaOneGapMult', 1.15, 1.0, 1.5, 'ratio', 'a'],
+      // Part 13: 1.15 -> 1.5 (one-gap sigma 0.60) with carrier shed.beta0 -0.5, once runBlock.sigma went back to 0.40. Every
+      // front the game draws plays one-gap. Pro 64 games: 4.57 ypc, stuff 19% (whole yards), 10+ 9.2%, 20+ 2.4%.
+      ['runBlock.sigmaOneGapMult', 1.5, 1.0, 1.5, 'ratio', 'a'],
       ['runBlock.sigmaTwoGapMult', 0.85, 0.5, 1.0, 'ratio', 'a'],
       ['runBlock.twoGapShedDelayS', 0.2, 0, 0.5, 's', 'a'],
       // J6.1.2: g falls from 1 at A = -1 to a floor at A = +1, "shape per contest". J6.3.1 gives no shape.
-      ['runBlock.gEven', 0.3, 0.1, 0.7, 'share of free speed', 'a'],
+      // J6.3.1: at A > 0 the blocker moves the defender; at A < 0 the defender holds or presses. At 0.3 a defender losing
+      // his block still walked into the backfield at a fifth of his top speed, and inside runs were hit behind the line
+      // half the time (research/run-game/inside-runs.md). 0.1: an even block lets him press, slowly.
+      ['runBlock.gEven', 0.1, 0, 0.7, 'share of free speed', 'a'],
       ['runBlock.gWinning', 0, 0, 0.2, 'share of free speed', 'a'],
     ]),
     ...group('combination block', 'J6.3.2', RUN, [
@@ -235,7 +243,7 @@ export const PARAMS: ParamFile = {
     // J6.6.1 tackle attempt
     ...group('tackle attempt', 'J6.6.1', TACKLE, [
       // J6.6.1 b value. Tuned from 1.7 on position bodies (margins pass 21/22): 1.7 failed 14.9 tackles a defense-game
-      // (22.7% of attempts); 2.45 fails 7.4 (12.7%) against F-measured-rate-0506 (6 to 10 a team-game, SIS/PFF/NGS) and 0507 (NGS 13%).
+      // (22.7% of attempts); 2.45 fails 7.4 (12.7%) against F-measured-rate-0508 (6 to 10 a team-game, SIS/PFF/NGS) and 0509 (NGS 13%).
       ['tackle.beta0', 2.45, 0.5, 3.0, 'logit', 'a'],
       // J6.6.1 states 0.5. Fitted to the real spread between players (PFR advanced tables, 2018 to 2025, one
       // charting source: 1 of 3): missed tackle rate true-talent sd 2.53 points on 8.97%, 0.31 logit per defender
@@ -257,10 +265,12 @@ export const PARAMS: ParamFile = {
       ['tackle.brokenSpeedLossMin', 0.3, 0.1, 0.5, 'share of speed', 'b'],
       ['tackle.brokenSpeedLossMax', 0.6, 0.4, 0.9, 'share of speed', 'b'],
       ['tackle.progressMaxYd', 3.0, 1.0, 5.0, 'yd', 'b'],
-      ['tackle.progressHeadOnYd', 0.5, 0, 2, 'yd', 'a'],
-      ['tackle.progressSideYd', 1.0, 0, 2.5, 'yd', 'a'],
-      ['tackle.progressBehindYd', 1.5, 0, 3, 'yd', 'a'],
-      ['tackle.progressPerMomentumYd', 1.2, 0, 3, 'yd per unit ratio', 'a'],
+      // Halved 2026-11-29 to the real yard histogram (nflverse 2023-24 inside runs: 7.3% lose yards, 8.8% gain 0):
+      // at the old values a back met at the line always fell to a 1 yd gain and runs almost never lost yards.
+      ['tackle.progressHeadOnYd', 0.25, 0, 2, 'yd', 'a'],
+      ['tackle.progressSideYd', 0.5, 0, 2.5, 'yd', 'a'],
+      ['tackle.progressBehindYd', 1.0, 0, 3, 'yd', 'a'],
+      ['tackle.progressPerMomentumYd', 0.6, 0, 3, 'yd per unit ratio', 'a'],
       ['tackle.progressNoiseYd', 0.5, 0, 1.5, 'yd', 'a'],
     ]),
     ...group('pile and short yardage', 'J6.6.2', SHORT, [

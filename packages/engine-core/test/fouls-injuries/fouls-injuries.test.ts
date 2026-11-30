@@ -346,3 +346,20 @@ describe('the module never touches what it does not own', () => {
     expect(BEHAVIORS).toContain('returner');
   });
 });
+
+describe('per-region age terms (per snap)', () => {
+  it('moves regions with a slope and leaves the rest and the centre age alone', async () => {
+    const f = await import('../../src/fouls-injuries/formulas.ts');
+    const t = f.REGION_TABLE.contact_lower;
+    expect(f.ageRegionTable(t, P['injury.ageCentre'], P)).toEqual(t.map(([r, w]) => [r, w]));
+    const old = Object.fromEntries(f.ageRegionTable(t, 32, P)), young = Object.fromEntries(f.ageRegionTable(t, 22, P));
+    // All region slopes are 0 until a second source lineage agrees on a sign (F-injury-0045/0046); the term must then be neutral.
+    expect(old.knee).toBe(young.knee); expect(old.ankle).toBe(young.ankle); expect(old.hip).toBe(0.08);
+    expect(f.ageMechanismFactor('head_impact', 22, P)).toBe(1);
+    // A slope still moves its region away from the centre age.
+    const tilted = Object.fromEntries(f.ageRegionTable(t, 32, { ...P, 'injury.ageSlope.ankle': -0.07 }));
+    expect(tilted.ankle!).toBeLessThan(old.ankle!); expect(tilted.hip).toBe(0.08);
+    expect(f.ageMechanismFactor('overuse', 35, P)).toBe(1);
+    expect(f.ageMechanismFactor('noncontact_sprint', 35, P)).toBe(1);
+  });
+});

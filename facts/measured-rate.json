@@ -5403,15 +5403,38 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.0046
+    },
+    {
+     "citation": "NFL.com team stats, special teams punts, regular seasons 2022 to 2024 (nfl.com/stats/team-stats/special-teams/punts/<year>/reg/all, column P Blk); summed by the project",
+     "locator": "research/tuning/kick-blocks/nflcom/nflcom_blocks.py, nflcom_output.txt (project files): 30 blocked of 6,479 punts = 0.00463",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-com-stats",
+     "primary": false,
+     "value": 0.0046
+    },
+    {
+     "citation": "ESPN team season statistics (sports.core.api.espn.com, punting puntsBlocked and punts), regular seasons 2022 to 2024; summed by the project",
+     "locator": "research/tuning/kick-blocks/espn/espn_blocks.py, espn_nfl_output.txt (project files): 30 blocked of 6,483 punts = 0.00463",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-stats",
+     "primary": false,
+     "value": 0.0046
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "1 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Thread Remeasure kick tables and light rush blocks: NFL.com team stats and ESPN team statistics give the same 0.0046 for 2022-2024 (2025: 9 of about 1,930, 0.0047)."
     }
    ]
   },
@@ -9074,17 +9097,41 @@
      "independenceGroup": "espn-cfb-schedules",
      "primary": false,
      "value": 2.5
+    },
+    {
+     "citation": "Benz, Bliss and Lopez, A comprehensive survey of the home advantage in American football, arXiv 2401.16392v2 (https://arxiv.org/abs/2401.16392)",
+     "locator": "Section 5.1 and Table 3: 2023 home advantage by league, team strength modelled (Bayesian)",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "benz-bliss-lopez-2024",
+     "primary": false,
+     "quote": "followed by FBS [2.39 (1.89, 2.88)]"
+    },
+    {
+     "citation": "Wharton Sports Analytics and Business Initiative, Who has the Biggest Home-Field Advantage? It's Not Who You Think, 2024-07-29 (https://wsb.wharton.upenn.edu/?p=9411)",
+     "locator": "FBS 2005-2023, home edge with team ability and venue estimated per season",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "wharton-wsb-2024",
+     "primary": false,
+     "quote": "we can estimate the average home field advantage is 2.8 points per game"
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "1 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-30",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups (project fit, Benz/Bliss/Lopez 2024, Wharton WSB 2024)."
     }
-   ]
+   ],
+   "notes": "Three independent strength-adjusted estimates, none from a betting market: our ESPN-schedule fit 2.5 (FBS v FBS 2022-2025); Benz, Bliss and Lopez 2.39 points for FBS in 2023 (95% interval 1.89 to 2.88, which holds 2.5), with FBS showing the largest decline of any league (about -0.1 points a year); Wharton WSB 2.8 points per game as the 2005-2023 average (0.11 points per drive times 12.5 drives), which sits above 2.5 as expected for an older span given that decline. The two outside values are not typed as source values because they are for other spans; they agree with 2.5 within their own uncertainty. Not counted: Brian Fremeau (bcftoys) 2023 raw FBS v FBS margin +4.1, which is not strength-adjusted; Neil Paine's roughly 3 points for conference games (raw)."
   },
   {
    "id": "F-measured-rate-0296",
@@ -11849,6 +11896,82 @@
   },
   {
    "id": "F-measured-rate-0506",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Punts blocked, FBS teams' punts: 0.0107 (college, 2023-2025).",
+   "value": 0.0107,
+   "unit": "share",
+   "validFor": "2023-2025",
+   "sources": [
+    {
+     "citation": "NCAA.com official FBS team statistics, Blocked Punts Allowed (ncaa.com/stats/football/fbs/<year>/team/791), seasons 2023 to 2025, all games; summed by the project",
+     "locator": "research/tuning/kick-blocks/college/ncaa_scrape.py, n791_2023.tsv to n791_2025.tsv (project files): 222 blocked of 20,786 punts (2023 74/7,040, 2024 71/6,888, 2025 77/6,858)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ncaa-stats",
+     "primary": false,
+     "value": 0.0107
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Cross-checks that do not match the scope, so no value is attached: cfbfastR legacy ESPN play-by-play 2017-2021, every punt in the feed, 290 of 33,470 = 0.0087 (cfb_blocks.py; 2021 alone 0.0118 against NCAA 2021 0.0139, the feed misses some games); NCAA 2026 to late November 57 of 6,656 = 0.0086; ESPN team statistics 2022-2024 give 0.0063 but their block fields are incomplete (2025 all zero, field goals blocked about 0), so not used. Gallo (Bless your chart 154, 2025-09-19): 579 blocked punts in FBS-v-FBS games since 2016 from collegefootballdata.com, about 63 a season, in line with NCAA's 71-77 a season that include FCS opponents.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Thread Remeasure kick tables and light rush blocks: NCAA official team stats; other collections cover other seasons or have gaps (see notes)."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0507",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Running back draws as a share of all rushing plays: 0.0304 (pro, 2022).",
+   "value": 0.0304,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "PFF, Jonathon Macri, 'Fantasy Football: Finding an edge in offensive run concepts' (2023-05), https://www.pff.com/news/fantasy-football-finding-an-edge-in-offensive-run-concepts-2023",
+     "locator": "'Only 923 draw plays have been run in the regular season since 2020 and the league average in 2022 was just 3.04% of rushing plays.'",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff-charting",
+     "primary": false,
+     "value": 0.0304
+    },
+    {
+     "citation": "Sports Info Solutions, Mark Simon, 'Back to the Drawing Board: How Effective Are RB & QB Draws?' (Sharp Football Analysis, 2019-09), https://www.sharpfootballanalysis.com/analysis/rb-qb-draws/",
+     "locator": "Table: 2016 571 draws 4.50% of runs, 2017 420 3.20%, 2018 300 2.40%; 'Draws represent only about 3.3% of all runs since the start of 2016.' Other seasons, so no value attached.",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis-charting",
+     "primary": false
+    },
+    {
+     "citation": "Dan Pizzuta, 'Why the Draw Play Can Be Play-Action for the Run Game' (Sharp Football Analysis, 2019-08), https://www.sharpfootballanalysis.com/analysis/why-the-draw-play-can-be-play-action-for-the-run-game/",
+     "locator": "'running back draws only accounted for about 2.2 percent of all rushing attempts in 2018'. Data provider not named; grouped with SIS (same outlet, same season) so it is not counted as independent. Other season, so no value attached.",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis-charting",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Two independent charting services (PFF, SIS) agree draws are 2-5% of NFL rushes; the share fell from 4.5% (2016) to 2.2-2.4% (2018) and was back to 3.04% in 2022 (PFF says use rose after 2019). Quarterback draws are a further 0.64% of runs (SIS 2016-18), not modelled as draws. No college source found: the college chart uses the pro share (Assumption). The PFF 2025 run-concept piece gives no draw share.",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "2 of 3",
+     "reason": "Thread Fix rivalries, draw calls and vet contract lengths: PFF 2022 and SIS 2016-18 charting; a third independent charting source not found."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0508",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Missed tackles per defense per game: 7.4, the middle of the charted range 6 to 10 (pro, 2023-2024). Charting sources differ by definition: SIS about 6.1, PFF about 8.5 to 9.3, Next Gen Stats about 7 to 10 for mid-table teams. Calibration target is the range.",
@@ -11892,7 +12015,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0507",
+   "id": "F-measured-rate-0509",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Missed tackle rate, share of tackle attempts: 0.13 league average (pro, 2024; Next Gen Stats tracking model).",
@@ -11921,7 +12044,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0508",
+   "id": "F-measured-rate-0510",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Club spread, defense against offense: true sd of points allowed is 0.62 of the true sd of points scored (pro, 2018-2024; offense about 3.6 points a game, defense about 2.2). Calibration target for the world probe's offense/defense refit.",

@@ -8,6 +8,10 @@ import { generation, loop, season, turnover } from '@gm/world';
 import { appWorldContent } from './content.ts';
 import { bindDraft, draftSetup, type BindingOptions } from './binding.ts';
 import type { BakedHistory } from './baked.ts';
+import { placeCareerUser, type BackgroundRules } from './place-user.ts';
+import { SANDBOX_WORLD_KEY, isSandboxWorld } from './sandbox.ts';
+import { catalogueEntry, type CatalogueGame } from '../play/film-catalogue.ts';
+export { SANDBOX_WORLD_KEY, isSandboxWorld };
 
 export const GAME_VERSION = 'gridiron-manager';
 export const RULE_SET_OF_LEVEL = { pro: 'pro_2026', college: 'college_2026' } as const;
@@ -70,7 +74,25 @@ export interface Progress {
   readonly people: number;
   readonly hallMembers: number;
   readonly elapsedMs: number;
+  /** Games of the current season played so far, and the games the schedule holds for it (postseason counted from today's standings). */
+  readonly seasonGamesPlayed: number;
+  readonly seasonGames: number;
+  /** Share of the whole run done, 0 to 1: finished seasons plus the share of the current season's games. */
+  readonly fraction: number;
+  /** The latest finished games of the top level, newest first, with names (the live ticker). */
+  readonly recent: readonly RecentGame[];
+  /** Each top-level competition's best record this season so far. */
+  readonly leaders: readonly { readonly competition: string; readonly team: string; readonly wins: number; readonly losses: number; readonly ties: number }[];
 }
+
+export interface RecentGame { readonly competition: string; readonly home: string; readonly away: string; readonly homePoints: number; readonly awayPoints: number; readonly title: boolean }
+
+/** History games use the reference resolver (ruling 2026-11-29: history seasons reference, user games tick). */
+export const HISTORY_RESOLVER: season.RealResolver = 'reference';
+/** A progress report at most this often (ms), plus at every new week and at least every this many games. */
+const REPORT_MS = 250;
+const REPORT_GAMES = 25;
+const RECENT_GAMES = 4;
 
 export interface Draft {
   readonly choice: WorldChoice;
@@ -79,10 +101,61 @@ export interface Draft {
   readonly built: loop.BuiltHistory;
   readonly setup: generation.SetupRecord;
   readonly worldCode: string;
+  /** Every game of the chosen history as a film catalogue entry (play/film-catalogue.ts), oldest first. */
+  readonly film: readonly CatalogueGame[];
+}
+
+/** The top level: the pro league where the world has one, else every competition (the college-only early past). */
+const topLevel = (w: loop.LiveWorld, competitionId: number): boolean => {
+  const c = w.competitions.find((x) => x.id === competitionId);
+  return !!c && (c.level === 'pro' || !w.competitions.some((x) => x.level === 'pro'));
+};
+
+/**
+ * Games the schedule holds from `week` to the season's end. A postseason round whose field waits on games not yet
+ * played cannot be listed: counting stops there and the next week's count adds it.
+ */
+function gamesFrom(w: loop.LiveWorld, schedule: loop.SchedulePort, week: number): number {
+  let n = 0;
+  const weeks = schedule.weeksInSeason(w);
+  for (let k = week; k < weeks; k++) {
+    try { n += schedule.gamesOn(w, k).length; } catch { break; }
+  }
+  return n;
+}
+
+/** Best win-loss record in each top-level competition from the season's results so far (ties broken by fewer losses). */
+function leadersOf(w: loop.LiveWorld, seasonYear: number): Progress['leaders'] {
+  const rec = new Map<number, Map<number, { w: number; l: number; t: number }>>();
+  for (let i = w.results.length - 1; i >= 0; i--) {
+    const r = w.results[i]!;
+    if (r.seasonYear !== seasonYear) break;
+    if (r.kind !== 'regular' || !topLevel(w, r.competitionId)) continue;
+    let m = rec.get(r.competitionId);
+    if (!m) rec.set(r.competitionId, (m = new Map()));
+    const h = m.get(r.homeTeamId) ?? { w: 0, l: 0, t: 0 }, a = m.get(r.awayTeamId) ?? { w: 0, l: 0, t: 0 };
+    if (r.homePoints > r.awayPoints) { h.w++; a.l++; } else if (r.homePoints < r.awayPoints) { a.w++; h.l++; } else { h.t++; a.t++; }
+    m.set(r.homeTeamId, h); m.set(r.awayTeamId, a);
+  }
+  const out: { competition: string; team: string; wins: number; losses: number; ties: number }[] = [];
+  for (const [cid, m] of [...rec].sort((x, y) => x[0] - y[0])) {
+    let best: [number, { w: number; l: number; t: number }] | null = null;
+    for (const e of [...m].sort((x, y) => x[0] - y[0])) {
+      const [, v] = e;
+      if (!best || v.w - v.l > best[1].w - best[1].l || (v.w - v.l === best[1].w - best[1].l && v.w > best[1].w)) best = e;
+    }
+    if (best) out.push({ competition: compName(w, cid), team: teamName(w, best[0]), wins: best[1].w, losses: best[1].l, ties: best[1].t });
+  }
+  return out;
 }
 
 const teamName = (w: loop.LiveWorld, id: number): string => w.teams.find((t) => t.id === id)?.identity.name ?? `team ${id}`;
-const compName = (w: loop.LiveWorld, id: number): string => w.competitions.find((c) => c.id === id)?.name ?? `competition ${id}`;
+const compName = (w: loop.LiveWorld, id: number): string => {
+  const name = w.competitions.find((c) => c.id === id)?.name ?? `competition ${id}`;
+  // Some generated competitions carry their level id as the name (college_top): say it in words.
+  const m = /^college_(top|second|third)$/.exec(name);
+  return m ? `College ${m[1] === 'top' ? 'top' : m[1]} division` : name;
+};
 
 /**
  * Generate draft `rerun` of the past for a world choice. Rerun 0 uses the chosen seed; each rerun derives
@@ -90,7 +163,11 @@ const compName = (w: loop.LiveWorld, id: number): string => w.competitions.find(
  */
 export function runDraft(
   c: WorldChoice, rerun: number,
-  opts: { readonly onProgress?: (p: Progress) => void; readonly now?: () => number; readonly binding?: BindingOptions } = {},
+  opts: {
+    readonly onProgress?: (p: Progress) => void; readonly now?: () => number; readonly binding?: BindingOptions;
+    /** The resolver `binding.games` plays on, for the film catalogue (default the real game's, as the app plays). */
+    readonly filmResolver?: season.RealResolver;
+  } = {},
 ): Draft {
   const problems = worldChoiceProblems(c);
   if (problems.length) throw new Error(`world choice refused: ${problems.join('; ')}`);
@@ -99,21 +176,52 @@ export function runDraft(
   let current: loop.LiveWorld | null = null;
   let currentStep = 0;
   let done = 0, games = 0, lastWeek = -1, lastChampions: Progress['champions'] = [];
+  let schedule: loop.SchedulePort | null = null;
+  let seasonOf = -1, seasonPlayed = 0, seasonGames = 0, lastReportAt = -Infinity, sinceReport = 0;
+  let recent: RecentGame[] = [];
+  let shown = 0;
   const setupOf = (seedHex: string) => draftSetup({ ...c, seedHex });
-  const base = opts.binding?.games ?? season.historyGamePort();
+  const base = opts.binding?.games ?? season.historyGamePort({ resolver: HISTORY_RESOLVER });
   const report = (seasonYear: number, week: number, of: number) => {
     const w = current!;
+    const share = seasonGames > 0 ? Math.min(1, seasonPlayed / seasonGames) : 0;
+    lastReportAt = now(); sinceReport = 0;
+    // The bar never runs backward when a postseason round joins the count.
+    shown = Math.max(shown, of > 0 ? Math.min(1, (week === -1 ? done : done + share) / of) : 1);
     opts.onProgress?.({
       rerun, seedStep: currentStep, done, of, seasonYear, week, gamesPlayed: games, champions: lastChampions,
       teamsActive: w.teams.filter((t) => loop.isActive(w, t.id, seasonYear)).length,
       people: w.people.size, hallMembers: w.hall.members.length, elapsedMs: now() - t0,
+      seasonGamesPlayed: seasonPlayed, seasonGames,
+      fraction: shown,
+      recent, leaders: week === -1 ? [] : leadersOf(w, seasonYear),
     });
   };
-  // Progress inside a season too: one report as each week's first game starts (a season takes minutes).
+  // Progress inside a season too: a report as each week starts and every quarter second (or 25 games) while it plays.
+  // The save's film catalogue keeps each history game's input (placeholder rosters: id, seed and rule set) to replay it.
+  let film: CatalogueGame[] = [];
+  const filmResolver = opts.filmResolver ?? (opts.binding?.games ? season.DEFAULT_REAL_RESOLVER : HISTORY_RESOLVER);
   const games$: loop.GamePort = (req) => {
-    if (req.week !== lastWeek) { lastWeek = req.week; report(req.seasonYear, req.week, c.historySeasons); }
-    games++;
-    return base(req);
+    if (req.seasonYear !== seasonOf) { seasonOf = req.seasonYear; seasonPlayed = 0; recent = []; }
+    if (req.week !== lastWeek) {
+      lastWeek = req.week;
+      // Each new week: games played plus the games the schedule holds from here (later postseason rounds once they are set).
+      if (schedule) seasonGames = seasonPlayed + gamesFrom(req.world, schedule, req.week);
+      report(req.seasonYear, req.week, c.historySeasons);
+    }
+    const played = base(req);
+    games++; seasonPlayed++; sinceReport++;
+    // A postseason bracket set from today's standings can differ from the one played: never show more played than held.
+    if (seasonPlayed > seasonGames) seasonGames = seasonPlayed;
+    film.push(catalogueEntry(req, played, filmResolver));
+    if (topLevel(req.world, req.game.competitionId)) {
+      recent = [{
+        competition: compName(req.world, req.game.competitionId), home: teamName(req.world, req.game.homeTeamId), away: teamName(req.world, req.game.awayTeamId),
+        homePoints: played.homePoints, awayPoints: played.awayPoints, title: req.game.title,
+      }, ...recent].slice(0, RECENT_GAMES);
+    }
+    if (sinceReport >= REPORT_GAMES || now() - lastReportAt >= REPORT_MS) report(req.seasonYear, req.week, c.historySeasons);
+    return played;
   };
   const make = bindDraft(setupOf, {
     ...opts.binding,
@@ -127,12 +235,13 @@ export function runDraft(
   });
   const draft = loop.draftHistory(c.seedHex, rerun, (seedHex, step) => {
     const parts = make(seedHex, step);
-    current = parts.world;
-    currentStep = step; done = 0; games = 0; lastWeek = -1; lastChampions = [];
+    current = parts.world; schedule = parts.plan.schedule;
+    currentStep = step; done = 0; games = 0; lastWeek = -1; lastChampions = []; film = [];
+    seasonOf = -1; seasonPlayed = 0; seasonGames = 0; recent = []; shown = 0;
     return parts;
   });
   const setup = draft.built.world.setup;
-  return { choice: c, rerun, seedHex: draft.seedHex, built: draft.built, setup, worldCode: generation.worldCode(setup, GAME_VERSION, appWorldContent().content.contentVersion) };
+  return { choice: c, rerun, seedHex: draft.seedHex, built: draft.built, setup, worldCode: generation.worldCode(setup, GAME_VERSION, appWorldContent().content.contentVersion), film };
 }
 
 // ---------- the review ----------
@@ -238,7 +347,16 @@ export function creationWorld(w: loop.LiveWorld, careerStartYear: number): caree
   flush();
   const staffSeasons = w.staffSeasons.flatMap((s) => s.staffIds.map((personId) => ({ personId, teamId: s.teamId, seasonYear: s.seasonYear })));
   const heldNow = new Set(stints.filter((s) => s.lastSeason === null).map((s) => s.teamId));
-  return { year: careerStartYear, teams, headStints: stints, staffSeasons, vacantTeamIds: teams.map((t) => t.id).filter((id) => !heldNow.has(id)) };
+  // X10 dating rule: written years before the first history season have no people in the world.
+  const firstRecordedSeason = w.seasons[0]?.seasonYear ?? careerStartYear;
+  return { year: careerStartYear, teams, headStints: stints, staffSeasons, vacantTeamIds: teams.map((t) => t.id).filter((id) => !heldNow.has(id)), firstRecordedSeason };
+}
+
+/** What his background needs from the rules: college seasons of competition (rule set) and the college end age (E1.5.1). */
+export function backgroundRules(): BackgroundRules {
+  const n = appWorldContent().lookup.college('eligibility.seasons_of_competition');
+  if (n === undefined) throw new Error('rule set lacks eligibility.seasons_of_competition');
+  return { seasonsOfCompetition: n, ageBase: career.coach.param('ageBase') };
 }
 
 /** The S3.3.4 graduate assistant limits creation checks, from the college rule set. */
@@ -280,9 +398,19 @@ export interface CareerStart {
   /** 'team': the team his choices named; 'entry': the drawn entry seat. */
   readonly seatKind: 'team' | 'entry';
   readonly saveName: string;
+  /** A sandbox world (D13.1.1): the player designer stays open after the world starts; never certified (N4). */
+  readonly sandbox: boolean;
   readonly coach: career.coach.CreatedCoach;
   /** Rebuilds this start exactly (the history and the coach are pure functions of it): stored in the save. */
   readonly recipe: CareerRecipe;
+  /**
+   * The lowest play-calling chairs held for his first job (world turnover first-job.ts), staffs he knows first.
+   * He is placed in the world with his background (place-user.ts) and holds no job until an offer he accepts.
+   * Empty when his choices named a first job. Optional: starts saved before it have none.
+   */
+  readonly firstJobChairs?: readonly { readonly seatId: number; readonly teamId: number }[];
+  /** The chosen history's games for the save's film catalogue (written once, when the save is made). Never stored in the save header. */
+  readonly historyFilm?: readonly CatalogueGame[];
 }
 
 /** The world choice, rerun count and coach choices a career save rebuilds its start from. */
@@ -295,6 +423,8 @@ export interface CareerRecipe {
    * instead of opening a different career. Missing in saves made before it was recorded.
    */
   readonly worldHash?: string;
+  /** Started as a sandbox world (D13.1.1). Missing in saves made before the switch: not sandbox. */
+  readonly sandbox?: boolean;
 }
 
 /**
@@ -322,8 +452,13 @@ export type StartResult =
   | { readonly ok: true; readonly start: CareerStart; readonly world: loop.LiveWorld }
   | { readonly ok: false; readonly problems: readonly career.coach.CreationProblem[]; readonly notices: readonly career.coach.CreationNotice[] };
 
+export interface StartOptions {
+  /** Start a sandbox world (D13.1.1): the designer stays open; the career can never be certified. */
+  readonly sandbox?: boolean;
+}
+
 /** Confirm (E1.7.1): refused while any check fails. The coach takes the next person id of the world. */
-export function startCareer(d: Draft, choices: career.coach.CreationChoices, saveName: string): StartResult {
+export function startCareer(d: Draft, choices: career.coach.CreationChoices, saveName: string, opts: StartOptions = {}): StartResult {
   const w = d.built.world;
   const rng = engineCore.stream(engineCore.seedFromHex(d.seedHex), 'career.coach_creation', [choices.seed]);
   const r = career.coach.createCoach(choices, creationWorld(w, d.choice.careerStartYear), coachRules(), { uniform: () => rng.uniform() }, w.nextIds['person'] ?? w.people.size + 1);
@@ -331,7 +466,12 @@ export function startCareer(d: Draft, choices: career.coach.CreationChoices, sav
   const named = r.coach.firstJob?.teamId ?? choices.firstTeamId;
   const seatTeamId = named ?? entrySeatTeamId(w, r.coach.level, d.choice.careerStartYear, d.seedHex, choices.seed);
   if (seatTeamId === null) throw new Error(`no active ${r.coach.level} team for an entry seat`);
+  // The history's hash (the rebuild check, `rebuildMismatch`), taken before he is placed in it.
   const worldHash = loop.worldHash(w);
+  if (w.userPersonId !== null) throw new Error('startCareer: this draft world already has its user (start it once)');
+  const placed = placeCareerUser(w, r.coach, d.seedHex, backgroundRules());
+  const sandbox = opts.sandbox === true;
+  if (sandbox) w.systemState.set(SANDBOX_WORLD_KEY, 1);
   return {
     ok: true, world: w,
     start: {
@@ -339,7 +479,8 @@ export function startCareer(d: Draft, choices: career.coach.CreationChoices, sav
       worldHash, careerStartYear: d.choice.careerStartYear,
       level: r.coach.level, ruleSetId: RULE_SET_OF_LEVEL[r.coach.level],
       seatTeamId, seatTeamName: teamName(w, seatTeamId), seatKind: named === null ? 'entry' : 'team',
-      saveName, coach: r.coach, recipe: { choice: d.choice, rerun: d.rerun, choices, worldHash },
+      saveName, sandbox, coach: r.coach, recipe: { choice: d.choice, rerun: d.rerun, choices, worldHash, ...(sandbox ? { sandbox } : {}) },
+      firstJobChairs: placed.held, historyFilm: d.film,
     },
   };
 }

@@ -114,6 +114,8 @@ export interface AdvanceOptions {
   /** The general manager's `coachVoiceWeight`. */
   readonly gmVoiceWeight: number;
   readonly insistsMade: number;
+  /** C7.2.3: AI clubs' trades among themselves as each selection comes on the clock (world `aiTradeUp`). */
+  readonly beforePick?: (s: draft.DraftState) => draft.DraftState;
 }
 
 /**
@@ -140,6 +142,7 @@ export function advanceDraft(ctx: DraftContext, opt: AdvanceOptions): { readonly
   let stance = opt.stance;
   return draft.runDraft(ctx.state, {
     dayStartSec: opt.dayStartSec,
+    ...(opt.beforePick ? { beforePick: opt.beforePick } : {}),
     deciderFor: (clubId, late) => {
       if (clubId !== ctx.clubId) return club;
       if (authority === 'decide') return late ? delegated : null;

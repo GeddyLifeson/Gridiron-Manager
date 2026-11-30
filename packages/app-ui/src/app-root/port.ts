@@ -1,7 +1,7 @@
 // What the career root needs from the season (handoff item D). The host (App.tsx) adapts the app-services
 // season session to this port, so the screens never hold football logic (P1.2.2) and tests can drive the
 // root with a scripted season.
-import type { gameCallingCommands, newgame, play, presentationLive } from '@gm/app-services';
+import type { gameCallingCommands, gameFrame, newgame, play, presentationLive } from '@gm/app-services';
 import type { RouteSources } from '../routes.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
 
@@ -54,6 +54,8 @@ export interface WeekToday {
     readonly blockId: string; readonly label: string; readonly startMinute: number; readonly minutes: number;
     /** The user leads it (H1.4.2): it is his unless he hands it to staff. */
     readonly mine: boolean; readonly done: boolean;
+    /** Role that leads the block (H1.4.2), shown as "run by" when it is not the user's. */
+    readonly leader?: string;
   }[];
   /** Minutes of blocks the user leads that are still to come this week. */
   readonly minutesLeftThisWeek: number;
@@ -79,6 +81,22 @@ export interface CareerPort {
   startGame(): GameSession;
   /** Records the finished game in the season and the world. */
   finishGame(session: GameSession, onProgress?: OnWeekProgress): void | Promise<void>;
+  /**
+   * Keeps the game day's frame record (pregame, halftime, postgame choices and their effects) in the career's
+   * world before `finishGame` saves it (play/game-day.ts). Absent where the career has no world (quick start).
+   */
+  keepFrame?(session: GameSession, record: gameFrame.FrameRecord): void;
+  /**
+   * A talk given on the frame (pregame before kickoff, halftime while the frame holds the clock) reaches this game's
+   * team focus with the room's own scoring (locker room). Absent where the career has no world.
+   */
+  frameTalk?(session: GameSession, when: 'pregame' | 'halftime', theme: string): void;
+  /**
+   * The real inputs of the open game's frame at the head chair: the stakes (C3) and the room's talk inputs (expectation
+   * from the two records, young share, credibility, repeats, Victory Mondays granted). Null below head coach (the
+   * boss's talks) or where the career has no world; the frame then uses its neutral values.
+   */
+  frameContext?(session: GameSession): { readonly stakes: 'low' | 'normal' | 'high'; readonly context: gameFrame.FrameTalkContext } | null;
   /** The staff coaches the seat's game (K6); the season moves on. */
   delegateGame(onProgress?: OnWeekProgress): void | Promise<void>;
   /**
@@ -93,13 +111,15 @@ export interface CareerPort {
    * world (quick start). The same object for the whole game.
    */
   liveSeat?(session: GameSession): LiveSeat | null;
+  /** The season line in the user's seat (S5.5.1), the open game counted: null under three games in the role or with no seat. */
+  seatSeasonLine?(session: GameSession): ReturnType<play.LiveSeat['report']> | null;
   /**
    * The hubs' route sources from the season (lane A item 2: app-root/sources/<hub>.ts). `redraw` asks the root
    * to draw again after a screen's command changed the season's desk.
    */
   routeSources?(redraw: () => void): RouteSources;
   /** Player and team names for the play log (observed names only). */
-  names(session: GameSession): { playerName(id: number): string; teamName(side: 0 | 1): string };
+  names(session: GameSession): { playerName(id: number): string; teamName(side: 0 | 1): string; staffName?(personId: number): string | null };
   /** Route sources of the hubs (app-root/sources), fed from the running season; none for a scripted season. */
   sources?(): Partial<RouteSources>;
   /** Calls `redraw` whenever a hub's state changes outside the season (an edit on a football screen); returns the unsubscribe. */
@@ -119,6 +139,10 @@ export interface SeatWorld {
   readonly level: 'pro' | 'college';
   /** The league rules file the season was built from (roster limits, C5). */
   readonly leagueRules: { readonly values?: readonly { readonly key: string; readonly value: unknown; readonly factId?: string }[] } | undefined;
+  /** The season's rule set id (B2 players on the field for the depth chart); absent leaves the depth chart unbound. */
+  readonly ruleSetId?: string;
+  /** Hands the user's depth chart to the season session, which plays the seat's games from it (M2, I6.1). */
+  setDepthChart?(d: play.SeatDepth | null): void;
   /**
    * The career year running the world (absent on a quick start): its practice, scouting and recruiting desks, the
    * world's week, and the season's stage. The team screens read and command these desks; the office runs the year.

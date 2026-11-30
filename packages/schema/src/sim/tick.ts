@@ -9,7 +9,7 @@ import type { FieldGeometry, PlayFrame, PlayPoint } from './frames.ts';
 import type { Environment } from './environment.ts';
 import type { RandomStream, StreamSource, DeterministicMath } from './random.ts';
 import type { NumberSources } from './params.ts';
-import type { SimPlayer } from './player.ts';
+import type { RepeatScale, SimPlayer } from './player.ts';
 import type { GameSituation, KickKind } from './situation.ts';
 import type { TruthEvent } from './truth.ts';
 
@@ -88,6 +88,8 @@ export interface SlotInfo {
   readonly role: string;
   readonly player: SimPlayer;
   readonly movement: MovementParams;
+  /** The sideline corrections he carries this play (`PlayInput.repeat`, S5.2.2). Absent: none. */
+  readonly repeat?: readonly RepeatScale[];
 }
 
 /** J1.4.2: position, height, velocity, last possessor, pass direction, kick type. Field frame, yards. */

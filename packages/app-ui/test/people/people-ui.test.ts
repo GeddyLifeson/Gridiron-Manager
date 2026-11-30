@@ -114,6 +114,58 @@ describe('roster, staff, coach card, locker room and owner screens (O4.2.1 to O4
     expect(h).toContain('His reason: reason.cap');
     expect(h).toContain('move.sign: the general manager');
   });
+
+  it('owner office: agenda items with answers, the request with responses, and intents carry the ids (L5.1.2, L5.1.3)', () => {
+    const o: UiOwner = {
+      clubId: 3, owner: { personId: 50, name: 'P50 L50', goalKeys: [], confidence: null, comments: [], nextMeeting: null },
+      gm: { personId: null, name: null, relationship: null, say: [], requests: [], upcoming: [] },
+      office: {
+        bossName: 'P50 L50', bossKind: 'owner', cadence: 'monthly', nextMeetingWeek: 8, standing: 'He might go either way.',
+        meeting: { id: 4, items: [{ itemId: 1, kind: 'loss', gameId: 12, answer: null }, { itemId: 2, kind: 'fourth_down', gameId: 11, answer: 'deflect' }] },
+        request: { id: 5, kind: 'fire_staff', subjectName: 'D C' }, answers: ['take_responsibility', 'deflect'], responses: ['comply', 'refuse_flatly'],
+        learned: ['asks about losses'], history: [{ kind: 'request', key: 'fire_staff', because: 'interest wins_now' }],
+      },
+    };
+    const h = render(OwnerScreen, { view: o, readOnly: false, onIntent: noop });
+    expect(h).toContain('Meetings with P50 L50');
+    expect(h).toContain('He meets you once a month');
+    expect(h).toContain('The loss in game 12');
+    expect(h).toContain('Your fourth-down call in game 11 · Deflect');
+    expect(h).toContain('Let D C go');
+    expect(h).toContain('Refuse flatly');
+    expect(h).toContain('asks about losses');
+    expect(h).toContain('He might go either way.');
+    const ro = render(OwnerScreen, { view: o, readOnly: true, onIntent: noop });
+    expect(ro).not.toContain('data-answer=');
+    expect(ro).not.toContain('data-response=');
+  });
+
+  it('owner office: season review, ask buttons with cost, the ask made, promises and the season\'s requests (L5.1.2, L5.1.4, L5.2.6)', () => {
+    const base = {
+      bossName: 'P50 L50', bossKind: 'owner' as const, cadence: 'weekly' as const, nextMeetingWeek: 1, standing: 'He is with you.', request: null,
+      answers: ['take_responsibility'], responses: [], learned: [], history: [], unreturnedGrants: 1,
+      asks: [{ item: 'staff_slot', costUsd: 120000, available: true, band: null }, { item: 'staff_budget', costUsd: null, available: false, band: null }],
+      promises: [{ id: 3, kind: 'keep_veteran', subjectName: 'V T', status: 'broken' }],
+      seasonRequests: [{ kind: 'request', key: 'keep_veteran' }, { kind: 'response', key: 'comply' }],
+    };
+    const owner = { personId: 50, name: 'P50 L50', goalKeys: [], confidence: null, comments: [], nextMeeting: null };
+    const gm = { personId: null, name: null, relationship: null, say: [], requests: [], upcoming: [] };
+    const open: UiOwner = { clubId: 3, owner, gm, office: { ...base, meeting: { id: 9, review: true, ask: null, items: [{ itemId: 1, kind: 'season', gameId: 0, answer: null }] } } };
+    const h = render(OwnerScreen, { view: open, readOnly: false, onIntent: noop });
+    expect(h).toContain('Season review');
+    expect(h).toContain('How the season went against what he expected');
+    expect(h).toContain('One more staff seat · about $120,000 a year');
+    expect(h).toContain('data-ask-item="staff_slot"');
+    expect(h).toContain('not paid off yet');
+    expect(h).toContain('Keep V T through the season (broken)');
+    expect(h).toContain('You answered his request: comply');
+    const used: UiOwner = { ...open, office: { ...open.office!, meeting: { id: 9, review: true, ask: { item: 'staff_slot', outcome: 'yes', reason: 'trusts_you' }, items: [] } } };
+    const u = render(OwnerScreen, { view: used, readOnly: false, onIntent: noop });
+    expect(u).toContain('he said yes');
+    expect(u).not.toContain('data-ask-item=');
+    const none: UiOwner = { ...open, office: { ...open.office!, meeting: null } };
+    expect(render(OwnerScreen, { view: none, readOnly: false, onIntent: noop })).toContain('Asks are made in a meeting');
+  });
 });
 
 const home: UiHome = {

@@ -10,7 +10,7 @@ import type { LiveWorld, StepContext, StepDigest, StepHandler } from '../loop/ty
 import { isActive } from '../loop/lifecycle.ts';
 import { cashBudget, chargeClub, clubMoneyOf, capFromRules, type CapCents } from '../money/club.ts';
 import { ageIn, gradeContext, levelOfTeam, rosteredSet, type GradeContext, type Level, type RuleRead } from '../turnover/binding.ts';
-import { PLAYER_DRAFTED, PLAYER_SIGNED } from '../turnover/events.ts';
+import { PLAYER_DRAFTED, PLAYER_SIGNED, PLAYER_TERMS } from '../turnover/events.ts';
 import { ageCurve } from '../turnover/front-office.ts';
 import { ruleSetFor, type ContractsBinding } from './binding.ts';
 import { param, type FloorPeriod } from './params.ts';
@@ -23,6 +23,19 @@ export const PLAYER_PAY_REASON = 'player_pay';
 export const FLOOR_SHORTFALL_REASON = 'floor_shortfall';
 /** J13 stream of a founding contract's remaining years (PC-03). */
 export const STREAM_FOUNDING = 'world.contracts.founding';
+/**
+ * PC-16: a player who has never been on a pro roster at a season point and has no credited or accrued season is a
+ * Rookie (CBA Art. 1: never signed a player contract), and his first contract is a rookie contract (Art. 7) whoever
+ * signs him and whenever: after the draft and the undrafted fill, the cutdown and the street market sign rookies too.
+ * An undrafted rookie's contract runs the undrafted rookie length (Art. 7 s.3(a)(iii), 3 years), cross-checked on
+ * OverTheCap: 96.8% of undrafted players' first contracts signed in their draft year run 3 years (F-market-pay-0021).
+ * Before this, those late signings were priced as one-year veteran deals and each became an exclusive-rights free
+ * agent a year later.
+ */
+function neverRostered(world: LiveWorld, id: number): boolean {
+  const e = world.people.get(id)?.playing?.eligibility.pro;
+  return e !== undefined && e.seasonsOnRoster === 0 && e.creditedSeasons === 0 && e.accruedSeasons === 0;
+}
 
 export { ruleSetFor, type ContractsBinding } from './binding.ts';
 
@@ -74,8 +87,11 @@ const FIRST_ROUND = 1;
 export type Signing =
   | { readonly kind: 'drafted'; readonly round: number }
   | { readonly kind: 'undrafted' }
-  | { readonly kind: 'free_agent'; readonly suitors: number }
-  | { readonly kind: 'veteran' };
+  /** `signedBefore`: he was drafted or signed undrafted earlier in this same cycle, so this is not his first contract. */
+  | { readonly kind: 'free_agent'; readonly suitors: number; readonly signedBefore?: boolean }
+  | { readonly kind: 'veteran' }
+  /** C8.3: terms the user's club set (a window agreement, a tag, a tender or a new deal); the contract opens at them. */
+  | { readonly kind: 'agreed'; readonly apyCents: number; readonly years: number; readonly guaranteedYears: number; readonly free: boolean };
 
 interface Run {
   readonly world: LiveWorld;
@@ -164,14 +180,27 @@ function openClub(r: Run, teamId: number, rules: RuleSet, capCents: number, keep
   const vets: number[] = [];
   for (const id of fresh) {
     const sg = r.signings.get(id);
-    if (sg?.kind !== 'drafted' && sg?.kind !== 'undrafted') { vets.push(id); continue; }
-    const round = sg.kind === 'drafted' ? sg.round : null;
+    const first = !r.founding && (sg === undefined || (sg.kind === 'free_agent' && sg.signedBefore !== true)) && neverRostered(world, id);
+    if (sg?.kind !== 'drafted' && sg?.kind !== 'undrafted' && !first) { vets.push(id); continue; }
+    const round = sg?.kind === 'drafted' ? sg.round : null;
     const n = capRules.rookieLength(round, rules);
     const g = round === FIRST_ROUND ? FULL : NONE;
     const years = Array.from({ length: n }, (_, k) => contractYear(year + k, minimum(id, k), g));
     committed += years[0]!.baseSalary.amountCents;
     out.push(newContract(r, id, teamId, 'rookie', years));
   }
+  // Agreed terms next: the deal the user's club struck is the contract (C8.3). Each year at least the minimum.
+  const market_: number[] = [];
+  for (const id of vets) {
+    const sg = r.signings.get(id);
+    if (sg?.kind !== 'agreed') { market_.push(id); continue; }
+    const n = Math.max(1, Math.round(sg.years));
+    const years = Array.from({ length: n }, (_, k) => contractYear(year + k, Math.max(minimum(id, k), Math.round(sg.apyCents)), k < sg.guaranteedYears ? FULL : NONE));
+    committed += years[0]!.baseSalary.amountCents;
+    out.push(newContract(r, id, teamId, Math.round(sg.apyCents) <= minimum(id) ? 'minimum' : 'veteran', years));
+    if (sg.free) r.freeAgentApy.push({ personId: id, teamId, apyCents: Math.round(sg.apyCents) });
+  }
+  vets.splice(0, vets.length, ...market_);
   const curve = ageCurve();
   const priced = vets.map((id) => {
     const p = world.people.get(id)!;
@@ -222,7 +251,12 @@ function openClub(r: Run, teamId: number, rules: RuleSet, capCents: number, keep
     const guaranteed = Math.round(n * x.guaranteeShare);
     const moved = later.map((v) => Math.floor(v * share));
     const front = moved.reduce((a, v) => a + v, 0);
-    const years = Array.from({ length: n }, (_, k) => contractYear(year + k, k === 0 ? apy + front : Math.max(apy - moved[k - 1]!, minimum(x.id, k)), k < guaranteed ? FULL : NONE));
+    const rest = Array.from({ length: n - 1 }, (_, k) => Math.max(apy - moved[k]!, minimum(x.id, k + 1)));
+    // PC-15: a deal near the minimum ends before a later year's rising minimum (C6.4.1) would top its first year,
+    // so it stays front-loaded without costing more this year.
+    const keep = rest.findIndex((cents) => cents > apy + front);
+    const salaries = [apy + front, ...(keep < 0 ? rest : rest.slice(0, keep))];
+    const years = salaries.map((cents, k) => contractYear(year + k, cents, k < guaranteed ? FULL : NONE));
     out.push(newContract(r, x.id, teamId, apy === minimum(x.id) ? 'minimum' : 'veteran', years));
     if (x.free) r.freeAgentApy.push({ personId: x.id, teamId, apyCents: apy });
   }
@@ -443,8 +477,12 @@ export function contractsStep(b: ContractsBinding, inner: StepHandler): StepHand
           if (e.type === PLAYER_DRAFTED && typeof payload.round === 'number') signings.set(subject.id, { kind: 'drafted', round: payload.round });
           if (e.type === PLAYER_SIGNED && payload.kind === 'undrafted') signings.set(subject.id, { kind: 'undrafted' });
           // The roster already holds him; his suitors are counted now, before the next club signs anyone (PC-12).
-          if (e.type === PLAYER_SIGNED && payload.kind === 'free_agent' && typeof payload.team === 'number') {
-            signings.set(subject.id, { kind: 'free_agent', suitors: suitorsAt(ctx.world, b, (grades ??= gradeContext(ctx.world, rosteredSet(ctx.world))), subject.id, payload.team) });
+          if (e.type === PLAYER_TERMS && typeof payload.termsApyCents === 'number' && typeof payload.termsYears === 'number') {
+            signings.set(subject.id, { kind: 'agreed', apyCents: payload.termsApyCents, years: payload.termsYears, guaranteedYears: typeof payload.termsGuaranteedYears === 'number' ? payload.termsGuaranteedYears : 0, free: payload.kind === 'free_agent' });
+          } else if (e.type === PLAYER_SIGNED && payload.kind === 'free_agent' && typeof payload.team === 'number') {
+            const prior = signings.get(subject.id)?.kind;
+            const signedBefore = prior === 'drafted' || prior === 'undrafted' || (prior === 'free_agent' && (signings.get(subject.id) as { signedBefore?: boolean }).signedBefore === true);
+            signings.set(subject.id, { kind: 'free_agent', suitors: suitorsAt(ctx.world, b, (grades ??= gradeContext(ctx.world, rosteredSet(ctx.world))), subject.id, payload.team), ...(signedBefore ? { signedBefore } : {}) });
           }
         }
         return ctx.emit(e);

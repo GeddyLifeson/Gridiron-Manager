@@ -20,7 +20,7 @@ const stand = (w: unknown): careerScreens.CareerHost => {
     career: () => E.career(R, 'Sam Doyle'), jobMarket: () => E.jobMarket(R), contract: () => E.contract(R), record: () => E.record(R),
     finance: () => E.finance(R), life: () => E.life(R),
     assignments: () => ({ rights: R, jobTitle: 'Quality control coach (offense)', bossName: null, freeHours: 12, rows: [] }),
-    notebook: () => null, ledger: () => ({ own: null, boss: null }), notebookAct: () => ({ ok: true }), notebookText: () => '',
+    notebook: () => null, ledger: () => ({ own: null, boss: null }), notebookAct: () => ({ ok: true }), notebookText: () => '', answerFinanceOffer: () => ({ ok: false, key: 'none' }),
   };
 };
 
@@ -34,7 +34,7 @@ describe('coach sources in hubSources', () => {
     const w = { userPersonId: 7 };
     const s = coachSources(input(w), stand, () => null, () => null);
     expect(made).toEqual([w]);
-    expect(Object.keys(s).sort()).toEqual(['assignments', 'career', 'notebook']);
+    expect(Object.keys(s).sort()).toEqual(['assignments', 'career', 'interviews', 'notebook']);
     expect(s.career!.finance(P)).toEqual(E.finance(R));
   });
 });
