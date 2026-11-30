@@ -35,6 +35,8 @@ export interface FilmViewerProps {
   readonly reducedMotion?: boolean;
   /** The "plain film" switch: no grain or vignette. */
   readonly plainFilm?: boolean;
+  /** Players as top-down ink figures or as the O6.3.1 marker shapes. Default ink, markers in high contrast. */
+  readonly figures?: 'ink' | 'markers';
   /** The film look. Default: PV-18's era look for the theme (`filmLookCanvas`); a caller may pass its own. */
   readonly look?: FilmLookPort;
   /** PV-01 cosmetic factory, bound to the save; grain draws from `cosmetic.display` only. */
@@ -84,7 +86,7 @@ export function FilmViewer(props: FilmViewerProps) {
   const overlayColours = useMemo(() => resolveColours(theme, vision).overlay as Record<OverlayRole, string>, [theme, vision]);
   const colours = useMemo(() => resolveTeamColours(props.home, props.away, { colourBlindSafe: false, palette }), [props.home, props.away, palette]);
   const userSide = data.record.viewerSide ?? data.record.situation.offenseSide;
-  const renderer = useMemo(() => new FieldRenderer(play, geometry, { mode: 'film', ...VIEW_FRAMING[view], userSide, colours, palette }), [play, geometry, colours, palette, userSide]);
+  const renderer = useMemo(() => new FieldRenderer(play, geometry, { mode: 'film', ...VIEW_FRAMING[view], userSide, colours, palette, figures: props.figures ?? (theme === 'high-contrast' ? 'markers' : 'ink'), teams: { home: props.home, away: props.away } }), [play, geometry, colours, palette, userSide, props.figures, theme, props.home, props.away]);
   const transport = useMemo(() => new FilmTransport(renderer.frames, play.ticksPerSecond, play.events), [renderer, play]);
   const stock = stockFor(props.season ?? TAPE_FROM_SEASON);
   const looks = lookActive({ reducedMotion: props.reducedMotion ?? false, highContrast: theme === 'high-contrast', plainFilm: props.plainFilm ?? false });

@@ -62,6 +62,15 @@ export const PARAMS = {
     row('streakPx', 9, 2, 30, 'px', 'assumption', 'J12.2'),
     // PV-04 cues by contact tier (MB-2).
     row('contactBarPerTier', 0.18, 0.05, 0.5, 'ratio', 'assumption', 'O6.4.1'),
+    // Ink figures (visual overhaul part 2, MA-101): yards travelled per stride cycle of two steps, and the
+    // throw and catch pose windows. Display only; the legs move with the record's own positions.
+    row('figureScale', 1.4, 1, 2, 'ratio', 'assumption', 'O2.3.2'),
+    row('figureMinPx', 10, 6, 32, 'px', 'assumption', 'O2.3.2'),
+    row('figureRunCycleYd', 3.0, 1, 8, 'yd', 'assumption', 'O2.3.2'),
+    row('figureSprintCycleYd', 4.6, 1, 8, 'yd', 'assumption', 'O2.3.2'),
+    row('figureDriveCycleYd', 1.4, 0.5, 4, 'yd', 'assumption', 'O2.3.2'),
+    row('figureThrowLeadS', 0.35, 0.1, 1, 's', 'assumption', 'O2.3.2'),
+    row('figureCatchLeadS', 0.3, 0.1, 1, 's', 'assumption', 'O2.3.2'),
   ],
 } as const;
 
