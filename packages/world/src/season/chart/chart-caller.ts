@@ -79,7 +79,9 @@ function pick<T>(r: number, items: readonly (readonly [T, number])[]): T {
   return items[items.length - 1]![0];
 }
 
-const SALT = { kind: 1, family: 2, personnel: 3, dir: 4, shotgun: 5, tempo: 6, fourth: 7, cover: 8, rush: 9, two: 10, box: 11, hurry: 12, timeout: 13, motion: 14, fourthKick: 15, fourthLate: 16, play: 17, call: 18, heavy: 19, puntBlock: 20 } as const;
+/** The starter inside run (G1), named on a bare middle run so it is not read as a draw. */
+const INSIDE_RUN_ID = 'run_inside_zone_right';
+const SALT = { kind: 1, family: 2, personnel: 3, dir: 4, shotgun: 5, tempo: 6, fourth: 7, cover: 8, rush: 9, two: 10, box: 11, hurry: 12, timeout: 13, motion: 14, fourthKick: 15, fourthLate: 16, play: 17, call: 18, heavy: 19, puntBlock: 20, draw: 21 } as const;
 
 export function createChartCaller(opts: ChartCallerOptions): Decider {
   const P = chartParams(opts.overrides);
@@ -180,8 +182,12 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
       const pa = P('chart.pass.playActionShare'), sc = P('chart.pass.screenShare'), qk = P('chart.pass.quickShare'), rpo = P('chart.pass.rpoShare');
       kind = pick(r(s, req, SALT.family), [['play_action', pa], ['screen', sc], ['quick_pass', qk], ['rpo', rpo], ['dropback_pass', Math.max(0, 1 - pa - sc - qk - rpo)]] as const);
     } else kind = 'run';
-    const isRun = kind === 'run' || kind === 'kneel';
-    const dir = kind === 'run' ? pick(r(s, req, SALT.dir), [['left', P('chart.run.leftShare')], ['middle', P('chart.run.middleShare')], ['right', Math.max(0, 1 - P('chart.run.leftShare') - P('chart.run.middleShare'))]] as const) : null;
+    let dir = kind === 'run' ? pick(r(s, req, SALT.dir), [['left', P('chart.run.leftShare')], ['middle', P('chart.run.middleShare')], ['right', Math.max(0, 1 - P('chart.run.leftShare') - P('chart.run.middleShare'))]] as const) : null;
+    // A draw is one kind of run up the middle, called on chart.run.drawShare of all runs (F-measured-rate-0507), so it
+    // takes that share over the middle share of the middle runs. The other middle runs are inside runs from the book.
+    if (dir === 'middle' && situationOf(s) === 'any' && r(s, req, SALT.draw) < P('chart.run.drawShare') / Math.max(P('chart.run.middleShare'), P('chart.run.drawShare'))) kind = 'draw';
+    const isRun = kind === 'run' || kind === 'kneel' || kind === 'draw';
+    if (kind === 'draw') dir = 'middle';
     const play = book !== null && kind !== 'kneel' ? full.bookPlay(book, kind, dir, situationOf(s), r(s, req, SALT.play)) : null;
     if (play !== null) {
       // The play carries its own personnel and shotgun choice (G1): the chart's personnel draw stands only without a book.
@@ -191,8 +197,10 @@ export function createChartCaller(opts: ChartCallerOptions): Decider {
         protectionId: null, tags: [], runDirection: dir, shotgun: play.shotgun, tempo: tempoOf(s, req), players: opts.roster('offense', play.personnel),
       };
     }
+    // Without a book a middle run that is not a draw is the starter inside run (the play content reads a bare middle run as a draw).
+    const bare = kind === 'run' && dir === 'middle' ? INSIDE_RUN_ID : null;
     return {
-      unit: 'offense', playContentId: null, contentHash: null, kind, personnelCode: personnel, formationId: null, strength: null,
+      unit: 'offense', playContentId: bare, contentHash: null, kind, personnelCode: personnel, formationId: null, strength: null,
       motionId: kind !== 'kneel' && r(s, req, SALT.motion) < P(isRun ? 'chart.motion.runShare' : 'chart.motion.passShare') ? 'chart_motion' : null,
       protectionId: null, tags: [], runDirection: dir, shotgun: kind === 'kneel' ? false : (!isRun || kind === 'run') && r(s, req, SALT.shotgun) < P('chart.shotgunShare'),
       tempo: kind === 'kneel' ? 'huddle' : tempoOf(s, req), players: opts.roster('offense', personnel),

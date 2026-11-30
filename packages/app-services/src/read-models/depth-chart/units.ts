@@ -38,14 +38,14 @@ export const STANDARD_UNITS: readonly depth.UnitDef[] = [
   { unitId: 'st:kick_return', core: true, load: 'other', jobs: [...RETURN_FRONT(10, ['lb', 'te', 'db', 'rb', 'wr']), j('KR', 'wr', { stExempt: true })] },
   {
     unitId: 'st:punt', core: true, load: 'coverage',
-    jobs: [j('P', 'p', { stExempt: true }), j('LS', 'ls', { stExempt: true, emergency: 'long_snapper' }), j('PP', 'lb'), j('PLG', 'ol', { stExempt: true }), j('PRG', 'ol', { stExempt: true }),
-      j('PLT', 'te'), j('PRT', 'te'), j('LW', 'lb'), j('RW', 'lb'), j('G1', 'db'), j('G2', 'wr')],
+    jobs: [j('P', 'p', { stExempt: true }), j('LS', 'ls', { stExempt: true, emergency: 'long_snapper' }), j('PP', 'rb'), j('PLG', 'ol', { stExempt: true }), j('PRG', 'ol', { stExempt: true }),
+      j('PLT', 'ol'), j('PRT', 'ol'), j('LW', 'rb'), j('RW', 'rb'), j('G1', 'db'), j('G2', 'wr')],
   },
   { unitId: 'st:punt_return', core: true, load: 'other', jobs: [...RETURN_FRONT(10, ['db', 'lb', 'wr', 'rb']), j('PR', 'wr', { stExempt: true })] },
   {
     unitId: 'st:field_goal', core: true, load: 'kicking',
     jobs: [j('K', 'k', { emergency: 'kicker' }), j('H', 'p', { emergency: 'holder' }), j('LS', 'ls', { emergency: 'long_snapper' }), j('LT', 'ol', { stExempt: true }), j('LG', 'ol', { stExempt: true }),
-      j('RG', 'ol', { stExempt: true }), j('RT', 'ol', { stExempt: true }), j('LE', 'te'), j('RE', 'te'), j('LW', 'te'), j('RW', 'lb')],
+      j('RG', 'ol', { stExempt: true }), j('RT', 'ol', { stExempt: true }), j('LE', 'te'), j('RE', 'te'), j('LW', 'te'), j('RW', 'rb')],
   },
   { unitId: 'st:field_goal_block', core: true, load: 'other', jobs: RETURN_FRONT(11, ['dl', 'dl', 'lb', 'db']) },
 ];
@@ -58,6 +58,21 @@ const GROUP_OF: Readonly<Record<string, G>> = {
 export function groupOfPosition(position: string): G | undefined { return GROUP_OF[position.toUpperCase()]; }
 
 /**
+ * Punt and field goal jobs (ASSUMPTION, A5.2.1, the world's own kick units: world season/gameday/lineup.ts). The
+ * engine checks the scrimmage-kick formation's numbers (B4.2.1 item 4): the four men beside the snapper are linemen
+ * of either side (ineligible numbers), the ends and backs wear eligible numbers, so never a linebacker. Before this
+ * the chart's punt line had two tight ends and its backs were linebackers; with the world's kick units in their place
+ * the staff-run seat game's mean margin went from -5.9 to -1.0 over 24 worlds (scripts/seat-blowout-probe.ts,
+ * 2026-11-30, all-AI on the same worlds -1.1).
+ */
+const KICK_LINE = ['IOL', 'G', 'C', 'OT', 'T', 'DT', 'NT', 'DE', 'EDGE'];
+const KICK_BACK = ['FB', 'RB', 'TE', 'SS', 'FS', 'S', 'CB', 'WR'];
+const KICK_JOBS: Readonly<Record<string, readonly string[]>> = {
+  PLT: KICK_LINE, PRT: KICK_LINE, PP: KICK_BACK, LW: KICK_BACK, RW: KICK_BACK,
+  G1: ['CB', 'WR', 'SS', 'FS', 'S', 'RB'], G2: ['WR', 'CB', 'SS', 'FS', 'S', 'RB'],
+};
+
+/**
  * Positions that best fill a job, best first; the job's group is the fallback. Each list names both spellings a
  * roster can carry: the player catalogue's (OT, IOL, EDGE, LB, S: people PROFILE_POSITIONS) and the world's game-day
  * positions (T, G, C, DE, NT, OLB, ILB, MLB, FS, SS). With only the catalogue's, a world club's opening chart put
@@ -65,7 +80,7 @@ export function groupOfPosition(position: string): G | undefined { return GROUP_
  * (scripts/seat-blowout-probe.ts, 2026-11-30).
  */
 const PREFER: Readonly<Record<string, readonly string[]>> = {
-  LT: ['OT', 'T'], RT: ['OT', 'T'], PLT: ['TE'], PRT: ['TE'],
+  LT: ['OT', 'T'], RT: ['OT', 'T'],
   LG: ['IOL', 'G', 'C', 'OT', 'T'], RG: ['IOL', 'G', 'C', 'OT', 'T'], C: ['IOL', 'C', 'G'], PLG: ['IOL', 'G', 'C', 'OT', 'T'], PRG: ['IOL', 'G', 'C', 'OT', 'T'],
   LDE: ['EDGE', 'DE', 'DT'], RDE: ['EDGE', 'DE', 'DT'], LDT: ['DT', 'NT', 'EDGE', 'DE'], RDT: ['DT', 'NT', 'EDGE', 'DE'], NT: ['NT', 'DT'],
   LOLB: ['EDGE', 'OLB', 'LB', 'DE'], ROLB: ['EDGE', 'OLB', 'LB', 'DE'],
@@ -74,7 +89,14 @@ const PREFER: Readonly<Record<string, readonly string[]>> = {
   RB: ['RB'], FB: ['FB', 'RB', 'TE'], RB3: ['RB', 'FB'], F: ['TE'], Y: ['TE'], TE3: ['TE'], TE4: ['TE', 'OT', 'T'], H: ['P', 'QB'],
   X: ['WR'], Z: ['WR'], SLOT: ['WR'], W4: ['WR'], W5: ['WR', 'RB'],
   KR: ['WR', 'RB', 'CB'], PR: ['WR', 'CB', 'RB'],
+  ...KICK_JOBS,
 };
+
+/**
+ * Odd (3-4) front jobs where the four-man front's preference is wrong. A 3-4 end lines up over the tackle and is
+ * the size of a 4-3 tackle (F8); the played game puts the left end inside (play/seat-depth.ts ODD_SLOT).
+ */
+const ODD_PREFER: Readonly<Record<string, readonly string[]>> = { LDE: ['DT', 'NT', 'DE', 'EDGE'] };
 
 /** A roster player for the opening chart: position, and the staff's order of preference (higher first). */
 export interface ChartPlayer { readonly personId: number; readonly position: string; readonly rank: number }
@@ -174,8 +196,8 @@ export function openingChart(teamId: number, week: number, players: readonly Cha
   const ranked = [...players].sort((a, b) => b.rank - a.rank || a.personId - b.personId);
   const groupOf = (p: ChartPlayer) => groupOfPosition(p.position);
   const starters = new Set<number>();
-  const pick = (jobDef: depth.JobDef, used: Set<number>, avoid: ReadonlySet<number>, n: number): number[] => {
-    const prefs = PREFER[jobDef.job] ?? [];
+  const pick = (jobDef: depth.JobDef, used: Set<number>, avoid: ReadonlySet<number>, n: number, odd = false): number[] => {
+    const prefs = (odd ? ODD_PREFER[jobDef.job] : undefined) ?? PREFER[jobDef.job] ?? [];
     const order = (p: ChartPlayer) => { const i = prefs.indexOf(p.position.toUpperCase()); return i >= 0 ? i : groupOf(p) === jobDef.group ? prefs.length : prefs.length + 1; };
     const fit = ranked.filter((p) => !used.has(p.personId) && order(p) <= prefs.length);
     const pool = [...fit.filter((p) => !avoid.has(p.personId)), ...fit.filter((p) => avoid.has(p.personId))];
@@ -189,8 +211,9 @@ export function openingChart(teamId: number, week: number, players: readonly Cha
   // Offense and defense base units: starters first across the unit, then backups.
   for (const d of defs.filter((x) => x.base === undefined && depth.unitSide(x.unitId) !== 'st')) {
     const used = new Set<number>(), lists: Record<string, number[]> = {};
-    for (const job of d.jobs) { lists[job.job] = pick(job, used, none, 1); lists[job.job]!.forEach((id) => starters.add(id)); }
-    for (const job of d.jobs) lists[job.job]!.push(...pick(job, used, none, BACKUPS));
+    const odd = d.jobs.some((x) => x.job === 'NT');
+    for (const job of d.jobs) { lists[job.job] = pick(job, used, none, 1, odd); lists[job.job]!.forEach((id) => starters.add(id)); }
+    for (const job of d.jobs) lists[job.job]!.push(...pick(job, used, none, BACKUPS, odd));
     units[d.unitId] = lists;
   }
   // Packages: only the jobs the package adds; a base starter at a package job would leave his own spot empty.
