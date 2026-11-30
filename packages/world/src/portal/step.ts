@@ -265,17 +265,19 @@ function marketDay(p: Pass, c: PortalCycle, day: number): void {
   for (const t of teams) roomLeft.set(t, specOf(p.b.turnover, p.world, t).rosterLimit - (p.world.rosters.get(t)?.length ?? 0));
   const offers = new Map<number, number[]>();
   const depthToSign = param('market.depthToSign');
+  const grade$ = marketGrades(p, g, market);
   for (const t of teams) {
     const r = roomLeft.get(t)!;
     if (r <= 0) continue;
     const wanted: { id: number; grade: number }[] = [];
-    for (const e of market) {
+    for (let i = 0; i < market.length; i++) {
+      const e = market[i]!;
       if (e.fromTeamId === t) continue;
       const group = groupOf(e.position);
       if (group === null) continue;
       // PT-07: a program takes an entrant who would start in his room by its own grade (`market.depthToSign`
       // times starters); the rest of its room it leaves to the next class and walk-ons (T6.3.1).
-      const grade = g.grade(t, e.personId);
+      const grade = grade$(t, i);
       const ahead = aheadInRoom(p, t, group, grade);
       if (ahead < depthToSign * starters(group)) wanted.push({ id: e.personId, grade });
     }
@@ -299,6 +301,53 @@ function marketDay(p: Pass, c: PortalCycle, day: number): void {
     sign(p, e, best, day);
     roomLeft.set(best, (roomLeft.get(best) ?? 0) - 1);
   }
+}
+
+/**
+ * Every program's grade of every market entrant, as `g.grade` gives it, without a fresh look per pair each market
+ * day: a club's look at an entrant (its value and its weight against the prior, `filmPart`) reads only his playing
+ * block, the club's lean and the season, so it is kept for the season while the block stands; only the census
+ * prior mean is read from today's context. The grade is worked as the context works it, m0 + w * (value - m0),
+ * so it is the same number. A standard world's market looked at about a million pairs a day (profile 2026-11-30).
+ */
+function marketGrades(p: Pass, g: GradeContext, market: readonly PortalEntry[]): (teamId: number, index: number) => number {
+  if (!g.filmPart || !g.priorMean) return (t, i) => g.grade(t, market[i]!.personId);
+  const kept = marketLooksOf(p.world);
+  const rows = market.map((e) => {
+    const playing = p.world.people.get(e.personId)?.playing ?? null;
+    let row = kept.get(e.personId);
+    if (row === undefined || row.playing !== playing) { row = { playing, parts: new Map() }; kept.set(e.personId, row); }
+    return row;
+  });
+  // Today's prior mean for an entrant, by the level of the club looking (the census is per level).
+  const levelOf = new Map<number, Level>();
+  const m0s = market.map(() => new Map<Level, number>());
+  return (t, i) => {
+    const row = rows[i]!;
+    if (row.playing === null) return g.grade(t, market[i]!.personId);
+    let part = row.parts.get(t);
+    if (part === undefined) {
+      const f = g.filmPart!(t, market[i]!.personId);
+      if (f === null) return g.grade(t, market[i]!.personId);
+      part = f;
+      row.parts.set(t, part);
+    }
+    let level = levelOf.get(t);
+    if (level === undefined) { level = levelOfTeam(p.world, t); levelOf.set(t, level); }
+    let m0 = m0s[i]!.get(level);
+    if (m0 === undefined) { m0 = g.priorMean!(t, market[i]!.personId); m0s[i]!.set(level, m0); }
+    return m0 + part.w * (part.value - m0);
+  };
+}
+
+/** Market looks kept for one season, per world, by entrant (dropped when the season turns, like RAW_LOOKS). */
+const MARKET_LOOKS = new WeakMap<LiveWorld, { season: number; byPerson: Map<number, { playing: object | null; parts: Map<number, { value: number; w: number }> }> }>();
+
+function marketLooksOf(world: LiveWorld): Map<number, { playing: object | null; parts: Map<number, { value: number; w: number }> }> {
+  const season = world.date.seasonYear;
+  let s = MARKET_LOOKS.get(world);
+  if (!s || s.season !== season) { s = { season, byPerson: new Map() }; MARKET_LOOKS.set(world, s); }
+  return s.byPerson;
 }
 
 function sign(p: Pass, e: PortalEntry, teamId: number, day: number): void {
