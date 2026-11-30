@@ -61,11 +61,33 @@ describe('record book (X3.4.1)', () => {
       if (!id.startsWith('coach_')) { const prev = byBook.get(key); if (prev !== undefined) expect(value).toBeGreaterThan(prev); byBook.set(key, value); }
     }
     expect(sets.length).toBeGreaterThan(0);
-    for (const list of Object.values(state.books)) {
+    const gameBooks = new Set(records.RECORDS_CONTENT.records.filter((d) => d.scope === 'game' || d.scope === 'postseason_game').map((d) => d.id));
+    for (const [key, list] of Object.entries(state.books)) {
       expect(list.length).toBeGreaterThan(0);
       for (let i = 1; i < list.length; i++) expect(list[i - 1]!.value).toBeGreaterThanOrEqual(list[i]!.value);
-      expect(list.length).toBeLessThanOrEqual(records.param('book.listLength') + list.filter((e) => e.value === list[list.length - 1]!.value).length);
+      // Single-game books keep every game (no caps); season and coach books keep the top list and its ties.
+      if (!gameBooks.has(key.split('|')[0]!)) expect(list.length).toBeLessThanOrEqual(records.param('book.listLength') + list.filter((e) => e.value === list[list.length - 1]!.value).length);
     }
+  });
+
+  it('a single-game book holds every game played, ranked, never cut', () => {
+    const book = state.books[records.bookKey('team_margin_game', 'competition', w.competitions[0]!.id)]!;
+    const key = (e: records.Entry) => `${e.season}:${e.gameId}:${e.teamId}`;
+    expect(new Set(book.map(key)).size).toBe(book.length);
+    // One entry per team per regular-season game of the competition: the sum of its teams' season games.
+    const played = rows.filter((e) => e.type === records.TEAM_SEASON && e.competitionId === w.competitions[0]!.id).reduce((n, e) => n + Number(e.payload['games']), 0);
+    expect(book.length).toBe(played);
+    expect(book.length).toBeGreaterThan(records.param('book.listLength'));
+    const sorted = [...book].sort((a, b) => b.value - a.value || a.season - b.season || (a.gameId ?? 0) - (b.gameId ?? 0) || a.holder - b.holder);
+    expect(book).toEqual(sorted);
+  });
+
+  it('an uncapped book ranks like the capped sort and reports a new mark', () => {
+    const s = records.emptyRecords();
+    const vals = [5, 9, 5, 12, 9, 1];
+    const prev = vals.map((v, i) => records.enter(s, 'u', { holder: i + 1, value: v, season: 2000, gameId: i, teamId: 1 }, Infinity));
+    expect(prev).toEqual([null, 5, undefined, 9, undefined, undefined]);
+    expect(s.books['u']!.map((e) => e.holder)).toEqual([4, 2, 5, 1, 3, 6]);
   });
 
   it('a league record later than the first season is rarer than in the first (books start empty)', () => {

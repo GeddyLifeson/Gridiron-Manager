@@ -252,7 +252,7 @@ function recordsOfWorld(w: loop.LiveWorld, parts: WorldParts, competitionId: num
     const coach = def.scope === 'coach_career';
     const key = coach ? (comp ? worldRecords.bookKey(def.id, 'level', comp.level) : null) : (competitionId !== null ? worldRecords.bookKey(def.id, 'competition', competitionId) : null);
     // Season and coach-career lists come whole from the season lines (no cut, masterclaude "no caps");
-    // game lists can only come from the run's books, which are all the run keeps of single games.
+    // game lists come from the run's game books, which keep every game played (never cut, ranked).
     const entries = fromLines(def.id) ?? (key ? state.books[key] ?? [] : []);
     const holderKind = coach ? 'person' as const : 'team' as const;
     const rows = rankRows(entries.map((e) => ({ holderId: e.holder, value: e.value, teamId: e.teamId, seasonYear: e.season, gameId: e.gameId, imported: false })), entries.length)
