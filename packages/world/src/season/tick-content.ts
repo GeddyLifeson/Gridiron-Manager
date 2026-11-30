@@ -497,6 +497,39 @@ export function meshPoint(qb: { px: number; py: number }, back: { px: number; py
 }
 
 /** The quarterback's play from the starter quarterback slot (J7 inputs). Team slots are the fixed order. */
+/** QB read names (content `read` param) that are a high-low on one defender (F6 coverage read). */
+const KEY_DEFENDER_READS: ReadonlySet<string> = new Set(['flatDefender', 'curlFlatDefenderHighToLow', 'cornerOrFlatDefenderHighToLow', 'hookDefenderHighToLow']);
+/** A coverage read's defender before the defense is known; `withKeyDefender` replaces it. */
+const KEY_PENDING = -1;
+
+/**
+ * Names the defender a coverage read keys (J7.2.1 step 4): of the defenders who line up to cover (not rushing, not a
+ * deep-zone player by his depth and assignment), the one nearest the spot between the underneath route's landmark and
+ * the high route's break. The quarterback finds him from the alignment before the snap; whether he reads his movement
+ * right is the stage's recognition draw. A read with nobody to key falls back to the two receivers in turn.
+ * Assumption: pre-snap shell identification of the key is not modelled beyond this nearest-defender rule.
+ */
+function withKeyDefender(qb: QbPlay, D: readonly Assignment[]): QbPlay {
+  if (!qb.reads.some((r) => r.kind === 'coverageKey' && r.keySlot === KEY_PENDING)) return qb;
+  const fix = (r: QbRead): QbRead[] => {
+    if (r.kind !== 'coverageKey' || r.keySlot !== KEY_PENDING || !r.ifDrives) return [r];
+    const lo = r.target.route[r.target.route.length - 1], hb = r.ifDrives.route[r.ifDrives.breakIndex >= 0 ? r.ifDrives.breakIndex : r.ifDrives.route.length - 1];
+    let best = -1, bestD = Infinity;
+    if (lo && hb) {
+      const mx = (lo.px + hb.px) / 2, my = (lo.py + hb.py) / 2;
+      D.forEach((a, i) => {
+        const t = a.behavior.type;
+        if (t === 'passRush' || t === 'deepZone' || t === 'blitz') return;
+        const ex = a.preSnap.align.px - mx, ey = a.preSnap.align.py - my, d = Math.sqrt(ex * ex + ey * ey);
+        if (d < bestD) { bestD = d; best = i; }
+      });
+    }
+    if (best < 0) return [{ kind: 'receiver', target: r.target, priorValue: r.priorValue }, { kind: 'receiver', target: r.ifDrives, priorValue: r.priorValue - 0.05 }];
+    return [{ ...r, keySlot: SLOTS_PER_TEAM + best }];
+  };
+  return { ...qb, reads: qb.reads.flatMap(fix), ...(qb.correctedReads ? { correctedReads: qb.correctedReads.flatMap(fix) } : {}) };
+}
+
 function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf: (role: string) => number): QbPlay | null {
   const qbSlot = O.findIndex((a) => a.behavior.type === 'quarterback');
   if (qbSlot < 0) return null;
@@ -524,7 +557,20 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
   // past the line, or to the check route.
   const only = q.behavior.params['read'] === 'back' ? ordered.filter((x) => x.s === backSlot)
     : def.kind === 'screen' && keyed.length > 0 ? ordered.filter((x) => keyed.includes(x.s)) : [];
-  const reads: QbRead[] = (only.length > 0 ? only : ordered).map((x, i) => ({ kind: 'receiver', target: tickResolver.qbTargetOf(x.s, x.a), priorValue: Math.max(0.1, 0.6 - 0.1 * i) }));
+  // F6 coverage read (J7.2.1 step 4): a high-low on one defender ("read the flat defender", "high to low on the
+  // curl-flat defender") is one look at that defender, not two receiver reads in turn. Read in turn, he stared at the
+  // flat for most of a second and first judged the slant 22-30 yards deep (slant-flat slant int 24%). The first two
+  // keyed receivers are the pair: the shallower is thrown when the key sinks or sits, the deeper when he drives.
+  // The defender is named in `setup` once the defense is aligned (`withKeyDefender`).
+  const pair = only.length === 0 && KEY_DEFENDER_READS.has(String(q.behavior.params['read'])) && keyed.length >= 2
+    ? keyed.slice(0, 2).map((s) => ordered.find((x) => x.s === s)).filter((x) => x !== undefined) : [];
+  const keyRead: QbRead[] = [];
+  if (pair.length === 2) {
+    const [lo, hi] = depthOf(pair[0]!.a) <= depthOf(pair[1]!.a) ? [pair[0]!, pair[1]!] : [pair[1]!, pair[0]!];
+    keyRead.push({ kind: 'coverageKey', target: tickResolver.qbTargetOf(lo.s, lo.a), ifDrives: tickResolver.qbTargetOf(hi.s, hi.a), keySlot: KEY_PENDING, priorValue: 0.6 });
+  }
+  const rest = (only.length > 0 ? only : ordered).filter((x) => !pair.includes(x));
+  const reads: QbRead[] = [...keyRead, ...rest.map((x, i): QbRead => ({ kind: 'receiver', target: tickResolver.qbTargetOf(x.s, x.a), priorValue: Math.max(0.1, 0.6 - 0.1 * (i + pair.length)) }))];
   const eligible = routes.map((x) => x.s);
   const base = qbModule.basePlay(qbSlot, dropOf(q.behavior.params['drop'], def.shotgun), reads);
   const pocket = { leftPy: O[0]!.preSnap.align.py, rightPy: O[4]!.preSnap.align.py };
@@ -813,6 +859,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         O = u.O; D = u.D; phase = 'scrimmage_kick';
         if (o.unit === 'return') carrier = { returnPlan: { side: 'middle', fairCatchAllowed: true, ...(s.kickKind === 'punt' ? { letGoInsideYd: PUNT_LET_GO_INSIDE_YD } : s.kickKind === 'kickoff' ? { downInEndZoneYd: KICKOFF_DOWN_IN_END_ZONE_YD } : {}) } };
       }
+      if (qb !== null) qb = withKeyDefender(qb, D);
       const qbSlot = qb === null ? -1 : qb.qbSlot;
       keysFor = { O, qbSlot };
       const defCalls = s.unit === 'offense' && o.unit === 'defense' ? presnapCalls.of(o.callContentId ?? o.coverageFamily, o.coverageFamily, D, O, qbSlot, input.rules) : null;
