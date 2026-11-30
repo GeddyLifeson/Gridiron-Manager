@@ -212,7 +212,20 @@ async function crawlControls(p: Page, hub: string, id: string, errors: string[])
     if (c.disabled) { res.push({ label, kind, verdict: 'skip', note: 'disabled' }); continue; }
     if (FLOW_CONTROL.test(c.label)) { res.push({ label, kind, verdict: 'skip', note: 'career flow control: tested in the season flow' }); continue; }
     if (!(await goScreen(p, hub, id))) { res.push({ label, kind, verdict: 'fail', note: 'could not return to the screen' }); break; }
-    const el = p.locator('main button, main select, main input, main textarea, main a[href]').nth(i);
+    // Find the control again by tag and label (an earlier click, such as a theme change, can shift the indexes).
+    const find = async (): Promise<number> => {
+      const nowList = await describe();
+      return nowList[i] && `${nowList[i]!.tag}:${nowList[i]!.label}` === key ? i
+        : nowList.findIndex((x, k) => `${x.tag}:${x.label}` === key && nowList.slice(0, k + 1).filter((y) => `${y.tag}:${y.label}` === key).length === n);
+    };
+    let at = await find();
+    if (at < 0 && id !== 'office.today') {
+      // A tab or filter clicked earlier can hide it: leave the screen and come back to start from its first view.
+      await goScreen(p, 'office', 'office.today');
+      if (await goScreen(p, hub, id)) at = await find();
+    }
+    if (at < 0) { res.push({ label, kind, verdict: 'warn', note: 'control gone after re-render' }); continue; }
+    const el = p.locator('main button, main select, main input, main textarea, main a[href]').nth(at);
     if (!(await el.count())) { res.push({ label, kind, verdict: 'warn', note: 'control gone after re-render' }); continue; }
     const before = await snapshot(p);
     const errN = errors.length;
@@ -225,14 +238,10 @@ async function crawlControls(p: Page, hub: string, id: string, errors: string[])
       } else if (c.tag === 'input' && (c.type === 'checkbox' || c.type === 'radio')) {
         await el.click({ timeout: 3000 });
       } else if (c.tag === 'input' && c.type === 'range') {
-        // A slider cannot be typed into: move it to its other end through the value setter React listens to.
-        await el.evaluate((n) => {
-          const r = n as HTMLInputElement;
-          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
-          set.call(r, r.value === r.max ? r.min : r.max);
-          r.dispatchEvent(new Event('input', { bubbles: true }));
-          r.dispatchEvent(new Event('change', { bubbles: true }));
-        });
+        // A slider cannot be typed into: move it to its other end with the keyboard, as a user would.
+        await el.focus({ timeout: 3000 });
+        const atMax = await el.evaluate((n) => (n as HTMLInputElement).value === (n as HTMLInputElement).max);
+        await el.press(atMax ? 'Home' : 'End');
       } else if (c.tag === 'input' || c.tag === 'textarea') {
         await el.fill(c.type === 'number' ? '3' : 'ct', { timeout: 3000 });
         await el.press('Enter').catch(() => undefined);
