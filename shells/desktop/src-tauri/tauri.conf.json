@@ -8,7 +8,7 @@
     "devUrl": "http://localhost:5173"
   },
   "app": {
-    "windows": [{ "label": "main", "title": "Gridiron Manager", "width": 1100, "height": 820, "minWidth": 800, "minHeight": 600 }],
+    "windows": [{ "label": "main", "title": "Gridiron Manager", "width": 1100, "height": 820, "minWidth": 800, "minHeight": 600, "additionalBrowserArgs": "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --js-flags=--max-semi-space-size=64" }],
     "security": {
       "csp": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' ipc: http://ipc.localhost"
     }
