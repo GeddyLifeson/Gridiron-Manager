@@ -2,7 +2,7 @@
 // and a goal-line run (F4.4, F4.7, F6.8, F2). All drawn to the right. Sources: research/scheme-sources/
 // deferred-plays-and-packages.md and run-schemes-and-fronts.md through the ids in sources-more.ts and sources.ts.
 import type { PlayDef, Slot } from '../starter/types.ts';
-import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, ROUTE_DEPTH, act, clause, cut, not, protect, route, settle, slot, test, through, type Basis } from './kit.ts';
+import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, QUICK_GUN_DROP, ROUTE_DEPTH, act, clause, cut, not, protect, route, settle, slot, test, through, type Basis } from './kit.ts';
 
 const blockMan = (text: string, type: 'base' | 'reach' | 'down' | 'kickOut' | 'cutOff' | 'combo' | 'lead' = 'base') => clause(text, test('defenderOn', { where: 'me' }), [act('block', { target: 'nearestDefender', type })]);
 const climb = (text: string) => clause(text, test('timeGt', { s: 0 }), [act('climb')]);
@@ -174,7 +174,7 @@ function emptyStick(): PlayDef {
   const c = 'emptyStick';
   return mk('quick_empty_stick', 'Empty Stick', 'quick_pass', F, true, '11', null, 'complement', [
     ...OL.map((r) => slot(F, r, { ...protect(c), calls: ['pointMike'] })),
-    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop: 'threeStepFromGun', read: 'flatDefender', hot: 'role:X' }, concept: c, load: 2, keys: ['role:H'], gaze: 'key',
+    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop: 'oneStepFromGun', read: 'flatDefender', hot: 'role:X' }, concept: c, load: 2, keys: ['role:H'], gaze: 'key',
       rules: [clause('More rushers than blockers: throw hot to the outside receiver', test('rushersVsBlockers'), [act('continue')]), clause('Flat defender sits on the stick: throw the flat', test('inZone', { target: 'role:Y' }), [act('continue')])] }),
     slot(F, 'H', route(c, [through(4.5, 6.5), settle(5, 7.5)])),
     slot(F, 'Y', route(c, [through(0.5, 15), settle(2, 18)])),
@@ -186,7 +186,7 @@ function emptyStick(): PlayDef {
     { claim: 'Stick is a standard empty concept (with mesh, spacing, shallow and the quarterback draw)', status: '1 of 3', sources: ['cfbtrack-empty'] },
     { claim: 'Stick: tight end or inside receiver runs about 5 yd and sits, a receiver to the flat, outside clears, quarterback reads the flat defender', status: 'Verified', sources: ['campbell-stick', 'sampath-stick', 'weeklyspiral', 'corrill-stick'] },
     { claim: 'The two-receiver side (slant and hitch) is a design value', status: 'Assumption', sources: [] },
-    ROUTE_DEPTH, DESIGN_VALUES]);
+    ROUTE_DEPTH, QUICK_GUN_DROP, DESIGN_VALUES]);
 }
 
 // ---- Goal-line power -----------------------------------------------------------------------------

@@ -30,6 +30,8 @@ export const RIGHT_OF: Readonly<Record<string, string>> = { LT: 'LG', LG: 'C', C
 /** Claims every play shares. */
 export const DESIGN_VALUES: Basis = { claim: 'Splits, backfield depths and path end points that no source states are design values', status: 'Assumption', sources: [] };
 export const ROUTE_DEPTH: Basis = { claim: 'A route is a stem and a break described by depth and angle; the tree numbers are labels (odd out, even in is the common default, not universal)', status: 'Verified', sources: ['bowen-route-tree', 'haddad-routes', 'campbell-routes', 'lieberman'] };
+/** Quick game from the gun: one step (or a hip turn) and throw; three steps is the under-centre drop. */
+export const QUICK_GUN_DROP: Basis = { claim: 'Quick-game concepts from the gun take a one-step drop (or a hip turn and throw); the three-step drop is from under centre', status: 'Verified', sources: ['klatt-quickgame', 'haddad-quickfootwork', 'pff-dropdepth', 'kratzer-quickgame'] };
 export const ZONE_RULE: Basis = { claim: 'Zone rule: a covered lineman blocks the man on him, an uncovered one works with a neighbour to the linebacker', status: 'Verified', sources: ['gibbs-zone', 'hovorka-iz', 'hk-iz'] };
 export const NUMBERED_FROM_SIDELINE: Basis = { claim: 'Receivers are numbered 1, 2, 3 from the sideline in', status: 'Verified', sources: ['campbell-routes', 'haddad-routes', 'drinkall', 'lieberman'] };
 

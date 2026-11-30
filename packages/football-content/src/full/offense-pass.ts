@@ -1,7 +1,7 @@
 // Dropback and quick-game passes of the full set (F6, G1). All drawn to the right (G1.4.2). Route depths come from
 // the sources in research/scheme-sources/pass-concepts-and-reads.md; where sources disagree the basis says Conflict.
 import type { PlayDef, Slot } from '../starter/types.ts';
-import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, ROUTE_DEPTH, act, clause, cut, protect, route, settle, slot, test, through, type Basis, checkRelease } from './kit.ts';
+import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, QUICK_GUN_DROP, ROUTE_DEPTH, act, clause, cut, protect, route, settle, slot, test, through, type Basis, checkRelease } from './kit.ts';
 
 const lineProtect = (F: string, c: string): Slot[] => OL.map((r) => slot(F, r, protect(c)));
 const qb = (F: string, c: string, drop: string, read: string, keys: string[], extra: Record<string, string | number | boolean> = {}, load = 1.5): Slot =>
@@ -58,7 +58,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
 
   pass('pass_smash', 'Smash Right', 'quick_pass', G2, true, '11', 'base', [
     ...lineProtect(G2, 'smash'),
-    qb(G2, 'smash', 'threeStepFromGun', 'cornerOrFlatDefenderHighToLow', ['role:Z', 'role:Y']),
+    qb(G2, 'smash', 'oneStepFromGun', 'cornerOrFlatDefenderHighToLow', ['role:Z', 'role:Y']),
     slot(G2, 'Z', route('smash', [through(6, 17), settle(5, 17)], { params: { route: 'hitch' } })),
     slot(G2, 'Y', route('smash', [through(9, 8.5), cut(13, 14)], { params: { route: 'corner' } })),
     slot(G2, 'X', route('smash', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
@@ -68,7 +68,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
     { claim: 'Smash: outside hitch, inside corner, high-low on the corner or flat defender in two-deep', status: 'Verified', sources: ['campbell-smash', 'weeklyspiral-smash', 'glazier-smash', 'wilhite-smash'] },
     { claim: 'Hitch depth: 5 yd (Campbell) or 6 yd (Weekly Spiral); corner at 10 to 12 yd', status: 'Conflict', sources: ['campbell-smash', 'weeklyspiral-smash'] },
     { claim: 'Against three-deep: whether the corner sinks and the hitch opens, the sources disagree', status: 'Conflict', sources: ['campbell-smash', 'weeklyspiral-smash', 'glazier-smash'] },
-    NUMBERED_FROM_SIDELINE, ROUTE_DEPTH, DESIGN_VALUES]),
+    NUMBERED_FROM_SIDELINE, ROUTE_DEPTH, QUICK_GUN_DROP, DESIGN_VALUES]),
 
   pass('pass_sail', 'Sail Right', 'dropback_pass', G2, true, '11', 'complement', [
     ...lineProtect(G2, 'sail'),

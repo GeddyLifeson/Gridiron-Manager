@@ -49,6 +49,10 @@ export const SOURCES: readonly Source[] = [
   s('haddad-sprintout', 'haddad', 'Chris Haddad, vIQtory Sports, "Running Sprint Out and Naked Bootleg Play Action In Football," 2020-12-15', 'https://www.viqtorysports.com/running-sprint-out-and-naked-play-action/', 'primary'),
   s('peters-fourvert', 'peters', 'Bobby Peters, "Todd Monken\'s Four Vertical concept," Alert the Post, 2026-05-13', 'https://alertthepost.substack.com/p/todd-monkens-four-vertical-concept', 'secondary'),
   s('peters-deepcross', 'peters', 'Bobby Peters, "How Kyle Shanahan\'s deep cross concept works," USA Football, 2018-04-23', 'https://blogs.usafootball.com/blog/6053/how-kyle-shanahan-s-deep-cross-concept-works', 'secondary'),
+  // Quick-game drop from the gun (run stuff rate part 18): one step, against three steps under centre.
+  s('haddad-quickfootwork', 'haddad', 'Chris Haddad, vIQtory Sports, "How To Coach Quick Game Footwork"', 'https://www.viqtorysports.com/how-to-coach-quick-game-footwork/', 'primary'),
+  s('pff-dropdepth', 'pff', 'PFF, "QBs in Focus: Drop-back Depth," 2014', 'https://www.pff.com/news/qbs-in-focus-drop-back-depth', 'secondary'),
+  s('kratzer-quickgame', 'kratzer', 'Dan Kratzer, "The Quick Passing Game," Gridiron Strategies, 2014', 'https://gridironstrategies.com/article/the-quick-passing-game-2', 'primary'),
   s('bowen-slantflat', 'bowen', 'Matt Bowen, "Drawing up the slant/flat vs Cover 2," National Football Post', 'https://www.nationalfootballpost.com/drawing-up-the-slantflat-vs-cover-2', 'primary'),
   s('leister-fourverts', 'leister', 'Brendan Leister, "Podcast Review: AJ Smith talks all things about 4 Verticals," USA Football, 2019-06-27', 'https://blogs.usafootball.com/blog/7368/podcast-review-aj-smith-talks-all-things-about-4-verticals', 'secondary'),
   s('sampath-stick', 'sampath', 'Kaushik Sampath, "Stanford Film Study: Stick concept," The Stanford Daily, 2022-10-03', 'https://stanforddaily.com/2022/10/03/stanford-film-study-stick-concept/', 'secondary'),

@@ -2,7 +2,7 @@
 // All drawn to the right (G1.4.2). Sources: research/scheme-sources/pass-concepts-and-reads.md (Y-cross, spacing,
 // levels) and play-action-screens-rpo.md (now screen, stick RPO); ids in sources.ts and sources-book.ts.
 import type { PlayDef, Slot } from '../starter/types.ts';
-import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, RIGHT_OF, ROUTE_DEPTH, ZONE_RULE, act, clause, cut, not, protect, route, settle, slot, test, through, type Basis, type OLRole, checkRelease } from './kit.ts';
+import { DESIGN_VALUES, NUMBERED_FROM_SIDELINE, OL, QUICK_GUN_DROP, RIGHT_OF, ROUTE_DEPTH, ZONE_RULE, act, clause, cut, not, protect, route, settle, slot, test, through, type Basis, type OLRole, checkRelease } from './kit.ts';
 
 const G2 = 'gun_2x2_11';
 const TR = 'gun_trips_right_11';
@@ -36,7 +36,7 @@ export const BOOK_PLAYS: readonly PlayDef[] = [
   // ---- Spacing: five receivers across the field at quick-game depth ----
   mk('quick_spacing', 'Spacing Right', 'quick_pass', TR, null, 'base', [
     ...lineProtect(TR, 'spacing'),
-    qb(TR, 'spacing', 'threeStepFromGun', 'oneOnOneThenInOut', ['role:Y', 'role:H', 'role:Z'], 1.5),
+    qb(TR, 'spacing', 'oneStepFromGun', 'oneOnOneThenInOut', ['role:Y', 'role:H', 'role:Z'], 1.5),
     slot(TR, 'Z', route('spacing', [through(5, 17), settle(5, 16)], { params: { route: 'hitch' } })),
     slot(TR, 'H', route('spacing', [through(5, 11), settle(5.5, 10.5)], { params: { route: 'sit' } })),
     slot(TR, 'Y', route('spacing', [through(1, 5), settle(2, 3)], { params: { route: 'flatIn' } })),
@@ -46,7 +46,7 @@ export const BOOK_PLAYS: readonly PlayDef[] = [
     { claim: 'Spacing: a horizontal stretch of the flat and hook defenders in zone, in quick-game timing', status: 'Verified', sources: ['stein-spacing', 'zitnik-spacing', 'bowen-combos'] },
     { claim: 'Spacing read: full field, in-out or out-in, one-on-one first', status: '2 of 3', sources: ['stein-spacing', 'zitnik-spacing'] },
     { claim: 'Spacing routes at 4 to 6 yd; receivers 6 to 8 yd apart sideways', status: '1 of 3', sources: ['zitnik-spacing'] },
-    NUMBERED_FROM_SIDELINE, ROUTE_DEPTH, DESIGN_VALUES]),
+    NUMBERED_FROM_SIDELINE, ROUTE_DEPTH, QUICK_GUN_DROP, DESIGN_VALUES]),
 
   // ---- Levels: an in-breaker under a deeper dig, high-low on the hook defender ----
   mk('pass_levels', 'Levels Right', 'dropback_pass', G2, null, 'complement', [
