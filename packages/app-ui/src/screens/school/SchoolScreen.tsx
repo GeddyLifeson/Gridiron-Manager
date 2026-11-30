@@ -22,7 +22,7 @@ export function parseTab(v: unknown): SchoolTab {
 const counts = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ');
 
 /** An id in words (a term or status id with no title of its own). */
-const spaced = (id: string): string => id.replace(/[._]+/g, ' ');
+const spaced = (id: string): string => id.replace(/^term\./, '').replace(/[._-]+/g, ' ');
 
 function Course({ course, titles, onOpenLesson }: { course: MapCourse; titles?: ReadonlyMap<string, string>; onOpenLesson?: (id: string) => void }) {
   return (
@@ -92,29 +92,29 @@ function Drills({ d, kneel, onKneel }: { d: DrillsData; kneel?: KneelDrill; onKn
   );
 }
 
-export function WorkOn({ card, onOpenLesson }: { card: WorkOnCard | null; onOpenLesson?: (id: string) => void }) {
+export function WorkOn({ card, titles, onOpenLesson }: { card: WorkOnCard | null; titles?: ReadonlyMap<string, string>; onOpenLesson?: (id: string) => void }) {
   if (!card) return <section className="gm-school-workon"><h3>{st('school.work_on')}</h3><p>{st('school.work_on.none')}</p></section>;
   return (
     <section className="gm-school-workon" data-bucket={card.bucket}>
       <h3>{st('school.work_on')}</h3>
       <p>{st('school.work_on.evidence', { games: card.games, decisions: card.decisions, type: card.decisionType.replace(/_/g, ' '), chosen: counts(card.chosen), favoured: counts(card.modelFavoured) })}</p>
       <p>{st('school.work_on.cost', { pts: (card.costPerGame * 100).toFixed(1) })}</p>
-      {card.lesson && <button type="button" onClick={() => onOpenLesson?.(card.lesson!)}>{st('school.work_on.lesson', { lesson: spaced(card.lesson) })}</button>}
+      {card.lesson && <button type="button" onClick={() => onOpenLesson?.(card.lesson!)}>{st('school.work_on.lesson', { lesson: titles?.get(card.lesson) ?? spaced(card.lesson) })}</button>}
       {card.drill && <p>{st('school.work_on.drill', { drill: st(`school.drill.${card.drill}`) })}</p>}
     </section>
   );
 }
 
-function Development({ dev, current, onOpenLesson }: { dev: DevelopmentPage; current: WorkOnCard | null; onOpenLesson?: (id: string) => void }) {
+function Development({ dev, current, titles, onOpenLesson }: { dev: DevelopmentPage; current: WorkOnCard | null; titles?: ReadonlyMap<string, string>; onOpenLesson?: (id: string) => void }) {
   return (
     <div className="gm-school-development">
-      <WorkOn card={current} onOpenLesson={onOpenLesson} />
+      <WorkOn card={current} titles={titles} onOpenLesson={onOpenLesson} />
       <ul className="gm-school-patterns">
         {dev.patterns.map((e) => <li key={`${e.card.bucket}-${e.shownAfterGame}`} data-status={e.status}>{spaced(e.card.bucket)}: {st(`school.improvement.${e.status}`)}</li>)}
       </ul>
       {dev.offers.length > 0 && (
         <section><h3>{st('school.offers')}</h3>
-          <ul>{dev.offers.map((o) => <li key={o.duty}>{st('school.offer', { duty: spaced(o.duty), lessons: o.lessons.map(spaced).join(', ') })}</li>)}</ul>
+          <ul>{dev.offers.map((o) => <li key={o.duty}>{st('school.offer', { duty: o.duty, lessons: o.lessons.map((id) => titles?.get(id) ?? spaced(id)).join(', ') })}</li>)}</ul>
         </section>
       )}
     </div>
@@ -140,7 +140,7 @@ export function SchoolScreen({ tab, data, onTab, onOpenLesson, onKneel }: School
       <p className="gm-school-progress">{st('school.progress', { passed: data.map.passed, total: data.map.total, mastered: data.map.mastered })}</p>
       {tab === 'lessons' && data.map.courses.map((c) => <Course key={c.id} course={c} titles={lessonTitles} onOpenLesson={onOpenLesson} />)}
       {tab === 'drills' && <Drills d={data.drills} kneel={data.kneel} onKneel={onKneel} />}
-      {tab === 'development' && <Development dev={data.development} current={data.current} onOpenLesson={onOpenLesson} />}
+      {tab === 'development' && <Development dev={data.development} current={data.current} titles={lessonTitles} onOpenLesson={onOpenLesson} />}
       <p className="gm-school-note">{st('school.no_benefit')}</p>
     </div>
   );
