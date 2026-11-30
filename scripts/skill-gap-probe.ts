@@ -4,6 +4,7 @@
 //   attr=<regex>   only the matching attributes take issA and issB; the rest sit at base (default 50)
 //   not=<regex>    every attribute takes issA and issB except the matching ones, which sit at base
 //   base=<iss>     the level of the attributes held equal
+//   hold=<A>,<B>   each quarterback's ball-holding habit (tendency ball_hold, 0-100, absent 50)
 //   slot=<unit>:<i>  attr= applies only to these team slots, comma separated (offense:5 is the quarterback)
 //   <param>=<n>    any name with a dot is a parameter override, for example contest.passBlock.skillGain=0.1
 //   procs=<n>     split the games over n child processes (same seeds as one process, so results are identical)
@@ -82,6 +83,8 @@ for (let i = i0; i < i1; i++) {
   // alternate home side so home edge cancels
   const flip = i % 2 === 1;
   const A = team(flip ? 1 : 0, Number(a)), B = team(flip ? 0 : 1, Number(b));
+  // hold=<A>,<B>: each quarterback's ball-holding habit (tendency ball_hold, 0-100; absent = 50).
+  if (opt.hold) { const [ha, hb] = opt.hold.split(',').map(Number); for (const [tm, h] of [[A, ha], [B, hb]] as const) tm.players.find((x: any) => x.playerId === tm.depth.offense[5]).tendencies = { ball_hold: h }; }
   const inp = { ...core.input(i, seed), teams: flip ? [B, A] : [A, B] } as any;
   const res: any = core.simulate(inp);
   const sc = res.final?.score ?? res.score ?? res.result?.score;

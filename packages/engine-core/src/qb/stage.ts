@@ -25,7 +25,7 @@ import { BLOCKING, COVERING, READING, RUSHING, opposingElevenZ, opposingZ, ownEl
 import {
   accuracySdYd, anticipationEarlyS, blindsideFeelChance, clip, depthBand, dropDepthYd, eyesDownfieldChance, falsePressureChance, freePlaySeenChance,
   hotSeenChance, interceptionCeiling, keyReadChance, knowsGroundingChance, maxBallSpeedYps, meshFumbleChance, meshReadChance, platformMultiplier, pumpFakeChance, readTimeS, releaseTimeS,
-  riskOffsetEp, riskyDumpChance, scrambleChance, separationSdYd, setTimeS, throwThresholdEp, type Platform,
+  holdMultiplier, riskOffsetEp, riskyDumpChance, scrambleChance, separationSdYd, setTimeS, throwThresholdEp, type Platform,
 } from './formulas.ts';
 import { TRAJECTORIES, judgeTarget, newEstimate, standInValue, walkRoute, type Estimate, type JudgeContext, type Trajectory } from './judge.ts';
 import { qbParams, type QbParams } from './params.ts';
@@ -240,7 +240,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
   // Grades as z, resolved once per play.
   let zFoot = 0, zProc = 0, zCov = 0, zBlitz = 0, zPocket = 0, zComposure = 0, zScramble = 0, zCod = 0, zRelease = 0, zArm = 0;
   let zAccShort = 0, zAccMid = 0, zAccDeep = 0, zMove = 0, zUnderPressure = 0, zAnt = 0, zMeshRead = 0, zFi = 0, zHandling = 0, decisionRisk = 50, composure = 50;
-  let tReadS = 0, earlyS = 0, releaseS = 0, vBall = 0, riskOffset = 0, intCeil = 0, gustMult = 1, wet = false;
+  let tReadS = 0, earlyS = 0, releaseS = 0, vBall = 0, riskOffset = 0, zHold = 0, holdMult = 1, intCeil = 0, gustMult = 1, wet = false;
   let oneScore = 0, groundingExists = true, leftPy = 0, rightPy = 0;
   // Per-play state.
   let phase = WAIT, level = NONE, everHad = false, gotBallT = 0, tSet = 0, launchPx = 0, launchPy = 0, setPx: number | null = null, setPy: number | null = null;
@@ -310,6 +310,8 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     const vArm = maxBallSpeedYps(zArm, p);
     vBall = maxBallSpeedYps(zArm, p, zEleven);
     riskOffset = riskOffsetEp(decisionRisk, play.instructions.risk, p);
+    // His habit of waiting for a play (optional tendency, 50 when absent): a habit, not a skill, so never opposed.
+    zHold = issToZ(ballHoldTendency(info.player as { readonly tendencies?: Readonly<Record<string, number>> })); holdMult = holdMultiplier(zHold, p);
     wet = w.environment.precip !== 'none' || w.environment.derived.grip < 1;
     gustMult = gustAimMultiplier(w.environment, bp['wind.gustAimGain']!);
     const half = p['pocket.defaultHalfWidthYd'];
@@ -773,7 +775,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     // On a free play an incompletion costs nothing: the penalty is there to take.
     if (freeSeen) { const inc = 1 - out.pHat - out.iHat; if (inc > 0) out.v += inc * p['value.incompleteCostEp']; }
     if (freeSeen && i === deepestRead) out.v += p['freePlay.deepBonusEp'];
-    return throwThresholdEp(baseOf(i), riskOffset, t - tSet, pressureNear, p);
+    return throwThresholdEp(baseOf(i), riskOffset, t - tSet, pressureNear, p, holdMult);
   }
 
   function exhausted(w: TickWorld, v: PerceivedView, t: number): void {
@@ -874,7 +876,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     // Throwing it away costs the down, the same cost every aimed throw is charged for an incompletion. Scored without
     // it the throwaway outranked moving in the pocket and escaping, and half of all answers with no throw on were
     // throwaways (11% of dropbacks; charted throwaways are 3.5 to 3.6% of dropbacks, FTN 2023 and 2024).
-    if ((legal !== 0 || dump) && !options.test?.noThrow) { scores.push((p['resp.throwAwayEp'] - p['value.incompleteCostEp']) / temp); which.push(3); }
+    if ((legal !== 0 || dump) && !options.test?.noThrow) { scores.push((p['resp.throwAwayEp'] - p['hold.throwAwayPerZEp'] * zHold - p['value.incompleteCostEp']) / temp); which.push(3); }
     // A second answer with neither a throw nor a throwaway on is no answer: he keeps moving.
     if (again && scores.length === 0) return;
     scores.push((p['resp.sackEp'] + (play.instructions.protectBall ? p['resp.protectBallEp'] : 0)) / temp); which.push(4);
@@ -1346,4 +1348,9 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     notes: () => noteLog,
     track: () => ({ phase: trackPhase, look: trackLook, pressure: trackPressure, ticks: ticksTracked }),
   };
+}
+
+/** The passer's ball-holding habit on the 0-100 tendency scale; 50 for a player record that has none (older saves). */
+function ballHoldTendency(player: { readonly tendencies?: Readonly<Record<string, number>> | undefined }): number {
+  return player.tendencies?.['ball_hold'] ?? 50;
 }

@@ -20,6 +20,7 @@ const EST = 'J7.3.1 acceptance (estimate error falls with coverage reading)';
 const RATES = 'J15 interception, sack, scramble and throwaway rates, fitted together (J7.3.2, J7.4.2)';
 const HOT = 'J7.3.3 acceptance (ball out under 1.8 s on 90% of recognised hot throws)';
 const SACK = 'J7.4.1 acceptance; J15 sack rate and strip-sack share';
+const HOLD = 'passer sack rate true sd net of quality about 1.4 pts (qb_sack_quality.py, 1 of 3); air yards r +0.25';
 const SCR = 'J15 scramble rate 4.9% of dropbacks (1 of 3); J7.5.1 acceptance';
 const GRD = 'J15 grounding flags per game 0.16 (1 of 3); J7.5.2 acceptance';
 const ARM = 'J7.6.1 acceptance; open question: sourced ball velocity (R3)';
@@ -168,6 +169,16 @@ const ROWS = [
   // lets it go as early as he did before.
   ['risk.timeDecayEpPerS', 0.10, 0, 0.2, 'EP/s', 'assumption', 'J7.3.2', RATES],
   ['risk.pressureDropEp', 0.15, 0, 0.4, 'EP', 'bible', 'J7.3.2', RATES],
+  // Margins pass 27: a passer's habit of holding the ball for a play (tendency `ball_hold`, 50 = middle). Real passer
+  // sack rate true sd 1.63 pts, of which only 0.3-0.9 goes with passing quality (research/tuning/fit-tools/
+  // qb_sack_quality.py, nflverse 2018-24, 1 of 3): the rest, about 1.4 pts, is this habit. Holders also throw a little
+  // deeper (true r of sack rate with air yards +0.25). Slopes sized so one z of habit moves sack rate about 1.4 pts.
+  // Off: at 0.3 a holder's threshold falling slower moved sacks the wrong way in a 96-game test (6.6 v 6.0 at 60 v 40).
+  ['hold.decayPerZ', 0, 0, 1, 'ratio/z', 'assumption', 'J7.3.2', HOLD],
+  ['hold.multMin', 0.25, 0.25, 0.25, 'ratio', 'assumption', 'J7.3.2', STRUCT],
+  ['hold.multMax', 2, 2, 2, 'ratio', 'assumption', 'J7.3.2', STRUCT],
+  // 0.14: 192 games at 50 v 50 with habits 60 v 40 gave 7.8 v 5.5% sacks at 0.12 (1.15 pts per z); 0.14 is about 1.4.
+  ['hold.throwAwayPerZEp', 0.14, 0, 0.3, 'EP/z', 'assumption', 'J7.4.2', HOLD],
   ['risk.pressureWindowS', 1.0, 0.5, 1.5, 's', 'bible', 'J7.3.2', RATES],
   ['risk.intCeiling', 0.25, 0.1, 0.4, 'probability', 'bible', 'J7.3.2', RATES],
   ['risk.intCeilingTrailing', 0.40, 0.25, 0.6, 'probability', 'bible', 'J7.3.2', RATES],
