@@ -71,7 +71,7 @@ describe('legends screen', () => {
     expect(era).toContain('Rule change in 2034');
     const tree = render('tree');
     expect(tree).toContain('depth 2, 3 head coaches produced');
-    expect(tree).toContain('Later: head_coach at Harbor City Gulls');
+    expect(tree).toContain('Later: head coach at Harbor City Gulls');
     expect(tree).toMatch(/data-person="104"[^>]*hidden/);
     expect(render('rivalry')).toContain('Longest streak: Plains Hawks 3');
     const rec = render('records');

@@ -17,6 +17,10 @@ export interface HubSourceInput {
   readonly content: Parameters<typeof play.SeasonPlay.start>[0];
   /** The generated world the career began from (new-game picker), or null for a quick start. */
   readonly world?: newgame.StartedWorld | null;
+  /** The save's league film catalogue: every game of the save, the chosen past included (rivalry series). */
+  readonly filmCatalogue?: play.FilmCatalogue;
+  /** Redraw the screens (the film catalogue finished reading). */
+  readonly changed?: () => void;
   /** His first-job hunt: one turn of the hiring winter (career year only). */
   readonly jobHunt?: { readonly wait: () => void; readonly hunting: () => boolean };
 }
@@ -57,13 +61,45 @@ export function leagueSources(input: HubSourceInput): Pick<RouteSources, 'league
   };
   if (w) {
     let index: ReturnType<typeof newgame.draftSearchIndex> | null = null;
+    const series = input.filmCatalogue ? filmSeries(input.filmCatalogue, input.changed) : null;
     out.legends = {
       load: (p: ScreenProps): LegendsData => {
-        const q = legendsQuery(p.location.view);
+        const q = { ...legendsQuery(p.location.view), ...(series ? { series: series.of } : {}) };
         if (q.search !== undefined && !index) index = newgame.draftSearchIndex(w);
         return newgame.draftLegends(w, q, index ?? undefined) as unknown as LegendsData;
       },
     };
   }
   return out as Pick<RouteSources, 'league' | 'legends'>;
+}
+
+/**
+ * Head-to-head games from the save's film catalogue, read once in the background on first use (scores and
+ * team ids only; the catalogue keeps every game of the save). `of` answers null until the read is done, then
+ * redraws. Games are indexed by team pair, so a rivalry tab reads only its own pair.
+ */
+export function filmSeries(catalogue: play.FilmCatalogue, changed?: () => void): { of(a: number, b: number): readonly newgame.PastGame[] | null } {
+  let byPair: Map<string, newgame.PastGame[]> | null = null;
+  let started = false;
+  const key = (a: number, b: number) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+  const read = async (): Promise<void> => {
+    const m = new Map<string, newgame.PastGame[]>();
+    for (const season of await catalogue.seasons()) {
+      for (const r of await catalogue.rows(season)) {
+        const [home, away] = r.teamIds;
+        const g: newgame.PastGame = { gameId: r.gameId, seasonYear: r.seasonYear, week: r.week, homeTeamId: home, awayTeamId: away, homeScore: r.score[0], awayScore: r.score[1] };
+        const k = key(home, away);
+        const list = m.get(k);
+        if (list) list.push(g); else m.set(k, [g]);
+      }
+    }
+    byPair = m;
+    changed?.();
+  };
+  return {
+    of(a, b) {
+      if (!started) { started = true; read().catch(() => { byPair = new Map(); changed?.(); }); }
+      return byPair ? byPair.get(key(a, b)) ?? [] : null;
+    },
+  };
 }

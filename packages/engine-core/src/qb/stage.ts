@@ -769,8 +769,15 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     if (keyFor === i && keyChoice) return keyChoice;
     const p = P!, e = v.entity(r.keySlot);
     lookAtSlot(w, r.keySlot);
-    // Sinking (gaining depth): throw underneath, the read's own target. Driving: throw behind him.
-    const drives = e !== null && e.velPx < -p['read.keySinkYps'];
+    // Sinking (gaining depth) or sitting: throw underneath, the read's own target. Driving on the underneath man
+    // (coming up, or widening to the flat with him): throw behind him. Driving is measured toward the underneath
+    // receiver as the quarterback sees him, so a flat defender who widens with the flat route counts as driving
+    // (F6 slant-flat, curl-flat, smash: "if he widens / jumps the flat / squats, throw behind him"); with the
+    // receiver unseen, toward the line.
+    const u0 = v.entity(r.target.slot);
+    let toward = e === null ? 0 : -e.velPx;
+    if (e !== null && u0 !== null) { const dx = u0.px - e.px, dy = u0.py - e.py, d = hyp(dx, dy); if (d > 0.5) toward = (e.velPx * dx + e.velPy * dy) / d; }
+    const drives = e !== null && toward > p['read.keySinkYps'];
     const u = uBegin[U_KEY + (keyDraw < KEY_DRAWS ? keyDraw : KEY_DRAWS - 1)]!;
     keyDraw++;
     const right = e !== null && u < keyReadChance(zCov, p, w.math);
@@ -1346,8 +1353,11 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
       const lo = qbId < rusherId ? qbId : rusherId, hi = qbId < rusherId ? rusherId : qbId;
       const stream = w.streams('contest', [w.situation.gameId, w.situation.playNumber, lo, hi, 'tackle']);
       let outcome = contests.passRush.resolveArrival({
-        dz: zFinish - (zPocket + zScramble) / 2, blindside, qbMovingAway: dodge, secondRusherNear: second, releaseInProgress: phase === RELEASE,
+        dz: zFinish - (zPocket + zScramble) / 2, blindside, qbMovingAway: dodge, secondRusherNear: second, releaseInProgress: phase === RELEASE && releaseAt - t <= p['arrival.armForwardS'] + EPS,
       }, stream);
+      // Caught in the wind-up, before the arm comes forward (J6.7 edge case: the release state at contact decides): he
+      // is sacked or gets the ball out with the man on him.
+      if (phase === RELEASE && outcome === 'escape') outcome = 'hit';
       // Two hands on the ball, going down: his choice (J7.4.2). The draw above is still taken.
       if (takeSack) outcome = 'sack';
       if (outcome === 'hit') {

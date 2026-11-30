@@ -18,7 +18,7 @@ const UC = 'uc_singleback_11';
 export const FULL_PASSES: readonly PlayDef[] = [
   pass('pass_slant_flat', 'Slant-Flat Right', 'quick_pass', G2, true, '11', 'base', [
     ...lineProtect(G2, 'slantFlat'),
-    qb(G2, 'slantFlat', 'threeStepFromGun', 'flatDefender', ['role:Y', 'role:Z']),
+    qb(G2, 'slantFlat', 'oneStepFromGun', 'flatDefender', ['role:Y', 'role:Z']),
     slot(G2, 'Z', route('slantFlat', [through(2, 16), cut(6, 11)], { params: { route: 'slant' } })),
     slot(G2, 'Y', route('slantFlat', [through(0, 10), settle(0.5, 14)], { params: { route: 'flat' } })),
     slot(G2, 'X', route('slantFlat', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
@@ -27,7 +27,7 @@ export const FULL_PASSES: readonly PlayDef[] = [
   ], ['Read the flat defender: if he widens with the flat route throw the slant; if he sits or chases inside throw the flat.', 'Strong against Cover 2, where the corner holds the flat.'], [
     { claim: 'Slant-flat: read the flat defender; he widens, throw the slant; he sits or chases inside, throw the flat', status: 'Verified', sources: ['bowen-slantflat', 'dunn-slantflat', 'hewitt-reads'] },
     { claim: 'Slant-flat is a strong answer to Cover 2 and the quarterback reads high to low on the flat defender', status: '2 of 3', sources: ['bowen-slantflat', 'dunn-slantflat'] },
-    PICK_SIDE, NUMBERED_FROM_SIDELINE, ROUTE_DEPTH, DESIGN_VALUES]),
+    PICK_SIDE, NUMBERED_FROM_SIDELINE, ROUTE_DEPTH, QUICK_GUN_DROP, DESIGN_VALUES]),
 
   pass('pass_curl_flat', 'Curl-Flat Right', 'dropback_pass', G2, true, '11', 'base', [
     ...lineProtect(G2, 'curlFlat'),

@@ -8,7 +8,7 @@ export {
   type HistoryChoice, type WorldChoice, type Estimate, type Progress, type RecentGame, type Draft, type DraftReview, type ReviewTeam, type ReviewSeason, type ReviewCoach,
   type ReviewHall, type CareerStart, type CareerRecipe, type StartResult, type StartOptions, type CreationChoices, type CreationValidation, coachCards,
 } from './session.ts';
-export { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery, type DraftLink } from './legends.ts';
+export { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery, type DraftLink, type PastGame } from './legends.ts';
 export { competitionLabel, eventLine, eventLineKeys, lineTextOf, plainWords, valueWords, wordParams } from './event-lines.ts';
 export {
   createHandler, workerClient, serveWorker, inlineClient,

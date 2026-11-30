@@ -46,6 +46,8 @@ export interface TreeData { rootId: number; nodes: TreeNode[]; depth: number; he
 
 export interface RivalryData {
   teamA: number; teamB: number; exists: boolean;
+  /** Where the series comes from: film (or the log), still reading the film catalogue, or no game record. */
+  source?: 'film' | 'reading' | 'none';
   page: {
     teamA: number; teamB: number; winsA: number; winsB: number; ties: number;
     first: { eventId: number; seasonYear: number } | null; last: { eventId: number; seasonYear: number } | null;
@@ -56,7 +58,11 @@ export interface RivalryData {
   } | null;
 }
 
-export interface RecordRow { rank: number; holderId: number; value: number; teamId: number; seasonYear: number; gameId: number | null; imported: boolean }
+export interface RecordRow {
+  rank: number; holderId: number; value: number; teamId: number; seasonYear: number; gameId: number | null; imported: boolean;
+  /** Who holds the mark: a player or coach (default) or a team (the world's team books). */
+  holderKind?: 'person' | 'team';
+}
 export interface RecordsData {
   competitionId: number | null; teamId: number | null; postseason: boolean;
   lists: { categoryId: string; scope: 'game' | 'season' | 'career'; postseason: boolean; minimum: { per: string; value: number; perTeamGame: boolean; factId: string } | null; thisWorld: RecordRow[]; allTime: RecordRow[]; vacated: RecordRow[] }[];
