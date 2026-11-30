@@ -2,6 +2,7 @@
 //! file operations on them. The core and the store run in the web view; this side only moves bytes
 //! and runs SQL it is given.
 use crate::folders::{io_message, validate_name, GameFolder, Sub, SAVE_EXT};
+use base64::{engine::general_purpose::STANDARD as B64, Engine as _};
 use rusqlite::{params_from_iter, types::Value as SqlValue, types::ValueRef, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Number, Value};
@@ -146,6 +147,10 @@ fn to_sql(v: &Value) -> Result<SqlValue, String> {
             None => SqlValue::Real(n.as_f64().ok_or("bad number")?),
         },
         Value::String(s) => SqlValue::Text(s.clone()),
+        Value::Object(o) if o.contains_key("b64") => match o.get("b64") {
+            Some(Value::String(t)) => SqlValue::Blob(B64.decode(t).map_err(|e| format!("blob is not base64: {e}"))?),
+            _ => return Err("unsupported parameter object".into()),
+        },
         Value::Object(o) => match o.get("bytes") {
             Some(Value::Array(a)) => SqlValue::Blob(
                 a.iter()
@@ -164,7 +169,8 @@ fn from_sql(v: ValueRef) -> Value {
         ValueRef::Integer(i) => Value::Number(i.into()),
         ValueRef::Real(f) => Number::from_f64(f).map(Value::Number).unwrap_or(Value::Null),
         ValueRef::Text(t) => Value::String(String::from_utf8_lossy(t).into_owned()),
-        ValueRef::Blob(b) => Value::Array(b.iter().map(|x| Value::Number((*x).into())).collect()),
+        // Base64, not a number array: a live world's blobs as JSON numbers ran the web view out of memory.
+        ValueRef::Blob(b) => serde_json::json!({ "b64": B64.encode(b) }),
     }
 }
 
@@ -340,7 +346,7 @@ mod tests {
         assert!(open_conn(&p, "career", true).is_err(), "create refuses an existing save");
         c.execute_batch("CREATE TABLE log (seq INTEGER PRIMARY KEY, body BLOB, note TEXT, v REAL)").unwrap();
         let stmts: Vec<Stmt> = serde_json::from_value(serde_json::json!([
-            { "sql": "INSERT INTO log VALUES (?, ?, ?, ?)", "params": [1, { "bytes": [0, 255, 9] }, "a", 1.5] },
+            { "sql": "INSERT INTO log VALUES (?, ?, ?, ?)", "params": [1, { "b64": "AP8J" }, "a", 1.5] },
             { "sql": "INSERT INTO log VALUES (?, ?, ?, ?)", "params": [2, null, true, -2] }
         ]))
         .unwrap();
@@ -350,7 +356,8 @@ mod tests {
         let c = open_conn(&p, "career", false).unwrap();
         let rows = query_all(&c, "SELECT * FROM log WHERE seq >= ? ORDER BY seq", &[serde_json::json!(1)]).unwrap();
         assert_eq!(rows.len(), 2);
-        assert_eq!(rows[0]["body"], serde_json::json!([0, 255, 9]));
+        // Blobs cross the IPC as base64 both ways (a number array ran the web view out of memory on a live world).
+        assert_eq!(rows[0]["body"], serde_json::json!({ "b64": "AP8J" }));
         assert_eq!(rows[0]["v"], serde_json::json!(1.5));
         assert_eq!(rows[1]["note"], serde_json::json!("1"));
         assert_eq!(list(&f).unwrap(), vec![SaveListing { name: "career".into(), size_bytes: std::fs::metadata(&p).unwrap().len() }]);
@@ -376,6 +383,7 @@ mod tests {
     fn bad_blob_byte_refused() {
         assert!(to_sql(&serde_json::json!({ "bytes": [256] })).is_err());
         assert!(to_sql(&serde_json::json!([1])).is_err());
+        assert!(to_sql(&serde_json::json!({ "b64": "not base64!" })).is_err());
     }
 
     #[test]
