@@ -11,9 +11,10 @@ import { mergeNotes, layoutNotes, type FieldNote, type PlacedNote } from './fiel
 import { buildParticles, wetTint, type CosmeticDraw, type FieldWeather, type WeatherParticles } from './weather.ts';
 import { markerFor, positionLetter, DEFAULT_MARKERS, type MarkerStyle, type MarkerTable } from './markers.ts';
 import { param } from './params.ts';
+import { drawFigure, drawOfficialFigure, strideDistances, distanceAt, uniformFor, kitsFor, numberFits, THROW_RELEASE, type FigurePose, type Uniform } from './figures.ts';
 import { newSample, sampleFrames, type FrameSample } from './sample.ts';
 import { fieldPalette, inkOn, mixColour, contrastRatio, type FieldPalette, type ResolvedColours } from './colours.ts';
-import type { FieldGeometryLike, FilmPlay, FilmSide, Orientation, PlaybackMode, Zoom } from './types.ts';
+import type { FieldGeometryLike, FilmPlay, FilmSide, Orientation, PlaybackMode, TeamColours, Zoom } from './types.ts';
 
 /** The subset of CanvasRenderingContext2D the renderer uses, so tests can record the calls. */
 export interface Canvas2DLike {
@@ -76,6 +77,14 @@ export interface RenderOptions {
   readonly cueSwitches?: CueSwitches;
   /** Playback speed, for the flash limiter (display time). Default 1; see `setSpeed`. */
   readonly speed?: number;
+  /**
+   * How players are drawn: `ink` top-down figures (visual overhaul part 2, MA-101) or the O6.3.1 marker
+   * shapes, which stay the accessible option. Ink figures fall back to markers when they would be smaller
+   * than the marker minimum. Default `markers`.
+   */
+  readonly figures?: 'ink' | 'markers';
+  /** The teams' own colours (D-01: home, visitor). Ink figures dress in them, period style; without them the figures wear `colours`. */
+  readonly teams?: { readonly home: TeamColours; readonly away: TeamColours };
 }
 
 /** A team name in an end zone, in that team's colour. */
@@ -88,11 +97,15 @@ export class OverlaySourceError extends Error {}
 
 const ENGAGED = FILM_MOVE_MODES.indexOf('engaged');
 const DOWN = FILM_MOVE_MODES.indexOf('down');
+const MODE_POSE: readonly FigurePose[] = FILM_MOVE_MODES.map((m) => m === 'stance' ? 'stance' : m);
+/** Position groups that line up in a three-point stance (O6.3.1 marker groups). */
+const THREE_POINT = new Set(['OL', 'C', 'DL']);
 const TWO_PI = 2 * Math.PI;
 const TRAIL_GHOSTS = 2;
 const SHADOW_ALPHA = 0.35;
 const GHOST_ALPHA = 0.3;
 const LABEL_GAP_PX = 2;
+
 
 interface SlotLook { style: MarkerStyle; group: string; offense: boolean; jersey: string; letter: string; side: FilmSide }
 
@@ -119,6 +132,11 @@ export class FieldRenderer {
   private pal: FieldPalette;
   private ink: [string, string];
   private viewW = 1; private viewH = 1;
+  private readonly dist: Float32Array;
+  private readonly uniforms: [Uniform, Uniform];
+  private readonly throws: { tick: number; slot: number }[];
+  private readonly catches: { tick: number; slot: number }[];
+  private figuresDrawn = false;
 
   constructor(readonly play: FilmPlay, readonly geometry: FieldGeometryLike, opts: RenderOptions) {
     // I9.3.2: in a game every drawn source carries the user-visible tag. Checked at run time too,
@@ -158,6 +176,13 @@ export class FieldRenderer {
     this.particles = buildParticles(opts.weather, opts.cosmetic);
     this.stripeColour = mixColour(this.pal.turf, this.pal.lines, param('stripeMix'));
     sampleFrames(this.frames, this.frames.firstTick, this.sample);
+    this.dist = strideDistances(this.frames);
+    const min = param('minContrast');
+    this.uniforms = opts.teams ? kitsFor(opts.teams.home, opts.teams.away, this.pal, min)
+      : [uniformFor(opts.colours.sides[0], opts.colours.sides[0], this.pal, min), uniformFor(opts.colours.sides[1], opts.colours.sides[1], this.pal, min)];
+    const who = (kind: 'throw' | 'catch') => play.events.filter((e) => e.kind === kind && e.slots?.[0] !== undefined).map((e) => ({ tick: e.tick, slot: e.slots![0]! }));
+    this.throws = who('throw');
+    this.catches = who('catch');
   }
 
   /** The whistle's tick (else the last stored tick) and the ball's spot there. */
@@ -222,6 +247,10 @@ export class FieldRenderer {
   notesPlaced(): readonly PlacedNote[] { return this.placed; }
   /** Test hook: the play's weather particles (spots fixed for the play). */
   weatherParticles(): WeatherParticles | null { return this.particles; }
+  /** Test hook: whether the last draw used ink figures (false: marker shapes). */
+  figuresShown(): boolean { return this.figuresDrawn; }
+  /** Test hook: the pose ink figures give `slot` at the current tick. */
+  poseOf(slot: number): FigurePose { return this.pose(slot); }
   /** Marker diameter on screen in CSS pixels. */
   markerPx(): number { return param('markerDiameterYd') * this.camera.scale; }
 
@@ -240,8 +269,10 @@ export class FieldRenderer {
     const r = (d / 2) * cam.scale;
     this.drawEngagements(ctx, r);
     this.drawTrails(ctx, r);
+    this.figuresDrawn = this.opts.figures === 'ink' && 2 * this.figureUnit(r) >= param('figureMinPx');
     this.drawOfficials(ctx, r);
-    for (let s = 0; s < this.looks.length; s++) this.drawMarker(ctx, s, r);
+    if (this.figuresDrawn) this.drawFigures(ctx, r);
+    else for (let s = 0; s < this.looks.length; s++) this.drawMarker(ctx, s, r);
     this.drawBall(ctx, r);
     this.drawCues(ctx, r);
     this.drawLabels(ctx, r);
@@ -559,11 +590,66 @@ export class FieldRenderer {
     ctx.restore();
   }
 
+  /**
+   * Body unit of an ink figure: the marker radius scaled up, but never under `figureMinUnitPx`, so a
+   * full-field film view still shows players rather than specks (the shapes may overlap there, as on TV).
+   */
+  private figureUnit(r: number): number { return Math.max(r * param('figureScale'), param('figureMinUnitPx')); }
+
+  /** Seconds of the throw window before and after the throw event, and of the catch window. */
+  private window(kind: 'throw' | 'catch'): [number, number] {
+    const tps = this.play.ticksPerSecond;
+    return kind === 'throw' ? [param('figureThrowLeadS') * tps, param('figureThrowLeadS') * tps * (1 - THROW_RELEASE) / THROW_RELEASE] : [param('figureCatchLeadS') * tps, param('figureCatchLeadS') * tps * 0.5];
+  }
+
+  /** 0..1 through the slot's throw window now, or -1 when it is not throwing. */
+  private throwAction(slot: number): number {
+    const [lead, tail] = this.window('throw'), t = this.sample.tick;
+    for (const e of this.throws) if (e.slot === slot && t >= e.tick - lead && t <= e.tick + tail) return (t - (e.tick - lead)) / (lead + tail);
+    return -1;
+  }
+
+  private catching(slot: number): boolean {
+    const [lead, tail] = this.window('catch'), t = this.sample.tick;
+    return this.catches.some((e) => e.slot === slot && t >= e.tick - lead && t <= e.tick + tail);
+  }
+
+  /** The figure's pose from the record: move mode, carrier, visible throw and catch events, position group. */
+  private pose(slot: number): FigurePose {
+    const s = this.sample, state = s.state[slot]!;
+    if (state === DOWN) return 'down';
+    if (this.throwAction(slot) >= 0) return 'throw';
+    if (this.catching(slot)) return 'catch';
+    const base = MODE_POSE[state] ?? 'stance';
+    if (s.ballCarrier === slot && base !== 'stance' && base !== 'engaged') return 'carry';
+    if (base === 'stance' && s.tick < 0.5 && THREE_POINT.has(this.looks[slot]!.group)) return 'threePoint';
+    return base;
+  }
+
+  /** Ink figures for every player, drawn back to front down the screen so nearer bodies overlap farther ones. */
+  private drawFigures(ctx: Canvas2DLike, r: number): void {
+    const s = this.sample, cam = this.camera, n = this.looks.length, u = this.figureUnit(r);
+    const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => cam.sy(s.x[a]!, s.y[a]!) - cam.sy(s.x[b]!, s.y[b]!));
+    for (const slot of order) {
+      const look = this.looks[slot]!;
+      const pose = this.pose(slot);
+      const cycle = pose === 'sprint' || pose === 'carry' ? param('figureSprintCycleYd') : pose === 'engaged' ? param('figureDriveCycleYd') : param('figureRunCycleYd');
+      const heading = s.headingRad[slot]!, gaze = s.gazeRad[slot]!;
+      drawFigure(ctx, {
+        x: cam.sx(s.x[slot]!, s.y[slot]!), y: cam.sy(s.x[slot]!, s.y[slot]!), r: u,
+        bodyRad: Math.atan2(cam.dirY(heading), cam.dirX(heading)), headRad: Math.atan2(cam.dirY(gaze), cam.dirX(gaze)),
+        pose, stride: distanceAt(this.frames, this.dist, s.tick, slot) / cycle, action: Math.max(0, this.throwAction(slot)),
+        number: look.jersey, uniform: this.uniforms[look.side], shadow: this.pal.shadow, ball: this.pal.ball, ballEdge: this.pal.ballEdge,
+      });
+    }
+  }
+
   /** Officials as small striped squares (they are on film; J1.6.2 records them). */
   private drawOfficials(ctx: Canvas2DLike, r: number): void {
     const s = this.sample, cam = this.camera, h = r * 0.6;
     for (let k = 0; k < s.officialX.length; k++) {
       const x = cam.sx(s.officialX[k]!, s.officialY[k]!), y = cam.sy(s.officialX[k]!, s.officialY[k]!);
+      if (this.figuresDrawn) { drawOfficialFigure(ctx, x, y, r * 0.85, this.pal.officialLight, this.pal.officialDark, this.pal.shadow); continue; }
       ctx.fillStyle = this.pal.officialLight; ctx.fillRect(x - h, y - h, 2 * h, 2 * h);
       ctx.fillStyle = this.pal.officialDark; ctx.fillRect(x - h / 3, y - h, (2 * h) / 3, 2 * h);
     }
@@ -574,8 +660,10 @@ export class FieldRenderer {
     if (s.ballCarrier >= 0) {
       const c = s.ballCarrier;
       ctx.strokeStyle = this.pal.flag;
-      ctx.lineWidth = Math.max(1.5, r * 0.2);
-      ctx.beginPath(); ctx.arc(cam.sx(s.x[c]!, s.y[c]!), cam.sy(s.x[c]!, s.y[c]!), r * 1.45, 0, TWO_PI); ctx.stroke();
+      ctx.lineWidth = Math.max(1.5, r * (this.figuresDrawn ? 0.14 : 0.2));
+      ctx.beginPath(); ctx.arc(cam.sx(s.x[c]!, s.y[c]!), cam.sy(s.x[c]!, s.y[c]!), r * (this.figuresDrawn ? 1.75 : 1.45), 0, TWO_PI); ctx.stroke();
+      // The figure holds the ball itself when it carries it or winds up to throw it.
+      if (this.figuresDrawn) { const p = this.pose(c); if (p === 'carry' || (p === 'throw' && this.throwAction(c) < THROW_RELEASE)) return; }
     }
     const z = Math.max(0, s.ballZ);
     const br = (param('ballDiameterYd') / 2) * cam.scale * (1 + z * param('ballGrowPerYd'));
@@ -642,7 +730,7 @@ export class FieldRenderer {
   /** Jersey numbers inside markers, or as larger labels above them when markers are small (O2.3.2). */
   private drawLabels(ctx: Canvas2DLike, r: number): void {
     const s = this.sample, cam = this.camera, n = this.looks.length;
-    const small = 2 * r < param('markerMinPx');
+    const small = this.figuresDrawn || 2 * r < param('markerMinPx');
     const fontPx = small ? param('overlayLabelPx') : Math.max(8, r * 1.1);
     const d2 = (param('markerDiameterYd')) ** 2;
     // Two markers closer than one diameter: lift the later one's label so both stay readable.
@@ -654,14 +742,23 @@ export class FieldRenderer {
     ctx.font = `bold ${Math.round(fontPx)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // Numbers ride on the ink figures' jerseys when they are big enough to read there.
+    const onShirt = this.figuresDrawn && numberFits(this.figureUnit(r));
     for (let i = 0; i < n; i++) {
       const look = this.looks[i]!;
       const x = cam.sx(s.x[i]!, s.y[i]!), y = cam.sy(s.x[i]!, s.y[i]!);
+      if (onShirt) {
+        if (this.opts.showPositionLetters) { ctx.fillStyle = this.pal.lines; ctx.textAlign = 'left'; ctx.fillText(look.letter, x + r * 1.3 + LABEL_GAP_PX, y + r); ctx.textAlign = 'center'; }
+        continue;
+      }
       const lift = this.labelLift[i]! * (fontPx + LABEL_GAP_PX);
       const colour = this.opts.colours.sides[look.side];
       if (small || lift > 0) {
         ctx.fillStyle = colour;
-        ctx.fillText(look.jersey, x, y - r - fontPx / 2 - LABEL_GAP_PX - lift);
+        const above = this.figuresDrawn ? r * 1.3 : r;
+        // Over ink figures the numbers are the period caption white on a drop shadow, whatever the kit.
+        if (this.figuresDrawn) { ctx.fillStyle = this.pal.shadow; ctx.fillText(look.jersey, x + 1, y - above - fontPx / 2 - LABEL_GAP_PX - lift + 1); ctx.fillStyle = this.pal.lines; }
+        ctx.fillText(look.jersey, x, y - above - fontPx / 2 - LABEL_GAP_PX - lift);
       } else {
         ctx.fillStyle = look.style.fill === 'filled' ? this.ink[look.side] : colour;
         ctx.fillText(look.jersey, x, y);
