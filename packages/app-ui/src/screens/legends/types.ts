@@ -56,7 +56,11 @@ export interface RivalryData {
   } | null;
 }
 
-export interface RecordRow { rank: number; holderId: number; value: number; teamId: number; seasonYear: number; gameId: number | null; imported: boolean }
+export interface RecordRow {
+  rank: number; holderId: number; value: number; teamId: number; seasonYear: number; gameId: number | null; imported: boolean;
+  /** Who holds the mark: a player or coach (default) or a team (the world's team books). */
+  holderKind?: 'person' | 'team';
+}
 export interface RecordsData {
   competitionId: number | null; teamId: number | null; postseason: boolean;
   lists: { categoryId: string; scope: 'game' | 'season' | 'career'; postseason: boolean; minimum: { per: string; value: number; perTeamGame: boolean; factId: string } | null; thisWorld: RecordRow[]; allTime: RecordRow[]; vacated: RecordRow[] }[];

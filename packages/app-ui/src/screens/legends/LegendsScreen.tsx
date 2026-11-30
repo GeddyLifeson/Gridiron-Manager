@@ -144,6 +144,11 @@ function EraView({ e, data, onOpen }: { e: EraData; data: LegendsData; onOpen(l:
   );
 }
 
+/** A staff role id in words, when the text table has it (`legends.role.<id>`). */
+function roleText(role: string): string {
+  return STRINGS[`legends.role.${role}`] ?? role.replace(/_/g, ' ');
+}
+
 function TreeView({ t, data, onOpen }: { t: TreeData; data: LegendsData; onOpen(l: Link): void }) {
   return (
     <article data-view="tree">
@@ -153,9 +158,9 @@ function TreeView({ t, data, onOpen }: { t: TreeData; data: LegendsData; onOpen(
         {t.nodes.map((n) => (
           <li key={`${n.parentId}:${n.personId}`} data-person={n.personId} data-level={n.level} hidden={!n.expanded || undefined} style={{ marginInlineStart: `${(n.level - 1) * 1.5}em` }}>
             <NameLink link={{ kind: 'person', id: n.personId }} data={data} onOpen={onOpen} />
-            {n.underParent.map((u) => <span key={`${u.teamId}:${u.role}`}> {lt('legends.tree.under', { role: u.role, first: u.firstSeason, last: u.lastSeason })}</span>)}
+            {n.underParent.map((u) => <span key={`${u.teamId}:${u.role}`}> {lt('legends.tree.under', { role: roleText(u.role), first: u.firstSeason, last: u.lastSeason })}</span>)}
             {n.becameHeadCoach ? <strong> {lt('legends.tree.head')}</strong> : null}
-            {n.laterChairs.map((c) => <div key={`${c.teamId}:${c.role}`} className="gm-line">{lt('legends.tree.later', { role: c.role, team: name(data, 'team', c.teamId), first: c.firstSeason, last: c.lastSeason })}</div>)}
+            {n.laterChairs.map((c) => <div key={`${c.teamId}:${c.role}`} className="gm-line">{lt('legends.tree.later', { role: roleText(c.role), team: name(data, 'team', c.teamId), first: c.firstSeason, last: c.lastSeason })}</div>)}
           </li>
         ))}
       </ul>
@@ -165,8 +170,9 @@ function TreeView({ t, data, onOpen }: { t: TreeData; data: LegendsData; onOpen(
 
 function RivalryView({ r, data }: { r: RivalryData; data: LegendsData }) {
   const p = r.page;
-  if (!r.exists || !p) return <p className="gm-line">{lt('legends.rivalry.none')}</p>;
   const team = (id: number | null) => (id === null ? lt('legends.rivalry.no_streak') : name(data, 'team', id));
+  if (r.exists && !p) return <p className="gm-line" data-view="rivalry" data-no-games>{lt('legends.rivalry.no_games', { a: team(r.teamA), b: team(r.teamB) })}</p>;
+  if (!r.exists || !p) return <p className="gm-line">{lt('legends.rivalry.none')}</p>;
   return (
     <article data-view="rivalry">
       <p className="gm-line">{lt('legends.rivalry.series', { a: team(p.teamA), wa: p.winsA, b: team(p.teamB), wb: p.winsB, t: p.ties })}</p>
@@ -195,7 +201,7 @@ function RecordsView({ r, data, onOpen, provisional }: { r: RecordsData; data: L
               {l[tab].length === 0 ? <p className="gm-line">{lt('legends.records.empty')}</p> : (
                 <ol>{l[tab].map((x) => (
                   <li key={`${x.holderId}:${x.seasonYear}:${x.gameId ?? ''}`} value={x.rank}>
-                    {x.imported ? <span>{name(data, 'person', x.holderId)} ({lt('legends.records.imported')})</span> : <NameLink link={{ kind: 'person', id: x.holderId }} data={data} onOpen={onOpen} />}
+                    {x.imported ? <span>{name(data, 'person', x.holderId)} ({lt('legends.records.imported')})</span> : <NameLink link={{ kind: x.holderKind ?? 'person', id: x.holderId }} data={data} onOpen={onOpen} />}
                     {` ${Number.isInteger(x.value) ? x.value : x.value.toFixed(2)} (${x.seasonYear})`}
                   </li>
                 ))}</ol>

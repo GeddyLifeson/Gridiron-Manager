@@ -60,6 +60,7 @@
     "legends.tree.later": "Later: {role} at {team}, {first} to {last}",
     "legends.tree.head": "Became a head coach",
     "legends.rivalry.none": "No rivalry between these teams.",
+    "legends.rivalry.no_games": "{a} and {b} are rivals. The past keeps season records and titles, not each game, so there is no series record yet.",
     "legends.rivalry.series": "Series: {a} {wa}, {b} {wb}, ties {t}",
     "legends.rivalry.span": "First met {first}; last met {last}",
     "legends.rivalry.streak": "Current streak: {team} {n}",
@@ -99,6 +100,15 @@
     "legends.rec.yards_per_carry": "Yards per carry",
     "legends.rec.yards_per_reception": "Yards per reception",
     "legends.rec.field_goal_share": "Field goal share",
-    "legends.rec.punt_average": "Punting average"
+    "legends.rec.punt_average": "Punting average",
+    "legends.rec.team_points_game": "Points by a team in a game",
+    "legends.rec.team_margin_game": "Winning margin in a game",
+    "legends.rec.team_points_postseason_game": "Points by a team in a postseason game",
+    "legends.rec.team_wins_season": "Wins by a team in a season",
+    "legends.rec.team_points_season": "Points by a team in a season",
+    "legends.rec.coach_wins_career": "Wins by a head coach in a career",
+    "legends.rec.coach_titles_career": "Titles by a head coach in a career",
+    "legends.role.head_coach": "head coach",
+    "legends.role.assistant": "assistant coach"
   }
 }

@@ -84,6 +84,8 @@ export function teamSeasonRows(input: EraInput): TeamSeasonRow[] {
     const k = `${teamId}:${seasonYear}`;
     return acc.get(k) ?? acc.set(k, { teamId, seasonYear, wins: 0, losses: 0, ties: 0, titles: 0, conferenceTitles: 0, coaches: new Set() }).get(k)!;
   };
+  const fromGames = new Set<string>();
+  const lines: EventRow[] = [];
   for (const e of input.rows) {
     if (rev.has(e.id)) continue;
     const y = e.when.date.seasonYear;
@@ -94,11 +96,23 @@ export function teamSeasonRows(input: EraInput): TeamSeasonRow[] {
       if (!g) continue;
       const h = get(g.homeTeamId, y), a = get(g.awayTeamId, y);
       if (g.homeScore > g.awayScore) { h.wins++; a.losses++; } else if (g.homeScore < g.awayScore) { a.wins++; h.losses++; } else { h.ties++; a.ties++; }
+      fromGames.add(`${g.homeTeamId}:${y}`); fromGames.add(`${g.awayTeamId}:${y}`);
+    } else if (e.where.teamId !== null && t.teamSeason !== undefined && e.type === t.teamSeason) {
+      lines.push(e);
     } else if (e.where.teamId !== null && e.type === t.title) get(e.where.teamId, y).titles++;
     else if (e.where.teamId !== null && e.type === t.conferenceTitle) get(e.where.teamId, y).conferenceTitles++;
     else if (e.where.teamId !== null && e.type === t.coachHired && e.payload['role'] === t.headCoachRole) {
       for (const a of e.actors) get(e.where.teamId, y).coaches.add(a.personId);
     }
+  }
+  // Season lines stand in for game results only where no game of that team season is in the log.
+  const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+  for (const e of lines) {
+    const y = e.when.date.seasonYear, team = e.where.teamId!;
+    const r = get(team, y);
+    for (const a of e.actors) if (a.role === t.headCoachRole) r.coaches.add(a.personId);
+    if (fromGames.has(`${team}:${y}`)) continue;
+    r.wins += n(e.payload['wins']); r.losses += n(e.payload['losses']); r.ties += n(e.payload['ties']);
   }
   return [...acc.values()].map((r) => ({ teamId: r.teamId, seasonYear: r.seasonYear, wins: r.wins, losses: r.losses, ties: r.ties, titles: r.titles, conferenceTitles: r.conferenceTitles, headCoaches: [...r.coaches].sort((a, b) => a - b) }))
     .sort((a, b) => a.seasonYear - b.seasonYear || a.teamId - b.teamId);
@@ -120,7 +134,10 @@ export function eraBlocks(input: EraInput): EraBlock[] {
   const dynConf = param('legends.era.dynasty_conference_titles');
   const top = param('legends.era.top_events');
   const seasons = teamSeasonRows(input);
+  const byTeam = new Map<number, TeamSeasonRow[]>();
+  for (const s of seasons) (byTeam.get(s.teamId) ?? byTeam.set(s.teamId, []).get(s.teamId)!).push(s);
   const rev = reversedIds(input.rows, input.types ?? DEFAULT_TYPES);
+  const scored = input.rows.filter((e) => !rev.has(e.id) && e.notability !== null && (input.competitionId === undefined || e.competitionId === input.competitionId));
   const blocks: EraBlock[] = [];
   const nBlocks = blockOf(input.lastSeason, input.firstSeason) + 1;
   for (let b = 0; b < nBlocks; b++) {
@@ -135,7 +152,7 @@ export function eraBlocks(input: EraInput): EraBlock[] {
       const wins = sum((s) => s.wins), losses = sum((s) => s.losses), ties = sum((s) => s.ties);
       const games = wins + losses + ties;
       const titles = sum((s) => s.titles), conferenceTitles = sum((s) => s.conferenceTitles);
-      const history = seasons.filter((s) => s.teamId === teamId && s.seasonYear <= last);
+      const history = (byTeam.get(teamId) ?? []).filter((s) => s.seasonYear <= last);
       const lastTitle = Math.max(-Infinity, ...history.filter((s) => s.titles > 0).map((s) => s.seasonYear));
       const lastWinning = Math.max(-Infinity, ...history.filter((s) => s.wins > s.losses).map((s) => s.seasonYear));
       return {
@@ -146,8 +163,7 @@ export function eraBlocks(input: EraInput): EraBlock[] {
         seasonsSinceWinningSeason: Number.isFinite(lastWinning) ? last - lastWinning : null,
       };
     });
-    const events = input.rows.filter((e) => !rev.has(e.id) && e.when.date.seasonYear >= first && e.when.date.seasonYear <= last && e.notability !== null
-      && (input.competitionId === undefined || e.competitionId === input.competitionId));
+    const events = scored.filter((e) => e.when.date.seasonYear >= first && e.when.date.seasonYear <= last);
     blocks.push({
       index: b, firstSeason: first, lastSeason: last, partial: last < fullLast, teams,
       rates: weighted((input.rates ?? []).filter((r) => r.seasonYear >= first && r.seasonYear <= last)),
