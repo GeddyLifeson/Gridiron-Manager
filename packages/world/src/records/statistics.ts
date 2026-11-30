@@ -36,7 +36,16 @@ export interface TeamSeason {
 }
 export interface CoachCareer { wins: number; titles: number }
 
+/** One game kept whole: [competition, 1 if postseason, home team, away team, home points, away points]. */
+export type GameLine = readonly [number, 0 | 1, number, number, number, number];
+
 export interface RecordsState {
+  /**
+   * Every game played, one compact line each, keyed `season:gameId` (single-game lists are never cut, masterclaude
+   * "no caps"; read them with `gameEntries`). A Map so the world hash and the save fold it in chunks. Worlds saved
+   * before this field have lines only from their upgrade on.
+   */
+  lines: Map<string, GameLine>;
   /** Book key (`recordId|c<competition>`, `recordId|t<team>`, `recordId|l<level>`) to its entries, best first. */
   readonly books: Record<string, Entry[]>;
   /** Team id to its season so far; cleared when the season is finalized. */
@@ -47,11 +56,12 @@ export interface RecordsState {
   finalized: number | null;
 }
 
-export function emptyRecords(): RecordsState { return { books: {}, season: {}, coaches: {}, finalized: null }; }
+export function emptyRecords(): RecordsState { return { lines: new Map(), books: {}, season: {}, coaches: {}, finalized: null }; }
 
 export function recordsOf(world: LiveWorld): RecordsState {
   let s = world.systemState.get(RECORDS_KEY) as RecordsState | undefined;
   if (!s) { s = emptyRecords(); world.systemState.set(RECORDS_KEY, s); }
+  if (!s.lines) s.lines = new Map();
   return s;
 }
 
@@ -87,6 +97,28 @@ export function enter(state: RecordsState, key: string, e: Entry): number | null
   return isRecord ? (mark?.value ?? null) : undefined;
 }
 
+/**
+ * A single-game list in full, best first (value, then earlier season and game, then holder): every side of every game
+ * of the competition (`kind` 'competition') or of one team (`kind` 'team', `id` the team), regular season or postseason
+ * by the record's scope. The same order the capped books use.
+ */
+export function gameEntries(state: RecordsState, def: WorldRecordDef, kind: BookKind, id: number): Entry[] {
+  const post = def.scope === 'postseason_game';
+  const out: Entry[] = [];
+  for (const [k, l] of state.lines) {
+    if (l[1] !== (post ? 1 : 0) || (kind === 'competition' && l[0] !== id)) continue;
+    const season = Number(k.slice(0, k.indexOf(':'))), gameId = Number(k.slice(k.indexOf(':') + 1));
+    for (const side of [0, 1] as const) {
+      const teamId = l[2 + side]!;
+      if (kind === 'team' && teamId !== id) continue;
+      const pf = l[4 + side]!, pa = l[5 - side]!;
+      const value = def.statistic === 'points' ? pf : pf - pa;
+      out.push({ holder: teamId, value, season, gameId, teamId });
+    }
+  }
+  return out.sort((a, b) => b.value - a.value || a.season - b.season || (a.gameId ?? 0) - (b.gameId ?? 0) || a.holder - b.holder);
+}
+
 function levelOf(world: LiveWorld, teamId: number): { level: string; competitionId: number } {
   const t = world.teams.find((x) => x.id === teamId);
   const c = t && world.competitions.find((x) => x.id === t.competitionId);
@@ -117,6 +149,7 @@ function gameValues(r: GameResult, side: 'home' | 'away'): Record<string, number
 function recordGame(ctx: StepContext, state: RecordsState, r: GameResult, emit: Emit, c: RecordsContent): number {
   let set = 0;
   const post = r.kind === 'postseason';
+  state.lines.set(`${r.seasonYear}:${r.gameId}`, [r.competitionId, post ? 1 : 0, r.homeTeamId, r.awayTeamId, r.homePoints, r.awayPoints]);
   for (const side of ['home', 'away'] as const) {
     const teamId = side === 'home' ? r.homeTeamId : r.awayTeamId;
     const v = gameValues(r, side);

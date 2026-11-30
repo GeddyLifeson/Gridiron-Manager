@@ -12414,6 +12414,79 @@
      "reason": "Second-source pass for the history-run injury draw (MA-99). Public-report numbers share one raw lineage; the register counts the computation separately but the lineage is noted here."
     }
    ]
+  },
+  {
+   "id": "F-measured-rate-0511",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Dropped passes per aimed pass (target): about 0.043, the middle of the charted range 0.036 to 0.050 (pro, 2022-2024). Charters differ by definition: FTN 3.8% of aimed passes, Sports Info Solutions (PFR) 5.0% of targets, numberFire 3.6% of attempts. Calibration target is the range.",
+   "value": 0.043,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "FTN Data charting (nflverse-data release ftn_charting, seasons 2022-2024) joined to nflverse play-by-play; computed by the project",
+     "locator": "research/tuning/margins.md section 24; research/tuning/fit-tools/drops_by_depth_ftn.py: is_drop over aimed passes (no sacks, spikes, throwaways) 0.0376; 2022 0.039, 2023 0.040, 2024 0.034",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "ftn",
+     "primary": false
+    },
+    {
+     "citation": "Sports Info Solutions charting via Pro Football Reference advanced receiving (nflverse-data release pfr_advstats, advstats_season_rec, columns drop and tgt); computed by the project",
+     "locator": "research/tuning/margins.md section 24: league drops per target 2022 0.0548, 2023 0.0486, 2024 0.0471 (all 0.0502). Cross-check: Arrowhead Pride 2024-08-19 quotes PFR Stathead 'the league's wide receivers averaged 4.5%' in 2023; this file gives WR 2023 0.0453",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "sis",
+     "primary": false
+    },
+    {
+     "citation": "numberFire data as published by FanDuel Research, 'NFL teams with the most dropped passes this season' (2024 season through week 16)",
+     "locator": "'well above the league average of 3.6%' (dropped passes per pass attempt)",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "numberfire",
+     "primary": false
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "Verified",
+     "reason": "Computed 2026-11-30: three independent charters (FTN 3.8%, SIS via PFR 5.0%, numberFire 3.6%) put dropped passes at 3.6 to 5.0% of passes thrown; row value is the middle of that range, not one source's number."
+    }
+   ],
+   "notes": "PFF (NFL.com 'How NFL stadiums factor in dropped passes', 2023-11-29) gives 6.7% of catchable balls (week 12, 2016-2023); at FTN's 76% catchable share that is about 5.1% of aimed passes, a broader PFF drop definition. Replaces the per-dropback 0.034 of F-measured-rate-0104 as the engine target (same FTN data, sacks in the denominator)."
+  },
+  {
+   "id": "F-measured-rate-0512",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Drops by throw depth: dropped passes per (catches + drops) are flat at about 0.055 from 1 to 30 air yards (1-5 5.5%, 6-10 5.9%, 11-15 6.0%, 16-20 5.4%, 21-30 5.9%), lower behind the line (3.7%) and at the line (4.6%), higher at 31+ (9.5%) (pro, 2022-2024).",
+   "value": 0.055,
+   "unit": "share",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "FTN Data charting (nflverse-data release ftn_charting, seasons 2022-2024) joined to nflverse play-by-play air_yards; computed by the project",
+     "locator": "research/tuning/margins.md section 24; research/tuning/fit-tools/drops_by_depth_ftn.py: band table drop_per_catch_plus_drop",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "ftn",
+     "primary": false
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-30: one charter by depth. Searched for a second (PFF, SIS, NGS, NFL.com, PFN, FanDuel): none publishes drops by depth; PFF's drop model uses air yards but prints no table. Pro Football Reference pages refuse automated reads."
+    }
+   ]
   }
  ]
 }

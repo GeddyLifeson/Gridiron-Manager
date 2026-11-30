@@ -27,9 +27,9 @@ describe('school screen', () => {
   });
   it('lessons tab shows states, prerequisites as text, the no-pack note and flagged terms', () => {
     const h = html('lessons');
-    expect(h).toContain('Builds on: run.gaps_techniques');
+    expect(h).toContain('Builds on: Gaps and techniques');
     expect(h).toContain(st('school.no_pack'));
-    expect(h).toContain('term.inside-zone (2 of 3)');
+    expect(h).toContain('inside zone (2 of 3)');
     expect(h).toContain('1 of 2 lessons passed');
     expect(h).not.toContain('disabled');
   });
@@ -38,7 +38,7 @@ describe('school screen', () => {
     const d = html('development');
     expect(d).toContain('last 6 games you made 8 fourth down decisions');
     expect(d).toContain('2.0 win-probability points');
-    expect(d).toContain('duty:S3.3.1: defense.shells');
+    expect(d).toContain('duty:S3.3.1: defense shells');
   });
   it('every text id used resolves and tabs parse', () => {
     for (const t of ['lessons', 'drills', 'development'] as const) expect(html(t)).not.toMatch(/school\.[a-z_.]+/);

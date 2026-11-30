@@ -5,6 +5,7 @@
 import type { ObservedWorld } from '../../observer/index.ts';
 import { cmpDate, cmpStr, groupsOf, ids, num, peopleNames, rows, seasonGames, recordsFrom, str, teamRefs, withTeams, EMPTY_WLT } from './shared.ts';
 import type { RosterLine, StaffLine, TeamPageView, TendencyLine } from './types.ts';
+import { competitionLabel } from '../../newgame/event-lines.ts';
 
 export function buildTeamPage(world: ObservedWorld, teamId: number, seasonYear: number): TeamPageView | null {
   const t = rows(world, 'teams').find((x) => x.id === teamId);
@@ -48,7 +49,7 @@ export function buildTeamPage(world: ObservedWorld, teamId: number, seasonYear: 
   const base = teamRefs(world, competitionId);
   return {
     teamId, team: base[String(teamId)] ?? { teamId, name: ident.name ?? `#${teamId}`, abbreviation: ident.abbreviation ?? `#${teamId}` },
-    nickname: ident.nickname ?? '', place: ident.place ?? '', competitionName: str(comp?.name), groupNames,
+    nickname: ident.nickname ?? '', place: ident.place ?? '', competitionName: typeof comp?.name === 'string' ? competitionLabel(comp.name) : null, groupNames,
     venue: v ? { name: str(v.name) ?? '', place: str(v.place) ?? '', capacity: num(v.capacity) ?? 0, roof: str(v.roof) ?? '', surfaceType: str(v.surfaceType) ?? '' } : null,
     resourceBand: str(t.resourceBand) ?? '', seasonYear, record: recordsFrom(games).get(teamId) ?? EMPTY_WLT, results, upcoming,
     staff, openChairs: staff.filter((s) => s.personId === null).length, roster, rivals, tendencies,

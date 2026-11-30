@@ -203,12 +203,14 @@ export function PlayerCardScreen({ view, tab, readOnly, text = idText, onTab, on
 
 export function RosterScreen({ view, text = idText, onIntent }: { view: UiRoster | null; text?: TextOf; onIntent(i: PeopleIntent): void }) {
   if (!view) return <Empty />;
+  // A roster list's name: the host's words, else this screen's, else the id in words (never practice_squad).
+  const listName = (id: string): string => { const t = text(id); return t !== id ? t : pt(`pp.roster.list.${id}`) !== `pp.roster.list.${id}` ? pt(`pp.roster.list.${id}`) : id.replace(/_/g, ' '); };
   return (
     <div className="pp-roster" data-club={view.clubId}>
       <p role="status" data-counters>
         {view.limits.map((l) => (
           <span key={l.list} data-limit={l.list} data-over={l.over ? 'true' : undefined}>
-            {l.limit === null ? pt('pp.roster.counterNoLimit', { list: text(l.list), count: l.count }) : pt('pp.roster.counter', { list: text(l.list), count: l.count, limit: l.limit })}
+            {l.limit === null ? pt('pp.roster.counterNoLimit', { list: listName(l.list), count: l.count }) : pt('pp.roster.counter', { list: listName(l.list), count: l.count, limit: l.limit })}
             {l.over ? ` (${pt('pp.roster.over')})` : ''}{' · '}
           </span>
         ))}
@@ -217,7 +219,7 @@ export function RosterScreen({ view, text = idText, onIntent }: { view: UiRoster
         const rows = view.rows.filter((r) => r.list === list);
         if (!rows.length) return null;
         return (
-          <Section key={list} title={text(list)}>
+          <Section key={list} title={listName(list)}>
             <table data-list={list}>
               <thead><tr>{['no', 'name', 'pos', 'age', 'exp', 'report'].map((c) => <th key={c} scope="col">{pt(`pp.roster.col.${c}`)}</th>)}</tr></thead>
               <tbody>

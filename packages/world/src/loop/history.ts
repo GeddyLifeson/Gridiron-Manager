@@ -6,7 +6,7 @@ import { hash64Hex, utf8 } from '@gm/engine-core';
 import { HISTORY_RUN_ENDED } from './events.ts';
 import { activeTeamIds, isActive } from './lifecycle.ts';
 import { runSeason, unboundSteps, type PassOptions } from './order.ts';
-import type { LiveWorld, SchedulePort, SeasonSummary, StaffSeason, WorldSystems } from './types.ts';
+import { STAFF_POOL_PREFIX, type LiveWorld, type SchedulePort, type SeasonSummary, type StaffSeason, type WorldSystems } from './types.ts';
 
 export interface HistoryPlan {
   readonly seasons: number;
@@ -186,6 +186,11 @@ export function validateHistory(world: LiveWorld, bands: ValidatorBands = {}): V
   }
   const lastStaff = world.staffSeasons.filter((s) => s.seasonYear === seasons[seasons.length - 1]!.seasonYear);
   for (const s of lastStaff) if (s.headCoachId === null) failures.push(`team ${s.teamId} ended the run with no head coach`);
+  // Off-ladder chairs (S1.1.1 `onLadder: false`: general manager, strength, clinicians, analytics, bosses) are
+  // held at every active club. This is the off-ladder failure that matters, not an empty per-chair pool below.
+  for (const seat of [...world.offLadder.values()].sort((a, b) => a.seatId - b.seatId)) {
+    if (seat.holderPersonId === null && isActive(world, seat.teamId)) failures.push(`team ${seat.teamId} ended the run with off-ladder seat ${seat.seatId} (${seat.positionId}) open`);
+  }
   if (bands.legalityProblems) failures.push(...bands.legalityProblems(world));
   else notChecked.push('roster and staff limits (C5, T5, S1.2.2) not bound');
 
@@ -204,10 +209,12 @@ export function validateHistory(world: LiveWorld, bands: ValidatorBands = {}): V
     if (rate < bands.passRate[0] || rate > bands.passRate[1]) failures.push(`pass rate ${rate.toFixed(3)} is outside ${bands.passRate[0]} to ${bands.passRate[1]}`);
   } else failures.push('no plays were counted');
 
-  // No population pool empty.
+  // No population pool empty. The per-chair pools of people between off-ladder jobs are not population pools:
+  // empty means everyone who held the chair is working again (STAFF_POOL_PREFIX); their seats are checked above.
   const last = seasons[seasons.length - 1]!;
-  for (const [name, n] of Object.entries(last.pools)) if (n === 0) failures.push(`population pool ${name} is empty`);
-  if (Object.keys(last.pools).length === 0) notChecked.push('population pools: none tracked');
+  const populations = Object.entries(last.pools).filter(([name]) => !name.startsWith(STAFF_POOL_PREFIX));
+  for (const [name, n] of populations) if (n === 0) failures.push(`population pool ${name} is empty`);
+  if (populations.length === 0) notChecked.push('population pools: none tracked');
 
   return { pass: failures.length === 0, failures, notChecked };
 }

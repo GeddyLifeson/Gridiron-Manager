@@ -342,6 +342,7 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
     catchPoint.setPlay(contests!);
     routeCuts.setPlay(world, assignmentOf);
     keyEvidence.setPlay(assignmentOf);
+    interact.setDuo((sl) => (assignmentOf(sl)?.behavior.params as { scheme?: string } | undefined)?.scheme === 'duo');
     for (const b of built) b.setPlay?.(world);
 
     const full = input.options.detail === 'full', stopAtTick = input.options.stopAtTick;

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newgame } from '@gm/app-services';
 import { LegendsScreen, type LegendsData, type LegendsTab, type Link } from '../legends/index.ts';
-import { duration, nt, words } from './text.ts';
+import { duration, hasNewGameText, nt, words } from './text.ts';
 
 type Size = 'small' | 'standard' | 'full';
 type Step = 'coach' | 'world' | 'running' | 'review' | 'confirm';
@@ -27,6 +27,9 @@ export interface NewGameFlowProps {
 }
 
 const box: React.CSSProperties = { border: '1px solid var(--line)', borderRadius: 8, padding: 16, margin: '12px 0', background: 'var(--panel)' };
+/** A validation failure line in words: pool ids such as staff_pool:pos:general_manager become "general manager". */
+const failureWords = (f: string): string => f.replace(/\b[a-z_]+:[a-z_]+:([a-z_]+)/g, (_, x: string) => x).replace(/_/g, ' ');
+
 const row: React.CSSProperties = { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' };
 const STEPS: Step[] = ['coach', 'world', 'running', 'review', 'confirm'];
 
@@ -40,9 +43,17 @@ export function timeLeft(elapsedSeconds: number, fraction: number, estimateSecon
   return estimateSeconds === null ? null : Math.max(0, estimateSeconds - elapsedSeconds);
 }
 
+/**
+ * X10.3.2: a past that failed its checks twice is told to the player, with what failed, and offered a new seed.
+ * Keeping it anyway takes a deliberate tick (Marlon 2026-11-30: the review let a failed world be kept without a word).
+ */
+export function reviewKeep(failedTwice: boolean, keepAnyway: boolean): { readonly canKeep: boolean; readonly rerunFirst: boolean } {
+  return { canKeep: !failedTwice || keepAnyway, rerunFirst: failedTwice };
+}
+
 function Steps({ at }: { at: Step }) {
   return (
-    <ol aria-label={nt('title')} className="gm-steps">
+    <ol aria-label={nt('title')} className="gm-steps" style={{ listStyle: 'none' }}>
       {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined}><b aria-hidden="true">{i + 1}</b>{nt(`step.${s}`)}</li>)}
     </ol>
   );
@@ -75,8 +86,11 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   const [rerun, setRerun] = useState(0);
   const [progress, setProgress] = useState<newgame.Progress | null>(null);
   const [review, setReview] = useState<newgame.DraftReview | null>(null);
+  const [keepAnyway, setKeepAnyway] = useState(false);
   const [tab, setTab] = useState<'seasons' | 'teams' | 'coaches' | 'hall' | 'legends'>('seasons');
   const [legendsTab, setLegendsTab] = useState<LegendsTab>('search');
+  const [coachLevel, setCoachLevel] = useState<'all' | 'pro' | 'college'>('all');
+  const [coachSort, setCoachSort] = useState<'titles' | 'seasons' | 'wins' | 'name'>('titles');
   const [legends, setLegends] = useState<newgame.DraftLegendsData | null>(null);
   const runStarted = useRef(0);
   // The clock ticks every second while the past plays, not only when a progress report lands.
@@ -115,10 +129,11 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   };
 
   const elapsed = Math.max(0, (now() - runStarted.current) / 1000);
+  const keepGate = reviewKeep(review?.failedTwice ?? false, keepAnyway);
   const left = timeLeft(elapsed, progress?.fraction ?? 0, est?.seconds ?? null);
 
   const play = async (n: number) => {
-    setError(''); setStep('running'); setProgress(null); setReview(null); setLegends(null); setRerun(n);
+    setError(''); setStep('running'); setProgress(null); setReview(null); setLegends(null); setRerun(n); setKeepAnyway(false);
     runStarted.current = now();
     try {
       const r = await client.run(choice, n, setProgress);
@@ -266,7 +281,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
         <div data-testid="ng-review">
           <p>{nt('review.lead', { code: review.worldCode, seed: review.seedHex, rerun: review.rerun })}</p>
           <p>{nt('review.span', { from: review.firstSeasonYear, to: review.careerStartYear - 1, n: review.seasonsRun })} {nt('review.people', review.people)}</p>
-          {review.failedTwice && <p role="alert">{nt('review.failed', { failures: review.validation.failures.join('; ') })}</p>}
+          {review.failedTwice && <p role="alert">{nt('review.failed', { failures: review.validation.failures.map(failureWords).join('; ') })}</p>}
           {review.unbound.length > 0 && <p style={{ color: 'var(--muted)' }}>{nt('review.unbound', { steps: review.unbound.map((u) => words(u.step)).join(', ') })}</p>}
           <div role="tablist" style={row}>
             {(['seasons', 'teams', 'coaches', 'hall', 'legends'] as const).map((t) => (
@@ -283,13 +298,29 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
             <table><thead><tr><th align="left">{nt('review.col.team')}</th><th align="left">{nt('review.col.competition')}</th><th>{nt('review.col.founded')}</th><th>{nt('review.col.folded')}</th><th>{nt('review.col.titles')}</th><th>{nt('review.col.record')}</th></tr></thead>
               <tbody>{review.teams.map((t) => <tr key={t.id}><td>{t.name}</td><td>{t.competition}</td><td align="center">{t.founded}</td><td align="center">{t.folded ?? ''}</td><td align="center">{t.titles}</td><td align="center">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td></tr>)}</tbody></table>
           )}
-          {tab === 'coaches' && (
-            <table><thead><tr><th align="left">{nt('review.col.coach')}</th><th>{nt('review.col.seasons')}</th><th>{nt('review.col.titles')}</th><th align="left">{nt('review.col.teams')}</th></tr></thead>
-              <tbody>{review.coaches.map((c) => <tr key={c.personId}><td><button className="gm-link" onClick={() => { setTab('legends'); void openLegends({ link: { kind: 'person', id: c.personId } }, 'page'); }}>{c.name}</button></td><td align="center">{c.headSeasons}</td><td align="center">{c.titles}</td><td>{c.teams.join(', ')}</td></tr>)}</tbody></table>
-          )}
+          {tab === 'coaches' && (() => {
+            const shown = review.coaches.filter((c) => coachLevel === 'all' || c.level === coachLevel || c.level === 'both')
+              .slice().sort((a, b) => coachSort === 'name' ? a.name.localeCompare(b.name)
+                : coachSort === 'seasons' ? b.headSeasons - a.headSeasons || b.titles - a.titles
+                : coachSort === 'wins' ? b.wins - a.wins || b.titles - a.titles
+                : b.titles - a.titles || b.headSeasons - a.headSeasons || b.wins - a.wins);
+            return (<>
+              <div style={row} data-testid="ng-coach-controls">
+                <label>{nt('review.coach.show')} <select value={coachLevel} onChange={(e) => setCoachLevel(e.target.value as typeof coachLevel)}>
+                  {(['all', 'pro', 'college'] as const).map((l) => <option key={l} value={l}>{nt(`review.coach.level.${l}`)}</option>)}
+                </select></label>
+                <label>{nt('review.coach.sort')} <select value={coachSort} onChange={(e) => setCoachSort(e.target.value as typeof coachSort)}>
+                  {(['titles', 'seasons', 'wins', 'name'] as const).map((k) => <option key={k} value={k}>{nt(`review.coach.sort.${k}`)}</option>)}
+                </select></label>
+                <span style={{ color: 'var(--muted)' }}>{nt('review.coach.count', { n: shown.length, total: review.coaches.length })}</span>
+              </div>
+              <table data-testid="ng-coaches-table"><thead><tr><th align="left">{nt('review.col.coach')}</th><th align="left">{nt('review.col.level')}</th><th>{nt('review.col.seasons')}</th><th>{nt('review.col.record')}</th><th>{nt('review.col.titles')}</th><th align="left">{nt('review.col.teams')}</th></tr></thead>
+                <tbody>{shown.map((c) => <tr key={c.personId}><td><button className="gm-link" onClick={() => { setTab('legends'); void openLegends({ link: { kind: 'person', id: c.personId } }, 'page'); }}>{c.name}</button></td><td>{nt(`review.coach.level.${c.level}`)}</td><td align="center">{c.headSeasons}</td><td align="center">{c.wins}-{c.losses}{c.ties ? `-${c.ties}` : ''}</td><td align="center">{c.titles}</td><td>{c.teams.join(', ')}</td></tr>)}</tbody></table>
+            </>);
+          })()}
           {tab === 'hall' && (review.hall.length === 0 ? <p>{nt('review.hall.none')}</p> : (
             <table><thead><tr><th align="left">{nt('review.col.coach')}</th><th>{nt('review.col.hall')}</th><th>{nt('review.col.kind')}</th><th>{nt('review.col.class')}</th></tr></thead>
-              <tbody>{review.hall.map((h) => <tr key={`${h.hall}:${h.personId}`}><td>{h.name}</td><td>{words(h.hall)}</td><td>{h.kind}</td><td>{h.season}</td></tr>)}</tbody></table>
+              <tbody>{review.hall.map((h) => <tr key={`${h.hall}:${h.personId}`}><td>{h.name}</td><td>{String(newgame.valueWords(h.hall))}</td><td>{nt(`review.hall.kind.${h.kind}`)}</td><td>{h.season}</td></tr>)}</tbody></table>
           ))}
           {tab === 'legends' && legends && (
             <LegendsScreen tab={legendsTab} data={legends as unknown as LegendsData}
@@ -298,9 +329,12 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
               onSearch={(text) => void openLegends({ search: text }, 'search')} />
           )}
           <div style={row}>
-            <button onClick={() => void play(rerun + 1)}>{nt('review.rerun')}</button>
+            <button className={keepGate.rerunFirst ? 'gm-primary' : undefined} data-testid="ng-rerun" onClick={() => void play(rerun + 1)}>{nt('review.rerun')}</button>
             <button onClick={() => setStep('world')}>{nt('review.change')}</button>
-            <button className="gm-primary" onClick={() => void toConfirm()} disabled={busy}>{nt('review.keep')}</button>
+            {review.failedTwice && (
+              <label><input type="checkbox" data-testid="ng-keep-anyway" checked={keepAnyway} onChange={(e) => setKeepAnyway(e.target.checked)} /> {nt('review.keepAnyway')}</label>
+            )}
+            <button className={keepGate.rerunFirst ? undefined : 'gm-primary'} data-testid="ng-keep" onClick={() => void toConfirm()} disabled={busy || !keepGate.canKeep}>{nt('review.keep')}</button>
           </div>
         </div>
       )}
@@ -322,10 +356,10 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
             <span style={{ color: 'var(--muted)' }}>{nt('confirm.sandbox.note')}</span>
           </div>
           {validation && validation.notices.length > 0 && (
-            <div><p>{nt('confirm.notices')}</p><ul>{validation.notices.map((n, i) => <li key={i}>{words(n.key)} {Object.values(n.params).join(' ')}</li>)}</ul></div>
+            <div><p>{nt('confirm.notices')}</p><ul>{validation.notices.map((n, i) => <li key={i}>{hasNewGameText(n.key) ? nt(n.key, n.params) : `${words(n.key)} ${Object.values(n.params).join(' ')}`}</li>)}</ul></div>
           )}
           {validation && validation.problems.length > 0 && (
-            <div role="alert"><p>{nt('confirm.problems')}</p><ul>{validation.problems.map((p, i) => <li key={i}>{words(p.key)} {Object.values(p.params).join(' ')}</li>)}</ul></div>
+            <div role="alert"><p>{nt('confirm.problems')}</p><ul>{validation.problems.map((p, i) => <li key={i}>{hasNewGameText(p.key) ? nt(p.key, p.params) : `${words(p.key)} ${Object.values(p.params).join(' ')}`}</li>)}</ul></div>
           )}
           <div style={row}>
             <button onClick={() => setStep('review')}>{nt('confirm.back')}</button>

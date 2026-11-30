@@ -311,13 +311,13 @@ export function levelOfTeam(world: LiveWorld, teamId: number): Level {
  * season the user could play, so a seat there stopped the season ("seat team N is not in the competition").
  */
 export function seatableCompetitionIds(world: LiveWorld): ReadonlySet<number> {
-  const out = new Set<number>();
-  let topCollege: number | null = null;
+  // The lowest-id competition of each level: the pro league (one) and the top college subdivision.
+  const lowest = new Map<string, number>();
   for (const c of world.competitions) {
-    if (c.level === 'pro') out.add(c.id);
-    else if (c.level === 'college' && (topCollege === null || c.id < topCollege)) topCollege = c.id;
+    const cur = lowest.get(c.level);
+    if (cur === undefined || c.id < cur) lowest.set(c.level, c.id);
   }
-  if (topCollege !== null) out.add(topCollege);
+  const out = new Set<number>(lowest.values());
   return out;
 }
 

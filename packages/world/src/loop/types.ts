@@ -12,6 +12,14 @@ import type { PlaceRecord } from '../generation/structures.ts';
 import type { HallState } from './hall.ts';
 import type { TeamSpan } from './lifecycle.ts';
 
+/**
+ * Prefix of the per-chair pools of people between off-ladder jobs (`staff_pool:<positionId>`, world/turnover
+ * off-ladder.ts OL-03). They are not population pools (X10.3.2, X11.2.3): a leaver enters one as his chair
+ * opens, and open chairs take from it first, so it is empty whenever everyone who held the chair is working
+ * again. A chair with nobody in its pool is filled by a newcomer from the people generator.
+ */
+export const STAFF_POOL_PREFIX = 'staff_pool:';
+
 /** X12.1.1 weekly order, with `compliance` after `moves` (CO-01, bible amendment requested). Fixed: the order is part of state (the pass hash folds each step id in turn). */
 export const WEEKLY_ORDER = ['lifecycle', 'games', 'health', 'statistics', 'notability', 'memory', 'edges', 'needs', 'moves', 'compliance', 'labels', 'news'] as const;
 export type WeeklyStep = (typeof WEEKLY_ORDER)[number];
@@ -106,7 +114,10 @@ export interface LiveWorld {
   readonly tiers: Map<number, WorldTier>;
   /** Tier changes waiting for the next pass (X12.1.1 edge case: never inside a pass). */
   readonly pendingTiers: Map<number, WorldTier>;
-  /** Named pools of unattached people (free agents, the coach pool, recruits, prospects). */
+  /**
+   * Named pools of unattached people (free agents, the coach pool, recruits, prospects), and the per-chair
+   * pools of people between off-ladder jobs (`STAFF_POOL_PREFIX`).
+   */
   readonly pools: Map<string, number[]>;
   /**
    * State a bound system keeps between passes, by system key (for example `compliance`, the L8.2.5 log,

@@ -16,6 +16,7 @@ import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta 
 import { readFilm, writeFilm } from './play/film-save.ts';
 import { FilmCatalogue, copyShelf, dropShelfTable, hasShelfTable, shelfFor, sqlShelf, type CatalogueGame } from './play/film-catalogue.ts';
 import type { SeatFilmRoom } from './week-loop/film-room.ts';
+import { competitionLabel } from './newgame/event-lines.ts';
 
 export const APP_SERVICES_VERSION = `app 0.0.1 / ${ENGINE_VERSION}`;
 
@@ -222,7 +223,7 @@ export class WorldService {
       data: {
         masterSeedHex: w.masterSeedHex,
         calendar: w.calendar,
-        competitions: w.competitions.map((c) => ({ id: c.id, name: c.name, level: c.level, ruleSetId: c.ruleSetId, teamCount: c.teamIds.length })),
+        competitions: w.competitions.map((c) => ({ id: c.id, name: competitionLabel(c.name), level: c.level, ruleSetId: c.ruleSetId, teamCount: c.teamIds.length })),
         peopleCount: w.people.length,
         stateHash: stateHash(w),
       },

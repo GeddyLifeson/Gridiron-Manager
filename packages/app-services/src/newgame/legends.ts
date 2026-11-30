@@ -24,6 +24,7 @@ import { DEFAULT_TYPES, type EventRow } from '../read-models/legends/types.ts';
 import { SearchIndex, type IndexEntry } from '../read-models/legends/search.ts';
 import { visibleEvents } from '../read-models/legends/visibility.ts';
 import type { PageKind } from '../read-models/legends/types.ts';
+import { eventLineKeys, lineTextOf, plainWords, wordParams } from './event-lines.ts';
 
 export interface DraftLink { readonly kind: PageKind; readonly id: number }
 
@@ -81,8 +82,6 @@ function nameOf(w: loop.LiveWorld, kind: string, id: number): string | null {
   return null;
 }
 
-function words(id: string): string { return id.replace(/^event\./, '').replace(/_/g, ' '); }
-
 /** Search entries for every person and team of the draft (X3.5.1), built once per draft. */
 export function draftSearchIndex(w: loop.LiveWorld): SearchIndex {
   const ix = new SearchIndex();
@@ -128,8 +127,10 @@ function partsOf(w: loop.LiveWorld): WorldParts {
   const rows = w.log.rows().filter((e) => e.witnesses.kind === 'public');
   const types = new Map<string, { family: string; lineTemplate: string }>();
   for (const id of w.log.registry.ids()) { const d = w.log.registry.get(id); if (d) types.set(id, { family: d.family, lineTemplate: d.lineTemplate }); }
-  const lineText: Record<string, string> = {};
-  for (const [id, t] of types) { lineText[t.lineTemplate] = words(t.lineTemplate); lineText[`line.${id}`] = words(id); }
+  // Every known sentence, so a line of a type this world did not register (a career's own) still reads as words.
+  const lineText: Record<string, string> = Object.fromEntries(eventLineKeys().map((k) => [k, lineTextOf(k)]));
+  for (const t of types.values()) lineText[t.lineTemplate] = lineTextOf(t.lineTemplate);
+  for (const id of types.keys()) lineText[`line.${id}`] = plainWords(id);
   const staffByPerson = new Map<number, loop.StaffSeason[]>();
   const add = (p: number, s: loop.StaffSeason) => (staffByPerson.get(p) ?? staffByPerson.set(p, []).get(p)!).push(s);
   for (const s of w.staffSeasons) {
@@ -208,6 +209,17 @@ function defaultRoot(w: loop.LiveWorld, competitionId: number | null): number | 
   return best;
 }
 
+const GAME_LISTS = new WeakMap<object, { size: number; lists: Map<string, worldRecords.Entry[]> }>();
+/** One full single-game list, ranked once per growth of the game lines (the lines only ever grow). */
+function gameListOf(state: worldRecords.RecordsState, def: worldRecords.WorldRecordDef, competitionId: number): worldRecords.Entry[] {
+  let c = GAME_LISTS.get(state);
+  if (!c || c.size !== state.lines.size) { c = { size: state.lines.size, lists: new Map() }; GAME_LISTS.set(state, c); }
+  const k = `${def.id}|${competitionId}`;
+  let l = c.lists.get(k);
+  if (!l) { l = worldRecords.gameEntries(state, def, 'competition', competitionId); c.lists.set(k, l); }
+  return l;
+}
+
 /** The run's record books for one competition: its league books and its level's coach books. */
 function recordsOfWorld(w: loop.LiveWorld, parts: WorldParts, competitionId: number | null): NonNullable<DraftLegendsData['records']> {
   // Built per call: the books change in place (a tie or a short list takes an entry without a log row).
@@ -252,8 +264,9 @@ function recordsOfWorld(w: loop.LiveWorld, parts: WorldParts, competitionId: num
     const coach = def.scope === 'coach_career';
     const key = coach ? (comp ? worldRecords.bookKey(def.id, 'level', comp.level) : null) : (competitionId !== null ? worldRecords.bookKey(def.id, 'competition', competitionId) : null);
     // Season and coach-career lists come whole from the season lines (no cut, masterclaude "no caps");
-    // game lists can only come from the run's books, which are all the run keeps of single games.
-    const entries = fromLines(def.id) ?? (key ? state.books[key] ?? [] : []);
+    // game lists come from the run's game lines, every game played (never cut, ranked).
+    const game = def.scope === 'game' || def.scope === 'postseason_game';
+    const entries = fromLines(def.id) ?? (game ? (competitionId !== null ? gameListOf(state, def, competitionId) : []) : key ? state.books[key] ?? [] : []);
     const holderKind = coach ? 'person' as const : 'team' as const;
     const rows = rankRows(entries.map((e) => ({ holderId: e.holder, value: e.value, teamId: e.teamId, seasonYear: e.season, gameId: e.gameId, imported: false })), entries.length)
       .map((r) => ({ ...r, holderKind }));
@@ -276,6 +289,9 @@ export function draftLegends(w: loop.LiveWorld, q: DraftLegendsQuery, index?: Se
     page = buildPage({ kind: q.link.kind, id: q.link.id }, visibleEvents(rows, [], () => undefined), {
       types, keepLine: awards.keepLine(), tier: 1, labels: w.hall.members.some((m) => m.personId === q.link!.id) && q.link.kind === 'person' ? ['hall_of_fame'] : [], legendsTypes: undefined,
     });
+    // Payload ids (award, record, hall ...) in words, so a filled line never shows a raw id.
+    const worded = (ls: PageModel['seasons'][number]['lines']) => ls.map((l) => ({ ...l, params: wordParams(l.params) }));
+    page = { ...page, seasons: page.seasons.map((s) => ({ ...s, notable: worded(s.notable), lines: worded(s.lines) })) };
     for (const l of [q.link, ...pageLinks(page)]) named(l.kind, l.id);
   }
   const competitionId = competitionOf(w, q.link);

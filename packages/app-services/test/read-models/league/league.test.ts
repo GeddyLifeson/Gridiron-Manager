@@ -260,7 +260,7 @@ describe('awards, records and history (C9)', () => {
   it('lists honours by season, marks a rescinded award rather than dropping it, and names each season\'s champion', () => {
     const v = buildRecords(world(), PRO, null, { championTypes: ['league_title'] });
     expect(v.honours.map((h) => [h.type, h.reversed])).toEqual([['league_title', false], ['season_award', false], ['season_award', true]]);
-    expect(v.honours.find((h) => h.eventId === 5)!.params).toMatchObject({ award: 'mvp', points: 41 });
+    expect(v.honours.find((h) => h.eventId === 5)!.params).toMatchObject({ award: 'Most valuable player', points: 41 });
     expect(v.history).toEqual([{ seasonYear: YEAR, champion: 4, honours: 2 }, { seasonYear: YEAR - 1, champion: null, honours: 0 }]);
   });
   it('ranks record books with imported prior marks beside this world\'s', () => {
