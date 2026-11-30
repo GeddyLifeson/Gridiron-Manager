@@ -700,6 +700,11 @@ export function createCarrier(options: CarrierOptions): Carrier {
         if (penetration || w.tick >= pressUntil) doRead(w, c, view, penetration);
         else { writeIntent(w, c, d.aimPx, d.aimPy); return; }
       }
+      // The assignment's current target is his track (J8.2.1): when his rules wrote a fresh one this tick (the path's next
+      // point, a cut toward the hole), the designed lane follows it rather than the point he stood at when he took the
+      // ball, which on a counter or a sweep is a step to the side he has already run past.
+      const itNow = w.intents[c]!;
+      if (!landmark && !hasChoice && itNow.target !== null && itNow.target !== aim[c]) { trackPx = itNow.target.px; trackPy = itNow.target.py; hasTrack = true; }
       chooseMove(w, c, view, uMove);
       const n = scoreLanes(w, c, view, true, zVision);
       softmax(laneScore, n, temp, dExp, laneProb);
