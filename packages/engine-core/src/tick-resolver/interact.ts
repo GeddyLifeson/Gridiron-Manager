@@ -94,6 +94,8 @@ export interface Interact {
   setProtection(binding: ProtectionBinding | null, passer: (() => number) | null): void;
   /** Call after `setPlay`: true for an offensive slot whose run-block scheme is duo (J6.3.2 the double stays until the linebacker shows). */
   setDuo(isDuo: ((slot: number) => boolean) | null): void;
+  /** Marks the blockers whose assignment is a zone scheme (1 wide zone, 2 inside or split zone, 0 other): their run blocks take `runZone.wideZ` or `runZone.insideZ` (reach blocks fail more often than the base rate says). */
+  setZone(zoneKind: ((slot: number) => number) | null): void;
   /** The football-lang block target of an offensive slot under the bound protection (`Ctx.blockTarget`). */
   blockTarget(world: TickWorld, slot: number): number;
 }
@@ -107,7 +109,7 @@ export function createInteract(): Interact {
   // Where each man stood at the snap, across the field: a puller blocks only once he is on his way (see tryOpen).
   const snapY = new Float64Array(SLOT_COUNT);
   let binding: ProtectionBinding | null = null, passer: (() => number) | null = null;
-  let duoOf: ((slot: number) => boolean) | null = null;
+  let duoOf: ((slot: number) => boolean) | null = null, zoneOf: ((slot: number) => number) | null = null;
   // The designed run's hole across the field (play frame), or null: run-block leverage before the hand-off.
   let holeAt: number | null = null;
   // Per defender: 1 once an unblocked pressure was noted for him this play.
@@ -234,6 +236,7 @@ export function createInteract(): Interact {
     // The players' own difference is scaled by the contest's rating response; help is a fact of numbers, not of skill, and is not.
     let dz = (pass ? lib.passRush.skillGain() : lib.runBlock.skillGain()) * (zEff(w, o, pass ? PASS_BLOCK_ATTRS : RUN_BLOCK_ATTRS) - zEff(w, d, pass ? PASS_RUSH_ATTRS : RUN_DEFENSE_ATTRS));
     if (!pass) dz += lib.runBlock.skillGain() * runLeverage(w, o, d, q);
+    if (!pass && zoneOf !== null) { const zk = zoneOf(o); if (zk === 1) dz += q['runZone.wideZ']!; else if (zk === 2) dz += q['runZone.insideZ']!; }
     if (c.helperSlots.length > 0) dz += pass ? lib.passRush.helpZ('double', (w.tick - c.startedTick) * TICK_S) : lib.runBlock.comboZ();
     // Exactly one normal per open contest per tick, whatever happens next.
     const before = c.advantage, ep = paramsOf(i, c);
@@ -494,9 +497,10 @@ export function createInteract(): Interact {
   return {
     stage, limit,
     slipping: (w, slot) => w.tick >= 0 && w.tick < freeUntil[slot]!,
-    setPlay(c, start, punt = false, hole) { contests = c; startAdvantage = start; binding = null; passer = null; duoOf = null; puntShield = punt; holeAt = hole ?? null; },
+    setPlay(c, start, punt = false, hole) { contests = c; startAdvantage = start; binding = null; passer = null; duoOf = null; zoneOf = null; puntShield = punt; holeAt = hole ?? null; },
     setProtection(b, who) { binding = b; passer = who; },
     setDuo(f) { duoOf = f; },
+    setZone(f) { zoneOf = f; },
     blockTarget: (w, slot) => { const t = assigned(w, slot, p ?? (p = tickResolverParams(w.params))); return t === NOT_IN_PROTECTION ? -1 : t; },
     isOpen: (index) => open[index] === true,
   };
