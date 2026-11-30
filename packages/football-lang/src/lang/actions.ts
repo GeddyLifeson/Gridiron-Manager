@@ -469,7 +469,7 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // A reach takes the man head-up or in his play-side gap (F4 zone rules), on the line first, else the nearest
       // man off the ball on that side; never the man inside him, who is the next blocker's.
       const e = type === 'down' && downDir !== 0
-        ? (nearestOf(c, c.oppStart, (x) => x.px <= c.k.onLineDepth && (x.py - c.self.py) * downDir <= c.k.headUp && (c.self.py - x.py) * downDir <= c.k.gap) ?? target(c))
+        ? (nearestOf(c, c.oppStart, (x) => x.px <= c.k.onLineDepth && (x.py - c.self.py) * downDir <= c.k.headUp && (c.self.py - x.py) * downDir <= c.k.downReach) ?? target(c))
         : type === 'reach' && downDir !== 0
           ? (nearestOf(c, c.oppStart, (x) => x.px <= c.k.onLineDepth && (x.py - c.self.py) * downDir > -c.k.headUp && (x.py - c.self.py) * downDir <= c.k.gap)
             ?? nearestOf(c, c.oppStart, (x) => (x.py - c.self.py) * downDir > -c.k.headUp && dist(x.px, x.py, c.self.px, c.self.py) <= c.k.scanRange)
@@ -511,6 +511,45 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // He turns up only on a man ahead of him along the pull: a linebacker filling the gap he left behind is the
       // back-side blockers' man, and chasing him put the puller back where he started.
       const n = c.path.length, along = n > 0 ? sgn(c.path[n - 1]!.py - c.startPy) : 0;
+      // Kick-out (F4 gap schemes): after the flat step he finds the end man, the first defender at the kick spot not
+      // already in a teammate's block, and attacks him inside-out on his inside shoulder. Before this he ran to a fixed
+      // spot 4 yd wide and the end who squeezed, or the linebacker who filled, was inside him.
+      if (type === 'kick' && n > 0 && c.pathIndex >= 1) {
+        const end = c.path[n - 1]!;
+        let tgt: typeof near = null, bd = Infinity;
+        eachOf(c, c.oppStart, (e) => {
+          if (e.px > k.kickScan || (e.py - c.self.py) * along < -k.gap) return;
+          let held = false;
+          eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
+          if (held) return;
+          const d = dist(e.px, e.py, end.px, end.py);
+          if (d < bd) { bd = d; tgt = e; }
+        });
+        if (tgt !== null) {
+          const t = tgt as NonNullable<typeof near>;
+          aim(c, t.px, t.py - along * k.shoulderOffset); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, t.px, t.py);
+          return false;
+        }
+      }
+      // A wrapping puller blocks the first defender who shows at the hole and is not in a teammate's block, a
+      // linebacker who has filled down into the line included (F4: "wrap for the first wrong colour"). Before this he
+      // looked only past the line, passed a filled linebacker by and doubled a man a down block already had.
+      if (type !== 'kick' && n > 0 && c.pathIndex >= n - 1) {
+        let w: typeof near = null, bd = Infinity;
+        eachOf(c, c.oppStart, (e) => {
+          if (e.px > k.kickScan || (along !== 0 && (e.py - c.self.py) * along < -k.headUp)) return;
+          let held = false;
+          eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
+          if (held) return;
+          const d = dist(e.px, e.py, c.self.px, c.self.py);
+          if (d <= 2 * k.engageRange && d < bd) { bd = d; w = e; }
+        });
+        if (w !== null) {
+          const t = w as NonNullable<typeof near>;
+          aim(c, t.px, t.py); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, t.px, t.py);
+          return false;
+        }
+      }
       const shows = type !== 'kick' && near !== null && c.pathIndex >= n - 1 && (along === 0 || (near.py - c.self.py) * along >= 0) && dist(near.px, near.py, c.self.px, c.self.py) <= 2 * k.engageRange;
       if (c.pathIndex < c.path.length && !shows) { followPath(c); if (c.pathIndex < c.path.length) return false; }
       if (near === null) { followPath(c); return false; }

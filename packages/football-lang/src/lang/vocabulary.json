@@ -387,14 +387,15 @@
       "gapOutside",
       "shadeInside",
       "shadeOutside",
-      "playSide"
+      "playSide",
+      "downSide"
      ]
     }
    },
    "reads": [
     "defense"
    ],
-   "glossary": "A defender is lined up on the player: head-up, on an inside or outside shade, in the gap to either side, or (playSide) head-up or anywhere in his play-side gap.",
+   "glossary": "A defender is lined up on the player: head-up, on an inside or outside shade, in the gap to either side, or (playSide) head-up or anywhere in his play-side gap, or (downSide) head-up or in the gap away from the play out to the next man (gap schemes).",
    "leaf": "J4.1.2"
   },
   {

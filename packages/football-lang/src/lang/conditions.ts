@@ -191,6 +191,9 @@ export const CONDITIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => C
         const d = (e.py - c.self.py) * inside;
         switch (where) {
           case 'me': return Math.abs(d) < k.headUp;
+          // 'downSide' (gap schemes, F4 "gap, down, backer"): head-up on me or in the gap away from the play, out to
+          // the next man's gap, so a guard with a shade on the centre and a tackle with a 3-technique inside him block down.
+          case 'downSide': { const o = (e.py - c.self.py) * ps; return ps !== 0 && o < k.headUp && o >= -k.downReach; }
           case 'playSide': { const o = (e.py - c.self.py) * ps; return ps !== 0 && o > -k.headUp && o <= k.gap; }
           case 'shadeInside': return d >= k.headUp && d <= k.shade;
           case 'shadeOutside': return -d >= k.headUp && -d <= k.shade;
