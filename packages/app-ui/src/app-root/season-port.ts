@@ -274,7 +274,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       if (!host.pool) { sp.finishGame(); done(); return; }
       return sp.finishGameIn(host.pool, onProgress).then(done);
     },
-    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id), () => host.filmChanged?.(), host.filmCatalogue ? librarySource(host.filmCatalogue, (id) => host.teamName?.(id) ?? `Club ${id}`) : undefined), ...statisticsSources(sp) }),
+    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id), () => host.filmChanged?.(), host.filmCatalogue ? librarySource(host.filmCatalogue, (id) => host.teamName?.(id) ?? `Club ${id}`, host.personName ? (id) => host.personName!(id) : undefined) : undefined, host.personName ? (id) => host.personName!(id) : undefined), ...statisticsSources(sp) }),
     liveField: () => field,
     delegateGame: (onProgress) => {
       const done = () => { gameDay = false; loop = null; };

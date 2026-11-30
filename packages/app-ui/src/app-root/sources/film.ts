@@ -19,7 +19,7 @@ export interface FilmView {
   readonly away: FilmRouteContext['away'];
 }
 
-export function filmSources(room: weekLoop.SeatFilmRoom, view: FilmView, nameOf: (teamId: number) => string, onChange?: () => void, library?: FilmLibrarySource): Pick<RouteSources, 'film'> {
+export function filmSources(room: weekLoop.SeatFilmRoom, view: FilmView, nameOf: (teamId: number) => string, onChange?: () => void, library?: FilmLibrarySource, personName?: (personId: number) => string | null): Pick<RouteSources, 'film'> {
   // The read-model data fits the film screens' structural copies (the film package's types, CR-G63-2).
   const source: FilmScreenSource = {
     play: (id) => room.play(id), list: (f) => room.list(f), sheet: (g, p, s) => room.sheet(g, p, s),
@@ -27,6 +27,7 @@ export function filmSources(room: weekLoop.SeatFilmRoom, view: FilmView, nameOf:
     games: () => room.filmGames().map((g) => ({ gameId: g.gameId, opponent: nameOf(g.opponentId), plays: g.plays })),
     players: (g) => room.gradedPlayers(g),
     reel: (id) => { const n = room.makeReel(id); onChange?.(); return n; },
+    ...(personName ? { personName } : {}),
   };
   return { film: { ...view, source, ...(library ? { library } : {}) } };
 }
@@ -50,7 +51,7 @@ export function statisticsSources(sp: play.SeasonPlay): Pick<RouteSources, 'anal
  * film room of its own (the home club's view), so the seat's room and its grades are never touched. `nameOf` takes
  * a world team id (the catalogue's ids).
  */
-export function librarySource(catalogue: play.FilmCatalogue, nameOf: (teamId: number) => string): FilmLibrarySource {
+export function librarySource(catalogue: play.FilmCatalogue, nameOf: (teamId: number) => string, personName?: (personId: number) => string | null): FilmLibrarySource {
   return {
     seasons: () => catalogue.seasons(),
     rows: async (season) => (await catalogue.rows(season)).map((r) => ({
@@ -68,6 +69,7 @@ export function librarySource(catalogue: play.FilmCatalogue, nameOf: (teamId: nu
       const source: FilmScreenSource = {
         play: (id) => room.play(id), list: (f) => room.list(f), sheet: (gm, p, sc) => room.sheet(gm, p, sc),
         corrections: (gm) => room.corrections(gm), cutups: () => room.cutups(), send: (t, p) => room.send(t, p),
+        ...(personName ? { personName } : {}),
       };
       return { source, playIds: source.list(JSON.stringify({ gameIds: [gameId] })).rows.map((x) => x.playId), geometry: room.geometry };
     },

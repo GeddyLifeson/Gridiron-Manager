@@ -112,6 +112,8 @@ export interface FilmScreenSource {
   players?(gameId: number): readonly GradedPlayerLike[];
   /** Builds a standard reel (N1.2.2) of the club's own film into the cut-ups; returns its plays. */
   reel?(templateId: string): number;
+  /** A player's name for the on-field list (public roster fact, D1); null when not known. */
+  personName?(personId: number): string | null;
 }
 
 export interface FilmGameLike { readonly gameId: number; readonly opponent: string; readonly plays: number }
