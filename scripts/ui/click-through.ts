@@ -4,7 +4,7 @@
 // runs the offseason into the next season, and reloads the save to check it round-trips.
 //
 // Run:  npx tsx scripts/ui/click-through.ts [--url http://localhost:5173/] [--starts college-origin,pro-preset]
-//       [--weeks 30] [--out test-results/click-through] [--no-buttons] [--no-season]
+//       [--weeks 30] [--out test-results/click-through] [--no-buttons] [--no-season] [--size Standard] [--past 5]
 // Needs the dev server (npm run dev) or any served build at --url. Writes report.md and report.json to --out.
 // Nothing here ships; it is test tooling (Q1.5.3 route crawl, extended to controls and flows).
 import { chromium, type Browser, type Page } from 'playwright';
@@ -25,14 +25,16 @@ const WEEKS = Number(opt('weeks', '40'));
 const BUTTONS = !args.includes('--no-buttons');
 const SEASON = !args.includes('--no-season');
 const MAX_CONTROLS = Number(opt('max-controls', '60'));
+// --size Small|Standard|Full and --past N (seasons; 0 = no past): the world the new game builds. A standard world has
+// the lower college division the "seat team is not in the competition" blocker came from (2026-11-30), so run it too.
+const SIZE = opt('size', 'Small');
+const PAST = Number(opt('past', '0'));
 // --screens a,b: crawl only these screen ids (a quick recheck of a few screens).
 // --open-timeout ms: how long a screen may take to open (default 30 s); a slower open is a WARN with its time.
 const OPEN_MS = Number(opt('open-timeout', '30000'));
 const ONLY = opt('screens', '').split(',').filter((x) => x.length > 0);
 // --after a,b: screens opened again after the season flow (default the film screens, which fill from games).
 const AFTER = opt('after', 'film.viewer,film.cutups,film.grades,film.tagging').split(',').filter((x) => x.length > 0);
-// --past N: play N seasons of the past in the new-game flow (default 0, "No past"), so history lines exist to check.
-const PAST = Number(opt('past', '0'));
 
 /**
  * Raw ids and text keys in what the player reads (Marlon 2026-11-30: "awards.line.record", "college_top", "title won").
@@ -121,7 +123,7 @@ async function newCareer(p: Page, start: string, errors: string[]): Promise<Flow
     await level.selectOption({ label: start.startsWith('pro') ? 'Pro' : 'College' });
   }
   await p.click("text=Next: the world's past");
-  await p.selectOption('main select', { label: 'Small' });
+  await p.selectOption('main select', { label: SIZE });
   // The length choices load from the worker; the custom length is clamped to them, so wait for them first.
   await p.waitForSelector('main input[name=ng-length]', { timeout: 60_000 });
   if (PAST > 0) { await p.fill('[data-testid=ng-seasons]', String(PAST)); await sleep(300); } else await p.check('text=No past: start in 2026');

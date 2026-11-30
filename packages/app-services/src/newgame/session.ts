@@ -355,8 +355,14 @@ export function reviewOf(d: Draft, coachRows = Number.POSITIVE_INFINITY): DraftR
 
 // ---------- the coach, confirmed against the world (E1.7.1 checks 5 and 8 read the world) ----------
 
+/** The teams the team picker offers: those with a season he can play (world turnover seatableTeam). */
+export function seatableCreationTeams(w: loop.LiveWorld, careerStartYear: number): career.coach.CreationWorld['teams'] {
+  return creationWorld(w, careerStartYear).teams.filter((t) => turnover.seatableTeam(w, t.id));
+}
+
 /** E1.6.2 and E1.2.2 read the generated world: teams by level, head coach stints, staff seasons, vacancies. */
 export function creationWorld(w: loop.LiveWorld, careerStartYear: number): career.coach.CreationWorld {
+  // All active teams: the written past (mentors, head seasons) reads this list, so it must not change for saves rebuilt from their recipe. The seat is filtered separately (`entrySeatTeamId`, the picker).
   const teams = w.teams.filter((t) => loop.isActive(w, t.id, careerStartYear)).map((t) => ({ id: t.id, level: turnover.levelOfTeam(w, t.id) as career.coach.Level }));
   const rows = [...w.staffSeasons].sort((a, b) => a.teamId - b.teamId || a.seasonYear - b.seasonYear);
   const lastSeason = w.seasons.at(-1)?.seasonYear ?? careerStartYear - 1;
@@ -466,10 +472,15 @@ export function rebuildMismatch(recipe: CareerRecipe, rebuilt: CareerStart): str
  * seed and the coach seed (same world and coach, same seat). Null only when the level has no active team.
  */
 export function entrySeatTeamId(w: loop.LiveWorld, level: 'pro' | 'college', careerStartYear: number, seedHex: string, coachSeed: number): number | null {
-  const ids = creationWorld(w, careerStartYear).teams.filter((t) => t.level === level).map((t) => t.id).sort((a, b) => a - b);
-  if (ids.length === 0) return null;
+  const all = creationWorld(w, careerStartYear).teams.filter((t) => t.level === level).map((t) => t.id).sort((a, b) => a - b);
+  if (all.length === 0) return null;
   const rng = engineCore.stream(engineCore.seedFromHex(seedHex), 'career.entry_seat', [coachSeed]);
-  return ids[Math.min(ids.length - 1, Math.floor(rng.uniform() * ids.length))]!;
+  const u = rng.uniform();
+  // Same draw over all teams as before (saves rebuilt from a recipe keep their seat); a team with no season to play (a lower subdivision) is replaced by a draw over the seatable ones.
+  const first = all[Math.min(all.length - 1, Math.floor(u * all.length))]!;
+  if (turnover.seatableTeam(w, first)) return first;
+  const ok = all.filter((id) => turnover.seatableTeam(w, id));
+  return ok.length === 0 ? null : ok[Math.min(ok.length - 1, Math.floor(u * ok.length))]!;
 }
 
 export type StartResult =
@@ -487,7 +498,8 @@ export function startCareer(d: Draft, choices: career.coach.CreationChoices, sav
   const rng = engineCore.stream(engineCore.seedFromHex(d.seedHex), 'career.coach_creation', [choices.seed]);
   const r = career.coach.createCoach(choices, creationWorld(w, d.choice.careerStartYear), coachRules(), { uniform: () => rng.uniform() }, w.nextIds['person'] ?? w.people.size + 1);
   if (!r.ok) return { ok: false, problems: r.problems, notices: r.notices };
-  const named = r.coach.firstJob?.teamId ?? choices.firstTeamId;
+  const named0 = r.coach.firstJob?.teamId ?? choices.firstTeamId;
+  const named = named0 !== null && named0 !== undefined && turnover.seatableTeam(w, named0) ? named0 : null;
   const seatTeamId = named ?? entrySeatTeamId(w, r.coach.level, d.choice.careerStartYear, d.seedHex, choices.seed);
   if (seatTeamId === null) throw new Error(`no active ${r.coach.level} team for an entry seat`);
   // The history's hash (the rebuild check, `rebuildMismatch`), taken before he is placed in it.

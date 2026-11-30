@@ -302,6 +302,31 @@ export function levelOfTeam(world: LiveWorld, teamId: number): Level {
   return c.level as Level;
 }
 
+/**
+ * Competitions the season session can build a season for, so the only ones a user may coach in (career seat, first
+ * job, job market, new-game team pick). The season builders (season/leagues.ts) play the pro league and the top
+ * college subdivision only: buildCollegeSeason takes the first college level of the content, and the world builds
+ * its college competitions in that level order (generation/structures.ts), so the top subdivision is the college
+ * competition with the lowest id. A lower subdivision (college_second) has teams and games in the world but no
+ * season the user could play, so a seat there stopped the season ("seat team N is not in the competition").
+ */
+export function seatableCompetitionIds(world: LiveWorld): ReadonlySet<number> {
+  // The lowest-id competition of each level: the pro league (one) and the top college subdivision.
+  const lowest = new Map<string, number>();
+  for (const c of world.competitions) {
+    const cur = lowest.get(c.level);
+    if (cur === undefined || c.id < cur) lowest.set(c.level, c.id);
+  }
+  const out = new Set<number>(lowest.values());
+  return out;
+}
+
+/** Whether a user may hold a seat on this team: its competition has a season the user can play (seatableCompetitionIds). */
+export function seatableTeam(world: LiveWorld, teamId: number): boolean {
+  const t = byId(TEAM_INDEX, world, world.teams, teamId);
+  return !!t && seatableCompetitionIds(world).has(t.competitionId);
+}
+
 export function specOf(b: TurnoverBinding, world: LiveWorld, teamId: number): LevelSpec {
   return b.content.levels[levelOfTeam(world, teamId)];
 }
