@@ -31,7 +31,9 @@ describe('opening chart on a world club', () => {
     const def = defs.find((d) => d.unitId.startsWith('def:') && d.base === undefined)!;
     const defLists = depth.resolveUnit(c, defs, def.unitId).lists;
     for (const job of ['FS', 'SS']) if (defLists[job]) expect(['FS', 'SS'], job).toContain(pos(defLists[job]![0]));
-    for (const job of ['LDE', 'RDE']) if (defLists[job]) expect(['DE', 'OLB'], job).toContain(pos(defLists[job]![0]));
+    // An odd front's left end plays inside (seat-depth ODD_SLOT), so he is tackle-sized.
+    const odd = def.jobs.some((x) => x.job === 'NT');
+    for (const job of ['LDE', 'RDE']) if (defLists[job]) expect(odd && job === 'LDE' ? ['DT', 'NT'] : ['DE', 'OLB'], job).toContain(pos(defLists[job]![0]));
     // The starting quarterback is the one the staff grade highest.
     const rank = staffRank(w, seat);
     const qbs = (w.rosters.get(seat) ?? []).filter((id) => pos(id) === 'QB');
