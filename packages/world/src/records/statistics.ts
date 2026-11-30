@@ -1,7 +1,7 @@
 // Weekly step 4, statistics and records (X3.4.1, C9.2.1, E5.6.2). A record is checked when its statistic is
 // finalized, never by polling: game records after each game, season and coach-career records in the
-// season's last week, after its last game. Books start empty (C9.2.1 rule 3). Season and coach books keep the
-// top entries of each list (X3.4.1 rule 4); single-game books keep every game, ranked (Marlon: no caps). Regular season and postseason are kept apart (X3.4.1 rule 1).
+// season's last week, after its last game. Books start empty (C9.2.1 rule 3) and keep the top entries of
+// each list (X3.4.1 rule 4). Regular season and postseason are kept apart (X3.4.1 rule 1).
 //
 // The world's games carry team scores only (GameResult), so the books here are team and coach books. Player
 // records wait on player lines from the game port, which today plays placeholder rosters (headless
@@ -36,7 +36,16 @@ export interface TeamSeason {
 }
 export interface CoachCareer { wins: number; titles: number }
 
+/** One game kept whole: [competition, 1 if postseason, home team, away team, home points, away points]. */
+export type GameLine = readonly [number, 0 | 1, number, number, number, number];
+
 export interface RecordsState {
+  /**
+   * Every game played, one compact line each, keyed `season:gameId` (single-game lists are never cut, masterclaude
+   * "no caps"; read them with `gameEntries`). A Map so the world hash and the save fold it in chunks. Worlds saved
+   * before this field have lines only from their upgrade on.
+   */
+  lines: Map<string, GameLine>;
   /** Book key (`recordId|c<competition>`, `recordId|t<team>`, `recordId|l<level>`) to its entries, best first. */
   readonly books: Record<string, Entry[]>;
   /** Team id to its season so far; cleared when the season is finalized. */
@@ -47,11 +56,12 @@ export interface RecordsState {
   finalized: number | null;
 }
 
-export function emptyRecords(): RecordsState { return { books: {}, season: {}, coaches: {}, finalized: null }; }
+export function emptyRecords(): RecordsState { return { lines: new Map(), books: {}, season: {}, coaches: {}, finalized: null }; }
 
 export function recordsOf(world: LiveWorld): RecordsState {
   let s = world.systemState.get(RECORDS_KEY) as RecordsState | undefined;
   if (!s) { s = emptyRecords(); world.systemState.set(RECORDS_KEY, s); }
+  if (!s.lines) s.lines = new Map();
   return s;
 }
 
@@ -71,34 +81,43 @@ export function markOf(state: RecordsState, key: string): Entry | null { return 
  * Put an entry into a book. Returns the previous mark's value when the entry is a new mark (a tie is not a
  * record; an empty book takes any value above 0, C9.2.1 rule 3 as league.awards `breaks`), else undefined.
  */
-export function enter(state: RecordsState, key: string, e: Entry, limit: number = param('book.listLength')): number | null | undefined {
+export function enter(state: RecordsState, key: string, e: Entry): number | null | undefined {
   const list = state.books[key] ?? [];
   const mark = list[0] ?? null;
   const isRecord = mark === null ? e.value > 0 : e.value > mark.value;
-  if (limit === Infinity) {
-    // An uncapped book (single games, masterclaude "no caps"): every entry is kept, ranked by binary insertion so
-    // a long run does not re-sort the whole list per game. Same order as the capped sort below.
-    let lo = 0, hi = list.length;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (precedes(list[mid]!, e)) lo = mid + 1; else hi = mid; }
-    list.splice(lo, 0, e);
-    state.books[key] = list;
-    return isRecord ? (mark?.value ?? null) : undefined;
-  }
+  const limit = param('book.listLength');
   const last = list[list.length - 1];
   // A tie with the last listed entry shares its rank and is kept (X3.4.1 rule 4).
   if (list.length < limit || (last && e.value >= last.value)) {
     list.push(e);
-    list.sort(byRank);
+    list.sort((a, b) => b.value - a.value || a.season - b.season || (a.gameId ?? 0) - (b.gameId ?? 0) || a.holder - b.holder);
     const cut = list[limit - 1];
     state.books[key] = cut ? list.filter((x, i) => i < limit || x.value === cut.value) : list;
   }
   return isRecord ? (mark?.value ?? null) : undefined;
 }
 
-/** Book order: best value first, then the earlier season, game and holder. */
-function byRank(a: Entry, b: Entry): number { return b.value - a.value || a.season - b.season || (a.gameId ?? 0) - (b.gameId ?? 0) || a.holder - b.holder; }
-/** True when `a` ranks strictly before-or-equal-and-earlier than `b` (an equal entry stays ahead of the new one, as in a stable sort). */
-function precedes(a: Entry, b: Entry): boolean { return byRank(a, b) <= 0; }
+/**
+ * A single-game list in full, best first (value, then earlier season and game, then holder): every side of every game
+ * of the competition (`kind` 'competition') or of one team (`kind` 'team', `id` the team), regular season or postseason
+ * by the record's scope. The same order the capped books use.
+ */
+export function gameEntries(state: RecordsState, def: WorldRecordDef, kind: BookKind, id: number): Entry[] {
+  const post = def.scope === 'postseason_game';
+  const out: Entry[] = [];
+  for (const [k, l] of state.lines) {
+    if (l[1] !== (post ? 1 : 0) || (kind === 'competition' && l[0] !== id)) continue;
+    const season = Number(k.slice(0, k.indexOf(':'))), gameId = Number(k.slice(k.indexOf(':') + 1));
+    for (const side of [0, 1] as const) {
+      const teamId = l[2 + side]!;
+      if (kind === 'team' && teamId !== id) continue;
+      const pf = l[4 + side]!, pa = l[5 - side]!;
+      const value = def.statistic === 'points' ? pf : pf - pa;
+      out.push({ holder: teamId, value, season, gameId, teamId });
+    }
+  }
+  return out.sort((a, b) => b.value - a.value || a.season - b.season || (a.gameId ?? 0) - (b.gameId ?? 0) || a.holder - b.holder);
+}
 
 function levelOf(world: LiveWorld, teamId: number): { level: string; competitionId: number } {
   const t = world.teams.find((x) => x.id === teamId);
@@ -130,6 +149,7 @@ function gameValues(r: GameResult, side: 'home' | 'away'): Record<string, number
 function recordGame(ctx: StepContext, state: RecordsState, r: GameResult, emit: Emit, c: RecordsContent): number {
   let set = 0;
   const post = r.kind === 'postseason';
+  state.lines.set(`${r.seasonYear}:${r.gameId}`, [r.competitionId, post ? 1 : 0, r.homeTeamId, r.awayTeamId, r.homePoints, r.awayPoints]);
   for (const side of ['home', 'away'] as const) {
     const teamId = side === 'home' ? r.homeTeamId : r.awayTeamId;
     const v = gameValues(r, side);
@@ -148,7 +168,7 @@ function recordGame(ctx: StepContext, state: RecordsState, r: GameResult, emit: 
       if (value === undefined) throw new Error(`records: game statistic ${def.statistic} unknown`);
       for (const kind of def.books) {
         const key = bookKey(def.id, kind, kind === 'team' ? teamId : r.competitionId);
-        const prev = enter(state, key, { holder: teamId, value, season: r.seasonYear, gameId: r.gameId, teamId }, Infinity);
+        const prev = enter(state, key, { holder: teamId, value, season: r.seasonYear, gameId: r.gameId, teamId });
         if (prev !== undefined) { emit(rowRecordId(def, kind, c), teamId, null, value, prev, s.games, r.competitionId, tier, ctx.world.date); set++; }
       }
     }
