@@ -21,11 +21,11 @@ describe('ink figures', () => {
     expect(b.figuresShown()).toBe(true);
   });
 
-  it('fall back to marker shapes when they would be too small to read', () => {
+  it('keep a readable size in a tiny view instead of shrinking to specks', () => {
     const r = make('ink', 'full');
     r.resize(160, 100); r.draw(new RecordingContext());
-    expect(r.markerPx() * param('figureScale')).toBeLessThan(param('figureMinPx'));
-    expect(r.figuresShown()).toBe(false);
+    expect(r.markerPx() * param('figureScale')).toBeLessThan(2 * param('figureMinUnitPx'));
+    expect(r.figuresShown()).toBe(true);
   });
 
   it('take their poses from the record: stance, three-point linemen, backpedal, throw, catch, carry, down', () => {

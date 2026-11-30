@@ -269,7 +269,7 @@ export class FieldRenderer {
     const r = (d / 2) * cam.scale;
     this.drawEngagements(ctx, r);
     this.drawTrails(ctx, r);
-    this.figuresDrawn = this.opts.figures === 'ink' && 2 * r * param('figureScale') >= param('figureMinPx');
+    this.figuresDrawn = this.opts.figures === 'ink' && 2 * this.figureUnit(r) >= param('figureMinPx');
     this.drawOfficials(ctx, r);
     if (this.figuresDrawn) this.drawFigures(ctx, r);
     else for (let s = 0; s < this.looks.length; s++) this.drawMarker(ctx, s, r);
@@ -590,6 +590,12 @@ export class FieldRenderer {
     ctx.restore();
   }
 
+  /**
+   * Body unit of an ink figure: the marker radius scaled up, but never under `figureMinUnitPx`, so a
+   * full-field film view still shows players rather than specks (the shapes may overlap there, as on TV).
+   */
+  private figureUnit(r: number): number { return Math.max(r * param('figureScale'), param('figureMinUnitPx')); }
+
   /** Seconds of the throw window before and after the throw event, and of the catch window. */
   private window(kind: 'throw' | 'catch'): [number, number] {
     const tps = this.play.ticksPerSecond;
@@ -622,7 +628,7 @@ export class FieldRenderer {
 
   /** Ink figures for every player, drawn back to front down the screen so nearer bodies overlap farther ones. */
   private drawFigures(ctx: Canvas2DLike, r: number): void {
-    const s = this.sample, cam = this.camera, n = this.looks.length, u = r * param('figureScale');
+    const s = this.sample, cam = this.camera, n = this.looks.length, u = this.figureUnit(r);
     const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => cam.sy(s.x[a]!, s.y[a]!) - cam.sy(s.x[b]!, s.y[b]!));
     for (const slot of order) {
       const look = this.looks[slot]!;
@@ -737,7 +743,7 @@ export class FieldRenderer {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     // Numbers ride on the ink figures' jerseys when they are big enough to read there.
-    const onShirt = this.figuresDrawn && numberFits(r * param('figureScale'));
+    const onShirt = this.figuresDrawn && numberFits(this.figureUnit(r));
     for (let i = 0; i < n; i++) {
       const look = this.looks[i]!;
       const x = cam.sx(s.x[i]!, s.y[i]!), y = cam.sy(s.x[i]!, s.y[i]!);
