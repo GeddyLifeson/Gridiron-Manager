@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { newgame } from '@gm/app-services';
 import { LegendsScreen, type LegendsData, type LegendsTab, type Link } from '../legends/index.ts';
-import { duration, nt, words } from './text.ts';
+import { duration, hasNewGameText, nt, words } from './text.ts';
 
 type Size = 'small' | 'standard' | 'full';
 type Step = 'coach' | 'world' | 'running' | 'review' | 'confirm';
@@ -340,10 +340,10 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
             <span style={{ color: 'var(--muted)' }}>{nt('confirm.sandbox.note')}</span>
           </div>
           {validation && validation.notices.length > 0 && (
-            <div><p>{nt('confirm.notices')}</p><ul>{validation.notices.map((n, i) => <li key={i}>{words(n.key)} {Object.values(n.params).join(' ')}</li>)}</ul></div>
+            <div><p>{nt('confirm.notices')}</p><ul>{validation.notices.map((n, i) => <li key={i}>{hasNewGameText(n.key) ? nt(n.key, n.params) : `${words(n.key)} ${Object.values(n.params).join(' ')}`}</li>)}</ul></div>
           )}
           {validation && validation.problems.length > 0 && (
-            <div role="alert"><p>{nt('confirm.problems')}</p><ul>{validation.problems.map((p, i) => <li key={i}>{words(p.key)} {Object.values(p.params).join(' ')}</li>)}</ul></div>
+            <div role="alert"><p>{nt('confirm.problems')}</p><ul>{validation.problems.map((p, i) => <li key={i}>{hasNewGameText(p.key) ? nt(p.key, p.params) : `${words(p.key)} ${Object.values(p.params).join(' ')}`}</li>)}</ul></div>
           )}
           <div style={row}>
             <button onClick={() => setStep('review')}>{nt('confirm.back')}</button>
