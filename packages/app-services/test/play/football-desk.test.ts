@@ -147,3 +147,36 @@ describe('football desk', () => {
     expect(d.sheets().offense.gameId).toBe('2');
   });
 });
+
+describe('defensive call designer: hand drawing (O3.2.1)', () => {
+  const q = (desk: FootballDesk, slot: string | null = null) => desk.defenseDesigner({ callId: null, lookId: null, slot, family: 'insideZone' });
+  it('draws a rush into the nearest gap, a zone by the spot, man on a receiver and a new spot; undo, reset and save keep it', () => {
+    const desk = new FootballDesk({ teamId: 4, ruleSetId: 'pro_2026', level: 'pro' });
+    const v = q(desk);
+    const gap = v.gaps.find((g) => g.side === 'left' && g.gap === 'B')!;
+    const lb = v.defenders.find((d) => d.pos === 'OLB' || d.pos === 'ILB')!.slot;
+    expect(desk.drawDefender(null, null, lb, { kind: 'rush', at: [0, gap.y + 0.2] }).ok).toBe(true);
+    expect(q(desk).defenders.find((d) => d.slot === lb)!.pass).toMatchObject({ kind: 'rush', gap: 'B', side: 'left' });
+    const cb = v.defenders.find((d) => d.pos === 'CB')!.slot;
+    desk.drawDefender(null, null, cb, { kind: 'zone', at: [3, Math.sign(v.defenders.find((d) => d.slot === cb)!.py) * 22] });
+    expect(q(desk).defenders.find((d) => d.slot === cb)!.pass).toMatchObject({ kind: 'zone', area: 'flat' });
+    const s = v.defenders.find((d) => d.pos === 'S')!.slot;
+    const rcv = v.offense.find((o) => o.eligible && o.onLine)!.role;
+    desk.drawDefender(null, null, s, { kind: 'man', target: rcv });
+    expect(q(desk).defenders.find((d) => d.slot === s)!.pass).toMatchObject({ kind: 'man', target: rcv });
+    expect(desk.drawDefender(null, null, s, { kind: 'man', target: 'LT' }).ok).toBe(false);
+    desk.drawDefender(null, null, s, { kind: 'move', at: [8, -3] });
+    expect(q(desk).defenders.find((d) => d.slot === s)).toMatchObject({ px: 8, py: -3 });
+    expect([...q(desk).redrawn!].sort()).toEqual([lb, cb, s].sort());
+    // Saved and loaded with the desk.
+    const other = new FootballDesk({ teamId: 4, ruleSetId: 'pro_2026', level: 'pro' });
+    other.restore(desk.save());
+    expect(q(other).defenders.find((d) => d.slot === lb)!.pass).toMatchObject({ kind: 'rush', gap: 'B' });
+    desk.undoDefender(null);
+    expect(q(desk).defenders.find((d) => d.slot === s)!.pass).toMatchObject({ kind: 'man', target: rcv });
+    desk.resetDefenders(null);
+    expect(q(desk).redrawn).toEqual([]);
+    expect(q(desk).defenders.map((d) => d.pass)).toEqual(v.defenders.map((d) => d.pass));
+  });
+});
+

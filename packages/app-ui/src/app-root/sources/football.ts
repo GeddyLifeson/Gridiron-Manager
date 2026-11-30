@@ -128,6 +128,12 @@ export function footballSources(desk: Desk, o: FootballSourceOptions = {}): Foot
 
   const defenseDesigner: FootballSources['defenseDesigner'] = {
     load: (p, q) => desk.defenseDesigner({ callId: p.location.view.call ?? null, lookId: q.lookId, slot: q.slot, family: q.family }),
+    // Hand drawing (O3.2.1): the defender's new job goes in the call, kept in the career save with the desk.
+    act: {
+      draw: (p, slot, d) => { desk.drawDefender(p.location.view.call ?? null, p.location.view.look ?? null, slot, d); changed(); },
+      undo: (p) => { desk.undoDefender(p.location.view.call ?? null); changed(); },
+      reset: (p) => { desk.resetDefenders(p.location.view.call ?? null); changed(); },
+    },
   };
 
   return { gameplan, print, playbook, install, defenseDesigner };

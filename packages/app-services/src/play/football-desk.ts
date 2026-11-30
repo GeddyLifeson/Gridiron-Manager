@@ -151,6 +151,9 @@ export class FootballDesk {
   private seq = 0;
   /** Plays published in the play designer, in the content's form, by playbook id (`design:<draft id>`). */
   private readonly designed = new Map<string, DesignedPlayDef>();
+  /** Defenders redrawn by hand in the defensive call designer, by call id then slot id (O3.2.1 drawing), with the undo list. */
+  private ddEdits = new Map<string, Record<string, DefenderEdit>>();
+  private ddUndo: { readonly callId: string; readonly slot: string; readonly before: DefenderEdit | undefined }[] = [];
   /** Bumps on every change, so a host can redraw. */
   version = 0;
   /** The last command's result, for the screen's message line. */
@@ -172,6 +175,7 @@ export class FootballDesk {
       v: DESK_SAVE_VERSION, teamId: this.options.teamId,
       state: encodeDeskValue({
         book: this.book, week: this.week, install: this.install, stamp: this.stamp, lastWeek: this.lastWeek, seq: this.seq, designed: this.designed,
+        ddEdits: this.ddEdits,
       }),
     };
   }
@@ -182,7 +186,7 @@ export class FootballDesk {
     if (save.teamId !== this.options.teamId) throw new Error(`football desk save is for team ${save.teamId}, not ${this.options.teamId}`);
     const st = decodeDeskValue(save.state) as {
       book: PlaybookState; week: Week; install: Record<DeskSide, InstallState>; stamp: number; lastWeek: Partial<Record<DraftUnit, string>>;
-      seq: number; designed: Map<string, DesignedPlayDef>;
+      seq: number; designed: Map<string, DesignedPlayDef>; ddEdits?: Map<string, Record<string, DefenderEdit>>;
     };
     this.book = st.book;
     this.week = st.week;
@@ -192,6 +196,9 @@ export class FootballDesk {
     this.seq = st.seq;
     this.designed.clear();
     for (const [k, d] of st.designed) this.designed.set(k, d);
+    // Saves made before 2026-11-30 have no hand-drawn defenders.
+    this.ddEdits = st.ddEdits instanceof Map ? new Map(st.ddEdits) : new Map();
+    this.ddUndo = [];
     this.version++;
   }
 
@@ -458,10 +465,114 @@ export class FootballDesk {
     return dd.DESIGNER_CALLS.map((c) => ({ id: c.id, name: c.name }));
   }
 
+  /** A designer call with the defenders the user redrew by hand put in (a redrawn call is the user's). */
+  designerCall(callId: string | null): dd.DefensiveCall {
+    const base = dd.DESIGNER_CALLS.find((c) => c.id === callId) ?? dd.DESIGNER_CALLS[0]!;
+    const edits = this.ddEdits.get(base.id);
+    if (!edits || Object.keys(edits).length === 0) return base;
+    return {
+      ...base, source: 'user',
+      slots: base.slots.map((x) => { const e = edits[x.id]; return e ? { ...x, ...(e.job ? { job: e.job } : {}), ...(e.align ? { align: e.align } : {}) } : x; }),
+    };
+  }
+
   /** O3.2.1 view of a designer call against a scout look; unknown ids fall back to the first call and look. */
   defenseDesigner(q: { readonly callId: string | null; readonly lookId: string | null; readonly slot: string | null; readonly family: RunFamilyId }): DefenseDesignerView {
-    const call = dd.DESIGNER_CALLS.find((c) => c.id === q.callId) ?? dd.DESIGNER_CALLS[0]!;
+    const call = this.designerCall(q.callId);
     const look = dd.LOOKS.find((l) => l.id === q.lookId) ?? dd.LOOKS[0]!;
-    return defenseDesignerView(dd as unknown as DefenseDesignerCore, { call, lookId: look.id, rules: this.rules, selectedSlot: q.slot, family: q.family, hours: null });
+    const view = defenseDesignerView(dd as unknown as DefenseDesignerCore, { call, lookId: look.id, rules: this.rules, selectedSlot: q.slot, family: q.family, hours: null });
+    const edits = this.ddEdits.get(call.id) ?? {};
+    return { ...view, calls: this.designerCalls(), redrawn: Object.keys(edits), canUndo: this.ddUndo.some((u) => u.callId === call.id) };
+  }
+
+  /**
+   * Redraw one defender by hand (O3.2.1): a rush into the gap nearest the point, a zone drop to the window the point is in,
+   * man on the receiver pressed, or a new alignment where he is dropped. The point is in the board's yards (depth past
+   * the line, lateral right-positive), on the look shown. The drawing becomes his job in the call for every look.
+   */
+  drawDefender(callId: string | null, lookId: string | null, slot: string, draw: DefenderDraw): DeskResult {
+    const call = this.designerCall(callId);
+    const look = dd.LOOKS.find((l) => l.id === lookId) ?? dd.LOOKS[0]!;
+    if (!call.slots.some((x) => x.id === slot)) return this.changed({ ok: false, refusal: `no defender ${slot} in ${call.name}` });
+    const reading = dd.readLook(look);
+    const f = dd.fieldGeometry(this.rules);
+    let patch: DefenderEdit;
+    switch (draw.kind) {
+      case 'rush': {
+        let best: { gap: dd.Gap; side: 'left' | 'right'; d: number } | null = null;
+        for (const side of ['left', 'right'] as const) for (const g of reading.line[side].gaps) {
+          const d = Math.abs(g.y - draw.at[1]);
+          if (best === null || d < best.d) best = { gap: g.gap, side, d };
+        }
+        if (best === null) return this.changed({ ok: false, refusal: 'no gap on this look' });
+        patch = { job: { kind: 'rush', gap: best.gap, side: best.side } };
+        break;
+      }
+      case 'zone': {
+        const [d, y] = draw.at;
+        let best: { area: dd.ZoneArea; side: 'left' | 'right' | null; score: number } | null = null;
+        for (const area of ZONE_AREAS) for (const side of CENTRED_AREAS.has(area) ? [null] : (['left', 'right'] as const)) {
+          const r = dd.zoneRect(area, side, 0, f);
+          const inside = y >= r.y0 && y <= r.y1 && d >= r.d0 && d <= r.d1;
+          // Inside a window: the smallest one wins (a hook spot is a hook, not deep middle); outside all: the nearest centre.
+          const score = inside ? (r.y1 - r.y0) * (r.d1 - r.d0) : 1e6 + Math.hypot((r.y0 + r.y1) / 2 - y, (r.d0 + r.d1) / 2 - d);
+          if (best === null || score < best.score) best = { area, side, score };
+        }
+        patch = { job: best!.side === null ? { kind: 'zone', area: best!.area } : { kind: 'zone', area: best!.area, side: best!.side } };
+        break;
+      }
+      case 'man': {
+        const p = look.players.find((x) => x.role === draw.target);
+        if (!p || !reading.eligible.includes(p)) return this.changed({ ok: false, refusal: `${draw.target} is not an eligible receiver` });
+        let target: dd.ManTarget;
+        if (reading.backs.includes(p)) target = 'back';
+        else {
+          const side = reading.receivers.left.includes(p) ? 'left' : 'right';
+          target = { n: reading.receivers[side].indexOf(p) + 1, side };
+        }
+        patch = { job: { kind: 'man', target, technique: 'off' } };
+        break;
+      }
+      case 'move':
+        patch = { align: { kind: 'spot', px: Math.round(draw.at[0] * 2) / 2, py: Math.round(draw.at[1] * 2) / 2 } };
+        break;
+    }
+    const all = this.ddEdits.get(call.id) ?? {};
+    this.ddUndo.push({ callId: call.id, slot, before: all[slot] });
+    this.ddEdits.set(call.id, { ...all, [slot]: { ...all[slot], ...patch } });
+    return this.changed({ ok: true, notes: [] });
+  }
+
+  /** Undo the last hand drawing on this call. */
+  undoDefender(callId: string | null): DeskResult {
+    const id = this.designerCall(callId).id;
+    for (let i = this.ddUndo.length - 1; i >= 0; i--) {
+      const u = this.ddUndo[i]!;
+      if (u.callId !== id) continue;
+      this.ddUndo.splice(i, 1);
+      const all = { ...(this.ddEdits.get(id) ?? {}) };
+      if (u.before === undefined) delete all[u.slot]; else all[u.slot] = u.before;
+      this.ddEdits.set(id, all);
+      return this.changed({ ok: true, notes: [] });
+    }
+    return this.changed({ ok: false, refusal: 'nothing to undo' });
+  }
+
+  /** Put a call back as the designer drew it (every hand drawing on it removed; undoable one defender at a time). */
+  resetDefenders(callId: string | null): DeskResult {
+    const id = this.designerCall(callId).id;
+    const all = this.ddEdits.get(id) ?? {};
+    for (const [slot, before] of Object.entries(all)) this.ddUndo.push({ callId: id, slot, before });
+    this.ddEdits.delete(id);
+    return this.changed({ ok: true, notes: [] });
   }
 }
+
+/** One defender redrawn by hand: his job, his alignment, or both. */
+export interface DefenderEdit { readonly job?: dd.Job; readonly align?: dd.Align }
+/** A hand drawing on the defensive board, in its yards (depth past the line, lateral right-positive). */
+export type DefenderDraw =
+  | { readonly kind: 'rush' | 'zone' | 'move'; readonly at: readonly [number, number] }
+  | { readonly kind: 'man'; readonly target: string };
+const ZONE_AREAS: readonly dd.ZoneArea[] = ['deepMiddle', 'deepHalf', 'deepThird', 'deepQuarter', 'insideQuarter', 'flat', 'curlFlat', 'hook', 'hole'];
+const CENTRED_AREAS: ReadonlySet<dd.ZoneArea> = new Set(['deepMiddle', 'hole']);

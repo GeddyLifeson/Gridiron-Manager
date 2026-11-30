@@ -17,6 +17,7 @@ import {
   DEFENSE_DESIGNER_SCREEN_ID, RUN_FAMILY_IDS, type DefenseDesignerView, type DefenseDesignerQuery,
 } from '../../../src/screens/defense-designer/index.ts';
 import VIEWS from './views.json';
+import { DEFENSE_PENS } from '../../../src/screens/defense-designer/DefenseDesignerScreen.tsx';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const base = VIEWS.base as unknown as DefenseDesignerView;
@@ -162,3 +163,24 @@ describe('route entry', () => {
     expect(parseFamily('counter')).toBe('counter');
   });
 });
+
+describe('hand drawing on the board (O3.2.1)', () => {
+  it('a drawable board shows the how-to, the pens, undo and reset, and the call picker; a read-only one shows none', () => {
+    const v = { ...base, calls: [{ id: base.callId, name: base.callName }, { id: 'other', name: 'Other' }], redrawn: [], canUndo: false };
+    const out = html(v, { onDraw: () => {}, onUndo: () => {}, onReset: () => {}, onCall: () => {} });
+    expect(out).toContain('data-view="howto"');
+    for (const p of DEFENSE_PENS) expect(out).toContain(`data-pen="${p}"`);
+    expect(out).toContain('data-action="undo"');
+    expect(out).toContain('data-view="calls"');
+    const ro = html(v);
+    expect(ro).not.toContain('data-view="pens"');
+    expect(ro).not.toContain('data-view="howto"');
+  });
+
+  it('every pen and how-to text exists', () => {
+    const ids = new Set(designerTextIds());
+    for (const p of DEFENSE_PENS) { expect(ids.has(`dd.pen.${p}`)).toBe(true); expect(ids.has(`dd.pen.help.${p}`)).toBe(true); }
+    for (const n of [1, 2, 3, 4]) expect(ids.has(`dd.howto.${n}`)).toBe(true);
+  });
+});
+

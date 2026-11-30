@@ -4,6 +4,7 @@
 // layers in order. Right: the selected defender's alignment, technique, key and responsibility by action
 // (run to, run away, pass). Bottom: the checks table (one row per look) and the validator messages.
 // Header: the hours strip. Draws the read model only; holds no football logic.
+import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import TEXT from './text.json';
 import { fieldPalette, type FieldPalette } from '../../field-view/index.ts';
 import { RUN_FAMILY_IDS, type DefenderView, type DefenseDesignerView, type DutyView, type FindingView, type GapLabelView, type HoursStripView, type RunFamilyId, type Side } from './types.ts';
@@ -54,13 +55,54 @@ export function canvasMap(v: Pick<DefenseDesignerView, 'field'>): CanvasMap {
   return { width: w, height: h, x: (py) => py + v.field.halfWidthYd, y: (px) => CANVAS_DEFENSE_DEPTH_YD - px };
 }
 
-function Canvas({ v, pal, onSelect }: { v: DefenseDesignerView; pal: FieldPalette; onSelect?: (slot: string) => void }) {
+/** What a press on the board does: pick a defender, or redraw the picked one (O3.2.1 drawing). */
+export type DefensePen = 'select' | 'rush' | 'zone' | 'man' | 'move';
+export const DEFENSE_PENS: readonly DefensePen[] = ['select', 'rush', 'zone', 'man', 'move'];
+export type DefenseDraw = { readonly kind: 'rush' | 'zone' | 'move'; readonly at: readonly [number, number] } | { readonly kind: 'man'; readonly target: string };
+
+function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesignerView; pal: FieldPalette; onSelect?: (slot: string) => void; pen?: DefensePen; onDraw?: (slot: string, d: DefenseDraw) => void }) {
   const m = canvasMap(v);
   const los = m.y(0);
   const yards: number[] = [];
   for (let d = -5; d <= CANVAS_DEFENSE_DEPTH_YD; d += 5) yards.push(d);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const press = useRef<{ slot: string; x: number; y: number } | null>(null);
+  /** Screen point to board yards: depth past the line, lateral right-positive. */
+  const board = (e: { clientX: number; clientY: number }): [number, number] | null => {
+    const svg = svgRef.current;
+    const ctm = svg?.getScreenCTM();
+    if (!svg || !ctm) return null;
+    const q = svg.createSVGPoint(); q.x = e.clientX; q.y = e.clientY;
+    const u = q.matrixTransform(ctm.inverse());
+    return [Math.round((CANVAS_DEFENSE_DEPTH_YD - u.y) * 10) / 10, Math.round((u.x - v.field.halfWidthYd) * 10) / 10];
+  };
+  const sel = v.selected;
+  const drawing = onDraw !== undefined && pen !== 'select' && sel !== null;
+  const place = (at: [number, number]) => { if (drawing && pen !== 'man') onDraw!(sel!, { kind: pen, at }); };
+  const onFieldDown = (e: RPointerEvent) => { if (e.button === 0) e.preventDefault(); };
+  const onFieldUp = (e: RPointerEvent) => {
+    if (e.button !== 0) return;
+    const p = press.current; press.current = null;
+    const at = board(e);
+    if (!at) return;
+    // Pressed on a defender and let go elsewhere: drag from him to draw (moved more than a yard); a plain click on the
+    // field draws for the defender already picked.
+    if (p && onDraw && pen !== 'select' && pen !== 'man') {
+      if (Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) onDraw(p.slot, { kind: pen, at });
+      return;
+    }
+    if (!p) place(at);
+  };
+  const gapAt = (side: Side | null, gap: string | null): number | null => v.gaps.find((g) => g.side === side && g.gap === gap)?.y ?? null;
+  const byRole = new Map(v.offense.map((o) => [o.role, o]));
   return (
-    <svg className="gm-dd-canvas" data-view="canvas" viewBox={`0 0 ${m.width.toFixed(2)} ${m.height.toFixed(2)}`} role="img" aria-label={dt('dd.canvas', { look: v.look.name })}>
+    <svg ref={svgRef} className="gm-dd-canvas" data-view="canvas" data-pen={pen} viewBox={`0 0 ${m.width.toFixed(2)} ${m.height.toFixed(2)}`} role="img" aria-label={dt('dd.canvas', { look: v.look.name })}
+      onPointerDown={onFieldDown} onPointerUp={onFieldUp}>
+      <defs>
+        <marker id="gm-dd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
+          <path d="M0 0 L10 5 L0 10 z" fill={pal.flag} />
+        </marker>
+      </defs>
       <rect x={0} y={0} width={m.width} height={m.height} fill={pal.turf} />
       {yards.map((d) => <line key={`yl${d}`} x1={0} x2={m.width} y1={m.y(d)} y2={m.y(d)} stroke={pal.lines} strokeWidth={0.08} opacity={0.5} />)}
       {[-v.field.hashYd, v.field.hashYd].map((h) => <line key={`h${h}`} data-hash={h} x1={m.x(h)} x2={m.x(h)} y1={0} y2={m.height} stroke={pal.lines} strokeWidth={0.12} strokeDasharray="0.4 0.6" />)}
@@ -73,19 +115,57 @@ function Canvas({ v, pal, onSelect }: { v: DefenseDesignerView; pal: FieldPalett
         const p = v.offense.find((o) => o.role === v.motion!.role);
         return p ? <line data-motion={p.role} x1={m.x(p.py)} x2={m.x(v.motion!.toPy)} y1={m.y(p.px)} y2={m.y(p.px)} stroke={pal.inkDark} strokeWidth={0.12} strokeDasharray="0.5 0.3" /> : null;
       })()}
+      {v.defenders.map((d) => {
+        // Each defender's pass job drawn from him: a rush arrow into his gap, a line to his man, a drop to his window.
+        const j = d.pass, x0 = m.x(d.py), y0 = m.y(d.px), on = v.selected === d.slot;
+        const w = on ? 0.22 : 0.12, op = on ? 1 : 0.7;
+        if (j.kind === 'rush') {
+          const gy = gapAt(j.side, j.gap);
+          return gy === null ? null : <line key={`j${d.slot}`} data-job="rush" data-for={d.slot} x1={x0} y1={y0} x2={m.x(gy)} y2={los - 0.2} stroke={pal.flag} strokeWidth={w} opacity={op} markerEnd="url(#gm-dd-arrow)" />;
+        }
+        if ((j.kind === 'man' || j.kind === 'bracket') && j.target !== null) {
+          const t = byRole.get(j.target);
+          return t ? <line key={`j${d.slot}`} data-job="man" data-for={d.slot} x1={x0} y1={y0} x2={m.x(t.py)} y2={m.y(t.px)} stroke={pal.safeLight} strokeWidth={w} opacity={op} strokeDasharray="0.4 0.25" /> : null;
+        }
+        if (j.kind === 'zone' && d.zone !== null) {
+          const cy = (d.zone.y0 + d.zone.y1) / 2, cd = (d.zone.d0 + d.zone.d1) / 2;
+          return <line key={`j${d.slot}`} data-job="zone" data-for={d.slot} x1={x0} y1={y0} x2={m.x(cy)} y2={m.y(Math.min(cd, CANVAS_DEFENSE_DEPTH_YD - 1))} stroke={pal.cue} strokeWidth={w} opacity={op} />;
+        }
+        return null;
+      })}
       {v.offense.map((p) => (
-        <g key={`o${p.role}`} data-off={p.role} data-eligible={p.eligible ? '1' : '0'}>
+        <g key={`o${p.role}`} data-off={p.role} data-eligible={p.eligible ? '1' : '0'}
+          style={drawing && pen === 'man' && p.eligible ? { cursor: 'pointer' } : undefined}
+          onPointerUp={drawing && pen === 'man' && p.eligible ? (e) => { e.stopPropagation(); press.current = null; onDraw!(sel!, { kind: 'man', target: p.role }); } : undefined}>
           <circle cx={m.x(p.py)} cy={m.y(p.px)} r={0.55} fill={p.eligible ? pal.safeLight : pal.inkLight} stroke={pal.inkDark} strokeWidth={0.08} />
           <text x={m.x(p.py)} y={m.y(p.px) + 0.25} fontSize={0.65} textAnchor="middle" fill={pal.inkDark}>{p.role}</text>
         </g>
       ))}
       {v.gaps.map((g) => <GapMark key={`g${g.side}${g.gap}`} g={g} m={m} pal={pal} los={los} />)}
       {v.defenders.map((d) => (
-        <g key={`d${d.slot}`} data-def={d.slot} data-selected={v.selected === d.slot ? '1' : '0'} onClick={onSelect ? () => onSelect(d.slot) : undefined} style={onSelect ? { cursor: 'pointer' } : undefined}>
+        <g key={`d${d.slot}`} data-def={d.slot} data-selected={v.selected === d.slot ? '1' : '0'}
+          onPointerDown={onSelect ? (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); press.current = { slot: d.slot, x: e.clientX, y: e.clientY }; onSelect(d.slot); } : undefined}
+          style={onSelect ? { cursor: 'pointer' } : undefined}>
+          {v.selected === d.slot && <circle cx={m.x(d.py)} cy={m.y(d.px)} r={0.95} fill="none" stroke={pal.flag} strokeWidth={0.12} />}
           <text x={m.x(d.py)} y={m.y(d.px) + 0.35} fontSize={v.selected === d.slot ? 1.25 : 1.0} fontWeight={700} textAnchor="middle" fill={d.conflict ? pal.flag : pal.safeDark}>{d.slot}</text>
         </g>
       ))}
     </svg>
+  );
+}
+
+function PenBar({ v, pen, setPen, onUndo, onReset }: { v: DefenseDesignerView; pen: DefensePen; setPen: (p: DefensePen) => void; onUndo?: () => void; onReset?: () => void }) {
+  const help = pen === 'select' ? dt('dd.pen.help.select') : v.selected === null ? dt('dd.pen.help.pick') : dt(`dd.pen.help.${pen}`, { slot: v.selected });
+  return (
+    <div className="gm-pd-penbar" data-view="pens">
+      <div role="radiogroup" aria-label={dt('dd.pen')} className="gm-inline">
+        <span className="gm-label">{dt('dd.pen')}</span>
+        {DEFENSE_PENS.map((p) => <button key={p} type="button" role="radio" aria-checked={pen === p} aria-pressed={pen === p} data-pen={p} onClick={() => setPen(p)}>{dt(`dd.pen.${p}`)}</button>)}
+        <button type="button" data-action="undo" disabled={!onUndo || !v.canUndo} onClick={onUndo}>{dt('dd.undo')}</button>
+        <button type="button" data-action="reset" disabled={!onReset || (v.redrawn ?? []).length === 0} onClick={onReset}>{dt('dd.reset')}</button>
+      </div>
+      <p className="gm-pd-status" role="status" data-view="pen-help">{help}</p>
+    </div>
   );
 }
 
@@ -200,16 +280,36 @@ export interface DefenseDesignerScreenProps {
   onSelect?(slot: string): void;
   onFamily?(family: RunFamilyId): void;
   onHandTo?(): void;
+  /** Redraw one defender by hand (absent: a read-only board). */
+  onDraw?(slot: string, draw: DefenseDraw): void;
+  onUndo?(): void;
+  onReset?(): void;
+  /** Open another call. */
+  onCall?(callId: string): void;
 }
 
-export function DefenseDesignerScreen({ view: v, theme = 'light', onLook, onSelect, onFamily, onHandTo }: DefenseDesignerScreenProps) {
+export function DefenseDesignerScreen({ view: v, theme = 'light', onLook, onSelect, onFamily, onHandTo, onDraw, onUndo, onReset, onCall }: DefenseDesignerScreenProps) {
   const pal = fieldPalette(theme);
+  const [pen, setPen] = useState<DefensePen>('select');
   const i = v.looks.findIndex((l) => l.id === v.look.id);
   const step = (k: number) => v.looks[(i + k + v.looks.length) % v.looks.length]!.id;
   return (
     <div className="gm-screen gm-dd" data-screen="defense-designer" data-call={v.callId} data-status={v.status}>
       <header>
         <h2>{dt('dd.call', { name: v.callName })} <span data-status={v.status}>{dt(`dd.status.${v.status}`)}</span></h2>
+        {v.calls && v.calls.length > 1 && (
+          <label>{dt('dd.calls')}{' '}
+            <select data-view="calls" value={v.callId} disabled={!onCall} onChange={onCall ? (e) => onCall(e.target.value) : undefined}>
+              {v.calls.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </label>
+        )}
+        {onDraw && (
+          <details className="gm-panel gm-pd-howto" data-view="howto" open>
+            <summary>{dt('dd.howto')}</summary>
+            <ol>{[1, 2, 3, 4].map((n) => <li key={n}>{dt(`dd.howto.${n}`)}</li>)}</ol>
+          </details>
+        )}
         <HoursStrip h={v.hours} onHandTo={onHandTo} />
       </header>
       <div className="gm-dd-body">
@@ -225,7 +325,8 @@ export function DefenseDesignerScreen({ view: v, theme = 'light', onLook, onSele
               {RUN_FAMILY_IDS.map((f) => <option key={f} value={f}>{dt(`dd.family.${f}`)}</option>)}
             </select>
           </div>
-          <Canvas v={v} pal={pal} onSelect={onSelect} />
+          {onDraw && <PenBar v={v} pen={pen} setPen={setPen} onUndo={onUndo} onReset={onReset} />}
+          <Canvas v={v} pal={pal} onSelect={onSelect} pen={onDraw ? pen : 'select'} onDraw={onDraw} />
           <ul className="gm-dd-summary" data-view="summary" aria-label={dt('dd.summary')}>
             <li>{dt('dd.look.personnel', { p: v.look.personnel })}</li>
             <li>{dt('dd.look.strength', { strong: side(v.strong), pass: side(v.passStrong) })}</li>
