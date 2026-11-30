@@ -38,7 +38,10 @@ const ROWS = [
   ['oppose.gradeShare', 1, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
   // Margins pass 25: the part of that reference taken from his own eleven instead of the other (0: the other eleven alone).
   // Any value keeps equal rosters on the same game at every level; above 0 a defense's reading counts for less.
-  ['oppose.fieldShare', 0, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
+  // Set 1 (from 0) in margins pass 27 with acc.perZ and the two ball-speed slopes below: world club true spread 5.51 -> 4.61
+  // (real 4.0-4.7), defense 3.47 -> 2.75 (real 2.25), pro 52 v 48 margin 18.2 -> 15.4, college world mean |margin| 23.0 -> 20.6
+  // (real 16.3), points unchanged at both levels (research/tuning/margins.md sections 21-22).
+  ['oppose.fieldShare', 1, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
   // Margins pass 26: the same, for the five accuracy grades alone (ball placement). 1: a defense's reading no longer
   // moves where his ball goes (coverage still decides the window); equal rosters still play the same game at any level.
   ['oppose.accFieldShare', 0, 0, 1, 'ratio', 'assumption', 'J7.1.1', LEVEL],
@@ -262,10 +265,13 @@ const ROWS = [
   ['throw.releaseRushPerZS', 0.03, 0, 0.06, 's/z', 'assumption', 'J7.6.1', LEVEL],
   ['throw.releaseFloorS', 0.2, 0.1, 0.3, 's', 'assumption', 'J7.6.1', STRUCT],
   ['throw.vBallBaseYps', 26, 22, 30, 'yd/s', 'bible', 'J7.6.1', ARM],
-  ['throw.vBallPerZYps', 1.5, 0.5, 3, 'yd/s/z', 'bible', 'J7.6.1', ARM],
+  // Tuned from the bible's 1.5 (margins pass 27): at 1.5 deep-throwing clubs also completed more at each depth; at 0.75 the
+  // club air-yards spread matches real (0.85 v 0.70 yd, margins.md section 21).
+  ['throw.vBallPerZYps', 0.75, 0.5, 3, 'yd/s/z', 'assumption', 'J7.6.1', ARM],
   // The other side of ball speed: yd/s per z of the eleven it is thrown against, same size as his own slope, so the
   // race between the ball and the men breaking on it is the same at any level. How far he can throw stays his own arm.
-  ['throw.vBallDefensePerZYps', 1.5, 0, 3, 'yd/s/z', 'assumption', 'J7.6.1', LEVEL],
+  // Kept equal to vBallPerZYps so equal rosters throw the same ball at every level (0.75 from 1.5, margins pass 27).
+  ['throw.vBallDefensePerZYps', 0.75, 0, 3, 'yd/s/z', 'assumption', 'J7.6.1', LEVEL],
   ['throw.vBallFloorYps', 15, 10, 20, 'yd/s', 'assumption', 'J7.6.1', STRUCT],
   ['throw.touchRoomYd', 3, 1.5, 6, 'yd', 'assumption', 'J7.6.1', ACC],
   ['throw.driveSepYd', 3, 1, 5, 'yd', 'assumption', 'J7.6.1', ACC],
@@ -278,7 +284,8 @@ const ROWS = [
   ['acc.sdDeepYd', 1.8, 1.2, 2.6, 'yd', 'bible', 'J7.6.2', ACC],
   ['acc.midFromYd', 10, 10, 10, 'yd', 'bible', 'J7.6.2', STRUCT],
   ['acc.deepFromYd', 20, 20, 20, 'yd', 'bible', 'J7.6.2', STRUCT],
-  ['acc.perZ', 0.12, 0, 0.25, 'share/z', 'bible', 'J7.6.2', ACC],
+  // Tuned from the bible's 0.12 (margins pass 27): club depth-adjusted completion spread 4.46 -> 3.49 (real CPOE 2.44).
+  ['acc.perZ', 0.06, 0, 0.25, 'share/z', 'assumption', 'J7.6.2', ACC],
   ['acc.minShare', 0.3, 0.1, 0.6, 'share', 'assumption', 'J7.6.2', STRUCT],
   ['acc.movingMult', 1.3, 1, 1.8, 'ratio', 'bible', 'J7.6.2', ACC],
   ['acc.movingThrowSideMult', 1.15, 1, 1.5, 'ratio', 'bible', 'J7.6.2', ACC],
