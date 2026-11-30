@@ -33,7 +33,7 @@ import { dSqrt } from '../dmath.ts';
 import type { Perception } from '../perception/index.ts';
 import { qbParams } from '../qb/params.ts';
 import type { PlayStage } from '../tick/loop.ts';
-import { COVERING, READING, RECEIVING, opposingZ } from '../tick/opposition.ts';
+import { COVERING, READING, RECEIVING, opposingZ, ownElevenZ } from '../tick/opposition.ts';
 import { declareDead } from './finish.ts';
 import { tickResolverParams } from './params.ts';
 
@@ -188,7 +188,7 @@ export function createCatchPointStage(perception: Perception): CatchPointStage {
       // Step 4: a defender alone at the ball.
       const rng = stream(defender, defender);
       // The other side of his hands: the receivers this ball was thrown among (a sharper group leaves him less of it).
-      if (cp.resolveDefenderAlone(z(w, defender, 'hands') - q['catch.opposedShare']! * opposingZ(w, defender, RECEIVING, READING), rng) === 'interception') {
+      if (cp.resolveDefenderAlone(z(w, defender, 'hands') - q['catch.opposedShare']! * catchRef(w, defender, RECEIVING, q['catch.fieldShare']!), rng) === 'interception') {
         const got = feet(defender, rng);
         if (got < feetRequired) { outOfBounds(defender, got, [defender], false); return; }
         settled = true;
@@ -228,7 +228,7 @@ export function createCatchPointStage(perception: Perception): CatchPointStage {
     if (defender < 0 && !(near >= 0 && cp.isContested(nearD))) {
       const rng = stream(receiver, receiver);
       // The other side of an open catch: the coverage closing on it. Equal rosters drop the same share at any level.
-      const zHands = z(w, receiver, 'hands') - q['catch.opposedShare']! * opposingZ(w, receiver, COVERING, READING);
+      const zHands = z(w, receiver, 'hands') - q['catch.opposedShare']! * catchRef(w, receiver, COVERING, q['catch.fieldShare']!);
       if (cp.resolveUncontested({ zHands, placementError, hitAtCatch: hit, wet }, rng) === 'catch') { complete(rng, [], false); return; }
       settled = true;
       emit(w, t, 'drop', bx, by, -1, [], 0, false, null);
@@ -282,4 +282,10 @@ export function createCatchPointStage(perception: Perception): CatchPointStage {
     },
     setPlay(c: Contests): void { contests = c; },
   };
+}
+
+/** The reading a catcher's hands are set against: the men across from the ball, less `fs` of it taken from his own eleven. */
+function catchRef(w: TickWorld, slot: number, mask: number, fs: number): number {
+  const across = opposingZ(w, slot, mask, READING);
+  return fs > 0 ? (1 - fs) * across + fs * ownElevenZ(w, slot, READING) : across;
 }
