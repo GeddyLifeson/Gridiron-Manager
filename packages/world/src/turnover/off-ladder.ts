@@ -26,13 +26,15 @@ import type { PersonNameSource } from '../generation/content.ts';
 import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import { param as loopParam } from '../loop/params.ts';
+import { STAFF_POOL_PREFIX } from '../loop/types.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, levelOfTeam } from './binding.ts';
 import { param } from './params.ts';
 
 export const OFF_LADDER_STATE = 'world.turnover.offLadder';
 export const STREAM_OFF_LADDER = 'world.turnover.offLadder';
-export const STAFF_POOL_PREFIX = 'staff_pool:';
+/** The per-chair pools' name prefix, owned by the loop so its validator can tell them from population pools. */
+export { STAFF_POOL_PREFIX };
 export const OFF_LADDER_LEFT = 'off_ladder_left';
 export const OFF_LADDER_FILLED = 'off_ladder_filled';
 
