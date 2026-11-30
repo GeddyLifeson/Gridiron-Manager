@@ -28,10 +28,19 @@
      "independenceGroup": "nfl-club-sites",
      "primary": false,
      "quote": "2025 to 2026: head of strength changed at 7 of the 23 clubs whose pages list the strength staff (0.30; 95% interval about 0.13 to 0.53), which brackets 0.21"
+    },
+    {
+     "citation": "Wayback Machine snapshots of the 32 NFL club coaches-roster pages (web.archive.org/web/<year>0915id_/https://www.<club>.com/team/coaches-roster/), nearest capture to 15 September each year 2018-2025, 248 of 256 club-years read",
+     "locator": "research/staff-turnover-wayback/club-staff-roles-2018-2025.tsv (raw role rows), head-sc-year-pairs.tsv (year pairs); method in research/staff-turnover-wayback/README.md",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-club-sites",
+     "primary": false,
+     "quote": "Head of strength changed in 29 of 154 year pairs (0.19, 95% interval about 0.13 to 0.26); counting any overlap of the strength staff as no change gives 19/154 = 0.12 (a floor). Head-coach change rate from the same pages 42/199 = 0.21. (entered without a value, as the 2026 club-site check was: the count agrees with the row value within sampling error but is not equal to it)"
     }
    ],
    "usedBy": [],
-   "notes": "Same data give a head-coach change rate of 103/467 = 0.22, close to the real NFL rate (about 6-7 new head coaches a year, ~0.20), a sanity check that the templates are kept current. Needs a second group: Wayback snapshots of club coaches pages or team media guides a year apart (plan in plans/handoffs). Head athletic trainer, physician, analytics and game-management lines are too sparse in the templates to count. 2026-11-29 second group: a one-year check against the 32 club websites (2025 template name vs the 2026 coaches page) gives 7 changes in 23 readable clubs (0.30). With n=23 that interval holds 0.21, so it is entered as support without a value; it hints the true rate may sit nearer 0.25. Still needs a third group (Wayback club pages, media guides); Wayback and Wikipedia are unreachable from the cloud and the PC browser needs Marlon at the PC to allow the site.",
+   "notes": "Same data give a head-coach change rate of 103/467 = 0.22, close to the real NFL rate (about 6-7 new head coaches a year, ~0.20), a sanity check that the templates are kept current. Needs a second group: Wayback snapshots of club coaches pages or team media guides a year apart (plan in plans/handoffs). Head athletic trainer, physician, analytics and game-management lines are too sparse in the templates to count. 2026-11-29 second group: a one-year check against the 32 club websites (2025 template name vs the 2026 coaches page) gives 7 changes in 23 readable clubs (0.30). With n=23 that interval holds 0.21, so it is entered as support without a value; it hints the true rate may sit nearer 0.25. Still needs a third group (Wayback club pages, media guides); Wayback and Wikipedia are unreachable from the cloud and the PC browser needs Marlon at the PC to allow the site. 2026-11-30: Wayback club-page set (2018-2025, same publisher group as the 2026 club-site check) read in Marlon's PC browser. It agrees with 0.21 (0.19 by the single-head rule). Same publisher as the 2026 club-site check, so it does not add a third group; a third group still needs team media guides or another publisher.",
    "status": "2 of 3",
    "statusHistory": [
     {
@@ -64,16 +73,30 @@
      "primary": false,
      "quote": "S&C changed | head coach changed 50/98 = 0.510",
      "value": 0.51
+    },
+    {
+     "citation": "Wayback Machine snapshots of the 32 NFL club coaches-roster pages (web.archive.org/web/<year>0915id_/https://www.<club>.com/team/coaches-roster/), nearest capture to 15 September each year 2018-2025, 248 of 256 club-years read",
+     "locator": "research/staff-turnover-wayback/club-staff-roles-2018-2025.tsv (raw role rows), head-sc-year-pairs.tsv (year pairs); method in research/staff-turnover-wayback/README.md",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-club-sites",
+     "primary": false,
+     "quote": "When the head coach changed, the head of strength changed in 13 of 27 year pairs (0.48). (entered without a value, as the 2026 club-site check was: the count agrees with the row value within sampling error but is not equal to it)"
     }
    ],
    "usedBy": [],
-   "notes": "This is the followHead probability. Two Texans pairs (2021 misparse) and the 49ers 2015 vacancy are corrected or dropped in rates.py. 2026-11-29 club-website one-year check does NOT agree: when the head coach changed (9 readable clubs), the head of strength changed at 2 (0.22); when the head coach stayed (14), it changed at 5 (0.36). Small samples (n=9, n=14), but the split stays 1 of 3 and is flagged; do not wire followHead=0.51 as final until a third read settles it.",
-   "status": "1 of 3",
+   "notes": "This is the followHead probability. Two Texans pairs (2021 misparse) and the 49ers 2015 vacancy are corrected or dropped in rates.py. 2026-11-29 club-website one-year check does NOT agree: when the head coach changed (9 readable clubs), the head of strength changed at 2 (0.22); when the head coach stayed (14), it changed at 5 (0.36). Small samples (n=9, n=14), but the split stays 1 of 3 and is flagged; do not wire followHead=0.51 as final until a third read settles it. 2026-11-30: Wayback club-page set (2018-2025, same publisher group as the 2026 club-site check) read in Marlon's PC browser. Over 2018-2025 it gives 13/27 = 0.48 after a head-coach change, agreeing with 0.51; the one-year 2026 check (2 of 9) was the outlier.",
+   "status": "2 of 3",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "First load from the Wikipedia template-history count read in the PC browser."
+    },
+    {
+     "date": "2026-11-30",
+     "status": "2 of 3",
+     "reason": "Register recomputed after adding the Wayback club-page set 2018-2025 (second publisher group)."
     }
    ]
   },
@@ -95,16 +118,30 @@
      "primary": false,
      "quote": "S&C changed | head coach stayed 47/356 = 0.132",
      "value": 0.13
+    },
+    {
+     "citation": "Wayback Machine snapshots of the 32 NFL club coaches-roster pages (web.archive.org/web/<year>0915id_/https://www.<club>.com/team/coaches-roster/), nearest capture to 15 September each year 2018-2025, 248 of 256 club-years read",
+     "locator": "research/staff-turnover-wayback/club-staff-roles-2018-2025.tsv (raw role rows), head-sc-year-pairs.tsv (year pairs); method in research/staff-turnover-wayback/README.md",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-club-sites",
+     "primary": false,
+     "quote": "When the head coach stayed, the head of strength changed in 14 of 118 year pairs (0.12). (entered without a value, as the 2026 club-site check was: the count agrees with the row value within sampling error but is not equal to it)"
     }
    ],
    "usedBy": [],
-   "notes": "Base exit rate for the strength chair outside head-coach turnover (leaves for another job, fired, retires). 2026-11-29 club-website one-year check does NOT agree: when the head coach changed (9 readable clubs), the head of strength changed at 2 (0.22); when the head coach stayed (14), it changed at 5 (0.36). Small samples (n=9, n=14), but the split stays 1 of 3 and is flagged; do not wire followHead=0.51 as final until a third read settles it.",
-   "status": "1 of 3",
+   "notes": "Base exit rate for the strength chair outside head-coach turnover (leaves for another job, fired, retires). 2026-11-29 club-website one-year check does NOT agree: when the head coach changed (9 readable clubs), the head of strength changed at 2 (0.22); when the head coach stayed (14), it changed at 5 (0.36). Small samples (n=9, n=14), but the split stays 1 of 3 and is flagged; do not wire followHead=0.51 as final until a third read settles it. 2026-11-30: Wayback club-page set (2018-2025, same publisher group as the 2026 club-site check) read in Marlon's PC browser. Over 2018-2025 it gives 14/118 = 0.12 when the head coach stayed, agreeing with 0.13.",
+   "status": "2 of 3",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "First load from the Wikipedia template-history count read in the PC browser."
+    },
+    {
+     "date": "2026-11-30",
+     "status": "2 of 3",
+     "reason": "Register recomputed after adding the Wayback club-page set 2018-2025 (second publisher group)."
     }
    ]
   },

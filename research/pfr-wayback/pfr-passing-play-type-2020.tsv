@@ -1,0 +1,118 @@
+# https://web.archive.org/web/20210305160955id_/https://www.pro-football-reference.com/years/2020/passing_advanced.htm
+	Games	Passing	RPO	PlayAction
+Rk	Player	Tm	Age	Pos	G	GS	Cmp	Att	Yds	Plays	Yds	PassAtt	PassYds	RushAtt	RushYds	PassAtt	PassYds
+1	Matt Ryan	ATL	35	QB	16	16	407	626	4581	0	166	16	166	0	0	152	1432
+2	Tom Brady	TAM	43	QB	16	16	401	610	4633	0	110	14	110	1	0	110	1119
+3	Ben Roethlisberger	PIT	38	QB	15	15	399	608	3803	0	85	25	85	1	0	48	234
+4	Justin Herbert	LAC	22	QB	15	15	396	595	4336	0	196	20	115	10	81	127	1140
+5	Patrick Mahomes *	KAN	25	QB	15	15	390	588	4740	0	770	94	756	4	14	144	1068
+6	Josh Allen *	BUF	24	QB	16	16	396	572	4544	0	617	62	547	18	70	160	1501
+7	Kyler Murray *	ARI	23	QB	16	16	375	558	3971	0	1395	121	1107	43	288	107	877
+8	Russell Wilson *	SEA	32	QB	16	16	384	558	4212	0	284	33	238	8	46	123	1038
+9	Jared Goff	LAR	26	QB	15	15	370	552	3952	0	11	0	0	2	11	163	1352
+10	Deshaun Watson *	HOU	25	QB	16	16	382	544	4823	0	598	56	519	13	79	81	834
+11	Philip Rivers	IND	39	QB	16	16	369	543	4169	0	370	44	370	0	0	86	719
+12	Matthew Stafford	DET	32	QB	16	16	339	528	4084	0	273	27	273	0	0	105	959
+13	Aaron Rodgers *+	GNB	37	QB	16	16	372	526	4299	0	335	39	323	3	12	140	1160
+14	Derek Carr	LVR	29	QB	16	16	348	517	4103	0	163	22	130	4	33	87	587
+15	Kirk Cousins	MIN	32	QB	16	16	349	516	4265	0	62	3	60	1	2	127	1286
+16	Teddy Bridgewater	CAR	28	QB	15	15	340	492	3733	0	114	20	107	2	7	90	637
+17	Baker Mayfield	CLE	25	QB	16	16	305	486	3563	0	63	5	60	2	3	121	1141
+18	Ryan Tannehill	TEN	32	QB	16	16	315	481	3819	0	153	9	54	8	99	158	1541
+19	Daniel Jones	NYG	23	QB	14	14	280	448	2943	0	360	28	208	15	152	96	687
+20	Drew Lock	DEN	24	QB	13	13	254	443	2933	0	147	21	117	4	30	92	774
+21	Carson Wentz	PHI	28	QB	12	12	251	437	2620	0	253	51	210	8	43	103	583
+22	Joe Burrow	CIN	24	qb	10	10	264	404	2688	0	185	34	170	2	15	78	503
+23	Drew Brees	NOR	41	QB	12	12	275	390	2942	0	34	5	34	0	0	55	430
+24	Lamar Jackson	BAL	23	QB	15	15	242	376	2757	0	1301	75	742	76	559	87	767
+25	Cam Newton	NWE	31	QB	15	15	242	368	2657	0	145	13	61	23	84	99	863
+26	Sam Darnold	NYJ	23	QB	12	12	217	364	2208	0	48	5	37	3	11	63	542
+27	Andy Dalton	DAL	33	qb	11	9	216	333	2170	0	177	17	154	3	23	61	414
+28	Gardner Minshew II	JAX	24	qb	9	8	216	327	2259	0	131	14	127	3	4	47	363
+29	Nick Mullens	SFO	25	qb	10	8	211	326	2437	0	74	12	74	0	0	86	863
+Rk	Player	Tm	Age	Pos	G	GS	Cmp	Att	Yds	Plays	Yds	PassAtt	PassYds	RushAtt	RushYds	PassAtt	PassYds
+30	Nick Foles	CHI	31	qb	9	7	202	312	1852	0	238	30	238	0	0	59	468
+31	Mitchell Trubisky	CHI	26	qb	10	9	199	297	2055	0	213	25	200	6	13	96	798
+32	Tua Tagovailoa	MIA	22	qb	10	9	186	290	1814	0	208	28	195	4	13	78	466
+33	Ryan Fitzpatrick	MIA	38	qb	9	7	183	267	2091	0	109	14	109	1	0	41	341
+34	Alex Smith	WAS	36	qb	8	6	168	252	1582	0	122	22	122	0	0	48	365
+35	Dwayne Haskins	WAS	23	qb	7	6	148	241	1439	0	231	35	224	3	7	36	160
+36	Dak Prescott	DAL	27	qb	5	5	151	222	1856	0	263	32	261	1	2	58	582
+37	Mike Glennon	JAX	31	qb	5	5	111	179	1072	0	6	2	6	0	0	26	267
+38	Jalen Hurts	PHI	22	qb	15	4	77	148	1061	0	338	15	198	22	140	19	236
+39	Brandon Allen	CIN	28	qb	5	5	90	142	925	0	183	18	180	1	3	35	236
+40	Jimmy Garoppolo	SFO	29	qb	6	6	94	140	1096	0	57	8	57	0	0	40	385
+41	Joe Flacco	NYJ	35	qb	5	4	74	134	864	0	9	4	9	0	0	28	213
+42	Taysom Hill	NOR	30	qb	16	8	88	121	928	0	75	4	44	7	31	26	253
+43	Jake Luton	JAX	24	qb	3	3	60	110	624	0	25	4	25	0	0	18	108
+44	C.J. Beathard	SFO	27	qb	6	2	66	104	787	0	34	4	15	2	19	16	96
+45	Kyle Allen	WAS	24	qb	4	4	60	87	610	0	77	8	75	1	2	29	234
+46	Colt McCoy	NYG	34	qb	4	2	40	66	375	0	3	3	3	0	0	14	85
+47	Jeff Driskel	DEN	27	qb	3	1	35	64	432	0	38	3	38	0	0	6	55
+48	Phillip Walker	CAR	25	qb	4	1	32	56	368	0	20	2	20	0	0	8	21
+49	Jarrett Stidham	NWE	24		5	0	22	44	256	0	24	2	23	1	1	10	56
+50	Chase Daniel	DET	34		4	0	29	43	264	0	21	1	21	0	0	5	78
+51	Ben DiNucci	DAL	24	qb	3	1	23	43	219	0	2	2	0	2	2	6	14
+52	Mason Rudolph	PIT	25	qb	5	1	25	43	324	0	7	1	7	0	0	2	0
+53	Brett Rypien	DEN	24	qb	3	1	27	40	295	0	0	1	0	0	0	5	54
+54	Garrett Gilbert	DAL	29	qb	1	1	21	38	243	0	0	1	0	0	0	2	16
+55	Chad Henne	KAN	35	qb	3	1	28	38	248	0	-1	1	-2	1	1	9	30
+56	John Wolford	LAR	25	qb	1	1	22	38	231	0	67	5	35	3	32	7	35
+57	Ryan Finley	CIN	26	qb	5	1	17	32	164	0	36	0	0	5	36	1	0
+58	Tyrod Taylor	LAC	31	qb	2	1	16	30	208	0	24	3	23	2	1	7	46
+59	Marcus Mariota	LVR	27		1	0	17	28	226	0	56	0	0	3	56	5	34
+Rk	Player	Tm	Age	Pos	G	GS	Cmp	Att	Yds	Plays	Yds	PassAtt	PassYds	RushAtt	RushYds	PassAtt	PassYds
+60	Brian Hoyer	NWE	35	qb	1	1	15	24	130	0	59	3	59	0	0	9	83
+61	Matt Barkley	BUF	30		5	0	11	21	197	0	10	2	10	0	0	7	66
+62	Taylor Heinicke	WAS	27		1	0	12	19	137	0	0	0	0	0	0	0	0
+63	Blaine Gabbert	TAM	31		4	0	9	16	143	0	0	0	0	0	0	2	30
+64	Chris Streveler	ARI	25		5	0	11	16	105	0	24	3	24	0	0	5	37
+65	Robert Griffin III	BAL	30		4	1	8	14	42	0	48	0	0	4	48	4	8
+66	Nate Sudfeld	PHI	27		1	0	5	12	32	0	0	1	0	0	0	2	0
+67	Jameis Winston	NOR	26		4	0	7	11	75	0	0	0	0	0	0	3	31
+68	David Blough	DET	25		1	0	6	10	49	0	0	0	0	0	0	1	20
+69	Case Keenum	CLE	32		2	0	5	10	46	0	0	0	0	0	0	1	13
+70	Trace McSorley	BAL	25		2	0	3	10	90	0	2	2	0	3	2	2	0
+71	Kendall Hinton	DEN	23		1	0	1	9	13	0	5	3	0	1	5	4	0
+72	Jacoby Brissett	IND	28		11	0	2	8	17	0	8	0	0	3	8	2	4
+73	Tyler Bray	CHI	29		1	0	1	5	18	0	0	0	0	0	0	0	0
+74	Joshua Dobbs	PIT	25		1	0	4	5	2	0	0	0	0	0	0	0	0
+75	Tyler Huntley	BAL	22		2	0	3	5	15	0	23	1	-1	5	24	1	-1
+76	Nathan Peterman	LVR	26		1	0	3	5	25	0	0	0	0	0	0	1	4
+77	Geno Smith	SEA	30		1	0	4	5	33	0	12	1	14	2	-2	1	14
+78	Jarvis Landry	CLE	28	WR	15	14	4	4	74	0	0	0	0	0	0	1	6
+79	Logan Woodside	TEN	25		6	0	1	3	7	0	0	0	0	0	0	0	0
+80	Lynn Bowden Jr.	MIA	23	rb	10	4	1	2	32	0	8	0	0	1	8	1	32
+81	Tyler Boyd	CIN	26	wr	15	8	1	2	16	0	0	1	0	0	0	1	0
+82	Julian Edelman	NWE	34	wr	6	1	2	2	38	0	0	0	0	0	0	1	22
+83	Russell Gage	ATL	24	wr	16	8	1	2	39	0	0	0	0	0	0	0	0
+84	Travis Kelce*+	KAN	31	TE	15	15	1	2	4	0	0	1	0	0	0	0	0
+85	Jakobi Meyers	NWE	24	wr	14	9	2	2	43	0	0	0	0	0	0	0	0
+86	Golden Tate	NYG	32	wr	12	4	1	2	18	0	0	0	0	0	0	0	0
+87	Cedrick Wilson Jr.	DAL	25		16	0	2	2	23	0	12	1	12	0	0	0	0
+88	Jamal Agnew	DET	25	wr	14	2	0	1	0	0	0	0	0	0	0	0	0
+89	Keenan Allen *	LAC	28	WR	14	13	0	1	0	0	0	0	0	0	0	0	0
+Rk	Player	Tm	Age	Pos	G	GS	Cmp	Att	Yds	Plays	Yds	PassAtt	PassYds	RushAtt	RushYds	PassAtt	PassYds
+90	Cole Beasley	BUF	31	wr	15	10	1	1	20	0	20	1	20	0	0	0	0
+91	Odell Beckham Jr.	CLE	28	wr	7	7	1	1	18	0	0	0	0	0	0	0	0
+92	Joseph Charlton	CAR	23	p	16	0	1	1	28	0	0	0	0	0	0	0	0
+93	Randall Cobb	HOU	30	wr	10	2	0	1	0	0	0	1	0	0	0	1	0
+94	Jamison Crowder	NYJ	27	wr	12	7	1	1	43	0	0	0	0	0	0	1	43
+95	Riley Dixon	NYG	27	p	16	0	0	1	0	0	0	0	0	0	0	0	0
+96	Alex Erickson	CIN	28	wr	16	2	0	1	0	0	0	0	0	0	0	0	0
+97	Jaquan Johnson	BUF	25		14	0	1	1	13	0	0	0	0	0	0	0	0
+98	Chris Jones	DAL	31	p	8	0	0	1	0	0	0	0	0	0	0	0	0
+99	Zay Jones	LVR	25	wr	16	2	1	1	29	0	0	0	0	0	0	0	0
+100	Brett Kern	TEN	34	p	13	0	0	1	0	0	0	0	0	0	0	0	0
+101	Sam Koch	BAL	38	p	15	0	1	1	15	0	0	0	0	0	0	0	0
+102	Andy Lee	ARI	38	p	16	0	1	1	26	0	0	0	0	0	0	0	0
+103	A.J. McCarron	HOU	30		2	0	1	1	20	0	0	0	0	0	0	0	0
+104	Isaiah McKenzie	BUF	25	wr	16	7	1	1	12	0	0	0	0	0	0	0	0
+105	D.J. Moore	CAR	23	WR	15	14	0	1	0	0	0	1	0	0	0	1	0
+106	Zach Pascal	IND	26	WR	16	14	0	1	0	0	0	0	0	0	0	0	0
+107	Easton Stick	LAC	25		1	0	1	1	4	0	0	0	0	0	0	1	4
+108	Logan Thomas	WAS	29	TE	16	15	1	1	28	0	0	0	0	0	0	1	28
+109	Tommy Townsend	KAN	24	p	16	0	1	1	13	0	0	0	0	0	0	0	0
+110	Greg Ward	PHI	25	wr	16	10	1	1	15	0	0	0	0	0	0	0	0
+111	Sammy Watkins	KAN	27	wr	10	9	0	1	0	0	0	0	0	0	0	0	0
+112	Isaiah Wright	WAS	23	wr	14	6	0	1	0	0	6	0	0	1	6	0	0
