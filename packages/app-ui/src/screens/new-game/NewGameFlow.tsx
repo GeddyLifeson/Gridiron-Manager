@@ -43,7 +43,7 @@ export function timeLeft(elapsedSeconds: number, fraction: number, estimateSecon
 function Steps({ at }: { at: Step }) {
   return (
     <ol aria-label={nt('title')} className="gm-steps">
-      {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined}><b>{i + 1}</b>{nt(`step.${s}`)}</li>)}
+      {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined}><b aria-hidden="true">{i + 1}</b>{nt(`step.${s}`)}</li>)}
     </ol>
   );
 }
