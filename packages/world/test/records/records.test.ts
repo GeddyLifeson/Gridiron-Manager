@@ -68,6 +68,29 @@ describe('record book (X3.4.1)', () => {
     }
   });
 
+  it('a single-game list holds every game played, ranked, never cut (and the capped book is its top)', () => {
+    const def = records.RECORDS_CONTENT.records.find((d) => d.id === 'team_margin_game')!;
+    const comp = w.competitions[0]!.id;
+    const list = records.gameEntries(state, def, 'competition', comp);
+    const played = rows.filter((e) => e.type === records.TEAM_SEASON && e.competitionId === comp).reduce((n, e) => n + Number(e.payload['games']), 0);
+    expect(list.length).toBe(played);
+    expect(list.length).toBeGreaterThan(records.param('book.listLength'));
+    expect(new Set(list.map((e) => `${e.season}:${e.gameId}:${e.teamId}`)).size).toBe(list.length);
+    for (let i = 1; i < list.length; i++) expect(list[i - 1]!.value).toBeGreaterThanOrEqual(list[i]!.value);
+    const book = state.books[records.bookKey(def.id, 'competition', comp)]!;
+    expect(list.slice(0, book.length)).toEqual(book);
+    const pts = records.RECORDS_CONTENT.records.find((d) => d.id === 'team_points_game')!;
+    const t = list[0]!.teamId;
+    const own = records.gameEntries(state, pts, 'team', t);
+    expect(own.every((e) => e.teamId === t)).toBe(true);
+    expect(state.books[records.bookKey(pts.id, 'team', t)]!).toEqual(own.slice(0, state.books[records.bookKey(pts.id, 'team', t)]!.length));
+  });
+
+  it('keeps one compact line per game: the lines are a Map the hash folds in chunks', () => {
+    expect(state.lines).toBeInstanceOf(Map);
+    expect([...state.lines.values()].every((l) => l.length === 6)).toBe(true);
+  });
+
   it('a league record later than the first season is rarer than in the first (books start empty)', () => {
     const first = sets.filter((e) => e.when.date.seasonYear === w.seasons[0]!.seasonYear && !String(e.payload['recordId']).endsWith('.team')).length;
     const last = sets.filter((e) => e.when.date.seasonYear === w.seasons[w.seasons.length - 1]!.seasonYear && !String(e.payload['recordId']).endsWith('.team')).length;

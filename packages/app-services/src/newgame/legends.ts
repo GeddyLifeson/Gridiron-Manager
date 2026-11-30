@@ -208,6 +208,17 @@ function defaultRoot(w: loop.LiveWorld, competitionId: number | null): number | 
   return best;
 }
 
+const GAME_LISTS = new WeakMap<object, { size: number; lists: Map<string, worldRecords.Entry[]> }>();
+/** One full single-game list, ranked once per growth of the game lines (the lines only ever grow). */
+function gameListOf(state: worldRecords.RecordsState, def: worldRecords.WorldRecordDef, competitionId: number): worldRecords.Entry[] {
+  let c = GAME_LISTS.get(state);
+  if (!c || c.size !== state.lines.size) { c = { size: state.lines.size, lists: new Map() }; GAME_LISTS.set(state, c); }
+  const k = `${def.id}|${competitionId}`;
+  let l = c.lists.get(k);
+  if (!l) { l = worldRecords.gameEntries(state, def, 'competition', competitionId); c.lists.set(k, l); }
+  return l;
+}
+
 /** The run's record books for one competition: its league books and its level's coach books. */
 function recordsOfWorld(w: loop.LiveWorld, parts: WorldParts, competitionId: number | null): NonNullable<DraftLegendsData['records']> {
   // Built per call: the books change in place (a tie or a short list takes an entry without a log row).
@@ -252,8 +263,9 @@ function recordsOfWorld(w: loop.LiveWorld, parts: WorldParts, competitionId: num
     const coach = def.scope === 'coach_career';
     const key = coach ? (comp ? worldRecords.bookKey(def.id, 'level', comp.level) : null) : (competitionId !== null ? worldRecords.bookKey(def.id, 'competition', competitionId) : null);
     // Season and coach-career lists come whole from the season lines (no cut, masterclaude "no caps");
-    // game lists can only come from the run's books, which are all the run keeps of single games.
-    const entries = fromLines(def.id) ?? (key ? state.books[key] ?? [] : []);
+    // game lists come from the run's game lines, every game played (never cut, ranked).
+    const game = def.scope === 'game' || def.scope === 'postseason_game';
+    const entries = fromLines(def.id) ?? (game ? (competitionId !== null ? gameListOf(state, def, competitionId) : []) : key ? state.books[key] ?? [] : []);
     const holderKind = coach ? 'person' as const : 'team' as const;
     const rows = rankRows(entries.map((e) => ({ holderId: e.holder, value: e.value, teamId: e.teamId, seasonYear: e.season, gameId: e.gameId, imported: false })), entries.length)
       .map((r) => ({ ...r, holderKind }));

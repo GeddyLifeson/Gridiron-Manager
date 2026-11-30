@@ -3,8 +3,8 @@
 export { MODULE, PARAMS, param } from './params.ts';
 export { TEAM_SEASON, LABEL_FORMED, LABEL_FADED, RECORDS_EVENT_TYPES } from './events.ts';
 export {
-  RECORDS_CONTENT, RECORDS_KEY, emptyRecords, recordsOf, bookKey, rowRecordId, markOf, enter, statisticsStep,
-  type RecordScope, type BookKind, type WorldRecordDef, type RecordsContent, type Entry, type TeamSeason, type CoachCareer, type RecordsState, type StatisticsBinding,
+  RECORDS_CONTENT, RECORDS_KEY, emptyRecords, recordsOf, bookKey, rowRecordId, markOf, enter, gameEntries, statisticsStep,
+  type RecordScope, type BookKind, type WorldRecordDef, type RecordsContent, type Entry, type GameLine, type TeamSeason, type CoachCareer, type RecordsState, type StatisticsBinding,
 } from './statistics.ts';
 export {
   NOTABILITY_KEY, contextOf, worldNotability, notabilityOf, indexed, foldRows, notabilityStep, rebuildRollups, honoursOf,
