@@ -38,7 +38,7 @@ export interface BindingOptions {
 export function bindDraft(setupOf: (seedHex: string) => generation.SetupRecord, opts: BindingOptions = {}): (seedHex: string, seedStep: number) => DraftParts {
   const app = opts.content ?? appWorldContent();
   const { content, names } = app;
-  const games = opts.games ?? season.historyGamePort();
+  const games = opts.games ?? season.historyGamePort({ resolver: 'reference' });
   return (seedHex, seedStep) => {
     const setup = setupOf(seedHex);
     const world = loop.createWorld({

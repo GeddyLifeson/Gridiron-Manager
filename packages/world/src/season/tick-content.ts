@@ -445,6 +445,19 @@ const ROUTE = 'route';
 /** Boot launch point (provisional design values): depth behind the line, and width as a multiple of the tackle's split. */
 export const BOOT_DEPTH_YD = 6;
 export const BOOT_WIDTH = 2.5;
+/**
+ * A boot's roll (J7.5.3 designed movement): out to the launch point and on along the line of it, so he reads on the
+ * move and keeps running to the edge after the set, as boots are thrown (F7.2.1). Set at the launch point and stood
+ * there (the pocket phase) he was a still target for the end chasing him from behind: boot flood sacks 18% (21 of
+ * 117) against 5.4 to 6.5% for play action (research/run-game/inside-runs.md Part 14). Path points are design values.
+ */
+function bootRoll(launchPy: number) {
+  const path = [{ px: -3, py: launchPy * 0.35 }, { px: -BOOT_DEPTH_YD, py: launchPy }, { px: -BOOT_DEPTH_YD - BOOT_RUN_ON_DEPTH_YD, py: launchPy * BOOT_RUN_ON }];
+  return { launchPx: -BOOT_DEPTH_YD, launchPy, drop: 'uc3' as DropType, movement: { path, keepOption: false } };
+}
+/** How far on past the launch point he keeps rolling: width as a multiple of it, and the depth he gives (design values). */
+export const BOOT_RUN_ON = 1.6;
+export const BOOT_RUN_ON_DEPTH_YD = 0.5;
 /** The pop pass's token fake, seconds (provisional design value). */
 export const POP_FAKE_S = 0.3;
 
@@ -545,7 +558,7 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
         // He reads on the roll as he comes out of the fake (J7.5.3), not after a full five-step set: a three-step
         // set time plus the fake. With the five-step set he first looked downfield at 2.6 s, and the flat defender
         // and the free end had him before the first read (boot sacks 35%). Design value (Assumption).
-        ? { launchPx: -BOOT_DEPTH_YD, launchPy: (side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH, drop: 'uc3' as DropType }
+        ? bootRoll((side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH)
         : {};
       return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, checkdown, eligible, pocket, ...roll };
     }
