@@ -12,16 +12,26 @@
 // on placeholder rosters keeps no teams at all (about 0.1 KB).
 //
 // Limits. A replay is exact only on the engine that played the game: an entry keeps the engine version, and an
-// entry from another engine shows its score but cannot be replayed (`replayable`). The seat's own games depend on
-// the user's chart, calls and staff, so they keep their play records instead (`records`), and the full film of the
-// recent ones stays in the seat's film room (film-save.ts).
+// entry from another engine shows its score but cannot be replayed (`replayable`).
+//
+// The seat's league. The season session plays the seat's own competition (career-year.ts writes its games into the
+// world; the world's games step never plays them), so its games are filed from there: every other club's game as
+// its fixture, seed, books and game-day teams (`league`), replayed exactly as the season builds it. The seat's own
+// games depend on the user's calls, his chart and his staff, and the console's play clock runs on real time, so the
+// whole game cannot be played again. They keep their play records and what the resolver took at each snap beside
+// them (`seat`: both game-day teams, delta-coded play to play, and the weather), and each play is resolved again
+// on open to draw its paths. A record keeps a hash of the resolver's result in place of the result itself (more
+// than half its bytes), which the replay puts back; a play that does not resolve to its hash stops the replay.
+// Measured 2026-11-30 (test/play/film-catalogue-seat.test.ts): a staff-run seat game of 176 plays is 135 KB
+// stored (259 KB with whole records), so about 2.3 MB a 17-game season of
+// the user's games, beside the full film of the recent ones in the seat's film room (film-save.ts).
 //
 // Storage. Each save has its own shelf (platform `filmShelf`, beside the save file, never inside the career save's
 // database, which the browser writes whole on every flush). A week's games go in part `<season>.w<week>`; when a
 // season ends its weeks are merged into part `<season>.season` with one player pool, and the week parts removed.
 import { ENGINE_VERSION, flow } from '@gm/engine-game';
 import { snapshot } from '@gm/store';
-import type { GameDeps, GameInput, PlayRecord, SimTeam } from '@gm/schema';
+import type { Environment, GameDeps, GameInput, PlayInput, PlayRecord, Resolver, SimTeam } from '@gm/schema';
 import { season as seasons } from '@gm/world';
 import type { SqlDriver } from '@gm/store';
 import { liveTap } from '../presentation/live/index.ts';
@@ -43,12 +53,86 @@ export interface CatalogueGame {
   readonly surfaceType?: string;
   /** The clubs' own game-day teams; absent: the real game's placeholder rosters (a history run). */
   readonly teams?: readonly [SimTeam, SimTeam];
-  /** The seat's games: the play records as played (no replay: the input depends on the user's calls). */
-  readonly records?: readonly PlayRecord[];
+  /** A game of the seat's league, played by the season session: replayed from its fixture as the season builds it. */
+  readonly league?: LeagueGame;
+  /** The seat's own game: its play records and what the resolver took at each snap (`teams` is the kickoff's). */
+  readonly seat?: SeatGameFilm;
 }
 
-/** The catalogue's list row: everything but the teams and records. */
-export type CatalogueRow = Omit<CatalogueGame, 'teams' | 'records'> & { readonly kind: 'replay' | 'records' };
+/** A seat-league game's fixture and each side's staff book (season-session `booksOf`). */
+export interface LeagueGame {
+  readonly fixture: seasons.Fixture;
+  readonly books?: seasons.GameBooks;
+}
+
+/** A play the seat's game resolved: the resolver's input beside the record's own situation and calls. */
+export interface PlayTake {
+  readonly teams: readonly [SimTeam, SimTeam];
+  readonly environment: Environment;
+  readonly repeat?: PlayInput['repeat'];
+}
+
+type DrawnPlay = NonNullable<ReturnType<NonNullable<seasons.StarterContentOptions['extraPlays']>>>;
+
+/**
+ * A seat play's record without what the resolver produced (`truth`, `deltas`: more than half a record's bytes), which
+ * the replay resolves again; `check` is a hash of them, so a replay that resolves the play differently is caught.
+ */
+export type ThinRecord = Omit<PlayRecord, 'truth' | 'deltas'> & { readonly check: string };
+
+export interface SeatGameFilm {
+  /** Thin where the resolver's take is kept (the replay rebuilds it), whole where it is not. */
+  readonly records: readonly (ThinRecord | PlayRecord)[];
+  /** One per record, in order; null where the resolver took no input for that record. */
+  readonly takes: readonly (PlayTake | null)[];
+  /** Plays the seat drew in the play designer that the game ran, by content id. */
+  readonly drawn?: Readonly<Record<string, DrawnPlay>>;
+}
+
+/** The catalogue's list row: everything but the teams and the film. */
+export type CatalogueRow = Omit<CatalogueGame, 'teams' | 'league' | 'seat'> & { readonly kind: 'replay' | 'seat' };
+
+/**
+ * Keeps what the resolver takes at each snap of a seat game (the teams and the weather), for the catalogue's seat
+ * entry. Wrap the game's resolver; `film(records)` pairs the takes with the game's records at the end.
+ */
+export function playRecorder(inner: Resolver): { readonly resolver: Resolver; film(records: readonly PlayRecord[], drawn?: Readonly<Record<string, DrawnPlay>>): SeatGameFilm } {
+  const kept = new Map<number, PlayTake>();
+  const resolver: Resolver = {
+    id: inner.id, version: inner.version, mayProduceSavedResults: inner.mayProduceSavedResults,
+    simulatePlay(input: PlayInput) {
+      kept.set(input.situation.playNumber, { teams: input.teams, environment: input.environment, ...(input.repeat ? { repeat: input.repeat } : {}) });
+      return inner.simulatePlay(input);
+    },
+  };
+  return {
+    resolver,
+    film: (records, drawn) => {
+      const takes = records.map((r) => kept.get(r.situation.playNumber) ?? null);
+      const thin = records.map((r, i): ThinRecord | PlayRecord => {
+        if (!takes[i]) return r;
+        const { truth, deltas, ...rest } = r;
+        return { ...rest, check: resultCheck(truth, deltas) };
+      });
+      return { records: thin, takes, ...(drawn && Object.keys(drawn).length ? { drawn } : {}) };
+    },
+  };
+}
+
+/** FNV-1a 32-bit over the JSON text of a play's truth and deltas, as 8 hex digits (a replay check, not security). */
+function resultCheck(truth: PlayRecord['truth'], deltas: PlayRecord['deltas']): string {
+  const text = JSON.stringify([truth, deltas]);
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
+/** A drawn-play lookup that keeps every play it hands out, for the seat entry's `drawn`. */
+export function drawnRecorder(lookup: seasons.StarterContentOptions['extraPlays'] | null): { readonly lookup: seasons.StarterContentOptions['extraPlays'] | undefined; readonly used: Record<string, DrawnPlay> } {
+  const used: Record<string, DrawnPlay> = {};
+  if (!lookup) return { lookup: undefined, used };
+  return { lookup: (id) => { const p = lookup(id); if (p) used[id] = p; return p; }, used };
+}
 
 /** Where a save's catalogue parts live (platform.ts `FilmShelf`, scoped to one save). */
 export interface FilmShelfPart {
@@ -76,32 +160,63 @@ export function engineOf(resolverId: seasons.RealResolver): string {
   return e;
 }
 
-// ---- Encoding: one player pool per part ----
+// ---- Encoding: one pool per part ----
 
-type PlayerRef = readonly [number, SimTeam['players'][number]['gameDay']];
+// The pool holds each distinct player (game-day state aside) and each distinct staff book once, as JSON text.
+type GameDay = SimTeam['players'][number]['gameDay'];
+type PlayerRef = readonly [number, GameDay];
 interface StoredTeam { readonly rest: Omit<SimTeam, 'players'>; readonly players: readonly PlayerRef[] }
-interface StoredGame extends Omit<CatalogueGame, 'teams'> { readonly teams?: readonly [StoredTeam, StoredTeam] }
+/** A take's side: `r` the team's own fields when they changed, `p` its players, 0 where the previous take's is the same. */
+interface StoredSide { readonly r?: Omit<SimTeam, 'players'>; readonly p: readonly (PlayerRef | 0)[] }
+interface StoredTake { readonly t: readonly [StoredSide, StoredSide]; readonly e?: Environment; readonly x?: PlayInput['repeat'] }
+interface StoredSeat { readonly records: SeatGameFilm['records']; readonly takes: readonly (StoredTake | null)[]; readonly drawn?: SeatGameFilm['drawn'] }
+interface StoredLeague { readonly fixture: seasons.Fixture; readonly books?: readonly [number | null, number | null] }
+interface StoredGame extends Omit<CatalogueGame, 'teams' | 'league' | 'seat'> {
+  readonly teams?: readonly [StoredTeam, StoredTeam];
+  readonly league?: StoredLeague;
+  readonly seat?: StoredSeat;
+}
 interface StoredPart { readonly v: number; readonly pool: readonly string[]; readonly games: readonly StoredGame[] }
 
-/** A part's bytes before compression: the games with every distinct player (game-day state aside) stored once. */
+const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b);
+
+/** A part's bytes before compression: the games with every distinct player and book stored once. */
 export function encodePart(games: readonly CatalogueGame[]): Uint8Array {
   const pool: string[] = [];
   const index = new Map<string, number>();
-  const team = (t: SimTeam): StoredTeam => {
-    const { players, ...rest } = t;
-    return {
-      rest, players: players.map((p): PlayerRef => {
-        const { gameDay, ...still } = p;
-        const key = JSON.stringify(still);
-        let i = index.get(key);
-        if (i === undefined) { i = pool.length; pool.push(key); index.set(key, i); }
-        return [i, gameDay];
-      }),
-    };
+  const put = (v: unknown): number => {
+    const key = JSON.stringify(v);
+    let i = index.get(key);
+    if (i === undefined) { i = pool.length; pool.push(key); index.set(key, i); }
+    return i;
+  };
+  const refs = (t: SimTeam): PlayerRef[] => t.players.map((p): PlayerRef => { const { gameDay, ...still } = p; return [put(still), gameDay]; });
+  const team = (t: SimTeam): StoredTeam => { const { players: _p, ...rest } = t; return { rest, players: refs(t) }; };
+  const seat = (f: SeatGameFilm): StoredSeat => {
+    let prev: readonly [StoredTeam, StoredTeam] | null = null;
+    let env: Environment | null = null;
+    const takes = f.takes.map((k): StoredTake | null => {
+      if (!k) return null;
+      const now = [team(k.teams[0]), team(k.teams[1])] as const;
+      const side = (s: 0 | 1): StoredSide => {
+        const before = prev?.[s];
+        const p = now[s].players.map((r, i) => (before && i < before.players.length && same(before.players[i], r) ? 0 as const : r));
+        return before && same(before.rest, now[s].rest) ? { p } : { r: now[s].rest, p };
+      };
+      const out: StoredTake = { t: [side(0), side(1)], ...(env && same(env, k.environment) ? {} : { e: k.environment }), ...(k.repeat ? { x: k.repeat } : {}) };
+      prev = now; env = k.environment;
+      return out;
+    });
+    return { records: f.records, takes, ...(f.drawn ? { drawn: f.drawn } : {}) };
   };
   const stored: StoredGame[] = games.map((g) => {
-    const { teams, ...rest } = g;
-    return teams ? { ...rest, teams: [team(teams[0]), team(teams[1])] } : rest;
+    const { teams, league, seat: s, ...rest } = g;
+    return {
+      ...rest,
+      ...(teams ? { teams: [team(teams[0]), team(teams[1])] as const } : {}),
+      ...(league ? { league: { fixture: league.fixture, ...(league.books ? { books: [league.books[0] ? put(league.books[0]) : null, league.books[1] ? put(league.books[1]) : null] as const } : {}) } } : {}),
+      ...(s ? { seat: seat(s) } : {}),
+    };
   });
   return snapshot.utf8(JSON.stringify({ v: VERSION, pool, games: stored } satisfies StoredPart));
 }
@@ -109,11 +224,37 @@ export function encodePart(games: readonly CatalogueGame[]): Uint8Array {
 export function decodePart(raw: Uint8Array): CatalogueGame[] {
   const part = JSON.parse(snapshot.fromUtf8(raw)) as StoredPart;
   if (part.v !== VERSION) throw new Error(`film catalogue: part version ${part.v}, this build reads ${VERSION}`);
-  const pool = part.pool.map((s) => JSON.parse(s) as Omit<SimTeam['players'][number], 'gameDay'>);
-  const team = (t: StoredTeam): SimTeam => ({ ...t.rest, players: t.players.map(([i, gameDay]) => ({ ...pool[i]!, gameDay })) }) as SimTeam;
+  const parsed = new Map<number, unknown>();
+  const at = <T>(i: number): T => { let v = parsed.get(i); if (v === undefined) { v = JSON.parse(part.pool[i]!); parsed.set(i, v); } return v as T; };
+  const players = (refs: readonly PlayerRef[]) => refs.map(([i, gameDay]) => ({ ...at<Omit<SimTeam['players'][number], 'gameDay'>>(i), gameDay }));
+  const team = (t: StoredTeam): SimTeam => ({ ...t.rest, players: players(t.players) }) as SimTeam;
+  const seat = (f: StoredSeat): SeatGameFilm => {
+    let prev: [StoredTeam, StoredTeam] | null = null;
+    let env: Environment | null = null;
+    const takes = f.takes.map((k): PlayTake | null => {
+      if (!k) return null;
+      const side = (s: 0 | 1): StoredTeam => {
+        const before = prev?.[s];
+        const rest = k.t[s].r ?? before?.rest;
+        if (!rest) throw new Error('film catalogue: a seat take has no team before it');
+        return { rest, players: k.t[s].p.map((r, i) => (r === 0 ? before!.players[i]! : r)) };
+      };
+      const now: [StoredTeam, StoredTeam] = [side(0), side(1)];
+      env = k.e ?? env;
+      if (!env) throw new Error('film catalogue: a seat take has no weather before it');
+      prev = now;
+      return { teams: [team(now[0]), team(now[1])], environment: env, ...(k.x ? { repeat: k.x } : {}) };
+    });
+    return { records: f.records, takes, ...(f.drawn ? { drawn: f.drawn } : {}) };
+  };
   return part.games.map((g) => {
-    const { teams, ...rest } = g;
-    return teams ? { ...rest, teams: [team(teams[0]), team(teams[1])] as const } : rest;
+    const { teams, league, seat: s, ...rest } = g;
+    return {
+      ...rest,
+      ...(teams ? { teams: [team(teams[0]), team(teams[1])] as const } : {}),
+      ...(league ? { league: { fixture: league.fixture, ...(league.books ? { books: [league.books[0] === null ? null : at(league.books[0]), league.books[1] === null ? null : at(league.books[1])] as unknown as seasons.GameBooks } : {}) } } : {}),
+      ...(s ? { seat: seat(s) } : {}),
+    };
   });
 }
 
@@ -193,7 +334,7 @@ export class FilmCatalogue {
 
   /** The list rows of a season (no teams or records). */
   async rows(season: number): Promise<CatalogueRow[]> {
-    return (await this.season(season)).map(({ teams: _t, records, ...row }) => ({ ...row, kind: records ? 'records' : 'replay' }));
+    return (await this.season(season)).map(({ teams: _t, league: _l, seat, ...row }) => ({ ...row, kind: seat ? 'seat' : 'replay' }));
   }
 
   async game(season: number, gameId: number): Promise<CatalogueGame | null> {
@@ -217,8 +358,8 @@ function merge(have: readonly CatalogueGame[], add: readonly CatalogueGame[]): C
 
 // ---- Replay ----
 
-/** Whether this build can rebuild the game's film (same engine; or the seat's records are kept). */
-export function replayable(g: CatalogueGame): boolean { return g.records !== undefined || g.engine === engineOf(g.resolverId); }
+/** Whether this build can rebuild the game's film: the engine that played it. */
+export function replayable(g: Pick<CatalogueGame, 'engine' | 'resolverId'>): boolean { return g.engine === engineOf(g.resolverId); }
 
 /** A replayed game: what the film room files (week-loop film-room `file`). */
 export interface ReplayedGame {
@@ -227,24 +368,55 @@ export interface ReplayedGame {
   readonly geometry: GameDeps['geometry'];
   readonly params: GameDeps['params'];
   readonly score: readonly [number, number];
-  /** The play's drawn path (null for the seat's record-only games). */
+  /** The play's drawn path (null for a play the replay could not draw). */
   trajectory(playNumber: number): ReturnType<ReturnType<typeof liveTap>['trajectory']>;
 }
 
 /**
  * Plays a catalogue game again on this engine, with every play's path kept. Throws when the engine differs or the
- * replay does not end on the stored score (the catalogue never shows a different game as this one).
+ * replay does not end on the stored score (the catalogue never shows a different game as this one); a seat game
+ * throws when a play does not resolve to its record.
  */
 export function replayGame(g: CatalogueGame): ReplayedGame {
-  if (g.engine !== engineOf(g.resolverId)) throw new Error(`film catalogue: game ${g.gameId} of ${g.seasonYear} was played on "${g.engine}", this build is "${engineOf(g.resolverId)}"`);
+  if (!replayable(g)) throw new Error(`film catalogue: game ${g.gameId} of ${g.seasonYear} was played on "${g.engine}", this build is "${engineOf(g.resolverId)}"`);
   const core = seasons.createRealGameCore(g.ruleSetId, { resolver: g.resolverId });
-  const input = seasons.historyGameInput(core, g.gameId, g.seedHex, g.teams ? { teams: g.teams, ...(g.surfaceType ? { surfaceType: g.surfaceType } : {}) } : undefined);
-  const deps = core.deps(input);
+  // A seat-league game's input as the season builds it (other-games `playWithKit`), its game-day teams in place.
+  const leagueInput = (l: LeagueGame): GameInput => {
+    const base = seasons.fixtureInput(core, l.fixture, g.seedHex);
+    return g.teams ? { ...base, teams: g.teams as unknown as GameInput['teams'] } : base;
+  };
+  if (g.seat) return replaySeat(g, g.seat, core, g.league ? leagueInput(g.league) : seasons.historyGameInput(core, g.gameId, g.seedHex, g.teams ? { teams: g.teams } : undefined));
+  const input = g.league ? leagueInput(g.league) : seasons.historyGameInput(core, g.gameId, g.seedHex, g.teams ? { teams: g.teams, ...(g.surfaceType ? { surfaceType: g.surfaceType } : {}) } : undefined);
+  const deps = core.deps(input, undefined, g.league?.books);
   const tap = liveTap(deps.resolver);
   const result = flow.simulateGame(input, { ...deps, resolver: tap.resolver });
   const score = [result.final.score[0], result.final.score[1]] as const;
   if (score[0] !== g.score[0] || score[1] !== g.score[1]) throw new Error(`film catalogue: game ${g.gameId} of ${g.seasonYear} replays ${score[0]}-${score[1]}, the record says ${g.score[0]}-${g.score[1]}`);
   return { records: result.records, input, geometry: deps.geometry, params: core.params, score, trajectory: (n) => tap.trajectory(n) };
+}
+
+/** The seat's game: each play resolved again from what it took at the snap, to draw its paths. */
+function replaySeat(g: CatalogueGame, f: SeatGameFilm, core: seasons.RealGameCore, input: GameInput): ReplayedGame {
+  const drawn = f.drawn;
+  const deps = core.deps(input, drawn ? { extraPlays: (id) => drawn[id] } : undefined);
+  const tap = liveTap(deps.resolver);
+  const records = f.records.map((rec, i): PlayRecord => {
+    const k = f.takes[i];
+    if (!k) {
+      if (!('truth' in rec)) throw new Error(`film catalogue: play ${rec.situation.playNumber} of game ${g.gameId} of ${g.seasonYear} keeps neither its result nor its take`);
+      return rec;
+    }
+    const res = tap.resolver.simulatePlay({
+      rules: deps.rules, params: deps.params, situation: rec.situation, calls: rec.calls, teams: k.teams, environment: k.environment,
+      geometry: deps.geometry, streams: deps.streams, math: deps.math, options: { detail: 'full' }, ...(k.repeat ? { repeat: k.repeat } : {}),
+    });
+    const ok = 'check' in rec ? resultCheck(res.truth, res.deltas as PlayRecord['deltas']) === rec.check : same(res.truth, rec.truth);
+    if (!ok) throw new Error(`film catalogue: play ${rec.situation.playNumber} of game ${g.gameId} of ${g.seasonYear} does not resolve to its record`);
+    if (!('check' in rec)) return rec;
+    const { check: _c, ...rest } = rec;
+    return { ...rest, truth: res.truth, deltas: res.deltas } as PlayRecord;
+  });
+  return { records, input, geometry: deps.geometry, params: core.params, score: g.score, trajectory: (n) => tap.trajectory(n) };
 }
 
 /** A world game as the games step played it, for the catalogue. */

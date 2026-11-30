@@ -125,6 +125,8 @@ export interface LibraryRowLike {
   readonly score: readonly [number, number];
   /** False when this build's engine differs from the one that played it: the score stands, the film cannot be rebuilt. */
   readonly replayable: boolean;
+  /** The user's own team played it (his games are filed with what each snap took, not replayed whole). */
+  readonly mine?: boolean;
 }
 
 /** A library game opened on film: its own film room's source and the plays in order. */

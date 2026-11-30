@@ -46,15 +46,16 @@ export function statisticsSources(sp: play.SeasonPlay): Pick<RouteSources, 'anal
 
 /**
  * The league film library (film.library) on the save's film catalogue: every game played in the save, the chosen
- * history included (Marlon 2026-11-30). A game opens by replaying it on this engine into a film room of its own
- * (the home club's view), so the seat's room and its grades are never touched.
+ * history and the user's own games included (Marlon 2026-11-30). A game opens by replaying it on this engine into a
+ * film room of its own (the home club's view), so the seat's room and its grades are never touched. `nameOf` takes
+ * a world team id (the catalogue's ids).
  */
 export function librarySource(catalogue: play.FilmCatalogue, nameOf: (teamId: number) => string): FilmLibrarySource {
   return {
     seasons: () => catalogue.seasons(),
     rows: async (season) => (await catalogue.rows(season)).map((r) => ({
       gameId: r.gameId, week: r.week, home: nameOf(r.teamIds[0]), away: nameOf(r.teamIds[1]), score: r.score,
-      replayable: r.kind === 'records' || r.engine === play.engineOf(r.resolverId),
+      replayable: play.replayable(r), ...(r.kind === 'seat' ? { mine: true } : {}),
     })),
     open: async (season, gameId) => {
       const g = await catalogue.game(season, gameId);

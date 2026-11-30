@@ -48,6 +48,7 @@ import { sideParticipation, type SideParticipation } from './participation.ts';
 import { SLOT_OF_POSITION } from './captains.ts';
 import { FilmArchive, packFilm, type PackedGame } from '../week-loop/film.ts';
 import { createGameKit, filmOf, jobOfContext, playWithKit, type GameKit, type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress } from './other-games.ts';
+import { drawnRecorder, playRecorder, type SeatGameFilm } from './film-catalogue.ts';
 
 type GameContext = seasons.GameContext;
 type GameOutcome = seasons.GameOutcome;
@@ -202,7 +203,28 @@ export function contentKeyOfWorldTeam(content: seasons.LeagueContent, world: Wor
   return hit[0]!.id;
 }
 
-interface OpenGame { readonly context: GameContext; readonly input: GameInput; readonly session: GameCallingSession }
+interface OpenGame { readonly context: GameContext; readonly input: GameInput; readonly session: GameCallingSession; readonly film: SeatFilmTake }
+
+/** What a seat game keeps for the league film catalogue while it runs: the resolver's takes and the drawn plays it ran. */
+interface SeatFilmTake { readonly recorder: ReturnType<typeof playRecorder>; readonly drawn: ReturnType<typeof drawnRecorder> }
+
+/**
+ * A game of the seat's league as the season session played it, for the save's league film catalogue (film-catalogue.ts;
+ * the career turns it into an entry with world team ids). `seat` is set on the seat's own console and staff-run games.
+ */
+export interface SeasonFilmGame {
+  readonly season: number;
+  readonly fixture: seasons.Fixture;
+  readonly seedHex: string;
+  readonly ruleSetId: string;
+  readonly resolverId: seasons.RealResolver;
+  readonly books?: seasons.GameBooks;
+  /** Both game-day teams, home first; absent: the fixture's placeholder rosters. */
+  readonly teams?: readonly [SimTeam, SimTeam];
+  /** Points, home first. */
+  readonly score: readonly [number, number];
+  readonly seat?: SeatGameFilm;
+}
 
 /** A tap on a staff-run seat game's resolver and the finished game it filmed (`SeasonPlay.staffGameTap`). */
 export interface StaffGameTap {
@@ -230,6 +252,10 @@ export class SeasonPlay {
   private dry: { state: SeasonState; game: SeatGame | null; others: readonly GameContext[] } | null = null;
   /** Games of the coming step already played elsewhere (a worker pool), by game id; the step takes them. */
   private readonly ready = new Map<number, OtherGameResult>();
+  /** The jobs handed to a pool, by game id: what the film catalogue keeps of a game played there. */
+  private readonly readyJobs = new Map<number, OtherGameJob>();
+  /** Games played since the last `takeFilmGames`, for the save's league film catalogue. */
+  private filmGames: SeasonFilmGame[] = [];
   private readonly names: Map<string, string>;
   /** Poll states by poll week, recomputed on demand (a pure function of seed and results). */
   private readonly pollCache = new Map<number, { media: postseason.PollState; coach: postseason.PollState; resultsCounted: number }>();
@@ -293,6 +319,7 @@ export class SeasonPlay {
     const at = (s: SeasonState) => s.stage === save.state.stage && s.week === save.state.week && s.round === save.state.round;
     while (!at(play.state) && play.state.stage !== 'final') play.state = seasons.stepSeason(play.built.spec, play.state, play.ports(true));
     if (play.state.chain !== save.state.chain) throw new Error(`season session: replay reached chain ${play.state.chain}, the save has ${save.state.chain}`);
+    play.filmGames = []; // the catalogue filed these games when they were first played
     // The replay films every game again except the seat's own (called on the console): those come from the save.
     // A saved film of a game the replay played must match it.
     for (const g of save.film ?? []) {
@@ -355,7 +382,46 @@ export class SeasonPlay {
     // (delegateGame plays it here through the staff session; supplying it too failed the step).
     const withSeat = o.seat && this.seatDepth === null && this.seatConsole === null && this.teamSource === null && this.seatMods === null && d.game && !this.seatOutcomes.has(d.game.context.fixture.gameId);
     const ctxs = withSeat && d.game ? [...d.others, d.game.context] : d.others;
-    return ctxs.filter((c) => !this.ready.has(c.fixture.gameId)).map((c) => this.jobOf(c));
+    const jobs = ctxs.filter((c) => !this.ready.has(c.fixture.gameId)).map((c) => this.jobOf(c));
+    for (const j of jobs) this.readyJobs.set(j.fixture.gameId, j);
+    return jobs;
+  }
+
+  /**
+   * The games of the seat's league played since the last call, for the save's league film catalogue (the career
+   * writes them to the save's shelf). Taking them clears the list.
+   */
+  takeFilmGames(): SeasonFilmGame[] { const out = this.filmGames; this.filmGames = []; return out; }
+
+  /** Files a game the season can play again from its job (every club's game, and an all-AI seat game). */
+  private fileLeagueGame(ctx: GameContext, job: OtherGameJob, points: readonly [number, number]): void {
+    const t = job.teams;
+    let teams: readonly [SimTeam, SimTeam] | undefined;
+    if (t && (t[0] || t[1])) {
+      const base = t[0] && t[1] ? null : seasons.fixtureInput(this.port.game, ctx.fixture, ctx.seedHex).teams;
+      teams = [t[0] ?? base![0], t[1] ?? base![1]];
+    }
+    this.filmGames.push({
+      season: ctx.season, fixture: ctx.fixture, seedHex: ctx.seedHex, ruleSetId: ctx.ruleSetId, resolverId: this.port.game.resolverId,
+      ...(job.books ? { books: job.books } : {}), ...(teams ? { teams } : {}), score: [points[0], points[1]],
+    });
+  }
+
+  /** Files the seat's own game (console or staff session): its records and what the resolver took at each snap. */
+  private fileSeatGame(ctx: GameContext, input: GameInput, take: SeatFilmTake, session: GameCallingSession): void {
+    const records = session.events.flatMap((e) => (e.type === 'play_resolved' ? [e.record] : []));
+    this.filmGames.push({
+      season: ctx.season, fixture: ctx.fixture, seedHex: input.seedHex, ruleSetId: ctx.ruleSetId, resolverId: this.port.game.resolverId,
+      teams: [input.teams[0], input.teams[1]], score: [session.game.score[0], session.game.score[1]], seat: take.recorder.film(records, take.drawn.used),
+    });
+  }
+
+  /** The seat game's dependencies with the drawn plays and the resolver recorded for the film catalogue. */
+  private seatGameDeps(input: GameInput, fixture: seasons.Fixture): { readonly deps: GameDeps; readonly take: SeatFilmTake } {
+    const drawn = drawnRecorder(this.seatPlays);
+    const deps = this.port.game.deps(input, drawn.lookup ? { extraPlays: drawn.lookup } : undefined, this.booksOf(fixture));
+    const recorder = playRecorder(deps.resolver);
+    return { deps: { ...deps, resolver: recorder.resolver }, take: { recorder, drawn } };
   }
 
   /** A game of the season as a pool job, with the season's play resolver. */
@@ -635,7 +701,7 @@ export class SeasonPlay {
     const { tapResolver, ...sessionHost } = host;
     // Plays the seat drew in the play designer run in the tick engine by their playbook id, including plays
     // published while this game is on (the lookup is read at each snap).
-    const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
+    const { deps: base, take } = this.seatGameDeps(input, seat.context.fixture);
     const deps = tapResolver ? { ...base, resolver: tapResolver(base.resolver) } : base;
     const { keep, watch, ...rest } = sessionHost;
     // With the seat's call sheets set, the coordinators call from the sheet the console holds now (a play drawn during
@@ -645,7 +711,7 @@ export class SeasonPlay {
     const staff = { seat: this.seatStaff(seat, input, deps, lineup, sheets), keep: keep ?? DEFAULT_KEEP, ...(watch === null ? {} : { watch: watch ?? { mode: 'watch' as const } }) };
     const session = live = new GameCallingSession({ ...rest, input, deps, userSide: seat.side, lineup, staff });
     session.start();
-    this.open = { context: seat.context, input, session };
+    this.open = { context: seat.context, input, session, film: take };
     return session;
   }
 
@@ -655,6 +721,7 @@ export class SeasonPlay {
     if (!g) throw new Error('season session: no game is open');
     if (!g.session.final) throw new Error('season session: the game is not final');
     const outcome = this.outcomeOfSession(g.context, g.input, g.session);
+    this.fileSeatGame(g.context, g.input, g.film, g.session);
     this.seatOutcomes.set(g.context.fixture.gameId, outcome);
     this.noteRecord(g.context.fixture.gameId, g.input, g.session);
     this.open = null;
@@ -679,7 +746,7 @@ export class SeasonPlay {
       outcome = this.teamSource ? this.playFilmed(seat.context, this.seatInput(seat).input) : this.playFilmed(seat.context);
     } else {
       const { input, lineup } = this.seatInput(seat);
-      const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
+      const { deps: base, take } = this.seatGameDeps(input, seat.context.fixture);
       // The film room's tap (N1): the resolver draws each play's path for the seat's film, as on the console.
       const tap = this.staffGameTap?.() ?? null;
       const deps = tap ? { ...base, resolver: tap.wrap(base.resolver) } : base;
@@ -691,6 +758,7 @@ export class SeasonPlay {
       session.start();
       if (!session.final) throw new Error('season session: the staff-run game stopped before the end');
       outcome = this.outcomeOfSession(seat.context, input, session);
+      this.fileSeatGame(seat.context, input, take, session);
       this.noteRecord(seat.context.fixture.gameId, input, session);
       if (tap) tap.done({ records: session.events.flatMap((e) => (e.type === 'play_resolved' ? [e.record] : [])), geometry: session.geometry, params: session.params, input, teams: [seat.context.fixture.home, seat.context.fixture.away] });
     }
@@ -770,14 +838,22 @@ export class SeasonPlay {
   private playFilmed(ctx: GameContext, given?: GameInput): GameOutcome {
     if (given) {
       // The seat's own team from the depth chart: played here, never in a pool (the pool plays the all-AI input).
-      const res = this.port.game.simulate(given, this.booksOf(ctx.fixture));
+      const books = this.booksOf(ctx.fixture);
+      const res = this.port.game.simulate(given, books);
+      // The input is the fixture's with these teams (seatInput), so the catalogue replays it as a league game.
+      this.fileLeagueGame(ctx, { ...jobOfContext(ctx, this.options.resolver, books), teams: [given.teams[0], given.teams[1]] }, res.final.score);
       this.fileFilm(ctx, res.records);
       this.noteInjuries(ctx.fixture, given, res.records);
       this.noteParticipation(ctx.fixture, given, res.records);
       return seasons.outcomeOf(this.port.game, ctx.fixture, given, res, this.statsModule, this.worldSidesOf.get(given));
     }
-    const r = this.ready.get(ctx.fixture.gameId) ?? playWithKit(this.kit, this.jobOf(ctx));
-    this.ready.delete(ctx.fixture.gameId);
+    const id = ctx.fixture.gameId;
+    const hit = this.ready.get(id);
+    const job = (hit ? this.readyJobs.get(id) : undefined) ?? this.jobOf(ctx);
+    const r = hit ?? playWithKit(this.kit, job);
+    this.ready.delete(id);
+    this.readyJobs.delete(id);
+    this.fileLeagueGame(ctx, job, r.outcome.points);
     if (r.injuries) { this.reportedGames++; this.pendingInjuries.push(...r.injuries); }
     if (!this.film.has(ctx.fixture.gameId)) this.film.put(r.film);
     return r.outcome;
@@ -832,6 +908,7 @@ export class SeasonPlay {
     if (seat && !this.seatOutcomes.has(seat.context.fixture.gameId)) throw new Error(`season session: play the seat's game ${seat.context.fixture.gameId} first`);
     const next = seasons.stepSeason(this.built.spec, this.state, this.ports());
     // Every supplied game must have been one the step played: a leftover means the dry run and the step differ.
+    this.readyJobs.clear();
     if (this.ready.size) { const left = [...this.ready.keys()]; this.ready.clear(); throw new Error(`season session: supplied games ${left.join(', ')} were not in the step`); }
     this.state = next;
     this.onStep?.();

@@ -120,8 +120,10 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const n = s.live?.world.people.get(id)?.name;
     return n ? [n.first, n.last].filter((x) => !!x).join(' ') || null : null;
   };
+  // World clubs by world team id, for the league film library (the catalogue files world ids).
+  const teamName = (id: number): string | null => s.live?.world.teams.find((t) => t.id === id)?.identity.name ?? null;
   const base0 = careerPortFromSeason(sp, {
-    seatRole, learned, weekTaught, syncBook, personName,
+    seatRole, learned, weekTaught, syncBook, personName, teamName,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football, film, filmChanged: filmSaved,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),

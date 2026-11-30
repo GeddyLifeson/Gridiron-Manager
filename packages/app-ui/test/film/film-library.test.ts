@@ -57,4 +57,11 @@ describe('league film library', () => {
     const routes = buildRoutes(filmSources(room, view, (id) => `Club ${id}`, undefined, lib));
     expect(renderToStaticMarkup(routes['film.library']!.render(props({ season: '2026', game: '3' })) as never)).toMatch(/Putting the game back on film/);
   }, 300_000);
+
+  it("marks the user's own games in the list", () => {
+    const rows = [{ gameId: 5, week: 1, home: 'Club 10', away: 'Club 20', score: [21, 17] as const, replayable: true, mine: true }, { gameId: 6, week: 1, home: 'Club 30', away: 'Club 40', score: [3, 0] as const, replayable: true }];
+    const list = renderToStaticMarkup(createElement(LibraryList, { seasons: [2026], season: 2026, rows, team: '', onTeam: () => undefined, onPick: () => undefined }));
+    expect(list.match(/data-library-mine/g)?.length).toBe(1);
+    expect(list).toMatch(/your game/);
+  });
 });
