@@ -283,6 +283,26 @@ export function sqlShelf(driver: SqlDriver): FilmShelfPart {
   };
 }
 
+/** Whether the save's database holds a catalogue table (the desktop's shelf, or a career file that carries one). */
+export async function hasShelfTable(driver: SqlDriver): Promise<boolean> {
+  return (await driver.all<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [SHELF_TABLE])).length > 0;
+}
+
+/** Drops the catalogue table from a save's database (after its parts moved to the platform's shelf). */
+export async function dropShelfTable(driver: SqlDriver): Promise<void> {
+  await driver.exec(`DROP TABLE IF EXISTS ${SHELF_TABLE};`);
+}
+
+/** Copies every part of one shelf onto another, part by part (a career file's export and import). Returns the parts copied. */
+export async function copyShelf(from: FilmShelfPart, to: FilmShelfPart): Promise<number> {
+  const parts = await from.parts();
+  for (const p of parts) {
+    const b = await from.get(p);
+    if (b) await to.put(p, b);
+  }
+  return parts.length;
+}
+
 /** One save's part of a platform shelf. */
 export function shelfFor(shelf: FilmShelf, save: string): FilmShelfPart {
   return { put: (p, b) => shelf.put(save, p, b), get: (p) => shelf.get(save, p), parts: () => shelf.parts(save), remove: (p) => shelf.remove(save, p) };

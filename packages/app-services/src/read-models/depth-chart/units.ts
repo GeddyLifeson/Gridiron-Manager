@@ -93,6 +93,25 @@ const PREFER: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * Kickoff and kick return jobs (ASSUMPTION, A5.2.1, the world's own units: world season/gameday/lineup.ts kickPlan and
+ * returnPlan). The return front's job names (R1 to R10) serve three units, so these preferences are per unit. Coverage
+ * and the return front are linebackers and safeties first, the return's second level tight ends and backs, the man
+ * in front of the returner a back. Before this the chart's lists cycled linebacker, tight end, back, receiver down the
+ * front, so a receiver blocked at R5. With the world's preferences the staff-run seat game's mean margin over 48 worlds
+ * is 0.0 against -3.4 for the all-AI game on the same worlds (it was -3.7 against -0.6 on the first 24 before;
+ * scripts/seat-blowout-probe.ts 48 00000000c0ffee01, 2026-11-30). The paired difference's standard error is about 3
+ * points, so the gap that is left is noise.
+ */
+const COVER = ['OLB', 'LB', 'ILB', 'MLB', 'SS', 'FS', 'S', 'CB', 'RB', 'FB', 'TE', 'WR'];
+const WEDGE = ['TE', 'FB', 'ILB', 'LB', 'OLB'];
+const UNIT_PREFER: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  'st:kickoff': Object.fromEntries(['L1', 'L2', 'L3', 'L4', 'L5', 'R1', 'R2', 'R3', 'R4', 'R5'].map((x) => [x, COVER])),
+  'st:kick_return': {
+    R1: COVER, R2: COVER, R3: COVER, R4: COVER, R5: COVER, R6: WEDGE, R7: WEDGE, R8: COVER, R9: COVER, R10: ['RB', 'WR', 'CB'],
+  },
+};
+
+/**
  * Odd (3-4) front jobs where the four-man front's preference is wrong. A 3-4 end lines up over the tackle and is
  * the size of a 4-3 tackle (F8); the played game puts the left end inside (play/seat-depth.ts ODD_SLOT).
  */
@@ -196,8 +215,8 @@ export function openingChart(teamId: number, week: number, players: readonly Cha
   const ranked = [...players].sort((a, b) => b.rank - a.rank || a.personId - b.personId);
   const groupOf = (p: ChartPlayer) => groupOfPosition(p.position);
   const starters = new Set<number>();
-  const pick = (jobDef: depth.JobDef, used: Set<number>, avoid: ReadonlySet<number>, n: number, odd = false): number[] => {
-    const prefs = (odd ? ODD_PREFER[jobDef.job] : undefined) ?? PREFER[jobDef.job] ?? [];
+  const pick = (jobDef: depth.JobDef, used: Set<number>, avoid: ReadonlySet<number>, n: number, odd = false, unitId = ''): number[] => {
+    const prefs = UNIT_PREFER[unitId]?.[jobDef.job] ?? (odd ? ODD_PREFER[jobDef.job] : undefined) ?? PREFER[jobDef.job] ?? [];
     const order = (p: ChartPlayer) => { const i = prefs.indexOf(p.position.toUpperCase()); return i >= 0 ? i : groupOf(p) === jobDef.group ? prefs.length : prefs.length + 1; };
     const fit = ranked.filter((p) => !used.has(p.personId) && order(p) <= prefs.length);
     const pool = [...fit.filter((p) => !avoid.has(p.personId)), ...fit.filter((p) => avoid.has(p.personId))];
@@ -232,8 +251,8 @@ export function openingChart(teamId: number, week: number, players: readonly Cha
   // Special teams: backups before starters; one backup each.
   for (const d of defs.filter((x) => depth.unitSide(x.unitId) === 'st')) {
     const used = new Set<number>(), lists: Record<string, number[]> = {};
-    for (const job of d.jobs) lists[job.job] = pick(job, used, job.stExempt ? none : starters, 1);
-    for (const job of d.jobs) lists[job.job]!.push(...pick(job, used, starters, 1));
+    for (const job of d.jobs) lists[job.job] = pick(job, used, job.stExempt ? none : starters, 1, false, d.unitId);
+    for (const job of d.jobs) lists[job.job]!.push(...pick(job, used, starters, 1, false, d.unitId));
     units[d.unitId] = lists;
   }
   const at = (unitId: string, job: string, i: number) => units[unitId]?.[job]?.[i];

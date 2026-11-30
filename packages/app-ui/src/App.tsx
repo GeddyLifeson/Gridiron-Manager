@@ -156,7 +156,7 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       ...(weekPool ? { pool: weekPool } : {}), onOffseason: offseason,
       // His first job moved the season to his new team: the year opens again there (a fresh desk for a new staff's book).
       onSeatMoved: () => { if (save) saveYear(save, y); openYear(y, userPersonId, save); },
-      ...(save ? { onSeasonChange: () => saveYear(save, y), onDeskChange: (d: CareerDeskSave) => saveDesk(save, d), onFilmChange: (f: weekLoop.SeatFilmRoom, year: number) => saveFilm(save, f, year) } : {}),
+      ...(save ? { filmCatalogue: save.filmCatalogue(), onSeasonChange: () => saveYear(save, y), onDeskChange: (d: CareerDeskSave) => saveDesk(save, d), onFilmChange: (f: weekLoop.SeatFilmRoom, year: number) => saveFilm(save, f, year) } : {}),
     }));
   };
   /** A new career (or a save from before the career year): the year starts on the new game's world. */
