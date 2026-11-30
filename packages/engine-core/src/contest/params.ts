@@ -116,18 +116,19 @@ export const PARAMS: ParamFile = {
     ...group('run block engagement', 'J6.3.1', RUN, [
       ['runBlock.kappa', 0.8, 0.3, 2.0, '1/s', 'b'],
       ['runBlock.lambda', 0.4, 0, 1.5, '1/s', 'b'],
-      // Run stuff rate part 10 (2026-11-30): 0.40 -> 0.70 with interact.wonRecoveryS 0.5 and shed.beta0 -1.3. Once runs
-      // aimed at the drawn hole and the front set to the formation's strength, a down lineman beat his block by 2.5 s on
-      // 0.9% of reps (ESPN team run stop win rate 25-34%, not the same measure) and losses were too shallow (5th pct -0.7
-      // v -2). Pro 2 x 32 games: 4.44-4.50 ypc, stuff 21%, 20+ 2.4-2.7%, ybc 1.61-1.75 (research/run-game/inside-runs.md Part 10).
-      ['runBlock.sigma', 0.70, 0.1, 1.0, 'A/sqrt(s)', 'b'],
+      // J6.3.1 starting value. Part 10 had raised it to 0.70; part 13 (2026-11-30) restored 0.40 and moved the spread to
+      // the one-gap multiplier (J6.3.1: one-gap is the noisier technique, size not stated) and the gap-control shed
+      // (carrier shed.beta0): research/run-game/inside-runs.md Part 13.
+      ['runBlock.sigma', 0.40, 0.1, 1.0, 'A/sqrt(s)', 'b'],
       // As passBlock.skillGain. ESPN 2024 run block and run stop win rates: top-ten players sit about 8 to 10
       // points above the team averages (71.5% and 30.5%), again about 0.4 logit per z.
       ['runBlock.skillGain', 0.07, 0.02, 1, 'share', 'a'],
       ['runBlock.displacementYps', 1.5, 0.5, 3.0, 'yd/s', 'b'],
       ['runBlock.gapControlMaxA', 0.45, 0, 0.6, 'A', 'b'], // tuned from 0.3 against J15.4.1 yards per carry after runners stopped circling back to path points
       // J6.3.1 says one-gap technique has higher sigma and two-gap lower, without sizes.
-      ['runBlock.sigmaOneGapMult', 1.15, 1.0, 1.5, 'ratio', 'a'],
+      // Part 13: 1.15 -> 1.5 (one-gap sigma 0.60) with carrier shed.beta0 -0.5, once runBlock.sigma went back to 0.40. Every
+      // front the game draws plays one-gap. Pro 64 games: 4.57 ypc, stuff 19% (whole yards), 10+ 9.2%, 20+ 2.4%.
+      ['runBlock.sigmaOneGapMult', 1.5, 1.0, 1.5, 'ratio', 'a'],
       ['runBlock.sigmaTwoGapMult', 0.85, 0.5, 1.0, 'ratio', 'a'],
       ['runBlock.twoGapShedDelayS', 0.2, 0, 0.5, 's', 'a'],
       // J6.1.2: g falls from 1 at A = -1 to a floor at A = +1, "shape per contest". J6.3.1 gives no shape.
