@@ -12081,6 +12081,341 @@
    "notes": "Direction check, not a third number: Neil Paine, 'Another note on the relative impact of offense vs. defense on scoring', Football Perspective, 2013-05-08: relaimpo on team points by game since 1978 against offensive and opposing defensive SRS: offense 57.8%, defense 42.2% of explained variance. The same raw-rating method on ESPN 2002-2012 gives 61.5% v 38.5% (agrees); true-sd ratio for 2002-2009 on ESPN 0.71, falling to 0.60 in 2018-2024."
   },
   {
+   "id": "F-measured-rate-0600",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Musculoskeletal injuries causing at least one missed game: 4,378 in 1,275 NFL games (regular and postseason), 2017-2021; 1.72 per team game (derived from the counts; the paper's printed per-1000 rate disagrees with its own counts).",
+   "value": 1.717,
+   "unit": "injuries per team game",
+   "validFor": "2017-2021",
+   "sources": [
+    {
+     "citation": "Angileri et al. Association of Injury Rates Among Players in the NFL With Playoff Qualification, Travel Distance, Game Timing. Orthop J Sports Med 2023;11(8)",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10399261; Results: 4378 injuries reported, 1275 games",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NFL-PUB",
+     "primary": false,
+     "value": 1.717
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0601",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Game concussions per NFL regular-season game (both teams): 0.617 (790 over 1,280 games, 2015-2019); 0.658 (all game types, 2010-2013); 0.55 (149 over 271, 2022).",
+   "value": 0.617,
+   "unit": "concussions per game",
+   "validFor": "2010-2022",
+   "sources": [
+    {
+     "citation": "Mack et al. Epidemiology of Concussion in the NFL, 2015-2019. Sports Health 2021;13(5):423-430",
+     "locator": "https://pubmed.ncbi.nlm.nih.gov/33872087/; Abstract RESULTS: regular season rate 61.7 per 100 games",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NFL-EHR",
+     "primary": false,
+     "value": 0.617
+    },
+    {
+     "citation": "Clark et al. Descriptive Characteristics of Concussions in NFL Games, 2010-2011 to 2013-2014. Am J Sports Med 2017;45(4):929-936",
+     "locator": "https://pubmed.ncbi.nlm.nih.gov/28056179/; Abstract RESULTS: 0.658 per game",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NFL-CLARK",
+     "primary": false,
+     "value": 0.658
+    },
+    {
+     "citation": "ESPN relay of the NFL's 2022 injury data: 149 regular-season concussions",
+     "locator": "see research/history-injuries/sources.md Q4; 149 over 271 games",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "NFL-EHR-MEDIA",
+     "primary": false,
+     "value": 0.55
+    }
+   ],
+   "status": "Conflict",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Conflict",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md. Sources agree in size but not to the digit (different years); the register computes Conflict. The draw uses the row value."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0602",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Share of NFL injury-report listings by body region, 2012-2014: knee 17.8%, ankle 12.4%, hamstring 8.7%, shoulder 8.4%, head/concussion 7.0%, lower extremity 61.9% (n=4,284).",
+   "value": 17.8,
+   "unit": "percent (knee)",
+   "validFor": "2012-2014",
+   "sources": [
+    {
+     "citation": "Lawrence, Hutchison, Comper. Descriptive Epidemiology of Musculoskeletal Injuries and Concussions in the NFL, 2012-2014. Orthop J Sports Med 2015;3(5)",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4622347; Results paragraph on injury location",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NFL-PUB",
+     "primary": false,
+     "value": 17.8
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0603",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Within NFL time-loss lower-extremity injuries, 2015-2018: knee 29.3%, ankle 22.4%, thigh 17.2%, foot 9.1%.",
+   "value": 9.1,
+   "unit": "percent of lower-extremity injuries (foot)",
+   "validFor": "2015-2018",
+   "sources": [
+    {
+     "citation": "Mack et al. Incidence of Lower Extremity Injury in the NFL: 2015 to 2018. Am J Sports Med 2020;48(9):2287-2294",
+     "locator": "https://pubmed.ncbi.nlm.nih.gov/32485114/; Abstract RESULTS",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NFL-EHR",
+     "primary": false,
+     "value": 9.1
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0604",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Share of NFL injury-report listings by position group, 2012-2014: DB 21.7%, LB 14.8%, OL 14.8%, DL 14.6%, WR 13.9%, RB 10.1%, TE 6.3%, QB 2.8%, K/P 1.1%.",
+   "value": 21.7,
+   "unit": "percent (DB)",
+   "validFor": "2012-2014",
+   "sources": [
+    {
+     "citation": "Lawrence, Hutchison, Comper. Descriptive Epidemiology of Musculoskeletal Injuries and Concussions in the NFL, 2012-2014. Orthop J Sports Med 2015;3(5)",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4622347; Table 3",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NFL-PUB",
+     "primary": false,
+     "value": 21.7
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0605",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "College football competition time-loss injuries (1+ day): 36.94 per 1,000 athlete-exposures, 7,020 injuries over 190,027 game AEs from about 60 programs a year, 2004-2009: about 23.4 per team-season (derived). Other NCAA ISP papers: 35.90 (1988-2004), 40.23 (2005-06), 32.11 (2004-14).",
+   "value": 23.4,
+   "unit": "injuries per team season",
+   "validFor": "2004-2009",
+   "sources": [
+    {
+     "citation": "Kerr et al. Epidemiology of Football Injuries in the NCAA, 2004-2005 to 2008-2009. Orthop J Sports Med 2016;4(9)",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5011310; Results: 7020 injuries, 190,027 AE",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NCAA-ISP",
+     "primary": false,
+     "value": 23.4
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md. All papers are one dataset (NCAA ISP)."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0606",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Share of college football competition injuries by time lost: 1-6 days 43.2%, 7-21 days 34.2%, 22+ days 20.9% (2004-2009); 44.1 / 34.2 / 21.8% (2004-2014).",
+   "value": 55.1,
+   "unit": "percent with 7+ days lost",
+   "validFor": "2004-2014",
+   "sources": [
+    {
+     "citation": "Kerr et al. Epidemiology of Football Injuries in the NCAA, 2004-2005 to 2008-2009. Orthop J Sports Med 2016;4(9)",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5011310; Table on time loss",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NCAA-ISP",
+     "primary": false,
+     "value": 55.1
+    },
+    {
+     "citation": "Kerr et al. The First Decade of Web-Based Sports Injury Surveillance: NCAA Football (2004-05 to 2013-14). J Athl Train 2018",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6188086; Table on time loss (summary read)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "NCAA-ISP",
+     "primary": false,
+     "value": 56
+    }
+   ],
+   "status": "Conflict",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Conflict",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md. All papers are one dataset (NCAA ISP). Sources agree in size but not to the digit (different years); the register computes Conflict. The draw uses the row value."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0607",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Share of college football competition injuries by body site: knee about 20%, ankle 17%, shoulder/clavicle 13%, head/face 9-10%, hip/thigh/upper leg 8-11%, hand/wrist 6%, trunk 6%.",
+   "value": 20.2,
+   "unit": "percent (knee)",
+   "validFor": "2004-2014",
+   "sources": [
+    {
+     "citation": "Kerr et al. Epidemiology of Football Injuries in the NCAA, 2004-2005 to 2008-2009. Orthop J Sports Med 2016;4(9)",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC5011310; Table 4",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NCAA-ISP",
+     "primary": false,
+     "value": 19.9
+    },
+    {
+     "citation": "Kerr et al. The First Decade of Web-Based Sports Injury Surveillance: NCAA Football (2004-05 to 2013-14). J Athl Train 2018",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6188086; Table 4 and text: knee (20.2%), ankle 17.0%, shoulder/clavicle 13.2%",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "NCAA-ISP",
+     "primary": false,
+     "value": 20.2
+    }
+   ],
+   "status": "Conflict",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Conflict",
+     "reason": "Loaded for the history-run injury draw (MA-99); sources in research/history-injuries/sources.md. All papers are one dataset (NCAA ISP). Sources agree in size but not to the digit (different years); the register computes Conflict. The draw uses the row value."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0608",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "NFL injuries costing at least one game, all regions, per team game: 2.03 (1.72 missed-game musculoskeletal injuries, Angileri 2023 counts, plus 0.31 game concussions, Mack 2021). Cross-check: Out/Doubtful episodes plus IR starts including week-1 IR, 2021-2024, from the nflverse reports: 1.97 to 2.11 per team game (mean 2.04). The injury report alone (Out/Doubtful) gives 1.27 to 1.36.",
+   "value": 2.03,
+   "unit": "injuries per team game",
+   "validFor": "2015-2024",
+   "sources": [
+    {
+     "citation": "Angileri et al. 2023 (counts) plus Mack et al. 2021 (concussion rate); derived",
+     "locator": "https://pmc.ncbi.nlm.nih.gov/articles/PMC10399261 ; https://pubmed.ncbi.nlm.nih.gov/33872087/",
+     "dateRead": "2026-11-29",
+     "howRead": "primary text",
+     "independenceGroup": "NFL-PUB",
+     "primary": false,
+     "value": 2.03
+    },
+    {
+     "citation": "nflverse injury reports (github.com/nflverse/nflverse-data releases, injuries_YYYY.csv and rosters), computed by the project",
+     "locator": "research/history-injuries/sources.md Follow-up 3, F3.0 method, F3.A table",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "NVERSE-COMPUTED",
+     "primary": false,
+     "value": 2.04
+    }
+   ],
+   "status": "Conflict",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Conflict",
+     "reason": "Second-source pass for the history-run injury draw (MA-99). Public-report numbers share one raw lineage; the register counts the computation separately but the lineage is noted here."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0609",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Shares of NFL Out/Doubtful episodes, regular season 2015-2024 (n = 6,687): by region knee 16.8%, ankle 14.3%, hamstring 12.7%, concussion 12.0%, shoulder 6.4%, hip/groin 6.4%, foot 5.2%, calf 3.9%, hand/wrist 2.9%, thigh/quad 2.9%, back 2.6%, ribs/chest 3.2%, neck 2.3%, elbow 1.2%, illness and non-injury 3.9%; by position DB 23.7%, OL 16.9%, LB 14.3%, WR 13.0%, DL 13.0%, RB 8.6%, TE 6.9%, QB 2.6%, K/P 1.0%. Same public-report lineage as Lawrence 2015, whose knee, ankle and position shares agree within about 2 points.",
+   "value": 16.8,
+   "unit": "percent (knee)",
+   "validFor": "2015-2024",
+   "sources": [
+    {
+     "citation": "nflverse injury reports (github.com/nflverse/nflverse-data releases, injuries_YYYY.csv and rosters), computed by the project",
+     "locator": "research/history-injuries/sources.md Follow-up 3, F3.B",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "NVERSE-COMPUTED",
+     "primary": false,
+     "value": 16.8
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Second-source pass for the history-run injury draw (MA-99). Public-report numbers share one raw lineage; the register counts the computation separately but the lineage is noted here."
+    }
+   ]
+  },
+  {
    "id": "F-measured-rate-0511",
    "level": "pro",
    "domain": "measured-rate",

@@ -29,6 +29,11 @@ export interface LegendsTypes {
   readonly record: string;
   readonly award: string;
   readonly vacated: readonly string[];
+  /**
+   * A team's season line (wins, losses, ties in the payload, head coach as actor). Era views count it for a
+   * team season that has no game result rows: the history run keeps season lines, not every game.
+   */
+  readonly teamSeason?: string;
 }
 
 export const DEFAULT_TYPES: LegendsTypes = {
@@ -41,6 +46,7 @@ export const DEFAULT_TYPES: LegendsTypes = {
   record: 'record_set',
   award: 'season_award',
   vacated: ['result_vacated', 'stat_corrected', 'award_rescinded'],
+  teamSeason: 'team_season_finished',
 };
 
 /** Where a day falls in a competition's year (C4, T4 calendars). Supplied by the calendar module. */

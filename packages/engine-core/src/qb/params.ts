@@ -238,6 +238,13 @@ const ROWS = [
   ['arrival.secondRusherYd', 2, 1, 4, 'yd', 'assumption', 'J6.2.5', SACK],
   ['arrival.twoHandsZ', 1, 0, 2, 'z', 'assumption', 'J7.4.2', SACK],
   ['arrival.stumbleS', 0.3, 0.1, 0.6, 's', 'assumption', 'J6.2.5', SACK],
+  // J6.7 edge case: the release state at contact decides. Contact before the arm comes forward is the arrival contest
+  // (sack or the ball still out with the man on him); contact in the last part of the release is a hit as he throws.
+  // Late cocking plus acceleration are about 35% of the throw (Kelly 2002, Am J Sports Med, EMG phases 20% + 15%) and
+  // front-foot contact falls at about 60% of it (Bohnert 2016 thesis, citing Fleisig 1996 and Rash and Shapiro):
+  // 35-40% of the 0.40 s release (J7.6.1) is 0.14-0.16 s. Status 2 of 3 for the share; the seconds are derived.
+  // Before this, every contact during the release was a hit: hits 24% of dropbacks against real 8.0-8.3% (nflverse).
+  ['arrival.armForwardS', 0.15, 0, 0.4, 's', 'assumption', 'J6.2.5', SACK],
   ['arrival.hitAfterReleaseS', 0.3, 0.1, 0.6, 's', 'assumption', 'J6.2.5', 'J15 quarterback hits per game'],
 
   // J7.5.1 scramble
