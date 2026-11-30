@@ -14,6 +14,7 @@ export * from './memory.ts';
 export * from './edges.ts';
 export * from './needs.ts';
 export * from './culture.ts';
+export * from './rivals.ts';
 
 export interface PeopleBinding {
   readonly turnover: TurnoverBinding;

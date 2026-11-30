@@ -234,12 +234,14 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const th = theme as Parameters<typeof play.pregameTalkFocus>[2];
     const periodMin = session.rules.num('clock.period_length_s') / 60;
     // The themes come from the frame's own list (I1.6.1); the room refuses any other with an error.
-    const t = when === 'pregame' ? play.pregameTalkFocus(live.world, seat.teamId, th, post) : play.halftimeTalk(live.world, seat.teamId, th, post, periodMin * 60);
+    const g = sp.nextSeatGame();
+    const opp = g && g.context.fixture.gameId === session.situation().gameId ? g.opponentId : null;
+    const t = when === 'pregame' ? play.pregameTalkFocus(live.world, seat.teamId, th, post, opp) : play.halftimeTalk(live.world, seat.teamId, th, post, periodMin * 60, opp);
     session.addTalkFocus({ z: t.z, fromGameMin: when === 'pregame' ? 0 : 2 * periodMin, untilGameMin: t.untilGameMin });
   };
   // The frame's talks and day after read the room as the locker room will score them after the game. Stakes (C3):
-  // a postseason game is an elimination game (high). Rivalry stakes wait on team rivalries in the live world (the
-  // X7.1.1 rivalry step is not run in careers yet), and a late-season must-win waits on the elimination math.
+  // a postseason game is an elimination game and a game against a rival is high (seeded rivals plus those formed by
+  // play, X7.1.1 rule 3). A late-season must-win waits on the elimination math.
   const frameContext: NonNullable<CareerPort['frameContext']> = (session) => {
     const role = seatRole();
     if ((role !== null && role !== 'head_coach') || live.userPersonId === null) return null;
@@ -247,7 +249,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const gameId = session.situation().gameId;
     if (!g || g.context.fixture.gameId !== gameId) return null;
     return {
-      stakes: session.game.gameType === 'postseason' ? 'high' : 'normal',
+      stakes: play.seatGameStakes(live.world, seat.teamId, g.opponentId, session.game.gameType === 'postseason'),
       context: play.frameContextOf(live.world, { teamId: seat.teamId, coachId: live.userPersonId, opponentId: g.opponentId, gameId }),
     };
   };
