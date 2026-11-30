@@ -311,7 +311,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     vBall = maxBallSpeedYps(zArm, p, zEleven);
     riskOffset = riskOffsetEp(decisionRisk, play.instructions.risk, p);
     // His habit of waiting for a play (optional tendency, 50 when absent): a habit, not a skill, so never opposed.
-    zHold = issToZ(ballHoldTendency(info.player as { readonly tendencies?: Readonly<Record<string, number>> })); holdMult = holdMultiplier(zHold, p);
+    zHold = issToZ(ballHoldTendency(info.player)); holdMult = holdMultiplier(zHold, p);
     wet = w.environment.precip !== 'none' || w.environment.derived.grip < 1;
     gustMult = gustAimMultiplier(w.environment, bp['wind.gustAimGain']!);
     const half = p['pocket.defaultHalfWidthYd'];

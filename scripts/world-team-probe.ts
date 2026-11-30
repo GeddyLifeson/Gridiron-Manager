@@ -80,6 +80,8 @@ function rosterOf(c: Club, side: 0 | 1): any {
       // bodies=placeholder keeps the generated grades on the placeholder's 74 in / 220 lb / 4.6 body; bodies=only keeps the
       // placeholder's 50 grades on the generated body and tests (which half carries a difference against the gate).
       if (opt.bodies !== 'only' && opt.bodies !== 'none') sp.attributes = at;
+      // Habits (tendencies, e.g. a quarterback's ball_hold) come with the person; habits=off leaves them at 50.
+      if (opt.habits !== 'off' && pick.playing.tendencies) sp.tendencies = { ...pick.playing.tendencies };
       // bodyPart=size|tests copies only height and weight, or only the timed tests; bodySlots=<regex> on "<unit>:<i>" limits the body to those slots.
       const bodyHere = opt.bodies !== 'placeholder' && opt.bodies !== 'none' && (!opt.bodySlots || new RegExp(opt.bodySlots).test(`${unit}:${k}`));
       if (bodyHere && opt.bodyPart !== 'tests') { sp.heightIn = pick.playing.heightIn; sp.weightLb = pick.playing.weightLb; }
