@@ -124,6 +124,11 @@ export interface QbPlay {
   readonly underCenter: boolean;
   /** Play-action time added to the drop, 0 for none (0.4 to 0.7 s, J7.1.1). His eyes leave the defense for it. */
   readonly playActionS: number;
+  /**
+   * A designed quick throw off a run fake (the pop pass, F7): he reads his key through the fake instead of after
+   * it, and may throw off his last step before he is set. Absent or false: eyes off the defense for the fake.
+   */
+  readonly readsOnFake?: boolean;
   /** Bad-snap time from J5.6.2, 0 for a clean snap. */
   readonly badSnapS: number;
   /** Lateral position of the launch point. Null: straight behind where he takes the snap. */
