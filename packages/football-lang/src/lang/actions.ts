@@ -347,11 +347,17 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       return false;
     };
   },
-  fit: (a) => {
+  fit: (a, env) => {
     const gap = str(a, 'gap'), side = str(a, 'side'), shoulder = str(a, 'shoulder') === 'outside' ? 1 : -1;
     const line = new Float64Array(SLOTS_PER_TEAM);
-    return (c) => {
+    const chase = ACTIONS.pursue!({ angle: 'intercept' }, env);
+    return (c, first) => {
       const k = c.k, s = side === 'left' ? 1 : side === 'right' ? -1 : side === 'away' ? -c.side : c.side;
+      // "Defend the assigned gap, then pursue" (runFit, J4.2.1; F8 run fits): he holds his gap until the runner has the
+      // ball at the line or is within tackling range, then plays the runner, through his block if he is in one. Before
+      // this a fitted lineman stood in his gap all play, so linemen made almost no tackles on runs wide of them.
+      const seen = seenCarrier(c);
+      if (seen !== null && seen.slot >= 0 && c.view.believedCarrierSlot() === seen.slot && (seen.px >= -k.fillReleaseYd || dist(seen.px, seen.py, c.self.px, c.self.py) <= k.pursueAttackYd)) return chase(c, first);
       // The offensive line as he sees it: players near the line of scrimmage, the centre nearest the ball.
       let centre = 0, centreD = Infinity, n = 0;
       eachOf(c, 0, (e) => {
@@ -451,9 +457,15 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
     return (c, first) => {
       if (first) c.technique['runBlock'] = type;
       if (type === 'holdUp') return holdUp(c, target(c) ?? nearestOf(c, c.oppStart));
+      // A reach takes the man head-up or in his play-side gap (F4 zone rules), on the line first, else the nearest
+      // man off the ball on that side; never the man inside him, who is the next blocker's.
       const e = type === 'down' && downDir !== 0
         ? (nearestOf(c, c.oppStart, (x) => x.px <= c.k.onLineDepth && (x.py - c.self.py) * downDir <= c.k.headUp && (c.self.py - x.py) * downDir <= c.k.gap) ?? target(c))
-        : target(c);
+        : type === 'reach' && downDir !== 0
+          ? (nearestOf(c, c.oppStart, (x) => x.px <= c.k.onLineDepth && (x.py - c.self.py) * downDir > -c.k.headUp && (x.py - c.self.py) * downDir <= c.k.gap)
+            ?? nearestOf(c, c.oppStart, (x) => (x.py - c.self.py) * downDir > -c.k.headUp && dist(x.px, x.py, c.self.px, c.self.py) <= c.k.scanRange)
+            ?? target(c))
+          : target(c);
       if (e === null) { hold(c); return false; }
       const off = c.k.shoulderOffset;
       let py = e.py;

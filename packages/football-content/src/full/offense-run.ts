@@ -15,15 +15,15 @@ function wideZone(): PlayDef {
     behavior: 'runBlock', params: { scheme: 'wideZone', side: 'right' }, concept: 'wideZoneRight', load: 1, technique: { runBlock: 'zoneStep' }, gaze: 'key',
     rules: role === 'LT'
       ? [blockMan('Backside: cut off the man on me or the first defender inside', 'cutOff'), clause('No one on me: cut off', not(test('defenderOn', { where: 'me' })), [act('cutOff', { target: 'nearestDefender' })])]
-      : [blockMan('Covered: reach the man on me', 'reach'), comboClimb(role)],
+      : [clause('Covered (a man on me or in my play-side gap): reach him', test('defenderOn', { where: 'playSide' }), [act('block', { target: 'nearestDefender', type: 'reach' })]), comboClimb(role)],
   });
   return {
     id: 'run_wide_zone_right', name: 'Wide Zone Right', kind: 'run', personnel: '11', formationId: F, shotgun: false, runDirection: 'right', intent: 'base', drawnTo: 'right',
     slots: [
       ...OL.map(line),
-      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wideZone', side: 'right' }, concept: 'wideZoneRight', rules: [blockMan('Reach the defender outside me', 'reach')] }),
+      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wideZone', side: 'right' }, concept: 'wideZoneRight', rules: [clause('Reach the defender in my play-side gap, else the man outside me off the ball', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'reach' })])] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter', toss: 'open' }, concept: 'wideZoneRight', gaze: 'ball' }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', aim: 'outsideLegOfTightEnd', cuts: 1, hold: 'press' }, path: [through(-3.5, 3), through(-1, 6), cut(5, 8)], concept: 'wideZoneRight', load: 1.5, rules: [clause('One cut: bounce if reached, next defender inside if he widens, cut back if that one flows', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', aim: 'outsideLegOfTightEnd', cuts: 1, hold: 'press' }, path: [through(-3.5, 2), through(-1, 3.4), cut(4, 3.8)], concept: 'wideZoneRight', load: 1.5, rules: [clause('One cut: bounce if reached, next defender inside if he widens, cut back if that one flows', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       ...(['X', 'H', 'Z'] as const).map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'wideZoneRight', rules: [clause('Stalk the nearest defender', test('cushion', { target: 'nearestDefender', lt: 8 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
     ],
     coachingPoints: ['Everyone steps to the sideline; covered linemen reach, uncovered linemen help then climb to the linebacker over the top.', 'The back presses the line, holds his track and makes one cut.', 'The backside end is held honest by the bootleg that is built off this play.'],
