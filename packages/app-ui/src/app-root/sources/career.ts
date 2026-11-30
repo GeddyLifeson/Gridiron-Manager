@@ -85,7 +85,9 @@ export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHo
   const hire = hosts.hire;
   const sit = hosts.sit;
   if (hire && hire.chairs().length > 0) out.hire = { view: (seatId) => hire.view(seatId), act: (a, seatId) => { if (hire.act(a, seatId).ok) redraw?.(); }, chairs: () => hire.chairs() };
-  if (sit && sit.view() !== null) {
+  // coach.interview always has a source: with no interview to sit it shows its empty state, not the placeholder.
+  if (!sit) out.sit = { view: () => null, act: () => {}, answerOffer: () => {}, recordTask: () => {} };
+  else {
     out.sit = {
       view: () => sit.view(), act: (a) => { if (sit.act(a).ok) redraw?.(); },
       answerOffer: (accept) => { if (sit.answerOffer(accept).ok) redraw?.(); },

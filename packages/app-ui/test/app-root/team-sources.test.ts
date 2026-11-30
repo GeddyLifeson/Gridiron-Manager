@@ -59,3 +59,18 @@ describe('team hub sources (item 2c)', () => {
     expect(s.people!.name!(102)).toBe('Lou Park');
   });
 });
+
+describe('staff work route (full-app test: people.staff_work showed the placeholder)', () => {
+  it('binds people.staff_work only when the career has a year running, reading the year on every call', () => {
+    const base: SeatWorld = { world: stubWorld() as never, teamId: 1, userPersonId: 900, level: 'pro', leagueRules: { values: [] } };
+    expect(teamSources(port(base)).staffWork).toBeUndefined();
+    let calls = 0;
+    const year = new Proxy({}, { get: (_t, k) => (k === 'staffWorkContext' ? () => { calls += 1; throw new Error('context read'); } : undefined) });
+    const s = teamSources(port({ ...base, year: year as never }));
+    expect(s.staffWork).toBeDefined();
+    expect(buildRoutes(s)['people.staff_work']).toBeDefined();
+    expect(calls).toBe(0); // nothing read until the screen asks
+    expect(() => s.staffWork!.getModel({} as never)).toThrow('context read');
+    expect(calls).toBe(1);
+  });
+});
