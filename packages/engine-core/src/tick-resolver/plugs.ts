@@ -308,6 +308,11 @@ export function qbTargetOf(slot: number, a: Assignment, legs?: { readonly moveme
   const route = [{ px: a.preSnap.align.px, py: a.preSnap.align.py }];
   let breakIndex = -1;
   for (const pt of a.behavior.path) { route.push({ px: pt.px, py: pt.py }); if (breakIndex < 0 && pt.kind === 'cut') breakIndex = route.length - 1; }
+  // Content marks some breaks on the plant (post, deep cross) and some on the end of the break line (slant, corner,
+  // in, dig: `through(stem), cut(end)`). A cut on the last point is the far end of a break that started at the stem's
+  // end: the quarterback times the throw to the plant there, as on a slant thrown as the receiver comes out of his
+  // break (F6 read 1 thrown at its ready time), not to the end of the line he runs after it.
+  if (breakIndex === route.length - 1 && breakIndex >= 2) breakIndex -= 1;
   const last = a.behavior.path[a.behavior.path.length - 1];
   const base = { slot, route: route.length > 1 ? route : [], breakIndex, settles: last !== undefined && last.kind === 'settle' };
   if (legs === undefined || route.length < 2) return base;

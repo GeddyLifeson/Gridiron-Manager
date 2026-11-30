@@ -8,7 +8,7 @@ export {
   type HistoryChoice, type WorldChoice, type Estimate, type Progress, type RecentGame, type Draft, type DraftReview, type ReviewTeam, type ReviewSeason, type ReviewCoach,
   type ReviewHall, type CareerStart, type CareerRecipe, type StartResult, type StartOptions, type CreationChoices, type CreationValidation, coachCards,
 } from './session.ts';
-export { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery, type DraftLink } from './legends.ts';
+export { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery, type DraftLink, type PastGame } from './legends.ts';
 export {
   createHandler, workerClient, serveWorker, inlineClient,
   type CoachOptions, type HandlerOptions, type Request, type Message, type StartReply, type WorkerLike, type StartOutcome, type StartedWorld, type NewGameClient,

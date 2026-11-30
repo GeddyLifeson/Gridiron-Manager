@@ -30,9 +30,13 @@ import { appendFileSync, closeSync, existsSync, fstatSync, mkdirSync, openSync, 
 import { deserialize, serialize } from 'node:v8';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { COLLEGE_LOOKUP, CONTENT, NAMES, PRO_LOOKUP, generation, loop, setup, testGamePort } from '../../fixtures.ts';
+import { COLLEGE_LOOKUP, CONTENT, NAMES, PRO_LOOKUP, RAW, generation, loop, setup, testGamePort } from '../../fixtures.ts';
 import * as turnover from '../../../src/turnover/index.ts';
 import * as health from '../../../src/health/index.ts';
+import * as records from '../../../src/records/index.ts';
+import * as people from '../../../src/people/index.ts';
+import * as compliance from '../../../src/compliance/index.ts';
+import * as news from '../../../src/news/index.ts';
 import { medical } from '@gm/league';
 
 const arg = (k: string, d: string): string => process.argv.find((a) => a.startsWith(`--${k}=`))?.slice(k.length + 3) ?? d;
@@ -70,9 +74,13 @@ const content = CONTENT;
 const rule: turnover.RuleRead = (lvl, k) => (lvl === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP)(k);
 const levelLookup = (level: string): generation.RuleLookup => (level === 'pro' ? PRO_LOOKUP : COLLEGE_LOOKUP);
 const s = setup({ seedHex: SEED, size: SIZE, firstSeasonYear: TODAY - SEASONS, historySeasons: SEASONS });
+const BASE_TYPES = [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...records.RECORDS_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES];
+const EVENT_TYPES = [...BASE_TYPES, ...people.peopleEventTypes(BASE_TYPES.map((t) => t.id))];
 const tBuild = performance.now();
 const w = loop.createWorld({
-  setup: s, content, names: NAMES, eventTypes: [...turnover.TURNOVER_EVENT_TYPES, ...turnover.COACH_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES],
+  // The same event types and X4 notability score as an app world (app-services newgame/event-types.ts), less
+  // the career ladder's and the portal's, which no history step writes.
+  setup: s, content, names: NAMES, eventTypes: EVENT_TYPES, notabilityOf: records.worldNotability(),
   foundingCurves: generation.defaultFoundingCurves(), lostClubs: LOST > 0 ? { fraction: LOST } : undefined,
 });
 const buildMs = performance.now() - tBuild;
@@ -133,9 +141,17 @@ const healthBinding: health.HealthBinding = {
   catalogue: medical.catalogueFrom(JSON.parse(readFileSync(new URL('../../../../football-content/data/injuries/catalogue.json', import.meta.url), 'utf8')).rows),
   rules: (lvl) => medicalRules[lvl].rules, levelOfTeam: (world, id) => turnover.levelOfTeam(world, id),
 };
+// Per team game; the college row is per team season, divided by the world's college regular-season games.
+const drawnRates = {
+  pro: health.drawnRatesFor('pro', content.levels.pro.seasonGames), college: health.drawnRatesFor('college', content.levels.college.seasonGames),
+} as const;
 const systems = loop.systemsFrom({
   lifecycle: timed('lifecycle', loop.lifecycleStep({ content, names: NAMES, built: w })),
-  games: timed('games', loop.gamesStepBatch(schedule, gamePort)),
+  // History games play the reference resolver on placeholder rosters, which makes no injuries; each game
+  // gets injuries drawn from measured game rates onto the clubs' own players (world/health drawn.ts, MA-99).
+  games: timed('games', loop.gamesStepBatch(schedule, health.withDrawnInjuries(gamePort, {
+    rates: (lvl) => drawnRates[lvl], levelOfTeam: (world, id) => turnover.levelOfTeam(world, id) as 'pro' | 'college',
+  }))),
   health: timed('health', health.healthStep(healthBinding)),
   leaving: timed('leaving', loop.leavingStep()),
   // Log compaction has no counter list yet (X2.4.1 owner); the slot drops dead playing blocks (archive.ts).
@@ -148,11 +164,20 @@ const systems = loop.systemsFrom({
       const pro = alive.filter((t) => turnover.levelOfTeam(world, t.id) === 'pro').length;
       return { topCollegeTeams: alive.length - pro, draftedCount: pro * (PRO_LOOKUP(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: turnover.coachEntrants(world), retiredWouldBeCoaches: 0 };
     },
-    names: NAMES, positionMix: content.levels.pro.rosterMix, homeRegion: () => 'region', kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
+    names: NAMES, positionMix: content.levels.pro.rosterMix, homeRegion: generation.makeHomeStateSource(RAW), kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
   })),
   development: timed('development', turnover.developmentStep(binding)),
   // Coach moves run before the roster cycle (C4), as the live world binds them (PR 231).
   moves: timed('moves', turnover.movesStep(binding, turnover.rosterMovesStep(binding))),
+  // The living-world steps, bound as a career binds them (app-services newgame/binding.ts bindSystems).
+  statistics: timed('statistics', records.statisticsStep({ schedule })),
+  notability: timed('notability', records.notabilityStep()),
+  labels: timed('labels', records.labelsStep()),
+  ...Object.fromEntries(Object.entries(people.peopleSteps({ turnover: binding, goals: () => ({ cut: 'postseason', top: 'top_fifth' }) }))
+    .map(([k, h]) => [k, timed(k, h)])),
+  // CO-03: one compliance rule set for the whole world.
+  compliance: timed('compliance', compliance.complianceStep(compliance.complianceBindingFrom(binding, 'pro'))),
+  news: timed('news', news.newsStep({ edges: news.edgesFromTies })),
 }, 'master run: owning system not bound yet');
 
 const unbound = loop.unboundSteps(systems);
@@ -184,13 +209,16 @@ let alreadyDone = 0, elapsedBeforeMs = 0;
 function restoreFromCheckpoint(): { done: number; elapsedMs: number; worldHash: string } {
   // readFileSync stops at 2 GiB, so the checkpoint is read in slices too.
   const fd = openSync(CHECKPOINT, 'r');
-  const buf = Buffer.allocUnsafe(fstatSync(fd).size);
+  let buf: Buffer | null = Buffer.allocUnsafe(fstatSync(fd).size);
   for (let at = 0; at < buf.length; ) at += readSync(fd, buf, at, Math.min(1 << 30, buf.length - at), at);
   closeSync(fd);
   const cp = deserialize(buf) as loop.WorldCheckpoint;
+  // The file buffer (external memory the size of the checkpoint) is dropped before the restore, and the
+  // restore consumes the decoded checkpoint: at ~4 GB both held at once passed the container's memory.
+  buf = null;
   const extra = cp.extra as { done: number; elapsedMs: number; identity: typeof identity };
   if (JSON.stringify(extra.identity) !== JSON.stringify(identity)) throw new Error(`checkpoint is from another run: ${JSON.stringify(extra.identity)}`);
-  loop.restoreCheckpoint(w, cp, SEED);
+  loop.restoreCheckpoint(w, cp, SEED, { consume: true });
   return { done: extra.done, elapsedMs: extra.elapsedMs, worldHash: cp.worldHash };
 }
 if (RESUME && existsSync(CHECKPOINT)) {
@@ -248,6 +276,9 @@ const report = loop.runHistory(w, systems, {
       teamsActive: w.teams.filter((t) => loop.isActive(w, t.id, summary.seasonYear)).length, hallMembers: w.hall.members.length,
       games: summary.games, points: summary.points, passPlays: summary.passPlays, runPlays: summary.runPlays,
       champions: summary.champions, peopleByStatus: summary.people, pools: summary.pools,
+      // Row counts of the X5 to X7 people steps' state (the run's main memory growth after the people table).
+      injuriesOpened: health.healthOf(w).opened, openCases: health.healthOf(w).cases.length,
+      peopleState: people.stateSizes(w), newsRows: news.newsOf(w).items.length,
     };
     appendFileSync(join(OUT, 'progress.jsonl'), `${JSON.stringify(row)}\n`);
     if (done % 5 === 0 || done === SEASONS) console.log(JSON.stringify({ season: row.season, done, ms: row.ms, heapMB: row.heapMB, people: row.people, hall: row.hallMembers }));
