@@ -74,7 +74,12 @@ export interface FaMarketSave {
   readonly earlyContacts: readonly number[];
   /** Tag figures the league published each year, by position (C6.4.3: the cap percentage average needs five years). */
   readonly tagHistory: readonly { readonly leagueYear: number; readonly position: string; readonly franchiseCents: number; readonly transitionCents: number; readonly capCents: number }[];
+  /** OS-03: other clubs' offer sheets on the user's tendered restricted players, and his answers (null: not yet). Older saves have none. */
+  readonly sheets?: readonly SheetState[];
 }
+
+/** OS-03, Art. 9 s.3: an offer sheet another club signed with one of the user's tendered players. */
+export interface SheetState { readonly sheet: turnover.TenderedRfa & { readonly bid: turnover.OfferSheetBid }; readonly matched: boolean | null }
 
 export interface MarketCtx {
   readonly world: loop.LiveWorld;
@@ -86,7 +91,12 @@ export interface MarketCtx {
 const refuse = (rule: string, message: string, fix: string) => ({ ok: false as const, rule, message, fix });
 
 function rulesOf(c: MarketCtx): RuleSet { return contracts.ruleSetFor(c.contracts, 'pro'); }
-function marketRulesOf(c: MarketCtx): market.MarketRules { return market.marketRules(rulesOf(c), c.world.date.seasonYear); }
+// Art. 9 s.2(b)(iv) (AK-05): tender amounts after the last sourced table follow the world cap, as the AI clubs' do.
+function marketRulesOf(c: MarketCtx): market.MarketRules {
+  const capAt = money.capFromRules(c.contracts.rule, c.contracts.rulesYear);
+  const y = c.world.date.seasonYear;
+  return market.marketRules(rulesOf(c), y, (t) => (capAt(c.world, c.teamId, y) ?? 1) / (capAt(c.world, c.teamId, t) ?? 1));
+}
 function capOf(c: MarketCtx): number { return money.capFromRules(c.contracts.rule, c.contracts.rulesYear)(c.world, c.teamId, c.world.date.seasonYear) ?? 0; }
 
 /** The contract a player's last deal ended with, if the world holds it. */
@@ -141,6 +151,7 @@ export class FreeAgentMarket {
   private talkBy = new Map<number, Talk>();
   private early = new Set<number>();
   private history: FaMarketSave['tagHistory'][number][] = [];
+  private sheetBy = new Map<number, SheetState>();
 
   static restore(s: FaMarketSave): FreeAgentMarket {
     if (s.version !== 1) throw new Error(`fa market: save version ${String(s.version)} is not supported`);
@@ -151,6 +162,7 @@ export class FreeAgentMarket {
     m.talkBy = new Map(s.talks.map((t) => [t.personId, t]));
     m.early = new Set(s.earlyContacts);
     m.history = [...s.tagHistory];
+    m.sheetBy = new Map((s.sheets ?? []).map((x) => [x.sheet.personId, x]));
     return m;
   }
 
@@ -158,6 +170,7 @@ export class FreeAgentMarket {
     return {
       version: 1, season: this.season, phase: this.phaseNow, kept: [...this.keptBy.values()].sort((a, b) => a.personId - b.personId),
       talks: [...this.talkBy.values()].sort((a, b) => a.personId - b.personId), earlyContacts: [...this.early].sort((a, b) => a - b), tagHistory: [...this.history],
+      ...(this.sheetBy.size > 0 ? { sheets: [...this.sheetBy.values()].sort((a, b) => a.sheet.personId - b.sheet.personId) } : {}),
     };
   }
 
@@ -169,6 +182,7 @@ export class FreeAgentMarket {
     this.keptBy.clear();
     this.talkBy.clear();
     this.early.clear();
+    this.sheetBy.clear();
   }
 
   phase(c: MarketCtx): MarketPhase { this.forYear(c.world.date.seasonYear); return this.phaseNow; }
@@ -251,7 +265,9 @@ export class FreeAgentMarket {
     const own = this.ownExpiring(c).find((o) => o.personId === personId);
     const salary = own?.tenders[level];
     if (!own || salary === undefined) return refuse('C8.1.1', `that tender does not fit a ${own?.cls ?? 'non-expiring'} player`, own?.cls === 'unrestricted' ? 'tag or re-sign an unrestricted player' : 'choose a level his class allows');
-    const kept: turnover.KeptPlayer = { personId, how: level === 'erfa' ? 'erfa_tender' : 'rfa_tender', apyCents: salary, years: 1, guaranteedYears: 0 };
+    // C8.1.1 rule 4: the pick a level yields if he leaves on an offer sheet (FM-03: no draft round, so the original-round level yields none).
+    const compRound = level === 'first_round' || level === 'first_round_waived' ? 1 : level === 'second_round' ? 2 : null;
+    const kept: turnover.KeptPlayer = level === 'erfa' ? { personId, how: 'erfa_tender', apyCents: salary, years: 1, guaranteedYears: 0 } : { personId, how: 'rfa_tender', apyCents: salary, years: 1, guaranteedYears: 0, compRound };
     this.keptBy.set(personId, kept);
     return { ok: true, kept };
   }
@@ -280,7 +296,8 @@ export class FreeAgentMarket {
   capRoom(c: MarketCtx): number {
     const year = c.world.date.seasonYear;
     const committed = contracts.contractsOf(c.world).active.filter((k) => k.teamId === c.teamId && contracts.lastYear(k) >= year).reduce((s, k) => s + contracts.salaryIn(k, year), 0);
-    const kept = [...this.keptBy.values()].reduce((s, k) => s + k.apyCents, 0);
+    // OS-03: a matched offer sheet keeps him at the sheet's salary, not the tender's.
+    const kept = [...this.keptBy.values()].reduce((s, k) => s + (this.sheetBy.get(k.personId)?.matched === true ? this.sheetBy.get(k.personId)!.sheet.bid.apyCents : k.apyCents), 0);
     const agreed = [...this.talkBy.values()].filter((t) => t.status === 'agreed' && t.agreed).reduce((s, t) => s + t.agreed!.apyCents, 0);
     return capOf(c) - committed - kept - agreed;
   }
@@ -342,6 +359,10 @@ export class FreeAgentMarket {
     this.phaseNow = PHASES[i + 1]!;
     if (this.phaseNow === 'negotiating') this.recordTagYear(c);
     if (this.phaseNow === 'open') {
+      // OS-03, Art. 9 s.3: other clubs may now sign offer sheets with the user's tendered restricted players.
+      const tendered = [...this.keptBy.values()].filter((k) => k.how === 'rfa_tender')
+        .map((k) => ({ personId: k.personId, priorClubId: c.teamId, tenderCents: k.apyCents, compRound: k.compRound ?? null }));
+      for (const sheet of turnover.offerSheetPreview(c.world, c.binding, c.teamId, tendered)) this.sheetBy.set(sheet.personId, { sheet, matched: null });
       for (const t of [...this.talkBy.values()]) {
         if (t.status === 'waiting') this.talkBy.set(t.personId, { ...t, status: 'open', rounds: 0 });
         if (t.status !== 'agreed' || this.keptBy.has(t.personId)) continue;
@@ -352,15 +373,37 @@ export class FreeAgentMarket {
     return this.phaseNow;
   }
 
+  /** OS-03: offer sheets other clubs signed with the user's tendered players, with his answers so far. */
+  offerSheets(c: MarketCtx): SheetState[] { this.forYear(c.world.date.seasonYear); return [...this.sheetBy.values()].sort((a, b) => a.sheet.personId - b.sheet.personId); }
+
+  /**
+   * OS-03, Art. 9 s.3: the user matches an offer sheet (the player stays at its terms, which must fit under the cap)
+   * or lets him go (he joins the new club and the user's club takes the tender's pick). A sheet left unanswered
+   * when the market closes is not matched: the right of first refusal lapses (Art. 9 s.3).
+   */
+  answerSheet(c: MarketCtx, personId: number, match: boolean): { ok: true } | ReturnType<typeof refuse> {
+    this.forYear(c.world.date.seasonYear);
+    const s = this.sheetBy.get(personId);
+    if (!s) return refuse('C8.1.1', 'no club has signed an offer sheet with him', 'answer a sheet listed on the screen');
+    if (match) {
+      const room = this.capRoom(c) + (s.matched === true ? s.sheet.bid.apyCents : s.sheet.tenderCents);
+      if (s.sheet.bid.apyCents > room) return refuse('C6.2.1', 'matching would put the club over the cap', 'clear room or let him go for the pick');
+    }
+    this.sheetBy.set(personId, { ...s, matched: match });
+    return { ok: true };
+  }
+
   /** Breakable acts the club committed (C11.6.2): contact with other clubs' players before the window. */
   get earlyContacts(): readonly number[] { return [...this.early]; }
 
   /** What the world's moves step reads (turnover `UserBoards.keep`, `.agreements`), or nothing before any act. */
-  boards(season: number): Pick<turnover.UserBoards, 'keep' | 'agreements'> {
+  boards(season: number): Pick<turnover.UserBoards, 'keep' | 'agreements' | 'offerSheets'> {
     if (season !== this.season) return {};
     const keep = [...this.keptBy.values()].sort((a, b) => a.personId - b.personId);
     const agreements = [...this.talkBy.values()].filter((t) => t.status === 'agreed' && t.agreed && !this.keptBy.has(t.personId))
       .map((t) => ({ personId: t.personId, ...t.agreed! })).sort((a, b) => a.personId - b.personId);
-    return { ...(keep.length > 0 ? { keep } : {}), ...(agreements.length > 0 ? { agreements } : {}) };
+    const offerSheets = [...this.sheetBy.values()].filter((x) => this.keptBy.get(x.sheet.personId)?.how === 'rfa_tender')
+      .map((x) => ({ ...x.sheet, matched: x.matched === true })).sort((a, b) => a.personId - b.personId);
+    return { ...(keep.length > 0 ? { keep } : {}), ...(agreements.length > 0 ? { agreements } : {}), ...(offerSheets.length > 0 ? { offerSheets } : {}) };
   }
 }

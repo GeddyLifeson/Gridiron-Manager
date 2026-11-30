@@ -47,6 +47,13 @@ export interface PracticeRecord {
   /** World person id to the live or thud reps taken (full-speed looks for D6). */
   readonly fullSpeed: Readonly<Record<string, number>>;
   readonly paddedUsed: boolean;
+  /** World day the block ran (absent in records from before the field). */
+  readonly dayIndex?: number;
+  /**
+   * World person id to reps taken with the first unit (depth index 0, H3.2.1) outside walkthrough periods: the
+   * "first-team reps" a chance-to-compete promise counts (L1.3.1). Absent in records from before the field.
+   */
+  readonly firstTeam?: Readonly<Record<string, number>>;
   /** The user's teaching checks in the periods he led (D7.3.1), absent when he led none with drills. */
   readonly teaching?: { readonly checks: number; readonly passed: number };
 }
@@ -212,8 +219,16 @@ export class PracticeDesk {
       if (n > 0) reps[id] = n;
       if (l.liveReps + l.thudReps > 0) fullSpeed[id] = l.liveReps + l.thudReps;
     }
+    const firstTeam: Record<string, number> = {};
+    const tempoOf = new Map(plan.practice.periods.map((per) => [per.number, per] as const));
+    for (const a of result.assignments) {
+      const per = tempoOf.get(a.period);
+      if (a.slot.unit !== 'first' || !per || per.tempo === 'walk' || pr.periodType(per.type).kind === 'walkthrough') continue;
+      for (const t of a.takers) firstTeam[t.personId] = (firstTeam[t.personId] ?? 0) + 1;
+    }
+    const firstSorted = Object.fromEntries(Object.entries(firstTeam).sort((x, y) => (x[0] < y[0] ? -1 : 1)));
     if (result.paddedUsed) this.padded++;
-    const rec: PracticeRecord = { seasonYear: year, week, by, report, reps, fullSpeed, paddedUsed: result.paddedUsed, ...(made > 0 ? { teaching: { checks: made, passed } } : {}) };
+    const rec: PracticeRecord = { seasonYear: year, week, by, report, reps, fullSpeed, paddedUsed: result.paddedUsed, dayIndex: world.date.dayIndex, firstTeam: firstSorted, ...(made > 0 ? { teaching: { checks: made, passed } } : {}) };
     this.records.push(rec);
     return rec;
   }

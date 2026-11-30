@@ -8,6 +8,7 @@ import type { PersonRecord, SimPlayer, SimTeam, Side } from '@gm/schema';
 import { ATTRIBUTE_IDS } from '@gm/schema';
 import type { LiveWorld } from '../../loop/types.ts';
 import { fillUnit, unitPlans, type Candidate } from './lineup.ts';
+import { clubLoadOf } from '../../health/club-load.ts';
 
 /** B2.3.1 position bands a coach hands numbers from (pro numbering since 2021; ASSUMPTION for the band order). */
 export const JERSEY_BANDS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
@@ -74,7 +75,8 @@ export function worldTeam(world: LiveWorld, teamId: number, side: Side, o: World
   const dressed = people.filter((p) => dressedIds.has(p.id)).sort((a, b) => a.id - b.id);
   const jerseys = assignJerseys(dressed.map((p) => ({ id: p.id, position: p.playing!.position, lastJersey: p.playing!.lastJersey })));
   const players: SimPlayer[] = dressed.map((p) => simPlayerOf(p, season, jerseys.get(p.id)!));
-  return { teamId: side + 1, side, players, depth, teamDiscipline: { defCoverage: 1, postPlay: 1 } };
+  // Club injury load (health/club-load.ts): the club's persistent multiplier on every in-game injury hazard.
+  return { teamId: side + 1, side, players, depth, teamDiscipline: { defCoverage: 1, postPlay: 1 }, injuryLoad: clubLoadOf(world, teamId) };
 }
 
 /** One person as the engine reads him at kickoff: fresh for the day, carrying his long-term load (D10.1.1). */

@@ -82,14 +82,47 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // The user's line on the head coach's game-day sheet (G-79): read from the live world's job rows at kickoff.
   const seatTeamId = s.live && 'world' in s.seat ? s.seat.teamId : null;
   const seatRole = () => (s.live && seatTeamId !== null ? play.seatRoleOf(s.live.world, seatTeamId, s.live.userPersonId) : null);
+  // The boss's book gate (F14.1.1): below the head coach he calls only what he has learned of his head coach's book.
+  // The week's install meetings, practice reps and self-scout film on the desk's sheets (the ones he calls from) teach it.
+  const liveWorld = s.live?.world ?? null;
+  const learned = () => play.learnedOf(liveWorld);
+  // Below the head coach the desk's sheets are drafted from the head coach's own book, not the generic starter: a
+  // new head coach (or a new job) brings a new book. As head coach he keeps the book he has built.
+  let bookKey: string | null = null;
+  const syncBook = (): void => {
+    const b = play.bossBookOf(liveWorld);
+    const key = b ? `${b.teamId}:${b.headId}` : 'own';
+    if (key === bookKey) return;
+    bookKey = key;
+    if (b) football.adoptBook(b.ids);
+  };
+  syncBook();
+  const weekTaught = (l: weekLoop.SeatWeekLoop): void => {
+    if (!liveWorld) return;
+    syncBook();
+    const sheets = football.sheets();
+    play.learnFromWeek(liveWorld, play.weekBookLearning(sheets, l.installFor(sheets), l.selfScout !== null));
+  };
+  // Names of the live world's people for the console (players in the play log, coaches on the staff strip).
+  const personName = (id: number): string | null => {
+    const n = s.live?.world.people.get(id)?.name;
+    return n ? [n.first, n.last].filter((x) => !!x).join(' ') || null : null;
+  };
   const base0 = careerPortFromSeason(sp, {
-    seatRole,
+    seatRole, learned, weekTaught, syncBook, personName,
     colours: (key) => strips.get(key) ?? null, ...(weekRules ? { weekRules } : {}), venues: weekLoop.venuesOf(content, s.level), marketOf: (key) => markets.get(key) ?? null,
     ...rest, level: s.level, seasonYear: s.seasonYear, football,
     consoleConfig: consoleConfig ?? ((gameId) => football.consoleConfig(gameId, bindings)),
   });
   // Every step that moves the season hands its save to the host (the career save writes it).
-  const saved = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { f(...a); onSeasonChange?.(sp.save()); deskSaved(); };
+  // A pooled step returns a promise: save once it settles, and hand the promise on so the root keeps its progress
+  // line up until then and clears it after (a dropped promise left "69 of 69" up for good and saved the week before).
+  const saved = <A extends unknown[]>(f: (...a: A) => void | Promise<void>) => (...a: A): void | Promise<void> => {
+    const write = (): void => { onSeasonChange?.(sp.save()); deskSaved(); };
+    const r = f(...a);
+    if (r instanceof Promise) return r.then(write);
+    write();
+  };
   const port: CareerPort = onSeasonChange || onDeskChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
   // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
   const redraws = new Set<() => void>();
@@ -191,6 +224,7 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const role = seatRole();
     if ((role !== null && role !== 'head_coach') || live.userPersonId === null) return;
     play.frameTalksToRoom(live.world, record);
+    if (record.effects.dayAfter) play.dayAfterToRoom(live.world, record.effects.dayAfter);
     play.applyGameDayPeople(live.world, record, { coachId: live.userPersonId, teamId: seat.teamId });
   };
   const frameTalk: NonNullable<CareerPort['frameTalk']> = (session, when, theme) => {
@@ -203,7 +237,21 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
     const t = when === 'pregame' ? play.pregameTalkFocus(live.world, seat.teamId, th, post) : play.halftimeTalk(live.world, seat.teamId, th, post, periodMin * 60);
     session.addTalkFocus({ z: t.z, fromGameMin: when === 'pregame' ? 0 : 2 * periodMin, untilGameMin: t.untilGameMin });
   };
-  return { ...hub, finishGame, keepFrame, frameTalk, seatWorld: () => seat, liveSeat, seatSeasonLine };
+  // The frame's talks and day after read the room as the locker room will score them after the game. Stakes (C3):
+  // a postseason game is an elimination game (high). Rivalry stakes wait on team rivalries in the live world (the
+  // X7.1.1 rivalry step is not run in careers yet), and a late-season must-win waits on the elimination math.
+  const frameContext: NonNullable<CareerPort['frameContext']> = (session) => {
+    const role = seatRole();
+    if ((role !== null && role !== 'head_coach') || live.userPersonId === null) return null;
+    const g = sp.nextSeatGame();
+    const gameId = session.situation().gameId;
+    if (!g || g.context.fixture.gameId !== gameId) return null;
+    return {
+      stakes: session.game.gameType === 'postseason' ? 'high' : 'normal',
+      context: play.frameContextOf(live.world, { teamId: seat.teamId, coachId: live.userPersonId, opponentId: g.opponentId, gameId }),
+    };
+  };
+  return { ...hub, finishGame, keepFrame, frameTalk, frameContext, seatWorld: () => seat, liveSeat, seatSeasonLine };
 }
 
 /** The new-game picker's seat world is the whole generated world; a bare team list is not. */

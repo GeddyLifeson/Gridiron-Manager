@@ -4,14 +4,15 @@
 // changeCaptains), so a press changes the world the next week reads; nothing here keeps state of its own.
 // Hidden truth stays hidden (K9, MA-48): no trust, influence or score numbers reach a screen, only words,
 // the captains' vote counts (public in a real vote) and the promise ledger.
-import { crisis, gameday, players } from '@gm/career';
+import { bosses, crisis, gameday, players } from '@gm/career';
 import { world as worldContent } from '@gm/football-content';
 import type { loop } from '@gm/world';
 import ROOM_TEXT from './room-text.json' with { type: 'json' };
 import type { CareerYear } from './career-year.ts';
 import type { MeetingView } from '../read-models/meeting/model.ts';
 import { lockerRoomState, rosterStandings } from './locker-room.ts';
-import { CAREER_PROMISE_TYPES, roleOf, userSeat, type TalkOutcome, type TalkRequest } from './player-talks.ts';
+import { CAREER_PROMISE_TYPES, PROMISE_LEVEL, PROMISE_POSITIONS, roleOf, userSeat, type TalkOutcome, type TalkRequest } from './player-talks.ts';
+import { playerGamesSince } from './participation.ts';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -63,24 +64,69 @@ export function talkablePlayers(y: CareerYear): TalkablePlayer[] {
  * The meeting view a career offers: the read model with only the responses the career can hold (no delegated talks
  * yet, and promises only of the types the career judges, `CAREER_PROMISE_TYPES`). Null with no user in the world.
  */
-export function careerMeeting(y: CareerYear, subjectId: number | null): MeetingView | null {
+export function careerMeeting(y: CareerYear, subjectId: number | null): (MeetingView & { readonly promiseStart: PromiseStart | null; readonly rosterRoles: readonly string[] }) | null {
   if (y.world.userPersonId === null) return null;
   const roster = new Set(y.world.rosters.get(y.seatTeamId) ?? []);
-  const v = y.meeting(subjectId !== null && roster.has(subjectId) ? subjectId : null);
+  const id = subjectId !== null && roster.has(subjectId) ? subjectId : null;
+  const v = y.meeting(id);
   return {
     ...v,
+    promiseStart: id === null ? null : promiseStart(y, id),
+    rosterRoles: id !== null && y.inRosterMeeting ? bosses.PREDICTED_ROLES : [],
     subjects: v.subjects.map((s) => ({
-      ...s, responses: s.responses.filter((r) => r.approach !== 'delegate' && (r.promiseType === null || CAREER_PROMISE_TYPES.includes(r.promiseType as players.PromiseType))),
+      ...s, responses: s.responses.filter((r) => r.approach !== 'delegate' && (r.promiseType === null || promiseOffered(y, r.promiseType as players.PromiseType))),
     })),
   };
 }
 
+/** A promise type the career judges at this seat's level (speak-to-GM pro only, redshirts college only). */
+function promiseOffered(y: CareerYear, t: players.PromiseType): boolean {
+  const only = PROMISE_LEVEL[t];
+  return CAREER_PROMISE_TYPES.includes(t) && (!only || only === y.level);
+}
+
+/**
+ * Where the meeting screen's promise sizes start (L1.3.1 usage promises): his own numbers in his team's last game,
+ * at least one step of each control (5 points of snap share, one touch or target), over one game, at the position
+ * he is listed at. The user sets the real sizes; nothing here is a chosen default.
+ */
+export interface PromiseStart {
+  readonly snapPct: number;
+  readonly touches: number;
+  readonly targets: number;
+  readonly games: number;
+  readonly position: string;
+  readonly positions: readonly string[];
+}
+
+/** Snap share steps on the meeting screen, in points. */
+export const SNAP_PCT_STEP = 5;
+
+export function promiseStart(y: CareerYear, playerId: number): PromiseStart {
+  const last = playerGamesSince(y.world, y.seatTeamId, playerId, null).at(-1);
+  const slot = rosterStandings(y.world, y.seatTeamId).find((p) => p.id === playerId)?.slot ?? 'QB';
+  return {
+    snapPct: Math.min(100, Math.max(SNAP_PCT_STEP, Math.round(((last?.snapShare ?? 0) * 100) / SNAP_PCT_STEP) * SNAP_PCT_STEP)),
+    touches: Math.max(1, last?.touches ?? 0), targets: Math.max(1, last?.targets ?? 0), games: 1,
+    position: PROMISE_POSITIONS.includes(slot) ? slot : PROMISE_POSITIONS[0]!, positions: PROMISE_POSITIONS,
+  };
+}
+
+/** A usage promise's size as the meeting screen sends it: snap share in points, touches or targets a game, a position. */
+export interface PromiseSize { readonly games?: number; readonly snapPct?: number; readonly perGame?: number; readonly position?: string }
+
 /** The talk a meeting response id names (`type:approach` or `type:promise:<promise type>`), or null. */
-export function talkRequestOf(playerId: number, responseId: string): TalkRequest | null {
+export function talkRequestOf(playerId: number, responseId: string, size?: PromiseSize): TalkRequest | null {
   const parts = responseId.split(':');
   const typeId = parts[0];
   if (!typeId) return null;
-  if (parts[1] === 'promise' && parts[2]) return { playerId, typeId, approach: 'direct', promise: { type: parts[2] as players.PromiseType } };
+  if (parts[1] === 'promise' && parts[2]) {
+    const type = parts[2] as players.PromiseType;
+    const measure: players.PromiseMeasure = type === 'snap_share' ? { games: size?.games ?? 1, threshold: (size?.snapPct ?? 0) / 100 }
+      : type === 'touches' || type === 'targets' ? { games: size?.games ?? 1, threshold: size?.perGame ?? 0 }
+        : type === 'position' ? { games: size?.games ?? 1, ...(size?.position ? { position: size.position } : {}) } : {};
+    return { playerId, typeId, approach: 'direct', promise: { type, measure } };
+  }
   const a = parts[1];
   if (a === 'direct' || a === 'supportive' || a === 'challenging') return { playerId, typeId, approach: a };
   return null;
@@ -89,7 +135,26 @@ export function talkRequestOf(playerId: number, responseId: string): TalkRequest
 /** The last talk's outcome in words, for the meeting screen's reply line. */
 export function talkOutcomeText(o: TalkOutcome): string {
   const reply = roomText(o.replyKey);
-  return o.promise ? `${reply} Promise made: he starts, judged by ${o.promise.due.seasonYear} day ${o.promise.due.dayIndex}.` : reply;
+  return o.promise ? `${reply} Promise made: ${promiseWords(o.promise)}.` : reply;
+}
+
+/** What a promise says, in words, with when it is judged. */
+export function promiseWords(p: players.LedgerPromise): string {
+  const m = p.measure;
+  const over = `over his team's next ${m.games === 1 ? 'game' : `${m.games} games`}`;
+  switch (p.type) {
+    case 'start': return `he starts, judged by ${p.due.seasonYear} day ${p.due.dayIndex}`;
+    case 'snap_share': return `${Math.round((m.threshold ?? 0) * 100)}% of the snaps on his side of the ball ${over}`;
+    case 'touches': return `${m.threshold} touches a game (carries and catches) ${over}`;
+    case 'targets': return `${m.threshold} targets a game ${over}`;
+    case 'position': return `he lines up at ${roomText(`position.${m.position}`)} on at least half his snaps ${over}`;
+    case 'compete': return 'a chance to compete: first-team reps in at least two practices of his next practice week';
+    case 'speak_to_gm': return `you raise him with the general manager in the roster meeting by ${p.due.seasonYear} day ${p.due.dayIndex}`;
+    case 'redshirt': return `he keeps his redshirt: no more regular-season games this season than the redshirt line`;
+    case 'no_redshirt': return `he plays past the redshirt line this regular season`;
+    case 'hear_first': return 'he hears any role change from you first, before the depth chart posts';
+    default: return roomText(`promise.${p.type}`);
+  }
 }
 
 // ------------------------------------------------------------------------------------------- demotions

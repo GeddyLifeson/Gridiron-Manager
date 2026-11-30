@@ -42,7 +42,7 @@ export function bindDraft(setupOf: (seedHex: string) => generation.SetupRecord, 
   return (seedHex, seedStep) => {
     const setup = setupOf(seedHex);
     const world = loop.createWorld({
-      setup, content, names, seedStep, ...worldLogInput(),
+      setup, content, names, hometown: app.hometown, seedStep, ...worldLogInput(),
       foundingCurves: generation.defaultFoundingCurves(), lostClubs: { fraction: 1 },
     });
     const { systems, schedule } = bindSystems(world, { games, content: app, unboundReason: 'new game history: owning system not built yet' });
@@ -78,6 +78,8 @@ export interface SystemsOptions {
   /** Wraps the schedule (a career takes the seat's competition out and feeds its played games instead). */
   readonly schedule?: (base: loop.SchedulePort) => loop.SchedulePort;
   readonly unboundReason?: string;
+  /** Calibration only: the front office's keep-terms readings (turnover AK-06). */
+  readonly keepProbe?: (row: turnover.KeepProbe) => void;
   /** E4.2.2 monthly relationship term (turnover `RelationshipPort`): a career binds its relationship store. */
   readonly relationship?: turnover.RelationshipPort;
   /** The staff work record for the S4.3.2 boss reviews of assistants (a career binds the staff work week's). */
@@ -124,7 +126,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rule: turnover.RuleRead = (lvl, k) => lookup[lvl as Level](k);
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
-  const gmPolicy = turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}) });
+  const gmPolicy = turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}), ...(opts.keepProbe ? { probe: opts.keepProbe } : {}) });
   const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}), ...(opts.relationship ? { relationship: opts.relationship } : {}) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), stateOfLocation: stateOfLocation(content), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
@@ -157,8 +159,9 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     news: news.newsStep({ edges: news.edgesFromTies }),
   } : {};
   const systems = loop.systemsFrom({
-    lifecycle: loop.lifecycleStep({ content, names, built: world }),
-    games: loop.gamesStep(schedule, games),
+    lifecycle: loop.lifecycleStep({ content, names, hometown: app.hometown, built: world }),
+    // Camp injuries before each season's first games, in a living world whose health step is bound (world/health camp.ts).
+    games: loop.gamesStep(schedule, games, opts.livingWorld ? { beforeGames: health.campDraw(healthBinding(app)) } : {}),
     leaving: loop.leavingStep(),
     compaction: loop.slimStep(),
     hall: loop.hallStep({ halls: loop.defaultHalls({ pro: 'pro', college: 'college' }, lookup.pro('standings.tie_win_value') ?? 0.5) }),
@@ -168,7 +171,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
         const pro = alive.filter((t) => turnover.levelOfTeam(w, t.id) === 'pro').length;
         return { topCollegeTeams: alive.length - pro, draftedCount: pro * (lookup.pro(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: turnover.coachEntrants(w), retiredWouldBeCoaches: 0 };
       },
-      names, positionMix: content.levels.pro.rosterMix, homeRegion: app.homeState, kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
+      names, positionMix: content.levels.pro.rosterMix, homeRegion: app.homeState, hometown: app.hometown, kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool', 'coach_staff_entry'],
       ...(rb ? { recruitLeadYears: recruiting.param('cohort.leadYears') } : {}),
     }),
     development: turnover.developmentStep(binding),

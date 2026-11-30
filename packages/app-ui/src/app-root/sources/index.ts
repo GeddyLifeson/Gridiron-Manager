@@ -42,7 +42,7 @@ export function coachSources(
   const notebook = notebookSource(host, { ...(input.changed ? { redraw: input.changed } : {}) });
   const sit = makeSit(world);
   return {
-    ...careerSources(host, input.changed, sit ? applyIntent(sit, input.changed, input.jobHunt) : undefined, input.jobHunt?.hunting), ...(notebook ? { notebook } : {}),
+    ...careerSources(host, input.changed, applyIntent(sit, input.changed, input.jobHunt, host), input.jobHunt?.hunting), ...(notebook ? { notebook } : {}),
     ...interviewSources({ hire: makeHiring(world), sit }, input.changed),
   };
 }

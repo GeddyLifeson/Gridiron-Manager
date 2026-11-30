@@ -8,6 +8,7 @@
 //
 // Not re-exported from the engine-core barrel: the integrator owns barrels.
 import type { PlayServices, StagePlug } from '../tick-resolver/ports.ts';
+import { surfaceOf } from '../ball/loose.ts';
 import { FOULS_INJURIES_VERSION, createFoulsInjuries, type FoulsInjuriesOptions } from './stage.ts';
 
 export * from './params.ts';
@@ -25,6 +26,10 @@ export function foulsInjuriesPlug(extras: FoulsInjuriesExtras = {}): StagePlug {
       const m = createFoulsInjuries({
         // L3.4.1: the team layer the contract carries on each team, unless the caller overrides it.
         teamLayer: (side) => services.input().teams[side]!.teamDiscipline,
+        // J10.6.1 surface term: 1 on an artificial field, 0 on grass or the neutral gate field (J12 surface type).
+        // Club injury load (SimTeam.injuryLoad), 1 when the team carries none.
+        clubLoad: (side) => services.input().teams[side]!.injuryLoad ?? 1,
+        surface: (w) => (surfaceOf(w.environment).artificial ? 1 : 0),
         ...extras,
         landingEstimate: (w, s, out) => services.perception.landingEstimate(w, s, out),
         foulIntent: (s) => services.playerAi.foulIntent(s),

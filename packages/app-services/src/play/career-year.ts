@@ -22,8 +22,9 @@ import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
 import type { crisis, gameday } from '@gm/career';
 import { recordGameJudgments } from '../relationships/index.ts';
+import { seatStaffIdsOf } from './gameday-seat.ts';
 import { appendGameLog } from './decision-store.ts';
-import { ownerRelationship, ownerWeek } from './owner-office.ts';
+import { openSeasonReview, ownerRelationship, ownerWeek } from './owner-office.ts';
 import { bindSystems, type BoundSystems } from '../newgame/binding.ts';
 import { coachStateOf, ensureCoachState } from '../read-models/career/coach-state.ts';
 import { worldLogInput } from '../newgame/event-types.ts';
@@ -39,9 +40,11 @@ import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
 import { ScoutingDesk, type ScoutingDeskSave } from './scouting-desk.ts';
 import { giveTalks, lockerRoomView, roomGameMods, disciplineModelOf, halftimeTalk, crisisOptions, takeCrisisAct, lockerRoomWeek, queueTalks, captainsView, changeCaptains, type CaptainChange, type CaptainsView, type LockerRoomView, type LockerWeek, type QueuedTalks, rosterStandings } from './locker-room.ts';
-import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+import { fileParticipation } from './participation.ts';
+import { talkTo, playerTalksWeek, answerDemotion, meetingInputs, playerTalksState, userSeat, type PromiseContext, type TalkRequest, type TalkOutcome, type TalksWeek } from './player-talks.ts';
+import { attendsRosterMeeting, raiseInRosterMeeting, rosterMeetingState, type RaisedPlayer } from './roster-meeting.ts';
 import { buildMeeting, type MeetingView } from '../read-models/meeting/model.ts';
-import type { players as careerPlayers } from '@gm/career';
+import type { bosses as careerBosses, players as careerPlayers } from '@gm/career';
 import { CutdownDesk, type CutdownDeskSave } from './cutdown-desk.ts';
 import { OffseasonDesk, type OffseasonDeskSave } from './offseason-desk.ts';
 import { openCircuit, type CircuitContext } from './draft-circuit.ts';
@@ -259,7 +262,8 @@ export class CareerYear {
       const key = `${w.date.seasonYear}:${g.gameId}:${seedHex}`;
       if (this.ahead.has(key)) continue;
       const teams = this.worldTeams({ game: g, seasonYear: w.date.seasonYear, week: w.week, seedHex, ruleSetId: comp.ruleSetId, tier: 1, world: w } as loop.GameRequest);
-      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const } : {}) });
+      const surfaceType = teams ? seasons.gameday.homeSurfaceOf(w, g.homeTeamId) : null;
+      jobs.push({ ruleSetId: comp.ruleSetId, gameId: g.gameId, seedHex, ...(teams ? { teams, teamIds: [g.homeTeamId, g.awayTeamId] as const, ...(surfaceType ? { surfaceType } : {}) } : {}) });
       keys.push(key);
       sigs.push(teamSig(teams));
     }
@@ -424,6 +428,8 @@ export class CareerYear {
       if (w !== undefined) this.teamMap.set(t.id, w);
     }    // The seat's games field the world's own people from here on (draft, signings, development and injuries reach them).
     this.season.useWorldRosters(this.world, (id) => this.worldTeamOf(id));
+    // The seat's game-day staff are the club's own coaches (read at each kickoff: hires and firings reach the next game).
+    this.season.seatStaffIds = () => seatStaffIdsOf(this.world, this.seatTeamId, this.world.userPersonId);
   }
 
   /** The roster rules of the seat's level, from the league rules file the season is built on (C5). */
@@ -542,6 +548,8 @@ export class CareerYear {
     if (taken.games === 0) return;
     const key = loop.GAME_INJURIES_KEY;
     const w = this.world;
+    // A report from a week the world has moved past (or one its health step never saw) is kept, not overwritten.
+    loop.stashLateInjuries(w);
     const prev = w.systemState.get(key) as loop.WeekInjuries | undefined;
     const same = prev && prev.seasonYear === w.date.seasonYear && prev.week === w.week ? prev : null;
     // Game ids of the season session are its own numbering; the health step reads only person, team and the injury.
@@ -590,6 +598,8 @@ export class CareerYear {
     practices.forEach((r, i) => this.scouting.observePractice(this.world, this.seatTeamId, r, i));
     this.recordJudgments();
     const seen = this.inject();
+    // What each of his players did in the seat's games (snaps, touches, targets, spots), for the usage promises.
+    fileParticipation(this.world, this.season.takeParticipation(), (id) => this.worldTeamOf(id));
     for (const id of seen) this.scouting.observeGame(this.world, this.seatTeamId, id);
     // The locker room (audit item 8): the talks queued for each seat game are given and scored, then the
     // room's week (losing the room, L2.5.2) and the crisis engine's week (L9.1) run on the user's team.
@@ -597,7 +607,7 @@ export class CareerYear {
     if (coachId !== null) for (const id of seen) giveTalks(this.world, this.seatTeamId, coachId, id);
     const locker = lockerRoomWeek(this.world, this.seatTeamId, this.level);
     // One-on-one talks and promises (L1.2, L1.3): due promises are judged on this week's roles.
-    this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId));
+    this.lastTalks = playerTalksWeek(this.world, this.seatTeamId, rosterStandings(this.world, this.seatTeamId), this.promiseContext());
     this.lastPass = { practices, gamesSeen: seen.length, locker };
     // Owner meetings and requests on his head chair (L5.1.2, L5.1.3), before the turnover reads the relationship.
     ownerWeek(this.world);
@@ -642,7 +652,19 @@ export class CareerYear {
   }
 
   /** Hold a one-on-one talk with a player, optionally with a promise (L1.2.1, L1.3.1). */
-  talkTo(req: TalkRequest): TalkOutcome { return talkTo(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), req); }
+  talkTo(req: TalkRequest): TalkOutcome { return talkTo(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), req, this.promiseContext()); }
+  /** What the promise tests read beyond the world (player-talks PromiseContext): practices, the seat's rules, the season's stage. */
+  promiseContext(): PromiseContext {
+    return { practices: this.practice.history, rule: (k) => this.bound.binding.rule(this.level, k), regularSeasonOver: this.season.stage !== 'regular' };
+  }
+  /** Whether the user sits in the weekly roster meeting (L5.2.3: pro, head coach or coordinator). */
+  get inRosterMeeting(): boolean { return attendsRosterMeeting(this.level, userSeat(this.world, this.seatTeamId).rung); }
+  /** Raise a player in the roster meeting with the role predicted for him (L5.2.3); keeps a speak-to-GM promise. */
+  raiseInRosterMeeting(playerId: number, predicted: careerBosses.PredictedRole): RaisedPlayer {
+    return raiseInRosterMeeting(this.world, this.level, userSeat(this.world, this.seatTeamId).rung, rosterStandings(this.world, this.seatTeamId), playerId, predicted);
+  }
+  /** Players raised in roster meetings so far (L5.2.3). */
+  rosterMeetingLog(): readonly RaisedPlayer[] { return rosterMeetingState(this.world).raised; }
   /** The meeting screen (O4.4.2) about one player, or the promise tracker alone. */
   meeting(subjectId: number | null = null): MeetingView { return buildMeeting(meetingInputs(this.world, this.seatTeamId, this.level, rosterStandings(this.world, this.seatTeamId), subjectId)); }
   /** Demotion prompts waiting for an answer (L1.2.3). */
@@ -678,6 +700,8 @@ export class CareerYear {
     if (this.season.stage !== 'final') throw new Error('career year: the season is not over');
     for (const id of this.inject()) this.scouting.observeGame(this.world, this.seatTeamId, id);
     while (this.world.week < this.schedule.weeksInSeason(this.world)) loop.runWeek(this.world, this.systems);
+    // The owner's season review after the last game (L5.1.2, OO-15), before the season point turns the year.
+    openSeasonReview(this.world);
     const summary = loop.runSeasonPoint(this.world, this.systems, { weeksInSeason: this.schedule.weeksInSeason(this.world) });
     this.injected.clear();
     this.ahead.clear();

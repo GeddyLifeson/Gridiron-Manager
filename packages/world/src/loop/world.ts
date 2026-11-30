@@ -6,6 +6,7 @@ import { awards, compliance, history } from '@gm/league';
 import { cohorts } from '@gm/people';
 import type { EventTypeDef, PersonRecord } from '@gm/schema';
 import type { PersonNameSource, WorldContent } from '../generation/content.ts';
+import type { HometownSource } from '../generation/default-content.ts';
 import { foundPeople, foundingProblems } from '../generation/founding.ts';
 import { addLostClubs, lostClubCount } from '../generation/lost-clubs.ts';
 import { param as gparam } from '../generation/params.ts';
@@ -20,6 +21,8 @@ export interface CreateWorldInput {
   readonly setup: SetupRecord;
   readonly content: WorldContent;
   readonly names: PersonNameSource;
+  /** Town a founding person grew up in, inside his state (generation `makeHometownSource`). Absent: none. */
+  readonly hometown?: HometownSource;
   /** Event type files of every bound system (X2.1.2). This module's own types are added. */
   readonly eventTypes?: readonly EventTypeDef[];
   /** X10.3.2: 0 for the first try, 1 for the one redo with seed plus 1. */
@@ -61,7 +64,7 @@ export function createWorld(input: CreateWorldInput): LiveWorld {
   const teamSpans = planTeamSpans(seed, built.teams, built.competitions, input.foundingCurves ?? {}, setup.firstSeasonYear, careerStartYear);
   for (const s of lost.spans) teamSpans.set(s.teamId, { teamId: s.teamId, founded: s.founded, folded: s.folded });
   const dayOne = new Set([...teamSpans.values()].filter((s) => s.founded <= setup.firstSeasonYear).map((s) => s.teamId));
-  const fOpts = { teamIds: dayOne };
+  const fOpts = { teamIds: dayOne, ...(input.hometown ? { hometown: input.hometown } : {}) };
   const founding = foundPeople(setup, seed, content, built, input.names, fOpts);
   const fProblems = foundingProblems(setup, content, built, founding, fOpts);
   if (fProblems.length > 0) throw new Error(`founding people are not legal on day one: ${fProblems.slice(0, 5).join('; ')}`);

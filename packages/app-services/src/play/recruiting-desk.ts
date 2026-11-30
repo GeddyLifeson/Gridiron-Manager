@@ -16,9 +16,10 @@
 // 'suggest') is filed here and answered by the AI head coach on the next recruiting day. The rule uses only
 // sourced facts, with no chance or weight: F-recruiting-area-0003 (the head coach assigns the areas, asking
 // coaches where they have recruited before) and F-recruiting-area-0007 (areas follow a coach's ties: his
-// hometown, where he played, where he coached). The world records only a coach's home region, so a move is
-// accepted when every piece lies in the home region of the assistant who would take it, and declined
-// otherwise ("no ties there"). A request for someone no longer on the area map is declined ("not on staff").
+// hometown, where he played, where he coached). A move is accepted when every piece lies in a region the
+// assistant who would take it has a tie to (world recruiting/ties.ts: home region, teams he played on, staffs
+// he served on), and declined otherwise ("no ties there"). A request for someone no longer on the area map is
+// declined ("not on staff").
 import { recruiting as rec } from '@gm/league';
 import type { recruiting as wrec } from '@gm/world';
 
@@ -36,7 +37,9 @@ export interface ActRecord {
 }
 
 /** Why the head coach answered a suggested area move as he did (RB-05). */
-export type AreaAnswerReason = 'home_ties' | 'no_ties' | 'not_on_staff';
+export type AreaAnswerReason = 'has_ties' | 'no_ties' | 'not_on_staff';
+/** A coach's tie to a region (fact F-recruiting-area-0007). */
+export type AreaTieKind = 'home' | 'played' | 'coached';
 
 /** A suggested area move in the head coach's inbox (RB-05). */
 export interface AreaRequestRow {
@@ -51,6 +54,8 @@ export interface AreaRequestRow {
   answeredDay: number | null;
   /** Who answered: the head coach on that recruiting day. */
   answeredBy: number | null;
+  /** On an accepted move, the kinds of tie that covered its pieces (absent in saves made before ties were counted). */
+  ties?: AreaTieKind[];
 }
 
 export interface RecruitingDeskSave {
@@ -126,18 +131,33 @@ export class RecruitingDesk {
 
   /** The head coach answers the suggested area moves filed since his last recruiting day (RB-05). */
   private answerAreaRequests(teamId: number, prog: rec.ProgramInfo, d: wrec.UserRecruitingDay): void {
-    const homeOf = d.ctx.programs.homeRegionOf;
+    const facts = d.ctx.programs;
+    const tiesOf = (staffId: number): readonly { readonly region: string; readonly kind: AreaTieKind }[] => {
+      if (facts.tieRegionsOf) return facts.tieRegionsOf(staffId);
+      const home = facts.homeRegionOf?.(staffId);
+      return home ? [{ region: home, kind: 'home' }] : [];
+    };
     for (const r of this.inbox) {
       if (r.answer !== 'pending' || r.teamId !== teamId) continue;
       const map = d.state.areas?.[teamId];
       let reason: AreaAnswerReason;
+      const used = new Set<AreaTieKind>();
       if (!map || map[r.toStaffId] === undefined) reason = 'not_on_staff';
       else {
-        const home = homeOf ? homeOf(r.toStaffId) : undefined;
-        reason = home !== undefined && r.pieces.every((k) => rec.parsePiece(k).region === home) ? 'home_ties' : 'no_ties';
+        const ties = tiesOf(r.toStaffId);
+        const covered = r.pieces.every((k) => {
+          const region = rec.parsePiece(k).region;
+          const hit = ties.filter((t) => t.region === region);
+          for (const t of hit) used.add(t.kind);
+          return hit.length > 0;
+        });
+        reason = covered ? 'has_ties' : 'no_ties';
       }
-      if (reason === 'home_ties') rec.assignPieces(d.state, teamId, r.toStaffId, r.pieces);
-      r.answer = reason === 'home_ties' ? 'accepted' : 'declined';
+      if (reason === 'has_ties') {
+        rec.assignPieces(d.state, teamId, r.toStaffId, r.pieces);
+        r.ties = (['home', 'played', 'coached'] as const).filter((k) => used.has(k));
+      }
+      r.answer = reason === 'has_ties' ? 'accepted' : 'declined';
       r.reason = reason;
       r.answeredDay = d.day;
       r.answeredBy = prog.headCoachId;

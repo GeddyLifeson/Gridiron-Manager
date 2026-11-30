@@ -65,13 +65,27 @@ export interface MarketRules {
 
 const TENDER_LEVELS = ['rofr', 'original_round', 'second_round', 'first_round', 'first_round_waived'] as const;
 
-export function marketRules(rules: RuleSet, leagueYear: number): MarketRules {
+const TENDER_KEY = /^fa\.rfa_tender_(\d+)_rofr$/;
+
+/**
+ * C8.1.1, CBA Art. 9 s.2(b)(iv): from the 2023 League Year the qualifying-offer amounts rise each year by the
+ * percentage increase in the Salary Cap. A year with no table of its own takes the nearest year that has one,
+ * scaled by `capRatio(tableYear)` (the cap in `leagueYear` over the cap in that year); without it, unscaled.
+ */
+export function marketRules(rules: RuleSet, leagueYear: number, capRatio?: (tableYear: number) => number): MarketRules {
   const look = marketLookup(rules);
   const n = (key: string): number | null => look(key) ?? null;
   const ufa = n('fa.ufa_min_accrued'), rfa = n('fa.rfa_accrued'), erfa = n('fa.erfa_below_accrued');
-  const tenderCents = TENDER_LEVELS.map((lv) => n(`fa.rfa_tender_${leagueYear}_${lv}`));
+  const tableOf = (y: number) => TENDER_LEVELS.map((lv) => n(`fa.rfa_tender_${y}_${lv}`));
+  let tenderCents = tableOf(leagueYear);
+  let scale = 1;
+  if (!tenderCents.every((v) => v !== null)) {
+    const years = rules.keys().map((k) => TENDER_KEY.exec(k)).filter((m): m is RegExpExecArray => m !== null).map((m) => Number(m[1]))
+      .filter((y) => tableOf(y).every((v) => v !== null)).sort((a, b) => Math.abs(a - leagueYear) - Math.abs(b - leagueYear) || b - a);
+    if (years.length > 0) { tenderCents = tableOf(years[0]!); scale = capRatio ? capRatio(years[0]!) : 1; }
+  }
   const tenders = tenderCents.every((v) => v !== null)
-    ? Object.fromEntries(TENDER_LEVELS.map((lv, i) => [lv, Math.round(tenderCents[i]! * CENTS_PER_USD)])) as MarketRules['tenders']
+    ? Object.fromEntries(TENDER_LEVELS.map((lv, i) => [lv, Math.round(tenderCents[i]! * scale * CENTS_PER_USD)])) as MarketRules['tenders']
     : null;
   return {
     leagueYear,

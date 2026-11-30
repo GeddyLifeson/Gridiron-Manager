@@ -94,6 +94,7 @@ export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHo
       recordTask: (taskId, items) => { if (sit.recordTask(taskId, items).ok) redraw?.(); },
       work: (taskId) => sit.work(taskId),
       handIn: (taskId, answers) => { if (sit.handIn(taskId, answers).ok) redraw?.(); },
+      nameStaff: (ids) => { if (sit.nameStaff(ids).ok) redraw?.(); },
     };
   }
   return out.hire || out.sit ? { interviews: out } : {};
@@ -101,12 +102,17 @@ export function interviewSources(hosts: { readonly hire?: interviewRoom.HiringHo
 
 /**
  * The job market's buttons over the world's held chairs: apply (`market.apply`, target the opening's chair) and,
- * while his first-job hunt runs, wait a week for the panels' answers (`market.wait`).
+ * while his first-job hunt runs, wait a week for the panels' answers (`market.wait`); and the finance screen's
+ * answer to an old employer's lump-sum offer (`finance.answer_offer`, value accept or decline).
  */
-export function applyIntent(sit: interviewRoom.SitHost, redraw?: () => void, hunt?: { readonly wait: () => void }): NonNullable<NonNullable<RouteSources['career']>['onIntent']> {
+export function applyIntent(
+  sit: interviewRoom.SitHost | null, redraw?: () => void, hunt?: { readonly wait: () => void }, host?: careerScreens.CareerHost,
+): NonNullable<NonNullable<RouteSources['career']>['onIntent']> {
   return (_p, i) => {
     if (i.command === 'market.wait') { hunt?.wait(); return; }
-    if (i.command !== 'market.apply' || typeof i.target !== 'number') return;
-    if (sit.apply(i.target).ok) redraw?.();
+    if (i.command === 'market.apply' && typeof i.target === 'number' && sit) { if (sit.apply(i.target).ok) redraw?.(); return; }
+    if (i.command === 'finance.answer_offer' && typeof i.target === 'string' && host && (i.value === 'accept' || i.value === 'decline')) {
+      if (host.answerFinanceOffer(i.target, i.value === 'accept').ok) redraw?.();
+    }
   };
 }

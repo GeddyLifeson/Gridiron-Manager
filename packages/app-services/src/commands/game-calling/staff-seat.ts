@@ -132,10 +132,13 @@ export function chartCallerStaff(decider: Decider, lineup: LineupFor, adviser?: 
 }
 
 /** PLACEHOLDER staff ids for a seat team until hired staffs reach the game (the user is the head coach). */
-export function placeholderStaffIds(teamId: number): { headCoach: number; offense: number; defense: number; specialTeams: number; assistant: number; analyst: number } {
+export function placeholderStaffIds(teamId: number): StaffIds {
   const base = 9_000_000 + teamId * 10;
   return { headCoach: base + 1, offense: base + 2, defense: base + 3, specialTeams: base + 4, assistant: base + 5, analyst: base + 6 };
 }
+
+/** The person in each slot of a seat team's game-day chart. */
+export interface StaffIds { readonly headCoach: number; readonly offense: number; readonly defense: number; readonly specialTeams: number; readonly assistant: number; readonly analyst: number }
 
 const MID_FACETS: staff.StaffFacets = { candor: 50, ego: 50, workHabits: 50, loyalty: 50, riskTolerance: 50, ruleRespectZ: 0 };
 
@@ -146,8 +149,10 @@ const MID_FACETS: staff.StaffFacets = { candor: 50, ego: 50, workHabits: 50, loy
  * the season seed (hidden parameters, E9.5.2), so the same season gives the same staff. Facets sit at the middle until
  * hired staffs with their people records reach the game.
  */
-export function placeholderStaffChart(o: { readonly teamId: number; readonly level: 'pro' | 'college'; readonly seed: WorldSeed }): staff.StaffChart {
-  const id = placeholderStaffIds(o.teamId);
+export function placeholderStaffChart(o: { readonly teamId: number; readonly level: 'pro' | 'college'; readonly seed: WorldSeed; readonly ids?: Partial<StaffIds> }): staff.StaffChart {
+  // A live world's staff fills the slots it has (the club's job rows, `seatStaffIdsOf`), so the console names the
+  // real coordinators and the game record goes to the user's own person; a slot it lacks keeps the placeholder id.
+  const id: StaffIds = { ...placeholderStaffIds(o.teamId), ...o.ids };
   const member = (personId: number, role: coachProfile.CoachRole, seat: staff.Seat): staff.StaffMember => ({
     personId, facets: MID_FACETS, seat, available: true, imported: false,
     profile: coachProfile.generateCoachProfile(
@@ -155,13 +160,15 @@ export function placeholderStaffChart(o: { readonly teamId: number; readonly lev
       stream(o.seed, 'coachAI', ['placeholder_staff', o.teamId, personId]),
     ),
   });
+  // One member per person: a coach who holds two slots (a head coach who calls the offense) sits on the chart once.
+  const members = [
+    member(id.offense, 'offensiveCoordinator', 'booth'), member(id.defense, 'defensiveCoordinator', 'sideline'),
+    member(id.specialTeams, 'specialTeamsCoordinator', 'sideline'), member(id.assistant, 'positionCoach', 'sideline'),
+    member(id.analyst, 'positionCoach', 'booth'),
+  ].filter((m, i, all) => m.personId !== id.headCoach && all.findIndex((x) => x.personId === m.personId) === i);
   return {
     headCoachId: id.headCoach, userId: id.headCoach,
-    members: [
-      member(id.offense, 'offensiveCoordinator', 'booth'), member(id.defense, 'defensiveCoordinator', 'sideline'),
-      member(id.specialTeams, 'specialTeamsCoordinator', 'sideline'), member(id.assistant, 'positionCoach', 'sideline'),
-      member(id.analyst, 'positionCoach', 'booth'),
-    ],
+    members,
     assignments: {
       [staff.DUTY.callOffense]: { holderId: id.offense, autonomy: 'decides' },
       [staff.DUTY.callDefense]: { holderId: id.defense, autonomy: 'decides' },

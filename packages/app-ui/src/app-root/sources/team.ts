@@ -7,7 +7,7 @@
 // Cap sheet (pro): the world's player contracts through play.seatCapView. Staff job ids read as catalogue titles through the host's text lookup.
 // Depth chart: the standard units and the staff's opening chart over the world roster, saved in the world (play team-depth).
 // Roster moves, the practice planner and the recruiting board read the career year's desks (team-moves.ts).
-// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Not fed: health (no screen route).
+// The draft room and free agency take the user's offseason lists in the window (offseason.ts). Health, the player designer and the coaching school: people-tools.ts.
 // Also bound here, from the same seat: the glossary and the decision log (review.ts). The settings screen is fed by
 // the career root from the app's settings store (settings.ts).
 import { people as peopleModels, play, type observer } from '@gm/app-services';
@@ -25,8 +25,9 @@ import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
 import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
 import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
+import { peopleToolSources, type PeopleToolSources } from './people-tools.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources & Partial<PeopleToolSources>;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -58,6 +59,7 @@ export function peopleHostFor(seat: SeatWorld, onChange?: () => void): PeopleHos
     dispatch: (i) => {
       if (i.kind === 'ownerAnswer') play.answerOwnerItem(seat.world, i.itemId, i.answer as Parameters<typeof play.answerOwnerItem>[2]);
       else if (i.kind === 'ownerRespond') play.respondToOwner(seat.world, i.response as Parameters<typeof play.respondToOwner>[1]);
+      else if (i.kind === 'ownerAsk') play.askOwner(seat.world, i.item as Parameters<typeof play.askOwner>[1]);
     },
     ...roomHostFor(seat, onChange),
   };
@@ -74,7 +76,14 @@ function officeOf(seat: SeatWorld): UiOwnerOffice | null {
   };
   return {
     bossName: name(v.bossPersonId) ?? '', bossKind: v.bossKind, cadence: v.cadence, nextMeetingWeek: v.nextMeetingWeek, standing: v.standing,
-    meeting: v.meeting ? { id: v.meeting.id, items: v.meeting.items.map((it) => ({ itemId: it.itemId, kind: it.kind, gameId: it.gameId, answer: it.answer })) } : null,
+    meeting: v.meeting ? {
+      id: v.meeting.id, review: v.meeting.review, ask: v.meeting.ask ? { item: v.meeting.ask.item, outcome: v.meeting.ask.outcome, reason: v.meeting.ask.reason } : null,
+      items: v.meeting.items.map((it) => ({ itemId: it.itemId, kind: it.kind, gameId: it.gameId, answer: it.answer })),
+    } : null,
+    asks: v.asks.map((a) => ({ item: a.item, costUsd: a.costCents === null ? null : a.costCents / 100, available: a.available, band: a.band })),
+    unreturnedGrants: v.unreturnedGrants,
+    promises: v.promises.map((x) => ({ id: x.id, kind: x.kind, subjectName: name(x.subjectPersonId), status: x.status })),
+    seasonRequests: v.seasonRequests.map((h) => ({ kind: h.kind, key: h.key })),
     request: v.request ? { id: v.request.id, kind: v.request.kind, subjectName: name(v.request.subjectPersonId) } : null,
     answers: v.answers, responses: v.responses, learned: v.learned.map((l) => l.text),
     history: v.history.map((h) => ({ kind: h.kind, key: h.key, because: h.because })),
@@ -117,10 +126,12 @@ export function peopleWorkHostFor(seat: SeatWorld, onChange?: () => void): Peopl
       if (i.kind === 'preset') play.saveSeatDelegation(...args, { preset: i.preset });
       else if (i.kind === 'saveDelegation') play.saveSeatDelegation(...args, { assignments: i.assignments as never });
       else if (i.kind === 'say' && year) {
-        const req = play.talkRequestOf(i.personId, i.responseId);
+        const req = play.talkRequestOf(i.personId, i.responseId, i.size);
         try { line = req ? play.talkOutcomeText(year.talkTo(req)) : 'That answer is not one you can give.'; } catch (e) { line = refusal(e); }
       } else if (i.kind === 'answerDemotion' && year) {
         try { year.answerDemotion(i.playerId, i.choice); line = `Done: ${play.roomText(`demotion.${i.choice}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }
+      } else if (i.kind === 'raiseInMeeting' && year) {
+        try { year.raiseInRosterMeeting(i.personId, i.predicted as never); line = `Raised in the roster meeting as ${play.roomText(`roster.role.${i.predicted}`).toLowerCase()}.`; } catch (e) { line = refusal(e); }
       } else return;
       onChange?.();
     },
@@ -185,7 +196,7 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     s = seat ? {
       people: peopleHostFor(seat, onChange), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(cutdown ? { cutdown } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
       ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
-      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat),
+      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat), ...peopleToolSources(seat, onChange),
     } : {};
     made.set(port, s);
   }

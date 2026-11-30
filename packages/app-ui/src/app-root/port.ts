@@ -91,6 +91,12 @@ export interface CareerPort {
    * team focus with the room's own scoring (locker room). Absent where the career has no world.
    */
   frameTalk?(session: GameSession, when: 'pregame' | 'halftime', theme: string): void;
+  /**
+   * The real inputs of the open game's frame at the head chair: the stakes (C3) and the room's talk inputs (expectation
+   * from the two records, young share, credibility, repeats, Victory Mondays granted). Null below head coach (the
+   * boss's talks) or where the career has no world; the frame then uses its neutral values.
+   */
+  frameContext?(session: GameSession): { readonly stakes: 'low' | 'normal' | 'high'; readonly context: gameFrame.FrameTalkContext } | null;
   /** The staff coaches the seat's game (K6); the season moves on. */
   delegateGame(onProgress?: OnWeekProgress): void | Promise<void>;
   /**
@@ -113,7 +119,7 @@ export interface CareerPort {
    */
   routeSources?(redraw: () => void): RouteSources;
   /** Player and team names for the play log (observed names only). */
-  names(session: GameSession): { playerName(id: number): string; teamName(side: 0 | 1): string };
+  names(session: GameSession): { playerName(id: number): string; teamName(side: 0 | 1): string; staffName?(personId: number): string | null };
   /** Route sources of the hubs (app-root/sources), fed from the running season; none for a scripted season. */
   sources?(): Partial<RouteSources>;
   /** Calls `redraw` whenever a hub's state changes outside the season (an edit on a football screen); returns the unsubscribe. */

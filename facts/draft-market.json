@@ -560,6 +560,166 @@
           "reason": "First load: tag counts by year from three groups"
         }
       ]
+    },
+    {
+      "id": "F-dmkt-0015",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Restricted free agents tendered league-wide per league year: 2019 34, 2020 33 (1 first-round, 16 second-round, 16 lowest), 2021 26, 2023 13. Mean of the four stated years: 26.5 a year across 32 clubs; the count falls through the 2020s.",
+      "value": 26.5,
+      "unit": "RFA tenders per year",
+      "validFor": "2019-2023",
+      "usedBy": [],
+      "sources": [
+        {
+          "citation": "NBC Sports ProFootballTalk, 2019-03-13 'Thirty-four restricted free agents tendered contracts across league'; 2021-03-17 'Darious Williams only one of 26 RFAs ...'; 2023-03-15 'NFL has 13 restricted free agents whose teams can match any offer'",
+          "locator": "2019: \"thirty-four players on 21 different teams were tendered contracts\"; 2021: \"list of 26 restricted free agents who received qualifying offers\"; 2023: \"13 players became restricted free agents today\"",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc-pft",
+          "primary": false
+        },
+        {
+          "citation": "Sports Illustrated, 2020-03-19 NFL free agency numbers (si.com Ravens site)",
+          "locator": "\"Of the 33 tendered RFAs, one ... received the highest tender\"; \"Sixteen received second-round tenders\"",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "si",
+          "primary": false
+        }
+      ],
+      "notes": "Each year has one publisher except 2019 (Pro Football Rumors 2019-03-27: \"more than 30\"). Floors tallied by name from Pro Football Rumors daily tender posts (days missing, so true counts are higher): 2022 19, 2024 11, 2025 11, 2026 7. Pro Football Rumors 2015 30 signed, 2016 nearly 40, 2017 more than 40, 2018 more than 30. Calibration target for AI clubs' RFA tenders (turnover keepTerms). Research file: /mnt/project-files/plans/research/ai-keep-tender-counts-2026-11-29.md (quotes, URLs, article dates).",
+      "status": "2 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "First load: league-wide counts from news reports"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0016",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Restricted free agent offer sheets signed per league year: 2012 0, 2013 1, 2014 at least 1, 2015 2, 2016 4, 2017 3, 2018 2, 2019 1, 2020 0; none found 2021-2026. Of the 16 sheets 2013-2019, 6 were matched. Mean 2012-2020: 1.6 a year.",
+      "value": 1.6,
+      "unit": "offer sheets per year",
+      "validFor": "2012-2020",
+      "usedBy": [],
+      "sources": [
+        {
+          "citation": "Pro Football Rumors, yearly RFA check-in posts 2015-2019 and offer sheet items",
+          "locator": "2015 George Johnson (TB, DET did not match), Sean Richardson (OAK, GB matched); 2016 C.J. Anderson, Josh Hill, Chris Hogan, Benson Mayowa; 2017 Garry Gilliam, Mike Gillislee, Ryan Groy; 2018 Xavier Williams, Cameron Meredith; 2019 Malcolm Brown (DET, LAR matched)",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "pfr",
+          "primary": false
+        },
+        {
+          "citation": "NBC Sports ProFootballTalk, 2012-04-20 and 2013-04-20 RFA deadline items",
+          "locator": "2012: no offer sheets the day before the deadline; 2013: Emmanuel Sanders (NE offer, PIT matched) the only sheet",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "nbc-pft",
+          "primary": false
+        }
+      ],
+      "notes": "2020 zero also stated by ESPN and Larry Brown Sports (quoting Ian Rapoport). 2013 also SI 2013-04-14. 2018 Kyle Fuller was a transition-tag offer sheet, not an RFA, so not counted. 2021-2026: no sheets found, but no page states a league-wide zero. Calibration target for AI offer sheets (OS-01, OS-04). Research file: /mnt/project-files/plans/research/ai-keep-tender-counts-2026-11-29.md (quotes, URLs, article dates).",
+      "status": "2 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "2 of 3",
+          "reason": "First load: league-wide counts from news reports"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0017",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Exclusive-rights free agents tendered league-wide per league year, lower bounds tallied by name from daily tender posts: 2022 at least 36, 2025 at least 38, 2026 at least 34.",
+      "value": 36,
+      "unit": "ERFA tenders per year (lower bound)",
+      "validFor": "2022-2026",
+      "usedBy": [],
+      "sources": [
+        {
+          "citation": "Pro Football Rumors, daily 'RFA/ERFA Tender Decisions' posts, March 2022, 2025 and 2026",
+          "locator": "e.g. 2026-03-05 \"ERFAs Tendered: Buccaneers: LS Evan Deckers; Cowboys: CB Josh Butler; ...\"",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "pfr",
+          "primary": false
+        }
+      ],
+      "notes": "Some daily posts could not be fetched, so true counts are higher; no publisher found gives a league-wide ERFA count. Calibration target for AI ERFA tenders (order of magnitude). Research file: /mnt/project-files/plans/research/ai-keep-tender-counts-2026-11-29.md (quotes, URLs, article dates).",
+      "status": "1 of 3",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "1 of 3",
+          "reason": "First load: league-wide counts from news reports"
+        }
+      ]
+    },
+    {
+      "id": "F-dmkt-0018",
+      "level": "pro",
+      "domain": "league-rule",
+      "statement": "Clubs use the franchise tag on a pending unrestricted free agent when they have not reached a long-term contract with him before the tag window closes; a tagged player may still sign a multiyear deal until July 15, or plays the year on the tag.",
+      "value": 1,
+      "unit": "rule",
+      "validFor": "2020-2026",
+      "sources": [
+        {
+          "citation": "2020 NFL-NFLPA Collective Bargaining Agreement (full text)",
+          "locator": "Article 10 Section 2 (text copy cba_2020.txt, lines 3297 and 3418)",
+          "dateRead": "2026-11-29",
+          "howRead": "primary text",
+          "independenceGroup": "nfl-nflpa-cba-2020",
+          "primary": true,
+          "quote": "July 15 of the League Year"
+        },
+        {
+          "citation": "Pro Football Network, What Is the NFL Franchise Tag, and How Does It Work? (https://www.profootballnetwork.com/nfl-franchise-tag-how-it-works/), 2025-02-17",
+          "locator": "How Does the NFL Franchise Tag Work?",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "pro-football-network",
+          "primary": false,
+          "quote": "The franchise tender is often used when a club cannot finalize a long-term contract extension"
+        },
+        {
+          "citation": "Sports Illustrated, Explaining the franchise tag and how it works (https://www.si.com/nfl/explaining-franchise-tag-how-it-works), 2025-03-11",
+          "locator": "Body",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "sports-illustrated",
+          "primary": false,
+          "quote": "If reaching an agreement isn't so easy, however, teams can opt to use the franchise tag in order to keep the player."
+        },
+        {
+          "citation": "Fox Business, What is the NFL's franchise tag? (https://www.foxbusiness.com/sports/nfl-franchise-transition-tag-explained), 2020-07-07",
+          "locator": "Dak Prescott example",
+          "dateRead": "2026-11-29",
+          "howRead": "secondary summary",
+          "independenceGroup": "fox-business",
+          "primary": false,
+          "quote": "after talks on a long-term extension failed to yield an agreement"
+        }
+      ],
+      "usedBy": [],
+      "notes": "The mechanism behind AK-10 (world turnover keepTerms): an AI club tags a player whose long-term talks failed (his market line tops the club's multi-year walk-away number) when its one-year walk-away number covers the tag. A Colts.com explainer (2024-02-20) read the same session states only the July 15 extension deadline, not the fallback. Web quotes as returned by the cloud web fetch on 2026-11-29 (page text not saved locally).",
+      "status": "Verified",
+      "statusHistory": [
+        {
+          "date": "2026-11-29",
+          "status": "Verified",
+          "reason": "First load: CBA primary text plus three secondary groups"
+        }
+      ]
     }
   ]
 }

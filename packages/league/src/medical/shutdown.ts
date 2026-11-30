@@ -4,6 +4,7 @@
 import { possible, type RandomStream } from '@gm/schema';
 import { P } from './params.ts';
 import { surgeryOption } from './catalogue.ts';
+import type { MedicalCase } from './types.ts';
 
 export interface ShutdownOption {
   readonly path: 'non_operative' | 'operative';
@@ -64,4 +65,24 @@ export function choosesSurgery(p: PlayerSituation, coachAsks: 'play' | 'surgery'
     + coach
     + P('choiceNoise') * s.normal();
   return lean > 0;
+}
+
+/**
+ * The operative path taken on `today` (D11.6.3): the case's hidden recovery now ends on the surgery return day
+ * (the row's operative months from today), any pending setback is dropped (the structure is repaired), and the
+ * physician's state goes back to not cleared until the new date. Null for a row that is not `surgery_optional`,
+ * a case already operated on, or a case no longer active.
+ */
+export function operateCase(c: MedicalCase, today: number): MedicalCase | null {
+  const s = surgeryOption(c.typeId);
+  if (!s || c.status !== 'active' || c.surgeryDay !== undefined) return null;
+  const daysToReturn = surgeryReturnDay(today, s.operativeMonths) - today;
+  return {
+    ...c,
+    surgeryDay: today,
+    truth: { ...c.truth, totalDays: c.truth.progressDays + daysToReturn, setbackAt: null, setbackApplied: false, setbackDays: 0 },
+    shown: { ...c.shown, state: 'not_cleared', limits: null },
+    clearedDay: null,
+    earlyReturn: false,
+  };
 }

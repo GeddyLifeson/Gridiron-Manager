@@ -28,7 +28,8 @@ export interface OpenContext {
 export function openCase(ev: InjuryEvent, ctx: OpenContext, streams: StreamFor): MedicalCase | null {
   const r = row(ctx.catalogue, ev.typeId);
   const s = streams(['medical', ev.injuryId, 'open']);
-  const drawn = drawRecoveryDays(r, ev.grade, s);
+  const fromRow = drawRecoveryDays(r, ev.grade, s);
+  const drawn = ev.recoveryDays ?? fromRow;
   const concussion = isConcussion(ev.typeId);
   const symptomDays = drawSymptomDays(ctx.priorConcussionDays, ev.day, s);
   if (drawn === 0 && !concussion) return null;
