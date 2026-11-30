@@ -282,7 +282,7 @@ function marketDay(p: Pass, c: PortalCycle, day: number): void {
       if (ahead < depthToSign * starters(group)) wanted.push({ id: e.personId, grade });
     }
     wanted.sort((a, b) => b.grade - a.grade || a.id - b.id);
-    for (const w of wanted.slice(0, Math.min(r, param('market.offersPerWeek')))) offers.set(w.id, [...(offers.get(w.id) ?? []), t]);
+    for (const w of wanted.slice(0, Math.min(r, param('market.offersPerWeek')))) { const a = offers.get(w.id); if (a) a.push(t); else offers.set(w.id, [t]); }
   }
   const order = market.filter((e) => offers.has(e.personId)).sort((a, b) => g.publicGrade(b.personId) - g.publicGrade(a.personId) || a.personId - b.personId);
   for (const e of order) {
