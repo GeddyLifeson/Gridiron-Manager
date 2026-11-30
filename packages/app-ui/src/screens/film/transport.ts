@@ -12,6 +12,8 @@ export type MarkerKind = 'snap' | 'contact' | 'throw' | 'catch' | 'whistle';
 export interface Marker { readonly kind: MarkerKind; readonly tick: number }
 
 const ENGAGED = FILM_MOVE_MODES.indexOf('engaged');
+/** Seconds of the set teams shown before the snap when a play opens (design value, ASSUMPTION). */
+export const FILM_OPEN_LEAD_S = 1;
 
 /**
  * Jump markers (N1.1.1): snap, first contact at the line (first engaged move mode after the snap, read
@@ -81,6 +83,13 @@ export class FilmTransport {
   /** One tick at a time; pauses. Forward N then back N returns to the same frame (O2.6.1 acceptance). */
   step(ticks: number): void { this.running = false; this.cursor = clamp(Math.round(this.cursor) + ticks, this.first, this.last); }
   seek(tick: number): void { this.cursor = clamp(tick, this.first, this.last); }
+  /**
+   * Where a play opens on film: the teams set at the line, a moment before the snap. The engine starts each unit
+   * in a stand-in huddle (a row of eleven, engine-core setup.huddleDepthYd) and walks it to its alignment, which
+   * read on film as players stacked in one column (Marlon, 2026-11-30). Coaches' film opens with the teams set.
+   * The walk-up is still there: step back, or drag the timeline. Lead ASSUMPTION (A5.2.1), design value.
+   */
+  get openTick(): number { return clamp(this.snapTick - Math.round(FILM_OPEN_LEAD_S * this.ticksPerSecond), this.first, this.last); }
   /** `R` (O2.6.1). */
   rewind(): void { this.running = false; this.cursor = clamp(this.snapTick, this.first, this.last); }
 

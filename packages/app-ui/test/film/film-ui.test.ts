@@ -20,6 +20,13 @@ describe('film transport (O2.6.1)', () => {
     for (let i = 0; i < 7; i++) t.step(-1);
     expect(t.tick).toBe(start);
   });
+  it('opens a play with the teams set, a moment before the snap, never before the first tick', () => {
+    const t = new FilmTransport(frames, play.ticksPerSecond, play.events);
+    const snap = play.events.find((e) => e.kind === 'snap')?.tick ?? t.first;
+    expect(t.openTick).toBeLessThanOrEqual(snap);
+    expect(t.openTick).toBeGreaterThanOrEqual(t.first);
+    expect(t.openTick).toBe(Math.max(t.first, snap - Math.round(play.ticksPerSecond)));
+  });
   it('offers four speeds on keys 1 to 4 and refuses others', () => {
     const t = new FilmTransport(frames, play.ticksPerSecond, play.events);
     expect(FILM_SPEEDS).toEqual([0.25, 0.5, 1, 2]);
