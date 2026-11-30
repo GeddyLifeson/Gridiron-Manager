@@ -177,8 +177,13 @@ const ROWS = [
   ['hold.decayPerZ', 0, 0, 1, 'ratio/z', 'assumption', 'J7.3.2', HOLD],
   ['hold.multMin', 0.25, 0.25, 0.25, 'ratio', 'assumption', 'J7.3.2', STRUCT],
   ['hold.multMax', 2, 2, 2, 'ratio', 'assumption', 'J7.3.2', STRUCT],
-  // 0.14: 192 games at 50 v 50 with habits 60 v 40 gave 7.8 v 5.5% sacks at 0.12 (1.15 pts per z); 0.14 is about 1.4.
-  ['hold.throwAwayPerZEp', 0.14, 0, 0.3, 'EP/z', 'assumption', 'J7.4.2', HOLD],
+  // 0.12: 192 games at 50 v 50 with habits 60 v 40 gave 7.8 v 5.5% sacks (1.15 pts per z). On world a1 (1088 games) 0.14
+  // put club offense sack spread at 1.63 against real team 1.38 (from 0.55 with no habit); 0.12 sizes it to about 1.38.
+  // Side effect: a holder completes more (fewer throwaways), +1.5 cmp pts per z against about +0.75 implied by real data
+  // (passer cov of sack rate and CPOE net of quality, qb_sack_quality.py): completion spread rises 2.85 -> about 3.7
+  // (real raw 2.76). Flagged; an outlet-value lever (0.15 EP/z) and a slower threshold fall (hold.decayPerZ) did not
+  // help (the second even made holders throw shorter).
+  ['hold.throwAwayPerZEp', 0.12, 0, 0.3, 'EP/z', 'assumption', 'J7.4.2', HOLD],
   ['risk.pressureWindowS', 1.0, 0.5, 1.5, 's', 'bible', 'J7.3.2', RATES],
   ['risk.intCeiling', 0.25, 0.1, 0.4, 'probability', 'bible', 'J7.3.2', RATES],
   ['risk.intCeilingTrailing', 0.40, 0.25, 0.6, 'probability', 'bible', 'J7.3.2', RATES],
