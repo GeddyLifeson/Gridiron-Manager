@@ -301,6 +301,9 @@ const ROWS = [
 
   // J7.6.2 accuracy
   ['acc.sdShortYd', 0.6, 0.3, 1, 'yd', 'bible', 'J7.6.2', ACC],
+  // Depth shape inside the short band (margins.md section 31): the sd is sdShortYd x a ramp from shortNearMult at 3 yd or less to shortFarMult at 10 yd. 1 and 1 is the flat bible band; 0.7 and 1.8 fit completion at 1-5 and 6-10 yd (real .743, .628) with 480 games.
+  ['acc.shortNearMult', 0.7, 0.5, 1.5, 'ratio', 'assumption', 'J7.6.2', ACC],
+  ['acc.shortFarMult', 1.8, 0.8, 2.5, 'ratio', 'assumption', 'J7.6.2', ACC],
   ['acc.sdMidYd', 1.0, 0.6, 1.5, 'yd', 'bible', 'J7.6.2', ACC],
   // The bible's 1.8. It was raised to 2.6 while the catch ignored the throw's miss (deep balls were almost never
   // uncatchable); with the miss held against the receiver's reach (judge.airReachPerYd) 1.8 gives the charted share.

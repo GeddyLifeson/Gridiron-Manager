@@ -400,7 +400,9 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
   // `own` scales his accuracy grades toward the league's (0): 1 for the throw itself, judge.ownAccShare when he prices one.
   function errorSd(airYd: number, pf: Platform, own = 1): number {
     const p = P!, band = depthBand(airYd, p);
-    return accuracySdYd(band, own * (band === 'deep' ? zAccDeep : band === 'intermediate' ? zAccMid : zAccShort), p) * platformMultiplier(pf, own * zMove, own * zUnderPressure, gustMult, p);
+    let ramp = 1;
+    if (band === 'short') { const f = airYd <= 3 ? 0 : airYd >= 10 ? 1 : (airYd - 3) / 7; ramp = p['acc.shortNearMult'] + (p['acc.shortFarMult'] - p['acc.shortNearMult']) * f; }
+    return ramp * accuracySdYd(band, own * (band === 'deep' ? zAccDeep : band === 'intermediate' ? zAccMid : zAccShort), p) * platformMultiplier(pf, own * zMove, own * zUnderPressure, gustMult, p);
   }
 
   // ---------------------------------------------------------------------------------------------------
