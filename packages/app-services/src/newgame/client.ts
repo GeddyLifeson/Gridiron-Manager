@@ -2,7 +2,7 @@
 // the browser runs it in a Web Worker (P2.1.2) and the screen talks to it by messages; tests and the
 // tools run the same handler in the calling thread. One protocol, so both paths cannot differ.
 import * as career from '@gm/career';
-import { loop } from '@gm/world';
+import { loop, turnover } from '@gm/world';
 import { FALLBACK_BAKED, type BakedHistory } from './baked.ts';
 import type { BindingOptions } from './binding.ts';
 import { worldLogInput } from './event-types.ts';
@@ -62,7 +62,7 @@ export function createHandler(post: (m: Message) => void, opts: HandlerOptions =
         const vacant = new Set(cw.vacantTeamIds);
         const nameOfTeam = (id: number) => w.teams.find((t) => t.id === id)?.identity.name ?? `team ${id}`;
         return {
-          teams: cw.teams.map((t) => ({ id: t.id, name: nameOfTeam(t.id), level: t.level, vacant: vacant.has(t.id) })).sort((a, b) => a.name.localeCompare(b.name)),
+          teams: cw.teams.filter((t) => turnover.seatableTeam(w, t.id)).map((t) => ({ id: t.id, name: nameOfTeam(t.id), level: t.level, vacant: vacant.has(t.id) })).sort((a, b) => a.name.localeCompare(b.name)),
           headCoaches: cw.headStints.filter((s) => (s.lastSeason ?? d.choice.careerStartYear) - s.firstSeason >= 1).map((s) => {
             const p = w.people.get(s.personId);
             return { personId: s.personId, name: p ? `${p.name.first} ${p.name.last}` : `person ${s.personId}`, team: nameOfTeam(s.teamId), firstSeason: s.firstSeason, lastSeason: s.lastSeason };
