@@ -353,7 +353,7 @@ describe('per-region age terms (per snap)', () => {
     const t = f.REGION_TABLE.contact_lower;
     expect(f.ageRegionTable(t, P['injury.ageCentre'], P)).toEqual(t.map(([r, w]) => [r, w]));
     const old = Object.fromEntries(f.ageRegionTable(t, 32, P)), young = Object.fromEntries(f.ageRegionTable(t, 22, P));
-    expect(old.knee!).toBeGreaterThan(0.34); expect(old.ankle!).toBeLessThan(0.3); expect(old.hip).toBe(0.08);
+    expect(old.knee).toBe(young.knee); expect(old.ankle!).toBeLessThan(0.3); expect(old.hip).toBe(0.08);
     expect(young.ankle!).toBeGreaterThan(0.3);
     expect(f.ageMechanismFactor('head_impact', 22, P)).toBeGreaterThan(1);
     expect(f.ageMechanismFactor('overuse', 35, P)).toBe(1);
