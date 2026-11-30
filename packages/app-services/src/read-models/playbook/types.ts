@@ -41,7 +41,7 @@ export interface PlaybookRow {
   readonly latestStartS: number | null;
 }
 
-export interface PlaybookFamily { readonly key: string; readonly plays: readonly string[]; /** Base plays with no linked complement (O3.3.1 family gaps). */ readonly gaps: readonly string[] }
+export interface PlaybookFamily { readonly key: string; /** The family in the book's words (concept and protection, run scheme, coverage). */ readonly word: string; readonly plays: readonly string[]; /** Base plays with no linked complement (O3.3.1 family gaps). */ readonly gaps: readonly string[] }
 
 export interface PlaybookWord {
   readonly partId: string;

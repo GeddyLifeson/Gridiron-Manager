@@ -5,7 +5,7 @@
     "awards.line.award": "{award}: finished {place} in the voting, {points} points",
     "awards.line.all_league": "All-league team at {slot}",
     "awards.line.all_star": "All-star selection at {slot}",
-    "awards.line.record": "Set the {recordId} record: {value} (old mark {previous})",
+    "awards.line.record": "New record, {recordId}: {value} (old mark {previous})",
     "awards.line.milestone": "Reached {value} career {statistic}",
     "awards.line.hall_nominated": "Nominated for the {hall}",
     "awards.line.hall_finalist": "Named a finalist for the {hall}",
@@ -168,6 +168,20 @@
     "cutdown": "roster cutdown",
     "college_top": "College top division",
     "college_second": "College second division",
-    "college_third": "College third division"
+    "college_third": "College third division",
+    "team_points_game": "points in a game (league)",
+    "team_points_game.team": "points in a game (club)",
+    "team_margin_game": "winning margin in a game (league)",
+    "team_margin_game.team": "winning margin in a game (club)",
+    "team_points_postseason_game": "points in a postseason game (league)",
+    "team_points_postseason_game.team": "points in a postseason game (club)",
+    "team_wins_season": "wins in a season (league)",
+    "team_wins_season.team": "wins in a season (club)",
+    "team_points_season": "points in a season (league)",
+    "team_points_season.team": "points in a season (club)",
+    "coach_wins_career": "career wins as head coach (league)",
+    "coach_wins_career.team": "career wins as head coach (club)",
+    "coach_titles_career": "career titles as head coach (league)",
+    "coach_titles_career.team": "career titles as head coach (club)"
   }
 }

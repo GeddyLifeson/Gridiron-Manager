@@ -27,6 +27,9 @@ export interface NewGameFlowProps {
 }
 
 const box: React.CSSProperties = { border: '1px solid var(--line)', borderRadius: 8, padding: 16, margin: '12px 0', background: 'var(--panel)' };
+/** A validation failure line in words: pool ids such as staff_pool:pos:general_manager become "general manager". */
+const failureWords = (f: string): string => f.replace(/\b[a-z_]+:[a-z_]+:([a-z_]+)/g, (_, x: string) => x).replace(/_/g, ' ');
+
 const row: React.CSSProperties = { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' };
 const STEPS: Step[] = ['coach', 'world', 'running', 'review', 'confirm'];
 
@@ -268,7 +271,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
         <div data-testid="ng-review">
           <p>{nt('review.lead', { code: review.worldCode, seed: review.seedHex, rerun: review.rerun })}</p>
           <p>{nt('review.span', { from: review.firstSeasonYear, to: review.careerStartYear - 1, n: review.seasonsRun })} {nt('review.people', review.people)}</p>
-          {review.failedTwice && <p role="alert">{nt('review.failed', { failures: review.validation.failures.join('; ') })}</p>}
+          {review.failedTwice && <p role="alert">{nt('review.failed', { failures: review.validation.failures.map(failureWords).join('; ') })}</p>}
           {review.unbound.length > 0 && <p style={{ color: 'var(--muted)' }}>{nt('review.unbound', { steps: review.unbound.map((u) => words(u.step)).join(', ') })}</p>}
           <div role="tablist" style={row}>
             {(['seasons', 'teams', 'coaches', 'hall', 'legends'] as const).map((t) => (

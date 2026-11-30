@@ -55,7 +55,7 @@ function rowOf(inp: PlaybookInput, play: pb.PlayEntry): PlaybookRow {
   const u = inp.usage(play.id);
   const rec = inp.records?.(play.id);
   return {
-    id: play.id, call: r.text, family: pb.familyKey(play), section: play.section.join('/'),
+    id: play.id, call: r.text, family: familyWord(inp, pb.familyKey(play)), section: play.section.join('/'),
     personnel: word(inp, play.parts.personnel), formation: word(inp, play.parts.formation ?? play.parts.front),
     concept: word(inp, play.parts.concept ?? play.parts.run ?? play.parts.coverage ?? play.parts.scheme),
     protection: word(inp, play.parts.protection ?? play.parts.pressure), tags: play.tags.map((t) => word(inp, t)),
@@ -65,6 +65,17 @@ function rowOf(inp: PlaybookInput, play: pb.PlayEntry): PlaybookRow {
   };
 }
 
+/** A family key (`concept:<id>|protection:<id>`, `run:<id>`, `play:<id>`) in the book's words. */
+function familyWord(inp: PlaybookInput, key: string): string {
+  return key.split('|').map((part) => {
+    const at = part.indexOf(':');
+    const kind = part.slice(0, at), id = part.slice(at + 1);
+    if (id === '-') return null;
+    if (kind === 'play') return inp.book.plays.has(id) ? pb.renderCall(inp.book, inp.words, inp.template, { playId: id, tags: [] }).text : word(inp, id);
+    return word(inp, id);
+  }).filter((x): x is string => !!x).join(', ');
+}
+
 function familyView(inp: PlaybookInput): PlaybookFamily[] {
   const links = inp.links ?? [];
   return pb.families(inp.book, inp.filter?.includeRetired ?? false)
@@ -72,7 +83,7 @@ function familyView(inp: PlaybookInput): PlaybookFamily[] {
     .map((f) => {
       const bases = f.plays.filter((id) => inp.book.plays.get(id)?.role === 'base');
       const gaps = bases.filter((id) => !links.some((l) => l.base === id && inp.book.plays.get(l.answer)?.role === 'complement'));
-      return { key: f.key, plays: [...f.plays], gaps };
+      return { key: f.key, word: familyWord(inp, f.key), plays: [...f.plays], gaps };
     });
 }
 

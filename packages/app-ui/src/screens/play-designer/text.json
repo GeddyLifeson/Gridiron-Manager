@@ -133,6 +133,22 @@
     "pd.bench.samples": "Sample runs to open in the viewer",
     "pd.bench.sample": "Run {n}",
     "pd.keys": "Keys: letter selects a player, Tab next, arrows move, Space on or off the line, Enter draws a route (Shift+Enter a motion), Ctrl+Z undo, Ctrl+M flip.",
-    "pd.msg.check": "Check {citation} ({leaf})"
+    "pd.msg.check": "Check {citation} ({leaf})",
+    "designer.structure.personnel": "The personnel group does not match the players drawn",
+    "designer.structure.missing_slot": "A position the personnel needs is not drawn",
+    "designer.structure.duplicate_slot": "A position is drawn twice",
+    "designer.structure.extra_slot": "A player is drawn that the personnel does not have",
+    "designer.eligibility.must_report": "This player must report as eligible to the referee",
+    "designer.timing.break_vs_eyes": "The route breaks when the quarterback is not looking there",
+    "designer.spacing.same_spot": "Two receivers end up in the same spot",
+    "designer.protection.unblocked": "A rusher comes free with no hot answer",
+    "designer.protection.long_drop": "The drop is long for this protection",
+    "designer.run.count": "More defenders in the box than blockers, with no answer",
+    "designer.tell.formation": "This formation gives the play away",
+    "designer.fit.personnel": "The player does not fit this assignment",
+    "designer.foul_risk.rpo_lineman": "A lineman may be downfield on the throw",
+    "designer.foul_risk.pick_depth": "The pick is past the depth officials allow",
+    "designer.cost.teaching_load": "Teaching load",
+    "designer.cost.call_length": "Words in the call"
   }
 }

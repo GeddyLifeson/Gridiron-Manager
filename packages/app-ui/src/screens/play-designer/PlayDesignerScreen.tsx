@@ -22,7 +22,7 @@ export const designerTextIds = (): string[] => Object.keys(STRINGS);
 /** A validator message's text: the designer's message key when the text file has it, else the code in words. */
 export function messageText(m: MessageView): string {
   const s = STRINGS[m.messageKey];
-  return s ?? m.code.replace(/_/g, ' ');
+  return s ?? m.code.replace(/[._]+/g, ' ');
 }
 
 const n1 = (x: number) => (Math.round(x * 10) / 10).toString();

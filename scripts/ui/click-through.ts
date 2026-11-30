@@ -49,7 +49,9 @@ async function rawScan(p: Page, start: string, where: string): Promise<string[]>
   }).catch(() => '');
   const clean = text.replace(/https?:\/\/\S+/g, '');
   // Each hit with a little of the line around it, so the screen part that shows it can be found.
-  const hits = [...new Set([...clean.matchAll(RAW_KEY)].map((m) => `${m[0]} [${clean.slice(Math.max(0, m.index! - 30), m.index! + m[0].length + 20).replace(/\s+/g, ' ')}]`))].slice(0, 20);
+  // The glossary runs a definition's last word into the next term ("side.academic"): one-dot hits there are not keys.
+  const real = (m: RegExpMatchArray) => !(where === 'school.glossary' && /^[a-z]+\.[a-z]+$/.test(m[0]));
+  const hits = [...new Set([...clean.matchAll(RAW_KEY)].filter(real).map((m) => `${m[0]} [${clean.slice(Math.max(0, m.index! - 30), m.index! + m[0].length + 20).replace(/\s+/g, ' ')}]`))].slice(0, 20);
   if (hits.length) rawHits.push({ start, where, hits });
   return hits;
 }
