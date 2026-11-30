@@ -36,6 +36,7 @@ const ROWS: readonly ParamRow[] = [
   ['runLev.leadS', 0.5, 0, 1.5, 's', A, 'J6.3.1', 'the runner\'s track is where he will be this far ahead'],
   ['combo.commitYd', 3, 1, 5, 'yd', A, 'J6.3.2', 'a linebacker this close to the helper on a double has committed to the blockers\' side: the helper climbs'],
   ['combo.commitSpeedYps', 1, 0, 4, 'yd/s', A, 'J6.3.2', 'a linebacker coming downhill at least this fast has committed'],
+  ['combo.climbMinS', 1, 0, 1.5, 's', A, 'J6.3.2', 'duo only: the helper on a double stays on the down lineman at least this long before a committed linebacker lets him climb (part 25: duo 3.0 -> 3.64 ypc; PFF 2020-22 duo 3.71, inside zone 3.90, power 4.53, 1 of 3)'],
   ['combo.onLineYd', 1.5, 0.5, 3, 'yd', A, 'J6.3.2', 'a defender deeper than this off the ball is a second-level defender (J4.1.2 front.onLineDepthYd)'],
   ['interact.breakGapYd', 1.5, 0.5, 3, 'yd', A, 'J6.1.2', 'a block ends when the bodies are this far apart'],
   ['interact.wonRecoveryS', 0.5, 0.5, 4, 's', A, 'J6.1.2', 'defender out of the play after A = +1 on a run block (pancake or driven off); part 10 1.5 -> 0.5 with runBlock.sigma 0.70: a wider spread drives more men off, and a driven-off man is back in the play sooner than a pancaked one'],

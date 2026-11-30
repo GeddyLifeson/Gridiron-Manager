@@ -92,6 +92,8 @@ export interface Interact {
    * blocker who takes a man while the passer holds the ball (play action) takes him in pass protection.
    */
   setProtection(binding: ProtectionBinding | null, passer: (() => number) | null): void;
+  /** Call after `setPlay`: true for an offensive slot whose run-block scheme is duo (J6.3.2 the double stays until the linebacker shows). */
+  setDuo(isDuo: ((slot: number) => boolean) | null): void;
   /** The football-lang block target of an offensive slot under the bound protection (`Ctx.blockTarget`). */
   blockTarget(world: TickWorld, slot: number): number;
 }
@@ -105,6 +107,7 @@ export function createInteract(): Interact {
   // Where each man stood at the snap, across the field: a puller blocks only once he is on his way (see tryOpen).
   const snapY = new Float64Array(SLOT_COUNT);
   let binding: ProtectionBinding | null = null, passer: (() => number) | null = null;
+  let duoOf: ((slot: number) => boolean) | null = null;
   // The designed run's hole across the field (play frame), or null: run-block leverage before the hand-off.
   let holeAt: number | null = null;
   // Per defender: 1 once an unblocked pressure was noted for him this play.
@@ -241,7 +244,7 @@ export function createInteract(): Interact {
     if (!pass && c.helperSlots.length > 0) {
       for (let k = c.helperSlots.length - 1; k >= 0; k--) {
         const h = c.helperSlots[k]!;
-        if (!lib.runBlock.comboShouldClimb(a, linebackerAtLevel(w, h, d, q))) continue;
+        if (!lib.runBlock.comboShouldClimb(a, ((duoOf === null || !duoOf(h)) || (w.tick - c.startedTick) * TICK_S >= q['combo.climbMinS']!) && linebackerAtLevel(w, h, d, q))) continue;
         if (pl.engagement[h] === i) pl.engagement[h] = -1;
         c.helperSlots.splice(k, 1);
         beaten[h * SLOT_COUNT + d] = 1;
@@ -491,8 +494,9 @@ export function createInteract(): Interact {
   return {
     stage, limit,
     slipping: (w, slot) => w.tick >= 0 && w.tick < freeUntil[slot]!,
-    setPlay(c, start, punt = false, hole) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; holeAt = hole ?? null; },
+    setPlay(c, start, punt = false, hole) { contests = c; startAdvantage = start; binding = null; passer = null; duoOf = null; puntShield = punt; holeAt = hole ?? null; },
     setProtection(b, who) { binding = b; passer = who; },
+    setDuo(f) { duoOf = f; },
     blockTarget: (w, slot) => { const t = assigned(w, slot, p ?? (p = tickResolverParams(w.params))); return t === NOT_IN_PROTECTION ? -1 : t; },
     isOpen: (index) => open[index] === true,
   };
