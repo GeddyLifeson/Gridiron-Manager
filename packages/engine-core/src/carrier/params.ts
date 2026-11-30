@@ -180,6 +180,17 @@ const ROWS = [
   // The gap between body circles a tackler can reach across with his arms. At 0.15 a tackler had to run into the
   // carrier's body, and a carrier who passed at arm's length was never touched (runs averaged over 10 yards).
   ['tackle.contactGapYd', 0.6, 0, 1.0, 'yd', 'assumption', 'J6.6.1', STRUCT],
+  // How far past arm's length a free tackler leaves his feet for a carrier who is going by him (the gap opening). The
+  // attempt is a lunge (J6.6.1 angle loss). Design value: a diving tackler's body and arms add about a yard to his reach.
+  // How hard two tangled bodies decelerate after a made tackle (falling and sliding to the turf). Design value: about
+  // 0.8 g. At 6 the pair leaving a hit at 4 yd/s goes 1.3 yd further.
+  ['tackle.slideDecelYps2', 6, 3, 15, 'yd/s2', 'assumption', 'J2.6.1', EXPLOSIVE],
+  // How long the pair keeps that shared speed while the tackler wraps and brings him down, before they fall. Design value.
+  ['tackle.wrapS', 0.6, 0, 1, 's', 'assumption', 'J2.6.1', EXPLOSIVE],
+  // How far past the line of scrimmage a made tackle has to be before the slide counts. At 1 (the J6.6.2 pile zone) gains
+  // of 0 to 2 yd piled up and the median run fell to 2.2 (real 3); at 0 a back stopped behind the line still falls short.
+  ['tackle.slideFromYd', 0, 0, 3, 'yd', 'assumption', 'J6.6.2', EXPLOSIVE],
+  ['tackle.lungeGapYd', 1.1, 0.6, 2.0, 'yd', 'assumption', 'J6.6.1', EXPLOSIVE],
   // J6.3.1 gap control, the shed: a run defender holding his gap in a block must get off it to tackle the carrier.
   // logit = beta0 + beta1 (his run-defense mix - the blocker's run-block mix, z) - betaA * block advantage. Before
   // this every defender under the gap-control line tackled straight from the block, which made 9 of 10 tackles

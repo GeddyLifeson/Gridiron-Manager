@@ -336,6 +336,8 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // meeting point let a carrier who veered slide past him at arm's length.
       const near = dist(e.px, e.py, c.self.px, c.self.py) <= k.pursueAttackYd;
       aim(c, px, py);
+      // The meeting point runs with the carrier: he breaks down relative to it (J2.3.4), not as if it stood still.
+      c.intent.targetVelPx = e.velPx; c.intent.targetVelPy = e.velPy;
       c.intent.arrival = near ? 'through' : 'breakdown'; c.intent.moveMode = 'sprint'; face(c, e.px, e.py);
       return false;
     };
