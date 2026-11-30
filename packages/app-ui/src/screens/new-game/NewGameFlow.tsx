@@ -276,12 +276,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
         <div data-testid="ng-review">
           <p>{nt('review.lead', { code: review.worldCode, seed: review.seedHex, rerun: review.rerun })}</p>
           <p>{nt('review.span', { from: review.firstSeasonYear, to: review.careerStartYear - 1, n: review.seasonsRun })} {nt('review.people', review.people)}</p>
-          {review.failedTwice && (
-            <div role="alert" data-testid="ng-review-failed">
-              <p>{nt('review.failed')}</p>
-              <ul>{review.validation.failures.map((f, i) => <li key={i}>{f}</li>)}</ul>
-            </div>
-          )}
+          {review.failedTwice && <p role="alert">{nt('review.failed', { failures: review.validation.failures.join('; ') })}</p>}
           {review.unbound.length > 0 && <p style={{ color: 'var(--muted)' }}>{nt('review.unbound', { steps: review.unbound.map((u) => words(u.step)).join(', ') })}</p>}
           <div role="tablist" style={row}>
             {(['seasons', 'teams', 'coaches', 'hall', 'legends'] as const).map((t) => (

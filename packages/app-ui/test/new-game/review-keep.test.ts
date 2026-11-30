@@ -13,7 +13,7 @@ describe('keeping a reviewed past', () => {
   });
   it('has the words for it, with no slot left unfilled', () => {
     for (const k of ['review.failed', 'review.keepAnyway', 'review.rerun', 'review.keep']) expect(hasNewGameText(k)).toBe(true);
-    expect(nt('review.failed')).not.toMatch(/\{\w+\}/);
+    expect(nt('review.failed', { failures: 'x' })).not.toMatch(/\{\w+\}/);
     expect(nt('review.keepAnyway')).not.toMatch(/\{\w+\}/);
   });
 });
