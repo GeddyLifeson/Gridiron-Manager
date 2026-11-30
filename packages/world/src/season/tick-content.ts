@@ -560,7 +560,16 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
         // and the free end had him before the first read (boot sacks 35%). Design value (Assumption).
         ? bootRoll((side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH)
         : {};
-      return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, checkdown, eligible, pocket, ...roll };
+      // F7.2.1 a naked boot (and the leak, whose tight end slips out instead of blocking) leaves the boot-side end
+      // unblocked on purpose: if he is not fooled the quarterback throws fast to the low route (F7 basis "throw fast,
+      // throw away or escape"). That is a hot rule (J7.3.3) on the end with the first read, which these plays draw
+      // as the low route to the boot side. Without it he rolled into the end and held for his set and first read:
+      // leak sacks 13-16% at 2.3 s (inside-runs.md Part 15/16).
+      const first = reads[0], free = action === 'boot' ? side : undefined;
+      const hot = q.behavior.params['protection'] === 'none' && first !== undefined && (free === 'left' || free === 'right')
+        ? { hot: { rusherSlot: defenseSlotOf(free === 'left' ? 'LDE' : 'RDE'), target: first.target, expectedPreSnap: true, endSide: Math.sign((free === 'left' ? O[0]! : O[4]!).preSnap.align.py) } }
+        : {};
+      return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, checkdown, eligible, pocket, ...roll, ...hot };
     }
     default: {
       const back = O[backSlot];
