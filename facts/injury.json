@@ -1382,6 +1382,66 @@
      "reason": "First load from the PubMed abstract read 2026-11-29 (abstract only, full text not read)."
     }
    ]
+  },
+  {
+   "id": "F-injury-0045",
+   "level": "pro",
+   "domain": "medical",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "statement": "Per-snap ankle injury hazard changes with age by exp(-0.0683 x (age - 26)): slope -0.0683 per year (se 0.017, z -4.01, n 427 injuries), NFL 2016-2024, fitted by the project.",
+   "value": -0.0683,
+   "unit": "1/yr (log hazard per year of age)",
+   "sources": [
+    {
+     "citation": "nflverse injury reports and snap counts 2016-2024, fitted by the project (scripts/research/nflverse-age-per-snap.py; out file nflverse-age-per-snap.2016-2024.out.json)",
+     "locator": "ageSlope.ankle; out-of-sample check on 2016-2020",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-injury-reports",
+     "primary": false,
+     "value": -0.0683
+    }
+   ],
+   "status": "1 of 3",
+   "notes": "Engine key injury.ageSlope.ankle (packages/engine-core/src/fouls-injuries/params.ts, status assumption). Disagrees in direction: Binney, Epidemiology and Prediction of Injuries in the NFL, Emory PhD dissertation 2018 (https://etd.library.emory.edu/concern/etds/zw12z530q), Aim 1, 2007-2015, rates per 1,000 game and practice exposures, finds ankle sprain rates rose with player age, and checked survivor bias by excluding QBs and specialists and by closed cohorts. Binney uses Football Outsiders' database built from the same NFL injury reports, so it is not an independent group even where it agrees. Per-snap and per-exposure rates can differ (older starters play more snaps per game), but the sign conflict is open. Binney 2018 finds ankle rates rose with age. No published per-snap or per-exposure age fit by body part for the NFL was found (Consensus, OpenAlex, web; Delahunt and Remus 2019 is general population). FLAGGED: keep searching. Because the sign is in conflict, the engine key is set to 0 from 2026-11-30 (fitted value kept here and in the params note) until a second independent lineage agrees on a direction.",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
+    }
+   ]
+  },
+  {
+   "id": "F-injury-0046",
+   "level": "pro",
+   "domain": "medical",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "statement": "Per-snap concussion injury hazard changes with age by exp(-0.0388 x (age - 26)): slope -0.0388 per year (se 0.017, z -2.29, n 406 injuries), NFL 2016-2024, fitted by the project.",
+   "value": -0.0388,
+   "unit": "1/yr (log hazard per year of age)",
+   "sources": [
+    {
+     "citation": "nflverse injury reports and snap counts 2016-2024, fitted by the project (scripts/research/nflverse-age-per-snap.py; out file nflverse-age-per-snap.2016-2024.out.json)",
+     "locator": "ageSlope.concussion; out-of-sample check on 2016-2020",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-injury-reports",
+     "primary": false,
+     "value": -0.0388
+    }
+   ],
+   "status": "1 of 3",
+   "notes": "Engine key injury.ageSlope.concussion (packages/engine-core/src/fouls-injuries/params.ts, status assumption). Disagrees in direction: Binney, Epidemiology and Prediction of Injuries in the NFL, Emory PhD dissertation 2018 (https://etd.library.emory.edu/concern/etds/zw12z530q), Aim 1, 2007-2015, rates per 1,000 game and practice exposures, finds ankle sprain rates rose with player age, and checked survivor bias by excluding QBs and specialists and by closed cohorts. Binney uses Football Outsiders' database built from the same NFL injury reports, so it is not an independent group even where it agrees. Per-snap and per-exposure rates can differ (older starters play more snaps per game), but the sign conflict is open. Binney 2018 finds no association between age and concussion rate (contact injuries), so a negative slope is not supported either. No published per-snap or per-exposure age fit by body part for the NFL was found (Consensus, OpenAlex, web; Delahunt and Remus 2019 is general population). FLAGGED: keep searching. Because the sign is in conflict, the engine key is set to 0 from 2026-11-30 (fitted value kept here and in the params note) until a second independent lineage agrees on a direction.",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
+    }
+   ]
   }
  ]
 }

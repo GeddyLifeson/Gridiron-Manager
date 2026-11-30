@@ -198,8 +198,8 @@ const ROWS = [
   // the weighted mean of its regions' factors and the region pick by each factor (formulas.ts ageRegionTable).
   ['injury.ageCentre', 26, 22, 30, 'yr', 'assumption', 'J10.6.1', AGESNAP],
   ['injury.ageSlope.knee', 0, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Knee: pooled +0.0285, se 0.0150, z 1.90, n 464 (below the bar; 2016-20 alone +0.008)`],
-  ['injury.ageSlope.ankle', -0.0683, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Ankle: se 0.0170, z -4.01, n 427`],
-  ['injury.ageSlope.concussion', -0.0388, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Concussion: se 0.0170, z -2.29, n 406`],
+  ['injury.ageSlope.ankle', 0, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Ankle: fit -0.0683, se 0.0170, z -4.01, n 427, set to 0 (2026-11-30): Binney 2018 (Emory PhD, same report lineage) finds ankle sprain rates rise with age per exposure, so the sign is in conflict; F-injury-0045`],
+  ['injury.ageSlope.concussion', 0, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Concussion: fit -0.0388, se 0.0170, z -2.29, n 406, set to 0 (2026-11-30): Binney 2018 finds no age link for concussion; F-injury-0046`],
   ['injury.ageSlope.foot', 0, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Foot: pooled +0.0459, se 0.0286, z 1.60, n 115 (below the bar; 2016-20 alone -0.010)`],
   ['injury.peakAge', 27, 24, 31, 'yr', 'assumption', 'J10.6.1', 'D8 aging curves'],
   // Kickers and punters: "near-zero contact exposure" (J10.6.1 edge case) comes from exposure; this scales the rest.

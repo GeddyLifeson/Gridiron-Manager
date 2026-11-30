@@ -411,11 +411,20 @@
      "independenceGroup": "nfldraftdiamonds",
      "primary": false,
      "quote": "According to the NFL, a metropolitan area is defined as 'contiguous suburbs.' ... uses the 2019 Rand-McNally Road Atlas"
+    },
+    {
+     "citation": "Greg Gabriel (former Chicago Bears scouting director), What exactly happens at Club's Top 30 visits with NFL Draft prospects?, Windy City Gridiron, 2023-04-11 (https://www.windycitygridiron.com/2023/4/11/23678803/nfl-draft-chicago-bears-what-exactly-happens-club-top-30-visits-with-nfl-prospects-baltimore-ravens)",
+     "locator": "local workout paragraph",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "gabriel-wcg",
+     "primary": false,
+     "quote": "By League rule, a “local” player is determined to be a player who is from the “local metropolitan area as defined by a current Rand McNally map.”"
     }
    ],
    "usedBy": [],
-   "notes": "2 of 3, FLAGGED. PFT (2011) names the 2011 atlas, NFL Draft Diamonds (2019) the 2019 atlas, so the league appears to use a current edition; the value 2011 is the first-reported edition. Succeed in Football (Inside the League, 2022-04-01) confirms the league office approves who is local by geography (a player 90 miles from team headquarters was approved) but does not name the atlas, so it is not counted. The atlas maps are not public, so the game uses the OMB Metropolitan Statistical Area (F-draft-circuit-0008) in their place (DC-03).",
-   "status": "2 of 3",
+   "notes": "Three independent groups agree the league defines 'local' by a Rand McNally metro map: PFT (2011, names the 2011 atlas), NFL Draft Diamonds (2019, the 2019 atlas) and Greg Gabriel, a former club scouting director (2023, 'a current Rand McNally map'). So the rule uses the current edition; the value 2011 is only the first-reported edition. Behind the Steel Curtain (2025) repeats the same 'current Rand McNally map' wording and also adds 'or attends college in', but it reads as a restatement, so it is not counted. Succeed in Football (Inside the League, 2022-04-01) confirms the league office approves who is local by geography but does not name the atlas. The atlas maps are not public, so the game uses the OMB Metropolitan Statistical Area (F-draft-circuit-0008) in their place (DC-03).",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
@@ -426,6 +435,11 @@
      "date": "2026-11-29",
      "status": "2 of 3",
      "reason": "Computed from 2 independent source groups."
+    },
+    {
+     "date": "2026-11-30",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups (PFT, NFL Draft Diamonds, Gabriel/Windy City Gridiron)."
     }
    ]
   },
@@ -655,7 +669,7 @@
     }
    ],
    "usedBy": [],
-   "notes": "2 of 3, FLAGGED; not wired into the AI board. Disagreeing study: Palmer, Duhan and Soebbing, College deviance and the effects on NFL amateur draft selection, Journal of Sports Analytics 2015 (DOI 10.3233/JSA-150016; 4,061 picks 1999-2013) measure deviance as newspaper articles in the year before the draft and find it improved draft position before 2007 (about 4.4% per article) and had no effect after, except lower picks for defensive skill players. Deadspin 2012 and the Hamilton 2014 news page restate Wu and Weir (Hamilton: 'fell between 16 and 22 spots' for pooled character concerns), so they are the same group. Daly also finds a general 'character concerns' flag costs 10 spots (p 0.057). World prospects carry D5 character facets, not charge or suspension records, so turning picks into a board shift needs a link from facets to these events that no source gives yet.",
+   "notes": "2 of 3, FLAGGED; not wired into the AI board. Disagreeing study: Palmer, Duhan and Soebbing, College deviance and the effects on NFL amateur draft selection, Journal of Sports Analytics 2015 (DOI 10.3233/JSA-150016; 4,061 picks 1999-2013) measure deviance as newspaper articles in the year before the draft and find it improved draft position before 2007 (about 4.4% per article) and had no effect after, except lower picks for defensive skill players. Deadspin 2012 and the Hamilton 2014 news page restate Wu and Weir (Hamilton: 'fell between 16 and 22 spots' for pooled character concerns), so they are the same group. Daly also finds a general 'character concerns' flag costs 10 spots (p 0.057). World prospects carry D5 character facets, not charge or suspension records, so turning picks into a board shift needs a link from facets to these events that no source gives yet. Third-source search 2026-11-30 found no further study of pre-draft charges or suspensions against draft position: OpenAlex ('NFL draft' with arrest, criminal, character concerns, off-field), Consensus and web search return only Wu and Weir, Daly and Palmer et al. Crist 2016 (Claremont thesis) and Sailofsky 2022 study arrests and NFL performance or careers, not draft slot, so they do not count. Kept 2 of 3 and out of the AI board.",
    "status": "2 of 3",
    "statusHistory": [
     {
