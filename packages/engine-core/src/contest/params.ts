@@ -101,7 +101,7 @@ export const PARAMS: ParamFile = {
     ...group('pressure and sack', 'J6.2.5', RUSH, [
       ['pressure.distYd', 1.2, 1.0, 3.0, 'yd', 'b'], // tuned from 2.0: a rusher two yards off a quarterback who completes 62% was not charted pressure (real pressured completion 48.1%)
       ['pressure.timeS', 0.3, 0.3, 1.0, 's', 'b'], // tuned from 0.6 with pressure.distYd
-      ['sack.beta0', 1.2, 0, 2.5, 'logit', 'b'], // tuned 1.4 -> 0.5 (throwaway answer, sacks 8.9%), then 0.5 -> 1.2 once play-action protection and boot paths landed (PRs 597-606): dropback sacks 5.4% -> 7.1% over 192 games against real ~6.8% (J15; NFL 2014-23 all-pass sack rate 5.8-7.2%)
+      ['sack.beta0', 0.1, 0, 2.5, 'logit', 'b'], // tuned 1.4 -> 0.5 -> 1.2 (PRs 597-606), then 1.2 -> 0.1 once a rusher who reaches the passer in his wind-up draws the arrival contest instead of an automatic hit (qb.arrival.armForwardS): 96 games, sacks 3.6% -> ~6.9%, real 6.4-6.8% (nflverse 2022-24 regular season, computed) and 6.9% (J15, 2 of 3)
       ['sack.beta1', 0.5, 0.1, 1.2, 'logit/z', 'b'],
       ['sack.blindside', 0.6, 0, 1.5, 'logit', 'b'],
       ['sack.movingAway', -0.5, -1.5, 0, 'logit', 'b'],
