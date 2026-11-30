@@ -35,7 +35,7 @@ import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
-import { catalogueEntry, type CatalogueGame } from './film-catalogue.ts';
+import { catalogueEntry, engineOf, type CatalogueGame } from './film-catalogue.ts';
 import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
@@ -231,8 +231,24 @@ export class CareerYear {
   /** World games played since the last `takeFilm`, for the save's film catalogue (film-catalogue.ts). */
   private filmLog: CatalogueGame[] = [];
 
-  /** The world games played since the last call, as film catalogue entries (the host writes them to the save's shelf). */
-  takeFilm(): CatalogueGame[] { const out = this.filmLog; this.filmLog = []; return out; }
+  /**
+   * The games played since the last call, as film catalogue entries (the host writes them to the save's shelf): the
+   * world's games and the seat's league, which the season session plays (the user's own games among them).
+   */
+  takeFilm(): CatalogueGame[] {
+    const out = this.filmLog;
+    this.filmLog = [];
+    for (const g of this.season.takeFilmGames()) {
+      const home = this.worldTeamOf(g.fixture.home), away = this.worldTeamOf(g.fixture.away);
+      if (home === null || away === null) continue; // not a world club: the world keeps no result for it either (inject)
+      out.push({
+        gameId: g.fixture.gameId, seasonYear: g.season, week: g.fixture.week, ruleSetId: g.ruleSetId, resolverId: g.resolverId, engine: engineOf(g.resolverId),
+        seedHex: g.seedHex, teamIds: [home, away], score: g.score, ...(g.teams ? { teams: g.teams } : {}),
+        league: { fixture: g.fixture, ...(g.books ? { books: g.books } : {}) }, ...(g.seat ? { seat: g.seat } : {}),
+      });
+    }
+    return out;
+  }
 
   private gamePort(own: loop.GamePort | undefined): loop.GamePort {
     if (own) return own;

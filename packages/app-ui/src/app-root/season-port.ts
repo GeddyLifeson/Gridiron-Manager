@@ -65,6 +65,8 @@ export interface SeasonPortHost {
   readonly film?: weekLoop.SeatFilmRoom;
   /** Called after the film screens change the room (a grade, a note, a correction accepted, a reel built). */
   filmChanged?(): void;
+  /** A world club's name by world team id (the league film library's ids), or null with no world or no such club. */
+  teamName?(worldTeamId: number): string | null;
   /** The save's league film catalogue (every game played in the save) for the league film library; absent: no save. */
   readonly filmCatalogue?: play.FilmCatalogue;
 }
@@ -272,7 +274,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       if (!host.pool) { sp.finishGame(); done(); return; }
       return sp.finishGameIn(host.pool, onProgress).then(done);
     },
-    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id), () => host.filmChanged?.(), host.filmCatalogue ? librarySource(host.filmCatalogue, (id) => sp.nameOf(id)) : undefined), ...statisticsSources(sp) }),
+    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id), () => host.filmChanged?.(), host.filmCatalogue ? librarySource(host.filmCatalogue, (id) => host.teamName?.(id) ?? `Club ${id}`) : undefined), ...statisticsSources(sp) }),
     liveField: () => field,
     delegateGame: (onProgress) => {
       const done = () => { gameDay = false; loop = null; };

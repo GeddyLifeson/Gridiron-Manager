@@ -103,7 +103,7 @@ export function LibraryList({ seasons, season, rows, team, onTeam, onPick, error
           <tbody>
             {list.map((r) => (
               <tr key={r.gameId} data-library-game={r.gameId}>
-                <td>{r.week}</td><td>{r.away}</td><td>{r.home}</td><td>{r.score[1]}-{r.score[0]}</td>
+                <td>{r.week}</td><td>{r.away}</td><td>{r.home}</td><td>{r.score[1]}-{r.score[0]}{r.mine && <> <span data-library-mine>(your game)</span></>}</td>
                 <td>{r.replayable
                   ? <button type="button" data-watch-game={r.gameId} onClick={() => onPick(season, r.gameId)}>Watch</button>
                   : <span data-library-old title="Played on an older version of the game engine">Score only (older engine)</span>}</td>
