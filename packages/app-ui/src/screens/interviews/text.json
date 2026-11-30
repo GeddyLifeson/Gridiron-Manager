@@ -1,6 +1,7 @@
 {
   "$comment": "Interview screens (coach.interview, people.hiring; S6.4.1, E2.4.3, O4, O7). View questions have no right answer (Marlon 2026-11-26 14:26); the graded work is graded on correctness by the job's own tools (14:52).",
   "strings": {
+    "iv.none": "No interview on your calendar. When a school or club asks you in, the interview room opens here.",
     "iv.title": "Interview: {title}, {team}",
     "iv.date": "{date}",
     "iv.panel": "Across the table",

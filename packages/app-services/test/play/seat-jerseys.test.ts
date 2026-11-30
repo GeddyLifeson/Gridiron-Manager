@@ -64,10 +64,20 @@ describe('seat team numbers on a world with no past', () => {
     const numbers = own.players.map((p) => p.jersey);
     expect(new Set(numbers).size).toBe(numbers.length);
     for (const p of own.players) expect(inBand(p.jersey, p.position), `${p.playerId} ${p.position} #${p.jersey}`).toBe(true);
+    // Passers, kickers and punters wear 1-19: the scrimmage-kick backfield is checked for eligible numbers, and a
+    // kicker in the 90s (the bands were used up before he was numbered) drew an illegal formation on every kick.
+    for (const p of own.players) if (['QB', 'K', 'P'].includes(p.position)) expect(p.jersey, `${p.playerId} ${p.position}`).toBeLessThanOrEqual(19);
 
     // The staff play the seat's game; the step's other games are not needed here, so the season stays on the step.
     (sp as unknown as { advance: () => void }).advance = () => {};
+    let records: readonly { readonly truth?: { readonly events?: readonly { type: string; foulId?: string; playerId?: number }[] } }[] = [];
+    sp.staffGameTap = () => ({ wrap: (r) => r, done: (g) => { records = g.records as typeof records; } });
     const o = sp.delegateGame();
+    const ownIds = new Set(own.players.map((p) => p.playerId));
+    // Illegal formations by the seat's side: PR 586 found 30 in one game, all by the kicker wearing 91.
+    const seatFormation = records.flatMap((r) => r.truth?.events ?? []).filter((e) => e.type === 'foul_committed' && e.foulId === 'illegal_formation' && ownIds.has(e.playerId ?? -1));
+    // A lineman can still line up wrong now and then (real offenses draw a few a season); not one on every kick.
+    expect(seatFormation.length).toBeLessThan(3);
     expect(o.points[side]).toBeGreaterThanOrEqual(7);
     expect(o.plays).toBeGreaterThan(100);
   }, 300_000);

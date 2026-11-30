@@ -23,18 +23,33 @@ export const JERSEY_BANDS: Readonly<Record<string, readonly (readonly [number, n
 function bandsOf(position: string): readonly (readonly [number, number])[] { return JERSEY_BANDS[position] ?? [[1, 99]]; }
 const inBands = (n: number, bands: readonly (readonly [number, number])[]): boolean => bands.some(([a, b]) => n >= a && n <= b);
 
-/** Numbers for the dressed players: the last number worn when it fits the position band and is free, else the first free one in the bands. */
-export function assignJerseys(people: readonly { id: number; position: string; lastJersey: number | null }[]): Map<number, number> {
+/**
+ * Positions that must wear a number from 1 to 19 to stand where the play puts them: the passer, and the kicker and
+ * punter in the scrimmage-kick backfield, where the engine checks eligible numbers (B4.2.1 item 4). With
+ * `scarceFirst` they draw numbers before anyone else; otherwise a big roster (the seat's whole depth chart) gave
+ * 1-19 to receivers and backs first and the kicker 91, an illegal formation on every field goal and try.
+ */
+const SCARCE: readonly string[] = ['QB', 'K', 'P'];
+
+/**
+ * Numbers for the dressed players: the last number worn when it fits the position band and is free, else the first
+ * free one in the bands. `scarceFirst`: quarterbacks, kickers and punters are numbered first (see SCARCE).
+ */
+export function assignJerseys(people: readonly { id: number; position: string; lastJersey: number | null }[], o: { readonly scarceFirst?: boolean } = {}): Map<number, number> {
   const taken = new Set<number>();
   const out = new Map<number, number>();
-  const sorted = [...people].sort((a, b) => a.id - b.id);
+  const rank = (p: { position: string }) => (o.scarceFirst && SCARCE.includes(p.position) ? 0 : 1);
+  const sorted = [...people].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
+  // A scarce position keeps his own number only inside 1-19, and looks there first.
+  const bandsFor = (p: { position: string }) => (rank(p) === 0 ? [[1, 19] as const, ...bandsOf(p.position)] : bandsOf(p.position));
   for (const p of sorted) {
-    if (p.lastJersey !== null && inBands(p.lastJersey, bandsOf(p.position)) && !taken.has(p.lastJersey)) { taken.add(p.lastJersey); out.set(p.id, p.lastJersey); }
+    const keep = rank(p) === 0 ? [[1, 19] as const] : bandsOf(p.position);
+    if (p.lastJersey !== null && inBands(p.lastJersey, keep) && !taken.has(p.lastJersey)) { taken.add(p.lastJersey); out.set(p.id, p.lastJersey); }
   }
   for (const p of sorted) {
     if (out.has(p.id)) continue;
     let n = -1;
-    for (const [a, b] of bandsOf(p.position)) { for (let k = a; k <= b && n < 0; k++) if (!taken.has(k)) n = k; if (n >= 0) break; }
+    for (const [a, b] of bandsFor(p)) { for (let k = a; k <= b && n < 0; k++) if (!taken.has(k)) n = k; if (n >= 0) break; }
     if (n < 0) for (let k = 0; k <= 99 && n < 0; k++) if (!taken.has(k)) n = k;
     taken.add(n); out.set(p.id, n);
   }

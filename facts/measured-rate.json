@@ -9083,17 +9083,41 @@
      "independenceGroup": "espn-cfb-schedules",
      "primary": false,
      "value": 2.5
+    },
+    {
+     "citation": "Benz, Bliss and Lopez, A comprehensive survey of the home advantage in American football, arXiv 2401.16392v2 (https://arxiv.org/abs/2401.16392)",
+     "locator": "Section 5.1 and Table 3: 2023 home advantage by league, team strength modelled (Bayesian)",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "benz-bliss-lopez-2024",
+     "primary": false,
+     "quote": "followed by FBS [2.39 (1.89, 2.88)]"
+    },
+    {
+     "citation": "Wharton Sports Analytics and Business Initiative, Who has the Biggest Home-Field Advantage? It's Not Who You Think, 2024-07-29 (https://wsb.wharton.upenn.edu/?p=9411)",
+     "locator": "FBS 2005-2023, home edge with team ability and venue estimated per season",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "wharton-wsb-2024",
+     "primary": false,
+     "quote": "we can estimate the average home field advantage is 2.8 points per game"
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "1 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-30",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups (project fit, Benz/Bliss/Lopez 2024, Wharton WSB 2024)."
     }
-   ]
+   ],
+   "notes": "Three independent strength-adjusted estimates, none from a betting market: our ESPN-schedule fit 2.5 (FBS v FBS 2022-2025); Benz, Bliss and Lopez 2.39 points for FBS in 2023 (95% interval 1.89 to 2.88, which holds 2.5), with FBS showing the largest decline of any league (about -0.1 points a year); Wharton WSB 2.8 points per game as the 2005-2023 average (0.11 points per drive times 12.5 drives), which sits above 2.5 as expected for an older span given that decline. The two outside values are not typed as source values because they are for other spans; they agree with 2.5 within their own uncertainty. Not counted: Brian Fremeau (bcftoys) 2023 raw FBS v FBS margin +4.1, which is not strength-adjusted; Neil Paine's roughly 3 points for conference games (raw)."
   },
   {
    "id": "F-measured-rate-0296",

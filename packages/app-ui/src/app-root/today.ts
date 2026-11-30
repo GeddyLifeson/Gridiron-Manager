@@ -9,6 +9,11 @@ const NO_WEEK_MINUTES = 0;
 /** Kickoff minute shown for the game-day advance target (1 PM). Display only, until the schedule carries kickoff times. */
 const KICKOFF_MINUTE = 13 * 60;
 
+/** A block leader's role in words ("position_coaches" -> "position coaches"); "staff" when the week names none. */
+export function leaderWords(role: string | undefined): string {
+  return role ? role.replace(/_/g, ' ') : 'staff';
+}
+
 export function homeFromSeason(s: SeasonToday, personId = 0, week: WeekToday | null = null): UiHome {
   const date = { seasonYear: s.seasonYear, dayIndex: s.dayIndex };
   const g = s.nextGame;
@@ -16,7 +21,7 @@ export function homeFromSeason(s: SeasonToday, personId = 0, week: WeekToday | n
   const gameDate = g ? { seasonYear: s.seasonYear, dayIndex: s.dayIndex + g.daysToGame } : null;
   const blocks = week && !gameDay ? week.blocks.map((b) => ({
     blockId: b.blockId, labelKey: b.label, startMinute: b.startMinute, minutes: b.minutes, runBy: b.mine ? 'coach' as const : 'delegate' as const,
-    coachMinutes: b.mine ? b.minutes : null, delegateName: null, delegateNoteKey: null, requiredByRule: false, screenId: null,
+    coachMinutes: b.mine ? b.minutes : null, delegateName: b.mine ? null : leaderWords(b.leader), delegateNoteKey: null, requiredByRule: false, screenId: null,
   })) : [];
   const runsWithout = (week?.runsWithout ?? []).map((r) => ({ blockId: r.blockId, labelKey: r.label, date: { seasonYear: s.seasonYear, dayIndex: r.dayIndex }, byName: null }));
   const steps: UiHome['advance'][number][] = [];

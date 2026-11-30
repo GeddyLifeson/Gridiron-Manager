@@ -7,7 +7,7 @@ import { rt } from './text.ts';
 import { resolveColours, tokenValue } from '../tokens/tokens.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
 import type { CareerPort, GameSession, LiveField, SeasonToday, StandingRow, WeekToday } from './port.ts';
-import { filmSources, weekSources } from './sources/index.ts';
+import { filmSources, statisticsSources, weekSources, type FilmView } from './sources/index.ts';
 
 type ConsoleConfig = gameCallingCommands.ConsoleConfig;
 type Resolve = (chord: string, contexts: readonly string[]) => string | undefined;
@@ -125,11 +125,30 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   });
   const desk = host.weekRules ? new weekLoop.WeekDesk(viewLoop, { rules: host.weekRules, countable: host.level === 'college', trip, pressSession }) : null;
   const film = new weekLoop.SeatFilmRoom(sp.seatTeamId, sp.options.seedHex);
-  let filmView: { geometry: GameSession['geometry']; home: { primary: string; alternate: string }; away: { primary: string; alternate: string } } | null = null;
+  // The film field is the club's own games' field, known once the first game is filed; the strips are the club's
+  // home strip and the theme's away colours (the film room holds games against many opponents).
+  const filmColours = () => host.colours?.(sp.keyOf(sp.seatTeamId)) ?? TOKEN_TEAMS[0];
+  let filmView: FilmView = { geometry: null, home: TOKEN_TEAMS[0], away: TOKEN_TEAMS[1] };
   let filmTap: presentationLive.LiveTap | null = null;
+  let filmFixture: { readonly home: number; readonly away: number } | null = null;
+  // A staff-run seat game is filmed like a called one (N1): its resolver is tapped for each play's path and the
+  // finished game goes to the film room, where the staff grade it.
+  sp.staffGameTap = () => {
+    let t: presentationLive.LiveTap | null = null;
+    return {
+      wrap: (r) => (t = presentationLive.liveTap(r)).resolver,
+      done: (g) => {
+        const tap = t;
+        if (!tap) return;
+        film.file({ ...g, trajectory: (n) => tap.trajectory(n) });
+        filmView = { geometry: g.geometry, home: filmColours(), away: TOKEN_TEAMS[1] };
+      },
+    };
+  };
   const step = (target: AdvanceTarget) => {
     const l = openLoop();
-    if (!l) return;
+    // A finished week is waiting on its game (a delegated game still running in the pool): nothing to step.
+    if (!l || l.isFinished) return;
     const r = l.step(MODE_OF[target]);
     // No inbox answers the week's items yet (E7): the clock takes the staff default where it stopped for one.
     if (r.stop === 'decision' && r.item) l.choose(r.item.id, r.item.defaultChoice);
@@ -148,7 +167,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     return {
       dayIndex: Math.max(0, now.day - year0),
       blocks: (day?.blocks ?? []).filter((b) => b.type !== 'game' && b.start.day === now.day)
-        .map((b) => ({ blockId: b.id, label: label(b.type), startMinute: b.start.minute, minutes: b.minutes, mine: mine(b), done: done.has(b.id) })),
+        .map((b) => ({ blockId: b.id, label: label(b.type), startMinute: b.start.minute, minutes: b.minutes, mine: mine(b), done: done.has(b.id), leader: String(b.leader) })),
       minutesLeftThisWeek: all.filter((b) => mine(b) && !done.has(b.id)).reduce((n, b) => n + b.minutes, 0),
       runsWithout: all.filter((b) => preview.has(b.id)).map((b) => ({ blockId: b.id, label: label(b.type), dayIndex: Math.max(0, b.start.day - year0) })),
     };
@@ -196,7 +215,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     advanceToGameDay: (onProgress) => {
       const toGameDay = () => {
         const l = openLoop();
-        if (l && !l.atGameDay) l.toGameDay();
+        if (l && !l.isFinished && !l.atGameDay) l.toGameDay();
         gameDay = sp.nextSeatGame() !== null;
       };
       if (!host.pool || loop) { toGameDay(); return; }
@@ -218,6 +237,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       };
       closeLoop();
       const gameId = String(seat.context.fixture.gameId);
+      filmFixture = seat.context.fixture;
       const consoleSetup = play.gatedConsole(loop && host.bindings ? loop.consoleConfig(host.bindings) : host.consoleConfig(gameId), host.learned?.() ?? null);
       const keep = play.keepForRole(host.seatRole?.() ?? null);
       const session = sp.openGame({ console: consoleSetup, resolve: host.resolve, keyIntervalMs: 0, startMs: 0, liveMs: shown, tapResolver: tapped, ...(keep ? { keep } : {}) });
@@ -234,15 +254,15 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       const t = filmTap;
       if (input && t && session.final) {
         const records = session.events.flatMap((e) => (e.type === 'play_resolved' ? [e.record] : []));
-        film.file({ records, geometry: session.geometry, params: session.params, input, trajectory: (n) => t.trajectory(n) });
-        const own = host.colours?.(sp.keyOf(sp.seatTeamId)) ?? TOKEN_TEAMS[0];
-        filmView = { geometry: session.geometry, home: own, away: TOKEN_TEAMS[1] };
+        const f = filmFixture;
+        film.file({ records, geometry: session.geometry, params: session.params, input, trajectory: (n) => t.trajectory(n), ...(f ? { teams: [f.home, f.away] as const } : {}) });
+        filmView = { geometry: session.geometry, home: filmColours(), away: TOKEN_TEAMS[1] };
       }
       const done = () => { gameDay = false; field = null; loop = null; filmTap = null; };
       if (!host.pool) { sp.finishGame(); done(); return; }
       return sp.finishGameIn(host.pool, onProgress).then(done);
     },
-    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView) }),
+    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id)), ...statisticsSources(sp) }),
     liveField: () => field,
     delegateGame: (onProgress) => {
       const done = () => { gameDay = false; loop = null; };

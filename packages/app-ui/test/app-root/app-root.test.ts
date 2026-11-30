@@ -38,6 +38,14 @@ describe('Today from the season', () => {
     expect(h.advance.map((a) => a.target)).toEqual(['game_day']);
     expect(h.advance[0]!.to?.date.dayIndex).toBe(7);
   });
+  it('a block the staff lead says who runs it (full app test: "run by" was blank)', () => {
+    const week = { dayIndex: 0, minutesLeftThisWeek: 60, runsWithout: [], blocks: [
+      { blockId: 'a', label: 'Film study', startMinute: 360, minutes: 60, mine: true, done: false, leader: 'head_coach' },
+      { blockId: 'b', label: 'Treatment and recovery', startMinute: 480, minutes: 60, mine: false, done: false, leader: 'head_athletic_trainer' },
+    ] };
+    const h = homeFromSeason(base, 0, week);
+    expect(h.today.blocks.map((b) => b.delegateName)).toEqual([null, 'head athletic trainer']);
+  });
   it('on game day the mode is game_day and there is nothing to advance to', () => {
     const h = homeFromSeason({ ...base, nextGame: { ...base.nextGame!, daysToGame: 0 } });
     expect(h.today.mode).toBe('game_day');
@@ -189,7 +197,11 @@ describe('week, film and media screens fed from the season (item 2d)', () => {
       const src = port.routeSources!(() => { redraws++; });
       const table = buildRoutes(src);
       for (const id of ['week.schedule', 'week.meetings', 'week.travel', 'week.documents', 'people.media']) expect(table[id], id).toBeDefined();
-      expect(table['film.viewer']).toBeUndefined(); // no film before the first game
+      // The film hub mounts from the start; before the first game it has nothing on film.
+      for (const id of ['film.viewer', 'film.cutups', 'film.grades', 'film.tagging', 'film.statistics']) expect(table[id], id).toBeDefined();
+      expect(src.film!.source.games!()).toEqual([]);
+      expect(src.film!.geometry).toBeNull();
+      expect(src.analytics!.load({} as never).strength!.teams).toEqual([]);
       const p = {} as never;
 
       // Schedule: the coming week's days and blocks, the coach's hours, no hidden values. A coming step with no
@@ -264,14 +276,57 @@ describe('week, film and media screens fed from the season (item 2d)', () => {
       expect(playByKeys(session)).toBeGreaterThan(100);
       port.finishGame(session);
       const after2 = port.routeSources!(() => undefined);
-      // The console game here runs the reference resolver, which draws no paths: nothing to watch, so the film hub
-      // stays unmounted. Drawn plays are filed in app-services week-loop/film-room.test.ts.
-      expect(after2.film).toBeUndefined();
+      // The console game here runs the reference resolver, which draws no paths: nothing to watch. Drawn plays are
+      // filed in the staff-run game test below and in app-services week-loop/film-room.test.ts. The statistics
+      // screen's strength table now has the week's games.
+      expect(after2.film!.source.games!()).toEqual([]);
+      const strength = after2.analytics!.load({} as never).strength!;
+      expect(strength.teams.length).toBeGreaterThanOrEqual(sp.today().standings.length);
+      expect(strength.teams.some((t) => t.games > 0)).toBe(true);
       // The next week opens fresh: no edits carry over.
       const next = after2.meetings!.getModel(p);
       if (next) expect(next.weekId).not.toBe(meet.weekId);
     }, 300_000);
   }
+});
+
+describe('film hub on a staff-run game (film hub build)', () => {
+  const resolve = resolverFor(DEFAULT_KEYMAP.bindings);
+  it('pro: the staff-run game on the tick engine is filmed, graded and corrected, and the screens act on it', () => {
+    const teams = CONTENT.proLeague.league.clubs;
+    const sp = play.SeasonPlay.start(CONTENT as never, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: '5b4a39281706f5e4', seatTeamKey: teams[3].id });
+    // The app's start sets the seat's call sheets, which sends the staff-run game through the staff session.
+    sp.seatConsole = (gameId) => gameCalling.staffConsoleConfig('pro_2026', gameId, DEFAULT_KEYMAP.bindings);
+    const port = careerPortFromSeason(sp, { level: 'pro', seasonYear: 2026, resolve, consoleConfig: (gameId) => gameCalling.staffConsoleConfig('pro_2026', gameId, DEFAULT_KEYMAP.bindings) });
+    port.advanceToGameDay();
+    const gameId = sp.nextSeatGame()!.context.fixture.gameId;
+    const opponent = sp.nextSeatGame()!.opponentId;
+    port.delegateGame();
+    const src = port.routeSources!(() => undefined);
+    const film = src.film!;
+    expect(film.geometry).not.toBeNull();
+    const games = film.source.games!();
+    expect(games).toHaveLength(1);
+    expect(games[0]).toMatchObject({ gameId, opponent: sp.nameOf(opponent) });
+    expect(games[0]!.plays).toBeGreaterThan(100);
+    const rows = film.source.list(JSON.stringify({ gameIds: [gameId] })).rows;
+    expect(rows.length).toBe(games[0]!.plays);
+    const first = film.source.play(rows[0]!.playId);
+    expect(first.record.viewerSide).not.toBeNull();
+    expect(first.record.trajectory.tickCount).toBeGreaterThan(0);
+    const players = film.source.players!(gameId);
+    expect(players.length).toBeGreaterThan(22);
+    const sheet = film.source.sheet(gameId, players[0]!.personId, 'decimal').sheet!;
+    expect(sheet.grader).toBe('staff:0');
+    expect(film.source.corrections(gameId).shown.length).toBeGreaterThan(0);
+    expect(film.source.reel!('early_downs')).toBeGreaterThan(0);
+    // The strength table opens a team's plays in tagging.
+    const strength = src.analytics!.load({} as never).strength!;
+    expect(strength.teams.find((t) => t.teamId === sp.seatTeamId)!.games).toBe(1);
+    let went = '';
+    src.analytics!.openGames!({ navigate: (to: string) => { went = to; } } as never, sp.seatTeamId);
+    expect(decodeURIComponent(went)).toBe(`/film/tagging?filter={"teamId":${sp.seatTeamId}}`);
+  }, 600_000);
 });
 
 describe('the week\'s other games in a pool (unbuilt-work item 15)', () => {

@@ -22,20 +22,42 @@ export * from './presentation/index.ts';
 
 export interface FilmRouteContext {
   readonly source: FilmScreenSource;
-  readonly geometry: FieldGeometryLike;
+  /** Field of the club's games; null until a game is on film (the viewer then lists nothing to watch). */
+  readonly geometry: FieldGeometryLike | null;
   readonly home: TeamColours;
   readonly away: TeamColours;
 }
 
+/** The viewer's opening list: each game on film, to watch whole or from its plays. */
+function GamePicker({ source, onWatch }: { source: FilmScreenSource; onWatch: (ids: readonly string[]) => void }) {
+  const games = source.games?.() ?? [];
+  if (!games.length) return createElement('p', { className: 'gm-line', 'data-film-empty': true }, 'No games on film yet. Each game your team plays is filed here after the final whistle; pick plays from tagging or a cut-up to watch.');
+  return createElement('section', { 'aria-label': 'Games on film' },
+    createElement('h2', null, 'Games on film'),
+    createElement('ul', null, ...games.map((g) => createElement('li', { key: g.gameId },
+      `Game ${g.gameId} vs ${g.opponent}, ${g.plays} plays `,
+      createElement('button', { type: 'button', 'data-watch-game': g.gameId, onClick: () => onWatch(source.list(JSON.stringify({ gameIds: [g.gameId] })).rows.map((r) => r.playId)) }, 'Watch the game'),
+    ))));
+}
+
 /** Route entries for the film hub's screens (shell registry ids film.viewer, film.cutups, film.grades, film.tagging). */
 export function filmRoutes(ctx: FilmRouteContext): RouteTable {
+  const watch = (p: { navigate(path: string): void }) => (ids: readonly string[]) => p.navigate(`/film/viewer?plays=${ids.join(',')}`);
   return {
     'film.viewer': { render: (p) => {
       const ids = (p.location.view.plays ?? '').split(',').filter(Boolean);
-      return ids.length ? createElement(FilmViewer, { source: ctx.source, playIds: ids, geometry: ctx.geometry, home: ctx.home, away: ctx.away, room: p.location.view.room ?? 'team' }) : createElement('p', { className: 'gm-line' }, 'Pick plays from tagging or a cut-up to watch.');
+      return ids.length && ctx.geometry
+        ? createElement(FilmViewer, { source: ctx.source, playIds: ids, geometry: ctx.geometry, home: ctx.home, away: ctx.away, room: p.location.view.room ?? 'team' })
+        : createElement(GamePicker, { source: ctx.source, onWatch: watch(p) });
     } },
-    'film.cutups': { render: (p) => createElement(CutUpsScreen, { source: ctx.source, onWatch: (ids) => p.navigate(`/film/viewer?plays=${ids.join(',')}`) }) },
-    'film.grades': { render: (p) => createElement(GradesScreen, { source: ctx.source, gameId: Number(p.location.view.game ?? 0), personId: Number(p.location.view.player ?? 0) }) },
-    'film.tagging': { render: (p) => createElement(TaggingScreen, { source: ctx.source, filter: p.location.view.filter ?? '{}', onOpen: (id) => p.navigate(`/film/viewer?plays=${id}`) }) },
+    'film.cutups': { render: (p) => createElement(CutUpsScreen, { source: ctx.source, onWatch: watch(p) }) },
+    'film.grades': { render: (p) => createElement(GradesScreen, {
+      source: ctx.source, gameId: Number(p.location.view.game ?? -1), personId: Number(p.location.view.player ?? -1),
+      onPick: (game, player) => p.setView({ ...p.location.view, game: String(game), player: String(player) }),
+    }) },
+    'film.tagging': { render: (p) => createElement(TaggingScreen, {
+      source: ctx.source, filter: p.location.view.filter ?? '{}', onOpen: (id) => p.navigate(`/film/viewer?plays=${id}`),
+      onFilter: (filter) => p.setView({ ...p.location.view, filter }), onWatch: watch(p),
+    }) },
   };
 }

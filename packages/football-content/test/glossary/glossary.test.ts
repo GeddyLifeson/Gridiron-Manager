@@ -193,3 +193,11 @@ describe('G-93 screen strings and the A4.5.11 block list', () => {
     expect(strings.length).toBeGreaterThan(0);
   });
 });
+
+describe('term variants', () => {
+  it('every shipped term carries its variants as a list (the glossary card joins them; a string crashed school.glossary)', () => {
+    for (const t of TERMS) if (t.variants !== undefined) expect(Array.isArray(t.variants), t.id).toBe(true);
+    const fade = TERMS.find((t) => t.id === 'term.fade');
+    expect(fade?.variants).toEqual(['go', 'fly', 'streak']);
+  });
+});

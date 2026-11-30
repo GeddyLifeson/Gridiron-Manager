@@ -34,7 +34,7 @@ describe('coach sources in hubSources', () => {
     const w = { userPersonId: 7 };
     const s = coachSources(input(w), stand, () => null, () => null);
     expect(made).toEqual([w]);
-    expect(Object.keys(s).sort()).toEqual(['assignments', 'career', 'notebook']);
+    expect(Object.keys(s).sort()).toEqual(['assignments', 'career', 'interviews', 'notebook']);
     expect(s.career!.finance(P)).toEqual(E.finance(R));
   });
 });

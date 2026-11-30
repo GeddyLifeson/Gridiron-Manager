@@ -77,6 +77,10 @@ export interface ShellProps {
   paletteItems?: readonly PaletteItem[];
   permissions?: Record<string, PermissionState>;
   sidePanel?: ReactNode;
+  /** The side panel starts hidden (O1.5.1: the user's panel choice survives a restart; the host keeps it). */
+  sideHidden?: boolean;
+  /** Called when the user hides or shows the side panel, so the host can keep the choice. */
+  onSideHiddenChange?: (hidden: boolean) => void;
   history?: RouteHistoryAdapter;
   onAdvance?: () => void;
   /** Clock for the alert line, in milliseconds; defaults to the wall clock (outside the core). */
@@ -157,6 +161,8 @@ const css = `
 .gm-line { color: ${v('text.muted')}; }
 .gm-side { grid-area: side; width: calc(var(--gm-space) * 90); background: ${v('surface.panel')}; border-left: var(--gm-line-weight-hair) solid ${v('line.default')}; overflow: auto; padding: calc(var(--gm-space) * 3); }
 @media (max-width: ${SIDE_PANEL_INLINE_MIN_PX - 1}px) { .gm-side { position: absolute; right: 0; top: 0; bottom: 0; z-index: 2; box-shadow: 0 0 0 var(--gm-line-weight-hair) ${v('line.strong')}; } }
+.gm-side-toggle { float: right; font-size: var(--gm-type-sm); }
+.gm-status .gm-side-toggle { float: none; margin-left: auto; order: 9; }
 .gm-status { grid-area: status; display: flex; gap: calc(var(--gm-space) * 6); padding: var(--gm-space) calc(var(--gm-space) * 3); font-size: var(--gm-type-sm);
   background: ${v('surface.panel')}; border-top: var(--gm-line-weight-hair) solid ${v('line.default')}; color: ${v('text.muted')}; }
 .gm-status .gm-notice { color: ${v('state.caution')}; }
@@ -276,6 +282,9 @@ export function Shell(props: ShellProps) {
     });
   const { bindings } = useMemo(() => applyOverrides(props.keyOverrides), [props.keyOverrides]);
   const [recent, setRecent] = useState<string[]>([]);
+  // O1.5.1: the side panel is the user's to pin; below 1440 wide it overlays the screen, so it can be hidden and shown again.
+  const [sideHidden, setSideHiddenState] = useState(props.sideHidden ?? false);
+  const setSideHidden = (h: boolean): void => { setSideHiddenState(h); props.onSideHiddenChange?.(h); };
   const [now, setNow] = useState(() => (props.now ?? Date.now)());
 
   // Game-day mode follows the game state (O1.4.2).
@@ -416,8 +425,9 @@ export function Shell(props: ShellProps) {
         {missing.length ? <p className="gm-line">{t('shell.missingParam', { param: missing.join(', ') })}</p> : render(screen, nav.location, avail.readOnly)}
       </main>
 
-      {(props.sidePanel || panelScreen) && (
+      {(props.sidePanel || panelScreen) && !sideHidden && (
         <aside className="gm-side" aria-label={t('shell.sidePanel')}>
+          <button type="button" className="gm-side-toggle" data-side-toggle="hide" onClick={() => setSideHidden(true)}>{t('shell.sidePanel.hide')}</button>
           {panelScreen ? render(panelScreen, { path: panelScreen.route, screenId: panelScreen.id, params: {}, view: {} }, false) : props.sidePanel}
         </aside>
       )}
@@ -425,6 +435,7 @@ export function Shell(props: ShellProps) {
       {stage && <div className="gm-captions"><SoundStageCaptions stage={stage} /></div>}
 
       <footer className="gm-status" aria-label={t('shell.status')}>
+        {(props.sidePanel || panelScreen) && sideHidden && <button type="button" className="gm-side-toggle" data-side-toggle="show" onClick={() => setSideHidden(false)}>{t('shell.sidePanel.show')}</button>}
         {ctx.saveState && <span>{t('shell.saveState', { state: ctx.saveState })}</span>}
         {ctx.simActivity && <span>{t('shell.simActivity', { activity: ctx.simActivity })}</span>}
         {nav.notice && <span className="gm-notice" role="status">{t(nav.notice.id, nav.notice.slots)}</span>}

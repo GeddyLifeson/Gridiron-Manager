@@ -65,7 +65,7 @@
    "statement": "A play or scheme is installed in a fixed order: a position meeting on it (chalkboard and teaching tape), a walk-through before practice, then running it at full speed in practice. The game reads this as: a play reaches the call line after a meeting, a walk-through and practice reps in the same week.",
    "value": "meeting_walkthrough_reps",
    "unit": "qualitative",
-   "validFor": "2021-2022",
+   "validFor": "2021-2026",
    "sources": [
     {
      "citation": "On3 Kentucky, 'The Install: How Liam Coen will introduce Kentucky's new offense' (author and date not shown) (https://www.on3.com/teams/kentucky-wildcats/news/the-install-how-liam-coen-will-introduce-kentuckys-new-offense)",
@@ -75,16 +75,39 @@
      "independenceGroup": "on3",
      "primary": false,
      "quote": "The final segment of the process is running the play or scheme in practice at full speed."
+    },
+    {
+     "citation": "Coach and Coordinator, A Syllabus, Not a Manual: How Keith Grabowski Built Bay High's Nine-Practice Install Calendar, 2026-08-21 (https://coachandcoordinator.com/?p=14892)",
+     "locator": "Bay High (Ohio) install: meeting, then on-field walk-through, then practice",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "coachandcoordinator-grabowski",
+     "primary": false,
+     "quote": "Meetings have been rebuilt down to 15 to 20 minutes of actual interactive application instead of him talking, followed by 30 minutes of walkthrough on the field before practice starts."
+    },
+    {
+     "citation": "The Baltimore Banner, GoPros, Meta glasses and notecards: How the Commanders are learning a new offense, 2026-08-05 (https://www.thebanner.com/sports/commanders-nfl/commanders-learn-new-offense-gopro-cameras-XWVOEDSOLBESFKMR6YZKMPNKRE/)",
+     "locator": "Washington head coach Dan Quinn on the three-step install",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "banner-commanders-quinn",
+     "primary": false,
+     "quote": "The plays would be drawn up in the meeting rooms. Then, it would be physically taught in walk-throughs. After that, it was live in practice and evaluated."
     }
    ],
    "usedBy": [],
-   "notes": "One source; needs two more (clinic talks on install, a coach's install manual). Research notes: /mnt/project-files/plans/research/playbook-learning-time-2026-11-29.md.",
-   "status": "1 of 3",
+   "notes": "Three independent accounts at three levels give the same order: Kentucky (college, On3), Bay High School (Grabowski, Coach and Coordinator) and the Washington Commanders (pro, Dan Quinn: 'crawl, walk, run'). Research notes: /mnt/project-files/plans/research/playbook-learning-time-2026-11-29.md.",
+   "status": "Verified",
    "statusHistory": [
     {
      "date": "2026-11-29",
      "status": "1 of 3",
      "reason": "One outlet describes the install order."
+    },
+    {
+     "date": "2026-11-30",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups (On3 Kentucky, Coach and Coordinator, Baltimore Banner)."
     }
    ]
   }

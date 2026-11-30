@@ -18,10 +18,10 @@ describe('seat film room', () => {
       const input = seasons.fixtureInput(game, fixture, '00ff00ff00ff00ff');
       const res = game.simulate(input);
       const geometry = field.fieldGeometry(game.rules);
-      const room = new SeatFilmRoom(input.teams[0].teamId, '00ff00ff00ff00ff');
+      const room = new SeatFilmRoom(3, '00ff00ff00ff00ff');
       // Every other play has a drawn path: only those are filed.
       const drawn = (n: number) => (n % 2 === 0 ? PATH : null);
-      const n = room.file({ records: res.records, geometry, params: game.params, input, trajectory: drawn });
+      const n = room.file({ records: res.records, geometry, params: game.params, input, trajectory: drawn, teams: [3, 9] });
       expect(n).toBe(res.records.filter((r) => r.situation.playNumber % 2 === 0).length);
       expect(room.file({ records: res.records, geometry, params: game.params, input, trajectory: drawn })).toBe(0); // once per game
       expect(room.gameIds).toEqual([11]);
@@ -44,8 +44,53 @@ describe('seat film room', () => {
       expect(() => room.send('FilmTagPlay', { playId: 'nope', tag: 'x' })).toThrow(/no film of play/);
       expect(() => room.send('FilmTagPlay', null)).toThrow(/not an object/);
       expect(room.cutups().templates.length).toBeGreaterThan(0);
-      expect(room.sheet(11, 1, 'decimal').sheet).toBeNull(); // no grader has graded the game yet
-      expect(room.corrections(11).shown).toEqual([]);
+      expect(room.sheet(11, -5, 'decimal').sheet).toBeNull(); // nobody by that id played
+
+      // The staff's Monday film work (N1.4.1, N1.3.2, N1.5.1): every club player on film has a position coach's
+      // sheet, failed plays carry a responsibility line, and the correction list is built.
+      const players = room.gradedPlayers(11);
+      expect(players.length).toBeGreaterThan(11);
+      for (const x of players) expect(x.grader).toBe('staff:0');
+      const one = players[0]!;
+      const sheet = room.sheet(11, one.personId, 'decimal').sheet!;
+      expect(sheet.rows.length).toBe(one.snaps);
+      expect(sheet.rows.length).toBeGreaterThan(0);
+      const fixes = room.corrections(11);
+      expect(fixes.shown.length).toBeGreaterThan(0);
+      expect(room.filmGames()).toEqual([{ gameId: 11, opponentId: 9, plays: n }]);
+
+      // The user's buttons change the room: a regrade takes the sheet over, a correction is accepted, a bust is put
+      // on a player, a standard reel is built and sent to a meeting.
+      const row = sheet.rows[0]!;
+      room.send('FilmGradeSnap', { gameId: 11, personId: one.personId, playId: row.playId, assignment: row.assignment === 'right' ? 'wrong' : 'right', technique: row.technique, lostContest: row.lostContest, loaf: row.loaf, note: '' });
+      expect(room.sheet(11, one.personId, 'decimal').sheet!.grader).toBe('user');
+      const fix = fixes.shown[0]!;
+      room.send('FilmSetCorrection', { gameId: 11, correctionId: fix.id, state: 'accepted' });
+      expect([...room.corrections(11).shown, ...room.corrections(11).more].find((c) => c.id === fix.id)!.state).toBe('accepted');
+      room.send('FilmAssignBust', { playId: id, personId: one.personId, cause: 'mental' });
+      expect(room.play(id).responsibility).toMatchObject({ personId: one.personId, cause: 'mental', by: 'user' });
+      const plays = room.makeReel('early_downs');
+      expect(plays).toBeGreaterThan(0);
+      const reel = room.cutups().cutups.find((c: { title: string }) => c.title === 'First and second down')!;
+      expect(reel.playIds.length).toBe(plays);
+      room.send('FilmSendCutUp', { id: reel.id, kind: 'room', to: 'meeting' });
+      expect(room.cutups().cutups.find((c: { id: string }) => c.id === reel.id)!.audience).toEqual({ kind: 'room', id: 'meeting' });
+      expect(room.makeReel('early_downs')).toBe(plays); // rebuilt, still sent
+      expect(room.cutups().cutups.find((c: { id: string }) => c.id === reel.id)!.audience.kind).toBe('room');
+    });
+
+    it(`${ruleSetId}: the staff review is the same every time for the same game (J13)`, () => {
+      const game = seasons.createRealGameCore(ruleSetId);
+      const fixture = { gameId: 12, week: 2, phase: 'regular' as const, home: 3, away: 9, neutralSite: false, conferenceGame: false, dayIndex: null, kickoffMinute: null, postKey: null };
+      const input = seasons.fixtureInput(game, fixture, '0a0b0c0d0e0f0102');
+      const res = game.simulate(input);
+      const geometry = field.fieldGeometry(game.rules);
+      const run = () => {
+        const room = new SeatFilmRoom(9, '0a0b0c0d0e0f0102');
+        room.file({ records: res.records, geometry, params: game.params, input, trajectory: () => PATH, teams: [3, 9] });
+        return JSON.stringify([room.corrections(12), room.gradedPlayers(12).map((x) => room.sheet(12, x.personId, 'decimal'))]);
+      };
+      expect(run()).toBe(run());
     });
   }
 });
