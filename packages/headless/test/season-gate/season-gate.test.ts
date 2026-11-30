@@ -108,8 +108,10 @@ describe('G-87 season-level report (Q1.7.2, J15.10.1)', () => {
     for (const r of rep.rows.filter((x) => x.state === 'not_measurable')) expect(r.waitingFor).toBeTruthy();
     // 138 teams over 2 seasons.
     expect(rep.rows.find((r) => r.id === 'spread.teamWinPctSd')!.simEvents).toBe(276);
-    // Every row is provisional (no Verified college season target), so the level cannot be certified.
-    expect(rep.rows.every((r) => r.provisional)).toBe(true);
+    // One college season target is Verified (home field rating adjustment, PR 587), and it is not measurable yet;
+    // every measured row is still provisional, so the level cannot be certified.
+    expect(rep.rows.filter((r) => !r.provisional).map((r) => r.id)).toEqual(['spread.homeFieldRatingAdj']);
+    expect(rep.rows.filter((r) => r.state === 'measured').every((r) => r.provisional)).toBe(true);
     expect(rep.gate).not.toBe('pass');
     const text = formatSeasonReport(rep);
     expect(text).toContain('PROVISIONAL inputs in use');

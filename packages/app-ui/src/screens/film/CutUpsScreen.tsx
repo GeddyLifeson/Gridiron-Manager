@@ -10,13 +10,19 @@ export function CutUpsScreen({ source, onWatch }: CutUpsScreenProps) {
   const [, bump] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const data = source.cutups();
+  const [built, setBuilt] = useState<string | null>(null);
   const send = (id: string, kind: 'room' | 'player' | 'staff', to: string) => {
     try { source.send('FilmSendCutUp', { id, kind, to }); setError(null); bump((n) => n + 1); } catch (e) { setError((e as Error).message); }
+  };
+  const build = (id: string, title: string) => {
+    try { const n = source.reel!(id); setBuilt(`${title}: ${n} plays`); setError(null); bump((k) => k + 1); } catch (e) { setError((e as Error).message); }
   };
   return (
     <section aria-label="Cut-ups" style={{ color: v('text.ink') }}>
       <h2>Cut-ups</h2>
       {error && <p role="alert" style={{ color: v('state.bad') }}>{error}</p>}
+      {built && <p role="status" data-reel-built>Built {built}.</p>}
+      {data.cutups.length === 0 && <p data-film-empty>No reels yet. Build one from the standard reels below, or save plays from Film tagging.</p>}
       <table>
         <thead><tr><th>Reel</th><th>Plays</th><th>Uncharted</th><th>Sent to</th><th /></tr></thead>
         <tbody>
@@ -35,7 +41,9 @@ export function CutUpsScreen({ source, onWatch }: CutUpsScreenProps) {
         </tbody>
       </table>
       <h3>Standard reels</h3>
-      <ul>{data.templates.map((t) => <li key={t.id}>{t.title}</li>)}</ul>
+      <ul>{data.templates.map((t) => (
+        <li key={t.id}>{t.title}{source.reel && <> <button data-build-reel={t.id} onClick={() => build(t.id, t.title)}>Build from our film</button></>}</li>
+      ))}</ul>
     </section>
   );
 }

@@ -33,14 +33,15 @@ function staffGame(film: boolean): { points: readonly number[]; plays: number } 
   while (sp.nextSeatGame() === null) y.delegateWeek();
   const room = new SeatFilmRoom(sp.seatTeamId, '00000000c0ffee01');
   if (film) {
-    let tap: ReturnType<typeof liveTap> | null = null;
-    sp.seatFilm = {
-      tap: (r) => (tap = liveTap(r)).resolver,
-      filed: (session, input) => {
-        const records = session.events.flatMap((e) => (e.type === 'play_resolved' ? [e.record] : []));
-        const t = tap!;
-        room.file({ records, geometry: session.geometry, params: session.params, input, trajectory: (n) => t.trajectory(n) });
-      },
+    sp.staffGameTap = () => {
+      let tap: ReturnType<typeof liveTap> | null = null;
+      return {
+        wrap: (r) => (tap = liveTap(r)).resolver,
+        done: (g) => {
+          const t = tap!;
+          room.file({ ...g, trajectory: (n) => t.trajectory(n) });
+        },
+      };
     };
   }
   (sp as unknown as { advance: () => void }).advance = () => {};

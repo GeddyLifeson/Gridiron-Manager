@@ -1,5 +1,5 @@
 // The season session the browser app plays a season and its games through (handoff "Let the player start and play a game", item A).
-export { SeasonPlay, ALL_UNITS, contentKeyOfWorldTeam, type WorldTeams, type WorldSeasonOptions, type SeasonPlayOptions, type SeasonPlaySave, type SeatGame, type SeatGameMods, type GameHost, type SeasonToday, type StandingRow } from './season-session.ts';
+export { SeasonPlay, ALL_UNITS, contentKeyOfWorldTeam, type WorldTeams, type WorldSeasonOptions, type SeasonPlayOptions, type SeasonPlaySave, type SeatGame, type SeatGameMods, type StaffGameTap, type GameHost, type SeasonToday, type StandingRow } from './season-session.ts';
 export {
   createOtherGameRunner, createWorldGameRunner, inlinePool, workerPool, serveWeekWorker, jobOfContext,
   type OtherGameJob, type WorldGameJob, type OtherGameResult, type WeekPool, type WeekProgress, type PoolWorker, type WorkerRequest, type WorkerReply,
