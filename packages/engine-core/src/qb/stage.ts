@@ -1155,15 +1155,23 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     }
     // Play action: his eyes leave the defense for the fake (J7.1.1).
     if (t < gotBallT + play.playActionS - EPS) lookAtPoint(w, gx, gy);
-    else if (seq.length > 0) lookAtSlot(w, seq[0]!.target.slot);
+    else if (seq.length > 0) {
+      lookAtSlot(w, seq[0]!.target.slot);
+      // A designed quick throw off the fake (the pop pass, F7 "quick throw"; Hargitt 2020 reads it off the
+      // linebacker) has its first read made coming out of the fake, so it is done when he sets: the ball comes out
+      // on the set, or he is on to the next man. Read only after the set, the seam was 8 to 11 yd up the field
+      // before his first look and pop releases were 2.3 s (sacks 10-13%; inside-runs.md Part 17).
+      if (play.readsOnFake === true && !fakeRead) { fakeRead = true; idx = 0; newVisit(w, t); evaluating = true; }
+    }
     if (t >= tSet - EPS) {
       setPx = v.self.px; setPy = v.self.py;
       phase = path ? EXTEND : POCKET;
       if (path) { extendSide = gy >= v.self.py ? 1 : -1; firstPass = true; }
-      idx = 0; newVisit(w, tSet);
+      if (!fakeRead) { idx = 0; newVisit(w, tSet); }
       note(w, 'set', seq.length > 0 ? seq[0]!.target.slot : -1, tSet);
     }
   }
+  let fakeRead = false;
   let pathAt = 0;
   /** He leaves a little in hand so the last step lands on time; and never dawdles below a walk. Structural. */
   const PACE_MARGIN = 1.15, PACE_FLOOR = 0.3;
@@ -1188,7 +1196,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     const has = b.kind === 'held' && b.carrierSlot === s;
     if (!has) { if (everHad) phase = OVER; return; }
     const v = options.view(s), p = P!;
-    if (!everHad) { everHad = true; pathAt = 0; onPossession(w, v, t); }
+    if (!everHad) { everHad = true; pathAt = 0; fakeRead = false; onPossession(w, v, t); }
     for (let i = 0; i < QB_TICK_UNIFORMS; i++) uTick[i] = rng!.uniform();
     if (v.self.py > leftPy || v.self.py < rightPy) everOutside = true;
     const speed = hyp(v.self.velPx, v.self.velPy);
