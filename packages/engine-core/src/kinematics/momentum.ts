@@ -26,9 +26,13 @@ export function contactNumbers(
   const defToward = -(defVx * lx + defVy * ly);
   const closing = carrierToward + defToward;
   out.closingSpeedYps = closing;
-  const defMomentum = defLb * (defToward > 0 ? defToward : 0), carrierMomentum = carrierLb * (carrierToward > 0 ? carrierToward : 0);
-  // A defender with no speed toward the carrier gives a ratio with no upper bound; report it as the carrier's momentum over one unit.
-  out.momentumRatio = defMomentum > 0 ? carrierMomentum / defMomentum : carrierMomentum;
+  // A tackler who is set, or barely moving, is not weightless: his feet are planted and he absorbs the hit. His
+  // speed toward the carrier counts as at least `bracedYps` for the ratio. Before this floor a standing tackler gave
+  // the carrier's raw momentum (about 1,000) as the ratio, which J6.6 clipped to its maximum, so every carrier met
+  // by a set or blocked defender fell 3 yd forward and runs almost never lost yards.
+  const braced = p.bracedYps!;
+  const defMomentum = defLb * (defToward > braced ? defToward : braced), carrierMomentum = carrierLb * (carrierToward > 0 ? carrierToward : 0);
+  out.momentumRatio = carrierMomentum / defMomentum;
   const reduced = (carrierLb * defLb) / (carrierLb + defLb);
   const typical = p.typicalReducedLb! * p.typicalClosingYps! * p.typicalClosingYps!;
   out.hitEnergy = closing > 0 ? ((reduced * closing * closing) / typical) * p.hitEnergyScale! : 0;

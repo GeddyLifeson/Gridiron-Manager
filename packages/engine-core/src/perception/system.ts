@@ -9,7 +9,7 @@
 // it stays there, so a peripheral track is offset, not jittering at the tick rate. This is a reading
 // of the leaf, listed in the WP report.
 import {
-  BALL_STATES, MOVE_MODES, SLOT_COUNT, SLOTS_PER_TEAM, TICK_S, issToZ, roundSimS,
+  BALL_STATES, BEHAVIORS, MOVE_MODES, SLOT_COUNT, SLOTS_PER_TEAM, TICK_S, issToZ, roundSimS,
   type PerceivedView, type RandomStream, type TickWorld,
 } from '@gm/schema';
 import { dCos, dSin, PI, TWO_PI } from '../dmath.ts';
@@ -27,6 +27,13 @@ const Z_BEHIND = 0, Z_CENTRAL = 1, Z_PERIPHERAL = 2;
 const HELD = BALL_STATES.indexOf('held'), LOOSE = BALL_STATES.indexOf('loose');
 const PASS_FLIGHT = BALL_STATES.indexOf('passInFlight'), KICK_FLIGHT = BALL_STATES.indexOf('kickInFlight');
 const M_DOWN = MOVE_MODES.indexOf('down');
+/**
+ * Blockers (J3.1.2 "the assignment's priority order"): a blocker's assignment is a defender, so with no keys of his
+ * own his eyes go to the nearest opponents before the nearest teammates. Without this a fullback or a pulling guard
+ * standing among his own linemen filled his whole attention set with team-mates, lost every defender after
+ * `staleDropS` and stood still (power's kick-out back did not move for 1.2 s).
+ */
+const BLOCKERS = new Set(['runBlock', 'pull', 'returnBlock', 'kickReturnBlock'].map((b) => BEHAVIORS.indexOf(b as never)).filter((i) => i >= 0));
 const R_UNKNOWN = 0, R_RUN = 1, R_PASS = 2, R_SCREEN = 3, R_DRAW = 4;
 const G_HEADING = 0, G_SLOT = 1, G_BALL = 2, G_POINT = 3, G_HOLD = 4;
 const MAX_CALLS = 64;
@@ -40,7 +47,8 @@ export const KEY_BALL = -1;
  * What a key shows a defender this tick (J3.2.2, J3.3.2), supplied by content and the assignment
  * layer. Writes into `out`: [0] evidence from the assigned key (+ toward run, - toward pass),
  * [1] its side (+1 the offense's left, -1 its right, 0 none), [2] evidence from backfield flow,
- * [3] its side, [4] evidence of a screen, [5] evidence of a draw. `delayTicks` is how far back the
+ * [3] its side, [4] evidence of a screen, [5] evidence of a draw, [6] 1 when he sees the ball in a runner's hands
+ * (it settles the read: whatever pass picture he had built is dropped). `delayTicks` is how far back the
  * defender is seeing, so the source can describe the key as of then.
  */
 export type EvidenceSource = (world: TickWorld, viewerSlot: number, keySlot: number, delayTicks: number, out: Float64Array) => void;
@@ -130,7 +138,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
   const cosPeripheralSq = f(), gazeCos = f(), gazeSin = f(), threshold = f(), keyW = f(), gain = f(), noiseSd = f();
   /** Arguments of `sample`: [delay s, error px, error py]. Passed in an array so no number is boxed at the call (P6.3.1). */
   const sa = new Float64Array(3);
-  const ev = new Float64Array(6);
+  const ev = new Float64Array(7);
   const streams: (RandomStream | null)[] = new Array<RandomStream | null>(SLOT_COUNT).fill(null);
   let occludedSlot = -1, occludedUntil = -2147483648;
   // Ball in the air (J3.5.1).
@@ -374,6 +382,15 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
         const e = myKeys[k]!;
         if (e >= 0 && e < SLOT_COUNT && zone[e] !== Z_BEHIND && picked[e] === 0) { picked[e] = 1; n++; }
       }
+      if (BLOCKERS.has(pl.behavior[s]!)) {
+        const oppLo = s < SLOTS_PER_TEAM ? SLOTS_PER_TEAM : 0;
+        while (n < room) {
+          let best = -1;
+          for (let e = oppLo; e < oppLo + SLOTS_PER_TEAM; e++) if (zone[e] !== Z_BEHIND && picked[e] === 0 && (best < 0 || dist2[e]! < dist2[best]!)) best = e;
+          if (best < 0) break;
+          picked[best] = 1; n++;
+        }
+      }
       while (n < room) {
         let best = -1;
         for (let e = 0; e < SLOT_COUNT; e++) if (zone[e] !== Z_BEHIND && picked[e] === 0 && (best < 0 || dist2[e]! < dist2[best]!)) best = e;
@@ -460,8 +477,13 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
         evidenceSource(w, s, primary, Math.floor(kd / TICK_S + 1e-9), ev);
         const wKey = keyW[s]!, gn = gain[s]!;
         const noise = noNoise ? 0 : noiseSd[s]! * rng.normal();
-        evidence[s] = evidence[s]! + gn * (wKey * ev[0]! + (1 - wKey) * ev[2]!) + noise;
-        sideEvidence[s] = sideEvidence[s]! + wKey * ev[0]! * ev[1]! + (1 - wKey) * ev[2]! * ev[3]!;
+        // J3.2.2 a ball seen in a runner's hands settles the read: a defender fooled by a draw or a delayed handoff does
+        // not first have to unwind every tick of pass he saw before it (he still pays a fresh key delay to revise).
+        // The ball itself outweighs his key: a guard still in his pass set on a draw does not hold the read on pass.
+        const wk = ev[6]! > 0 ? 0 : wKey;
+        if (ev[6]! > 0 && evidence[s]! < 0) evidence[s] = 0;
+        evidence[s] = evidence[s]! + gn * (wk * ev[0]! + (1 - wk) * ev[2]!) + noise;
+        sideEvidence[s] = sideEvidence[s]! + wk * ev[0]! * ev[1]! + (1 - wk) * ev[2]! * ev[3]!;
         screenEvidence[s] = screenEvidence[s]! + gn * ev[4]!; drawEvidence[s] = drawEvidence[s]! + gn * ev[5]!;
         const T = threshold[s]!;
         let now = R_UNKNOWN;

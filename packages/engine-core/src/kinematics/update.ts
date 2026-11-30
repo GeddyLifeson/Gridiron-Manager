@@ -178,6 +178,11 @@ export function createMovement(options: MovementOptions = {}): Movement {
           if (arrival !== 'through') {
             let cap = Math.sqrt(2 * aBrake * d);
             if (arrival === 'breakdown') { const floor = p.breakdownFloor! * vTop; if (cap < floor) cap = floor; }
+            // J2.3.4 on a moving point (a pursuer's meeting point runs with the carrier): the braking budget is for the
+            // speed he closes on the point, so he keeps the point's own speed along his line on top of it. Against a
+            // fixed point the target's speed is 0 and this is the plain cap.
+            const tAlong = (intent.targetVelPx * ux + intent.targetVelPy * uy) * dir;
+            if (tAlong > 0) cap += tAlong;
             if (desired > cap) desired = cap;
           }
           if (dCut >= 0) {

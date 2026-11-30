@@ -97,6 +97,33 @@ function mirror(a: Assignment): Assignment {
   };
 }
 
+const SIDE_WORD = /left|right|Left|Right/g;
+const SIDE_SWAP: Readonly<Record<string, string>> = { left: 'right', right: 'left', Left: 'Right', Right: 'Left' };
+/** Every side word inside a value swapped, at any depth: zone names (flatLeft), keys (#1:left), rule arguments. */
+function swapDeep<T>(v: T): T {
+  if (typeof v === 'string') return v.replace(SIDE_WORD, (m) => SIDE_SWAP[m]!) as T;
+  if (Array.isArray(v)) return v.map(swapDeep) as T;
+  if (v !== null && typeof v === 'object') { const o: Record<string, unknown> = {}; for (const [k, x] of Object.entries(v)) o[k] = swapDeep(x); return o as T; }
+  return v;
+}
+
+/**
+ * J5.8.1 strength: a defense sets its front and coverage to the formation's strength. The starter defenses are drawn
+ * against a right-handed formation (tight end right, the under front's 3 technique away from him) and the starter
+ * offense is drawn strong right and mirrored whole for runs called left, so on those snaps the defense mirrors too.
+ * Before this the front stayed put while the formation flipped: runs called left met the 3 technique and the
+ * strong-side end, runs called right met the 1 technique, and right runs were stuffed 13% against 17-18% left.
+ */
+function mirrorDefense(a: Assignment): Assignment {
+  const m = mirror(a);
+  return {
+    ...m,
+    behavior: { ...m.behavior, params: swapDeep(a.behavior.params) },
+    preSnap: { ...m.preSnap, align: { ...m.preSnap.align, rule: swapDeep(a.preSnap.align.rule) } },
+    rules: swapDeep(a.rules), keys: swapDeep(a.keys),
+  };
+}
+
 /** Reorders a unit's assignments into the fixed role order; a role the play lacks takes the leftover one (H or F). */
 function inOrder(as: readonly Assignment[], roles: readonly string[]): Assignment[] {
   const left = [...as];
@@ -147,13 +174,13 @@ const ZONE_EYES: ReadonlySet<string> = new Set(['zoneDrop', 'deepZone']);
 const RUN_READ: Assignment['rules'][number] = {
   // Only once a runner has declared: a quarterback still holding the ball behind the line (a mesh, a fake, a rollout)
   // holds the defender where he is, it does not send him at the quarterback.
-  when: { op: 'all', of: [{ op: 'test', name: 'read', args: { kind: 'run', dir: 'any' } }, { op: 'test', name: 'ballCarrierDeclared', args: {} }] }, guard: null,
-  then: [{ name: 'pursue', args: { angle: 'intercept' } }], text: 'Run read: come up and play the ball',
+  when: { op: 'test', name: 'read', args: { kind: 'run', dir: 'any' } }, guard: null,
+  then: [{ name: 'fill', args: {} }], text: 'Run read: come downhill and fill, then play the runner',
 };
 export const READ_STEP_S = 1.0;
 const readsRun = (a: Assignment): boolean => JSON.stringify(a.rules).includes('"read"');
 function withRally(a: Assignment): Assignment {
-  return readsRun(a) ? { ...a, rules: [...a.rules, RALLY] } : { ...a, rules: [RALLY, RUN_READ, ...a.rules] };
+  return readsRun(a) ? { ...a, rules: [...a.rules, RALLY] } : { ...a, rules: [RUN_READ, RALLY, ...a.rules] };
 }
 
 /**
@@ -498,7 +525,10 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
       // quarterback had turned, so every one of those calls ended as a quarterback keep.
       const back = O[backSlot]!;
       const meet = meshPoint(q.preSnap.align, back.preSnap.align, back.behavior.path);
-      return { ...base, kind: 'handoff', reads: [], eligible, handoff: { backSlot, meet }, pocket };
+      // F4 the draw: the back holds as a protector for his delay, and the quarterback shows pass and gives no sooner.
+      // He meets the back at the second point of the back's track, behind him, where the back comes across.
+      const hold = back.behavior.params['delayS'], across = back.behavior.path[1];
+      return { ...base, kind: 'handoff', reads: [], eligible, handoff: typeof hold === 'number' ? { backSlot, meet: across ? { px: across.px, py: across.py } : meet, notBeforeS: hold } : { backSlot, meet }, pocket };
     }
     case 'zoneRead': {
       const keep = q.behavior.params['keep'];
@@ -512,7 +542,10 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
       // behind run blocks he was sacked on two plays in three. Design value until the content draws his path.
       const side = q.behavior.params['side'];
       const roll = action === 'boot' && (side === 'left' || side === 'right')
-        ? { launchPx: -BOOT_DEPTH_YD, launchPy: (side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH }
+        // He reads on the roll as he comes out of the fake (J7.5.3), not after a full five-step set: a three-step
+        // set time plus the fake. With the five-step set he first looked downfield at 2.6 s, and the flat defender
+        // and the free end had him before the first read (boot sacks 35%). Design value (Assumption).
+        ? { launchPx: -BOOT_DEPTH_YD, launchPy: (side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH, drop: 'uc3' as DropType }
         : {};
       return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, checkdown, eligible, pocket, ...roll };
     }
@@ -524,13 +557,37 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
   }
 }
 
-/** The ball carrier's designed run (J8): aim at the play-side guard's outside leg, or the centre on a draw. */
-function carrierOf(def: starter.PlayDef, O: readonly Assignment[], dir: 'left' | 'right' | 'middle'): tickResolver.PlaySetup['carrier'] {
+/**
+ * The ball carrier's designed run (J8): aim at the play-side guard's outside leg, or the centre on a draw. The
+ * content draws every run one way and `offenseOf` mirrors it, so the play-side guard is always the drawn play's
+ * guard slot (RG); which way is outside comes from where he stands. Picking the guard by the called direction
+ * aimed every run called one way at the back-side A gap (the mirrored LG), 1.4 yd a carry short.
+ */
+function carrierOf(O: readonly Assignment[], dir: 'left' | 'right' | 'middle'): tickResolver.PlaySetup['carrier'] {
   const slot = O.findIndex((a) => a.behavior.type === 'ballCarrier');
   if (slot < 0) return null;
-  const guard = dir === 'left' ? O[1]! : O[3]!;
-  const aimPy = dir === 'middle' ? 0 : guard.preSnap.align.py + (dir === 'left' ? 0.5 : -0.5);
-  return { designed: { slot, aimPx: 1, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId } };
+  const gy = O[3]!.preSnap.align.py;
+  const back = O[slot]!.behavior;
+  const hole = back.params['aim'] === 'drawnHole' ? pathCrossing(back.path, AIM_PX) : null;
+  const aimPy = dir === 'middle' ? 0 : hole ?? gy + (gy < 0 ? -GUARD_LEG_YD : GUARD_LEG_YD);
+  return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId } };
+}
+/** The guard's outside leg, yards outside his centre line (design value, Assumption). */
+const GUARD_LEG_YD = 0.5;
+/** The designed aim point's depth, yards past the line. */
+const AIM_PX = 1;
+/**
+ * Where a drawn path crosses `px` across the field, or null when it never does. A run drawn to its own hole (aim
+ * `drawnHole`, the counter: the back steps away, then follows the second puller to the off-tackle hole) aims there.
+ * Pressing the guard's leg instead took the counter back from his counter step straight up the A gap into the nose
+ * (part 9: 34% stuffed, the nose and the 3-technique made 57% of its tackles).
+ */
+function pathCrossing(path: readonly { px: number; py: number }[], px: number): number | null {
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1]!, b = path[i]!;
+    if (a.px <= px && b.px >= px && b.px > a.px) return a.py + ((b.py - a.py) * (px - a.px)) / (b.px - a.px);
+  }
+  return null;
 }
 
 /** Yards from the kicking team's own goal line to the ball. */
@@ -638,13 +695,14 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
     }
     return p;
   };
-  const defenseOf = (family: string, callId: string | null): Assignment[] => {
+  const defenseOf = (family: string, callId: string | null, strongLeft: boolean): Assignment[] => {
     const named = callId !== null ? defenseById.get(callId) : undefined;
-    const key = named !== undefined ? `id|${named.id}` : family;
+    const key = `${named !== undefined ? `id|${named.id}` : family}|${strongLeft ? 'L' : 'R'}`;
     let d = defense.get(key);
     if (d === undefined) {
       const def = named ?? defenseByFamily.get(family) ?? defenseByFamily.get('cover3')!;
-      d = bound(inOrder(starter.assignmentsOf(def).map(withRally).map(withDropPath), DEFENSE_ROLES));
+      const drawn = starter.assignmentsOf(def).map(withRally).map(withDropPath);
+      d = bound(inOrder(strongLeft ? drawn.map(mirrorDefense) : drawn, DEFENSE_ROLES));
       defense.set(key, d);
     }
     return d;
@@ -713,12 +771,12 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         qb = qbPlayOf(def, O, defenseSlotOf);
         const ran = def.kind === 'run' || def.kind === 'draw' || def.kind === 'qb_run' || def.kind === 'rpo' || def.kind === 'kneel';
         phase = ran ? 'running_play' : 'pass_play';
-        if (ran) carrier = carrierOf(def, O, runDir);
+        if (ran) carrier = carrierOf(O, runDir);
         if (o.unit !== 'defense') {
           // The other side read the down as a kick (the chart predicts the kick from its side) and sent its
           // return or block unit out against an offensive play: those eleven play the snap as they stand.
           D = o.returnKind === 'punt_return' || o.returnKind === 'punt_block' ? returnUnitsOf('punt', input) : returnUnitsOf('field_goal', input);
-        } else D = defenseOf(o.coverageFamily, o.callContentId);
+        } else D = defenseOf(o.coverageFamily, o.callContentId, left);
         if (o.unit === 'defense' && MAN_FAMILIES.has(o.coverageFamily)) {
           coverage = 'man';
           D.forEach((a, i) => {

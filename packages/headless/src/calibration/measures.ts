@@ -79,6 +79,12 @@ export function yardsToGoInt(r: PlayByPlayRow): number | null {
   if (r.distanceYd === null) return null;
   return Math.max(1, Math.ceil(r.distanceYd - 1e-9));
 }
+/**
+ * Yards gained as whole yards, the public convention (nflverse `yards_gained`): the gain counted between the
+ * nearest yard lines of the snap spot and the end spot, so a run from the 25.4 to the 25.6 gains 1, not 0.2, and a
+ * run from the 25.6 to the 25.4 gains 0, not -0.2.
+ */
+export function wholeYardsGained(r: PlayByPlayRow): number { return Math.round(r.ballOnYd + r.yardsGained) - Math.round(r.ballOnYd); }
 /** Air yards to the nearest yard, the public convention, for depth bins. */
 function airInt(r: PlayByPlayRow): number | null { return r.airYd === null ? null : Math.round(r.airYd); }
 function isFieldGoal(r: PlayByPlayRow): boolean { return isCountedScrimmage(r) && r.kickKind === 'field_goal'; }
@@ -272,7 +278,7 @@ const M: Record<string, MeasureFn> = {
   'rush.yardsPerCarryDesigned': (x) => obsOf(x.s.plays, isDesignedRun, (r) => r.yardsGained),
   'rush.touchdownPerCarry': (x) => obsOf(x.s.plays, isCarry, (r) => bit(isRushTouchdown(r))),
   'rush.fumbleLostPerCarry': (x) => obsOf(x.s.plays, isCarry, (r) => bit(r.fumbleLost)),
-  'rush.stuffedShare': (x) => obsOf(x.s.plays, isCarry, (r) => bit(r.yardsGained <= 0)),
+  'rush.stuffedShare': (x) => obsOf(x.s.plays, isCarry, (r) => bit(wholeYardsGained(r) <= 0)),
   'rush.gainAtLeastShare': (x, a) => { const n = num(a[0], 'yards'); return obsOf(x.s.plays, isCarry, (r) => bit(r.yardsGained >= n)); },
   'rush.gain': (x) => obsOf(x.s.plays, isCarry, (r) => r.yardsGained),
   'rush.directionShare': (x, a) => { const d = a[0]; return obsOf(x.s.plays, (r) => isCarry(r) && r.runLocation !== null, (r) => bit(r.runLocation === d)); },

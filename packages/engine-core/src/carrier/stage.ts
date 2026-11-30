@@ -208,7 +208,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
   const rearm = new Int32Array(SLOT_COUNT);
   // J6.3.1 gap control: a run defender in a block must come off it to tackle. Ticks he stays held after a failed
   // shed, and whether he is off his block for the rest of the play.
-  const shedHeld = new Int32Array(SLOT_COUNT), shedOff = new Uint8Array(SLOT_COUNT);
+  const shedHeld = new Int32Array(SLOT_COUNT), shedOff = new Uint8Array(SLOT_COUNT), lunge = new Uint8Array(SLOT_COUNT);
   /** A receiver has touched this kick (a muff): the returner's let-it-go rule no longer applies. */
   let receiversTouched = false;
   const hit = new Float64Array(SLOT_COUNT);
@@ -280,7 +280,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
 
   function begin(w: TickWorld): void {
     p = carrierParams(w.params); kp = kinParams(w.params); bp = ballParams(w.params); contests = contestsOf();
-    ran.fill(0); rearm.fill(0); shedHeld.fill(0); shedOff.fill(0); hit.fill(0); moveVs.fill(-1); carrierStreams.fill(null); pairStreams.clear();
+    ran.fill(0); rearm.fill(0); shedHeld.fill(0); shedOff.fill(0); lunge.fill(0); hit.fill(0); moveVs.fill(-1); carrierStreams.fill(null); pairStreams.clear();
     carries.length = 0; tackles.length = 0; reads.length = 0; moveLog.length = 0; endings.length = 0; laneLog.length = 0;
     cur = -1; prevBallKind = w.ball.kind; runPhase = 0; hasChoice = false; hasTrack = false; escapeUntil = 0; receiversTouched = false;
   }
@@ -369,7 +369,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
       const e = view.entity(s);
       if (e === null) continue;
       const eng = w.players.engagement[s]!;
-      if (eng >= 0 && eng < w.contests.length && w.contests[eng]!.advantage > -0.5 && tiedUp(w, s)) continue;
+      if (eng >= 0 && eng < w.contests.length && w.contests[eng]!.advantage > -0.5 && tiedUp(w, s, c)) continue;
       const dx = e.px - cx, dy = e.py - cy, d = hyp(dx, dy);
       if (d > 0.5 && (dCos(heading) * dx + dSin(heading) * dy) / d < cone) continue;
       // J8.1.1 rule 5: in the first moments the line screens defenders at the line who are off his line of sight.
@@ -475,6 +475,26 @@ export function createCarrier(options: CarrierOptions): Carrier {
         }
         if (tHit < 0) continue;
         score -= q['look.threatYd'] * (1 - blockCover(w, c, view, s, e.px, e.py, tHit));
+      }
+      // J6.3.1 blocked men the lane runs into: a defender tied up now (the carrier is on the far side of his blocker)
+      // is not in the threat list, but a lane that crosses into his gap within his reach meets him, and he can come off
+      // the block. Before this the back cut inside a down block toward a man he had not counted, and that man shed and
+      // tackled him behind the line (counter stuffed 30-35%).
+      for (let s = 0; s < SLOT_COUNT; s++) {
+        if (w.slots[s]!.side === w.slots[c]!.side || isDown(w, s) || !tiedUp(w, s, c) || w.tick < shedHeld[s]!) continue;
+        const k2 = w.contests[w.players.engagement[s]!];
+        if (k2 === undefined || k2.type !== 'runBlock' || k2.defenseSlot !== s) continue;
+        const e = view.entity(s), eb = view.entity(k2.offenseSlot);
+        if (e === null || eb === null) continue;
+        const reach = q['tackle.contactGapYd'] + w.slots[s]!.movement.bodyRadiusYd + r;
+        for (let m = 1; m <= samples; m++) {
+          const f = m / samples, qx = cx + ch * dist * f, qy = cy + sh * dist * f;
+          if (hyp(e.px - qx, e.py - qy) > reach) continue;
+          const ds = e.py - eb.py, dq = qy - eb.py;
+          if (ds * dq <= 0 && (dq < 0 ? -dq : dq) > q['shed.gapReachYd']) continue;
+          score -= q['look.threatYd'] * clampProbability(logistic(q['shed.beta0'] - q['shed.betaA'] * k2.advantage));
+          break;
+        }
       }
       // Bodies in the lane.
       for (let s = 0; s < SLOT_COUNT; s++) {
@@ -701,6 +721,11 @@ export function createCarrier(options: CarrierOptions): Carrier {
         if (penetration || w.tick >= pressUntil) doRead(w, c, view, penetration);
         else { writeIntent(w, c, d.aimPx, d.aimPy); return; }
       }
+      // The assignment's current target is his track (J8.2.1): when his rules wrote a fresh one this tick (the path's next
+      // point, a cut toward the hole), the designed lane follows it rather than the point he stood at when he took the
+      // ball, which on a counter or a sweep is a step to the side he has already run past.
+      const itNow = w.intents[c]!;
+      if (!landmark && !hasChoice && itNow.target !== null && itNow.target !== aim[c]) { trackPx = itNow.target.px; trackPy = itNow.target.py; hasTrack = true; }
       chooseMove(w, c, view, uMove);
       const n = scoreLanes(w, c, view, true, zVision);
       softmax(laneScore, n, temp, dExp, laneProb);
@@ -743,12 +768,23 @@ export function createCarrier(options: CarrierOptions): Carrier {
    * is holding his ground in the block (advantage under the gap-control line) still has his gap, and comes off
    * onto a carrier who runs into it.
    */
-  function tiedUp(w: TickWorld, s: number): boolean {
+  function tiedUp(w: TickWorld, s: number, c: number): boolean {
     const e = w.players.engagement[s]!;
     if (e < 0 || shedOff[s] === 1) return false;
     if (w.tick < shedHeld[s]!) return true;
     const k = e < w.contests.length ? w.contests[e]! : null;
-    return !(k !== null && k.type === 'runBlock' && k.defenseSlot === s && contests.runBlock.controlsGap(true, k.advantage));
+    return !(k !== null && k.type === 'runBlock' && k.defenseSlot === s && contests.runBlock.controlsGap(bodyInGap(w, s, k.offenseSlot, c), k.advantage));
+  }
+
+  /**
+   * J6.3.1: is the blocked defender's body in the carrier's gap? Across the field, the blocker's line splits the
+   * defender's side from the other: the carrier is in the defender's gap on the defender's side of it, or within
+   * `shed.gapReachYd` of it on the other.
+   */
+  function bodyInGap(w: TickWorld, s: number, b: number, c: number): boolean {
+    const by = py(w, b), ds = py(w, s) - by, dc = py(w, c) - by;
+    if (ds * dc > 0) return true;
+    return (dc < 0 ? -dc : dc) <= P()['shed.gapReachYd'];
   }
 
 
@@ -772,10 +808,22 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const q = P(), side = w.slots[c]!.side;
     let n = 0;
     for (let s = 0; s < SLOT_COUNT; s++) {
-      if (w.slots[s]!.side === side || isDown(w, s) || tiedUp(w, s) || w.tick < rearm[s]!) continue;
-      const gap = hyp(w.players.posX[s]! - w.players.posX[c]!, w.players.posY[s]! - w.players.posY[c]!) - w.slots[s]!.movement.bodyRadiusYd - w.slots[c]!.movement.bodyRadiusYd;
-      if (gap > q['tackle.contactGapYd']) continue;
+      if (w.slots[s]!.side === side || isDown(w, s) || tiedUp(w, s, c) || w.tick < rearm[s]!) continue;
+      const dx = w.players.posX[s]! - w.players.posX[c]!, dy = w.players.posY[s]! - w.players.posY[c]!, d = hyp(dx, dy);
+      const gap = d - w.slots[s]!.movement.bodyRadiusYd - w.slots[c]!.movement.bodyRadiusYd;
+      if (gap > q['tackle.lungeGapYd']) continue;
+      // J6.6.1 / J2.3.4 lunge: a free tackler the carrier is passing beyond arm's length (the gap opening, not closing)
+      // leaves his feet for him from farther out, as a lunging attempt. Without it a carrier who slid by a yard
+      // from a broken-down safety was never touched (two thirds of 20-yard runs had no failed tackle at all).
+      let lunging = 0;
+      if (gap > q['tackle.contactGapYd']) {
+        if (w.players.engagement[s]! >= 0) continue;
+        const closing = d > 0 ? -((w.players.velX[s]! - w.players.velX[c]!) * dx + (w.players.velY[s]! - w.players.velY[c]!) * dy) / d : 0;
+        if (closing > 0) continue;
+        lunging = 1;
+      }
       if (!comesOff(w, c, s)) continue;
+      lunge[s] = lunging;
       let i = n;
       threatD[s] = gap;
       while (i > 0 && threatD[out[i - 1]!]! > gap) { out[i] = out[i - 1]!; i--; }
@@ -911,7 +959,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const input = {
       dz: zEff(w, s, 'tackling') - zCarrier,
       angleQuality: angleQuality(w, c, s),
-      lunging: w.intents[s]!.arrival !== 'breakdown' && speed > q['tackle.breakdownYps'] && type !== 'behind',
+      lunging: lunge[s] === 1 || (w.intents[s]!.arrival !== 'breakdown' && speed > q['tackle.breakdownYps'] && type !== 'behind'),
       momentumRatio: ratio, tacklers, roomToCut: covered ? 0 : roomToCut(w, c), moveWon,
       stripAttempt: options.playerAi?.stripAttempt(s) ?? false,
       // Broken or missed: his balance against this tackler's tackling, so equal men split the same way at any level.
@@ -935,7 +983,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
         declareDead(w, 'runner_out_of_bounds', t, pl.posX[c]!, toSouth < toNorth ? 0 : W, c);
         return;
       }
-      endAtProgress(w, c, res.progressYd, 'down_by_contact', t);
+      endAtProgress(w, c, res.progressYd + (cx > q['tackle.slideFromYd'] ? slideYd(w, c, s, type === 'headOn') : 0), 'down_by_contact', t);
       return;
     }
     if (fumble) { emitFumble(w, c, s); looseFrom(w, c, s); }
@@ -958,9 +1006,28 @@ export function createCarrier(options: CarrierOptions): Carrier {
   }
 
   /** Made tackle: the ball is dead at the spot of forward progress, along the direction he attacks. */
+  /**
+   * J2.6.1 / J6.6.1 momentum carried through a made tackle: the two bodies leave the hit at their shared downfield
+   * speed (momentum conserved) and slide to a stop. A back caught from the side at speed falls well past the hit; one
+   * met head-on, or stood up near the line, does not. Before, a side or angle tackle in the open field took only the
+   * momentum the carrier had toward the tackler, so a back running 8 yd/s was stopped dead (middle gains too short;
+   * At the line (inside tackle.slideFromYd past it, the J6.6.2 pile zone) the bodies of both lines leave him nowhere to fall. Engine yards after contact 2.0 a carry against PFF's league 2.6 to 3.0, 2016 to 2020, and CBS's 3.0 in 2024).
+   */
+  function slideYd(w: TickWorld, c: number, s: number, headOn: boolean): number {
+    const dirX = w.players.attackDir[c]!, mc = w.slots[c]!.player.weightLb, md = w.slots[s]!.player.weightLb;
+    // A tackler square to him is braced against the ground (J2.6.1 bracedYps), as the momentum ratio already treats him.
+    let vd = w.players.velX[s]! * dirX;
+    if (headOn && vd > -kp!.bracedYps!) vd = -kp!.bracedYps!;
+    const v = (mc * w.players.velX[c]! * dirX + md * vd) / (mc + md);
+    return v > 0 ? v * P()['tackle.wrapS'] + (v * v) / (2 * P()['tackle.slideDecelYps2']) : 0;
+  }
+
   function endAtProgress(w: TickWorld, c: number, progressYd: number, reason: 'down_by_contact' | 'forward_progress_stopped', t: number): void {
     const dirX = w.players.attackDir[c]!;
-    let x = w.ball.x + dirX * progressYd;
+    // He falls the way he was going (J6.6.1): only the downfield part of his heading carries the ball forward. A
+    // carrier caught running across the field or backing away from a penetrator gains no ground falling.
+    const vx = w.players.velX[c]!, sp = hyp(vx, w.players.velY[c]!), down = sp < 0.5 ? 1 : (vx * dirX) / sp;
+    let x = w.ball.x + dirX * progressYd * (down > 0 ? down : 0);
     const goalX = dirX === 1 ? w.geometry.goalLineEastX : w.geometry.goalLineWestX;
     if ((x - goalX) * dirX >= 0 && (w.ball.x - goalX) * dirX < 0) {
       declareDead(w, 'ball_across_goal_line_in_possession', t, goalX, w.ball.y, c);

@@ -74,6 +74,10 @@ const ROWS: readonly ParamRow[] = [
   // mass of 102 lb; NFL tracking puts a ball carrier at about 5 yd/s at first contact (Nguyen et al. 2024,
   // arXiv 2403.14769). A helmet-to-helmet hard hit closes at 9.3 m/s = 10.2 yd/s (Viano and Pellman 2005,
   // Neurosurgery 56:266; Pellman et al. 2003, Neurosurgery 53:799), about 4 on this scale.
+  // J2.6.1 momentum ratio: a set tackler's speed toward the carrier counts as at least this. Fitted (Assumption) so
+  // run yards after first contact match PFR/SIS charting, 1.85 a carry 2018-2025 (nflverse pfr_advstats, sum yac /
+  // sum att; 1 of 3): 2.5 gives 1.86 on profile bodies, 3.0 gives 1.65, 4.0 gives 1.24.
+  ['bracedYps', 2.5, 1, 6, 'yd/s', 'assumption', 'J2.6.1', 'J6.6 made-tackle progress (stuff rate, J15)'],
   ['typicalReducedLb', 102, 60, 160, 'lb', 'assumption', 'J2.6.1', 'J6.6 (typical open-field tackle = 1.0)'],
   ['typicalClosingYps', 5, 3, 8, 'yd/s', 'assumption', 'J2.6.1', 'J6.6 (typical open-field tackle = 1.0)'],
 ];

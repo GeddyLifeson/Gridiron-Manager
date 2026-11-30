@@ -180,13 +180,37 @@ const ROWS = [
   // The gap between body circles a tackler can reach across with his arms. At 0.15 a tackler had to run into the
   // carrier's body, and a carrier who passed at arm's length was never touched (runs averaged over 10 yards).
   ['tackle.contactGapYd', 0.6, 0, 1.0, 'yd', 'assumption', 'J6.6.1', STRUCT],
+  // How far past arm's length a free tackler leaves his feet for a carrier who is going by him (the gap opening). The
+  // attempt is a lunge (J6.6.1 angle loss). Design value: a diving tackler's body and arms add about a yard to his reach.
+  // How hard two tangled bodies decelerate after a made tackle (falling and sliding to the turf). Design value: about
+  // 0.8 g. At 6 the pair leaving a hit at 4 yd/s goes 1.3 yd further.
+  ['tackle.slideDecelYps2', 6, 3, 15, 'yd/s2', 'assumption', 'J2.6.1', EXPLOSIVE],
+  // How long the pair keeps that shared speed while the tackler wraps and brings him down, before they fall. Design value.
+  ['tackle.wrapS', 0.6, 0, 1, 's', 'assumption', 'J2.6.1', EXPLOSIVE],
+  // How far past the line of scrimmage a made tackle has to be before the slide counts. At 1 (the J6.6.2 pile zone) gains
+  // of 0 to 2 yd piled up and the median run fell to 2.2 (real 3); at 0 a back stopped behind the line still falls short.
+  ['tackle.slideFromYd', 0, 0, 3, 'yd', 'assumption', 'J6.6.2', EXPLOSIVE],
+  ['tackle.lungeGapYd', 1.1, 0.6, 2.0, 'yd', 'assumption', 'J6.6.1', EXPLOSIVE],
   // J6.3.1 gap control, the shed: a run defender holding his gap in a block must get off it to tackle the carrier.
   // logit = beta0 + beta1 (his run-defense mix - the blocker's run-block mix, z) - betaA * block advantage. Before
   // this every defender under the gap-control line tackled straight from the block, which made 9 of 10 tackles
   // behind the line and left the run game deaf to blocking (research/tuning/margins.md section 8).
-  ['shed.beta0', 1.6, -1, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
+  // Part 4 (2026-11-29): 27% at A 0, 13% at A 0.3, 88% at A -1 (J6.3.1: he controls his gap, a beaten block frees
+  // him). The old 83% at A 0 let blocked linemen make 68% of inside-run tackles (real 35%, nflverse 2023-24).
+  // Part 10: -1 -> -1.3 with the wider run-block spread (contest runBlock.sigma 0.70), which frees more men by itself.
+  // Part 13: -1.3 -> -0.5 when contest runBlock.sigma went back to the J6 0.40 (one-gap multiplier 1.5), then -> +0.5 when
+  // the run work moved onto main without the position-body refit (main's contest tackle.beta0 1.7 misses more tackles in
+  // the open field): a held man gets off at the carrier 62% of the time at A 0. Pro 64 games 4.82 ypc, stuff 19%, 10+ 9.6%,
+  // 20+ 3.7%; college 5.22, 18%. Main before the run work: 4.35, 15%, 8.0% (research/run-game/inside-runs.md Part 13).
+  ['shed.beta0', 0.5, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
-  ['shed.betaA', 1.5, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
+  ['shed.betaA', 3, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
+  // J6.3.1 "a defender controls a gap when his body is in it": a blocked defender holds the carrier's gap only when
+  // the carrier is on the defender's side of the blocker, or within this far of the blocker's line either way (an
+  // arm across the blocker). Before this every blocked defender under the gap-control line held every gap, so a
+  // back cutting off a block his lineman had sealed was tackled by the sealed man (inside runs hit behind the line
+  // half the time).
+  ['shed.gapReachYd', 0.5, 0, 1.5, 'yd', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.retryS', 0.4, 0.1, 1.5, 's', 'assumption', 'J6.3.1', RUNSPREAD],
   ['tackle.missDownS', 0.8, 0.3, 1.5, 's', 'assumption', 'J6.6.1', EXPLOSIVE],
   ['tackle.brokenDownS', 0.4, 0.1, 1.0, 's', 'assumption', 'J6.6.1', EXPLOSIVE],
