@@ -55,12 +55,33 @@ fn resolve_folder(app: &AppHandle, mode: &Mode) -> Result<GameFolder, Box<dyn st
         ),
         Mode::Gate(_) | Mode::CopySave(..) => data.join("gate"),
     };
+    if matches!(mode, Mode::Gate(_)) {
+        // Each gate run starts empty: a save left by an earlier run would fail the save check and
+        // hand --copy-save a stale file.
+        clear_files(&root.join("saves"))?;
+    }
     let folder = GameFolder::at(root)?;
     if *mode == Mode::Play {
         // Phase 0 kept saves in <app data>/saves.
         folders::migrate_legacy_saves(&data.join("saves"), &folder)?;
     }
     Ok(folder)
+}
+
+/// Deletes the files directly in `dir` (not the folder itself: under MSIX file virtualization the
+/// folder can be a reparse point that remove_dir_all refuses). A missing folder is fine.
+fn clear_files(dir: &std::path::Path) -> std::io::Result<()> {
+    let entries = match std::fs::read_dir(dir) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        r => r?,
+    };
+    for entry in entries {
+        let entry = entry?;
+        if entry.file_type()?.is_file() {
+            std::fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -165,5 +186,16 @@ mod tests {
         assert_eq!(parse_mode(&args(&["--gate"])), Mode::Play);
         assert_eq!(parse_mode(&args(&["--copy-save", "gate-desktop", "x.gmsave"])), Mode::CopySave("gate-desktop".into(), "x.gmsave".into()));
         assert_eq!(parse_mode(&args(&["--copy-save", "only-name"])), Mode::Play);
+    }
+
+    #[test]
+    fn clear_files_removes_old_gate_saves_and_allows_missing() {
+        let dir = std::env::temp_dir().join(format!("gm-gate-clear-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("gate-desktop.gmsave"), b"old").unwrap();
+        clear_files(&dir).unwrap();
+        assert_eq!(std::fs::read_dir(&dir).unwrap().count(), 0);
+        std::fs::remove_dir(&dir).unwrap();
+        clear_files(&dir).unwrap();
     }
 }
