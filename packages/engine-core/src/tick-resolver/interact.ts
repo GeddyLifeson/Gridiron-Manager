@@ -264,7 +264,7 @@ export function createInteract(): Interact {
     if (a > -1 && a < 1) { if (extraLoss(w, i, o, -1, before, dz, ep)) a = -1; else if (extraLoss(w, i, d, 1, before, dz, ep)) a = 1; }
     if ((a <= -1 && heldOn(w, i, o)) || (a >= 1 && heldOn(w, i, d))) { close(w, i); return; }
     if (a <= -1) { freeUntil[d] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S); won(w, i, d, o); return; }
-    if (a >= 1) { pl.onGroundUntilTick[d] = w.tick + 1 + Math.round(q['interact.wonRecoveryS']! / TICK_S); won(w, i, o, d); return; }
+    if (a >= 1) { pl.onGroundUntilTick[d] = w.tick + 1 + Math.round((pass ? q['interact.passWonRecoveryS']! : q['interact.wonRecoveryS']!) / TICK_S); won(w, i, o, d); return; }
     if (!pass && a > 0) {
       // J6.3.1: the blocker moves the defender along the block's direction, taken here as blocker to defender.
       const dx = pl.posX[d]! - pl.posX[o]!, dy = pl.posY[d]! - pl.posY[o]!, len = dSqrt(dx * dx + dy * dy);
