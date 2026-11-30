@@ -26,6 +26,8 @@ const BUTTONS = !args.includes('--no-buttons');
 const SEASON = !args.includes('--no-season');
 const MAX_CONTROLS = Number(opt('max-controls', '60'));
 // --screens a,b: crawl only these screen ids (a quick recheck of a few screens).
+// --open-timeout ms: how long a screen may take to open (default 30 s); a slower open is a WARN with its time.
+const OPEN_MS = Number(opt('open-timeout', '30000'));
 const ONLY = opt('screens', '').split(',').filter((x) => x.length > 0);
 
 // Controls that move the career (tested in the season flow, not during the screen crawl), or leave it.
@@ -136,6 +138,9 @@ async function listScreens(p: Page): Promise<{ hub: string; id: string; title: s
   return all;
 }
 
+/** Screens that took more than 5 s to open (the hub click to a settled screen), reported as flows. */
+const slowOpens: { id: string; ms: number }[] = [];
+
 async function goScreen(p: Page, hub: string, id: string): Promise<boolean> {
   const cur = await p.getAttribute('.gm-shell', 'data-screen');
   if (cur === id) return true;
@@ -143,8 +148,11 @@ async function goScreen(p: Page, hub: string, id: string): Promise<boolean> {
   await sleep(100);
   const b = p.locator(`.gm-screens [data-screen="${id}"]`);
   if (!(await b.count())) return false;
-  await b.click();
+  const t0 = Date.now();
+  await b.click({ timeout: OPEN_MS });
   await stable(p);
+  const ms = Date.now() - t0;
+  if (ms > 5000) slowOpens.push({ id, ms });
   return (await p.getAttribute('.gm-shell', 'data-screen')) === id;
 }
 
@@ -216,6 +224,15 @@ async function crawlControls(p: Page, hub: string, id: string, errors: string[])
         await el.selectOption({ index: curIdx === opts - 1 ? 0 : opts - 1 }, { timeout: 3000 });
       } else if (c.tag === 'input' && (c.type === 'checkbox' || c.type === 'radio')) {
         await el.click({ timeout: 3000 });
+      } else if (c.tag === 'input' && c.type === 'range') {
+        // A slider cannot be typed into: move it to its other end through the value setter React listens to.
+        await el.evaluate((n) => {
+          const r = n as HTMLInputElement;
+          const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+          set.call(r, r.value === r.max ? r.min : r.max);
+          r.dispatchEvent(new Event('input', { bubbles: true }));
+          r.dispatchEvent(new Event('change', { bubbles: true }));
+        });
       } else if (c.tag === 'input' || c.tag === 'textarea') {
         await el.fill(c.type === 'number' ? '3' : 'ct', { timeout: 3000 });
         await el.press('Enter').catch(() => undefined);
@@ -365,6 +382,7 @@ async function main(): Promise<void> {
         screens.push({ start, ...s, verdict, note: openErr.length ? `error on open: ${openErr.join(' | ').slice(0, 200)}` : c.note, textChars: c.chars, controls, errors: openErr });
         process.stdout.write(`${start} ${s.id} ${verdict} ${controls.length} controls\n`);
       }
+      for (const o of slowOpens.splice(0)) flows.push({ start, flow: `open.${o.id}`, verdict: 'warn', note: `took ${Math.round(o.ms / 1000)} s to open` });
       errors.splice(0);
       await setSidePanel(p, true);
       if (SEASON) await playYear(p, start, errors, flows);
