@@ -176,21 +176,33 @@ export const CONDITIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => C
     const cmp = str(a, 'cmp'), n = num(a, 'n');
     return (c) => tri(compare(cmp, count(c, SLOTS_PER_TEAM, (e) => e.px >= c.k.deepDepth, true), n));
   },
-  defenderOn: (a) => {
-    const where = str(a, 'where');
+  // Covered or uncovered is a call made on the alignment at the snap (F4: covered blocks the man on him, uncovered
+  // combos and climbs). It is latched then: a lineman who has left a double for the linebacker is still the uncovered
+  // man, not "covered" again by the down lineman he just left (which sent climbers back to stand beside him).
+  defenderOn: (a, env) => {
+    const where = str(a, 'where'), m = env.alloc(1);
+    // 'playSide' (zone rules, F4): head-up on me or in my play-side gap. The play side comes from the slot's `side`.
+    const sp = env.a.behavior.params['side'], ps = sp === 'left' ? 1 : sp === 'right' ? -1 : 0;
     return (c) => {
+      if (c.view.tSinceSnapS > c.k.alignLatchS) return c.mem[m]! > 0 ? T : F;
       const k = c.k, inside = c.self.py > 0 ? -1 : 1;
-      return tri(count(c, SLOTS_PER_TEAM, (e) => {
+      const on = count(c, SLOTS_PER_TEAM, (e) => {
         if (e.px > k.onLineDepth) return false;
         const d = (e.py - c.self.py) * inside;
         switch (where) {
           case 'me': return Math.abs(d) < k.headUp;
+          // 'downSide' (gap schemes, F4 "gap, down, backer"): head-up on me or in the gap away from the play, out to
+          // the next man's gap, so a guard with a shade on the centre and a tackle with a 3-technique inside him block down.
+          case 'downSide': { const o = (e.py - c.self.py) * ps; return ps !== 0 && o < k.headUp && o >= -k.downReach; }
+          case 'playSide': { const o = (e.py - c.self.py) * ps; return ps !== 0 && o > -k.headUp && o <= k.gap; }
           case 'shadeInside': return d >= k.headUp && d <= k.shade;
           case 'shadeOutside': return -d >= k.headUp && -d <= k.shade;
           case 'gapInside': return d > k.shade && d <= k.gap;
           default: return -d > k.shade && -d <= k.gap;
         }
-      }) > 0);
+      }) > 0;
+      c.mem[m] = on ? 1 : 0;
+      return tri(on);
     };
   },
   firstDownLineman: (a) => {

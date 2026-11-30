@@ -47,7 +47,9 @@ describe('throwaways on the fixture', () => {
     // None of 35 when he still had throws to make. With no throw to make he holds it far longer (169 throwaways in
     // 300 dropbacks) and 6 land away from every eligible: J7.5.2 lets him misjudge where an unseen receiver is.
     // With the throwaway answer at 0.2 EP (more throwaways under pressure, 230 here) 13 carry a hazard (5.7%).
-    expect(n('hazard') / n('throwaway')).toBeLessThan(0.07);
+    // With a beaten rusher stalled 0.5 s instead of floored 1.5 s (interact.passWonRecoveryS, run stuff rate part 7) he is
+    // hurried more: 242 throwaways, 18 with a hazard (7.4%).
+    expect(n('hazard') / n('throwaway')).toBeLessThan(0.08);
   });
   it('the same seed throws it away to the same spot', () => {
     const a = resolver.simulatePlay(input(firstSeed[0]!)), thA = qbPlug.quarterback()!.record().throwRecord!;

@@ -34,7 +34,9 @@ const code = (b: Behavior): number => BEHAVIORS.indexOf(b);
 // The snapper of a kicking unit protects after the snap (F12; vocabulary `snapper`: "Snap, then protect or cover").
 const PASS_BLOCKERS = new Set([code('passSet'), code('protectKick'), code('snapper')]);
 const RUSHERS = new Set([code('passRush'), code('blitz')]);
-const RUN_BLOCKERS = new Set([code('runBlock'), code('pull'), code('returnBlock'), code('kickReturnBlock')]);
+const PULL = code('pull');
+const CARRIER = code('ballCarrier'), QB = code('quarterback');
+const RUN_BLOCKERS = new Set([code('runBlock'), PULL, code('returnBlock'), code('kickReturnBlock')]);
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);
 
 // D3 grades behind each side of a block (J6.2.1, J6.3.1 inputs). Equal weights until the technique matrix exists.
@@ -79,14 +81,15 @@ export interface Interact {
    * Call before the loop's `begin`. `startAdvantage(blockerSlot, defenderSlot)` gives the J5.6.1
    * get-off term for the first contest of a defender; null when the play has no snap count.
    */
-  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null, puntShield?: boolean): void;
+  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null, puntShield?: boolean, holePy?: number | null): void;
   /** True while contest `index` of `world.contests` is still being fought. */
   isOpen(index: number): boolean;
   /**
    * The play's bound protection (F5, J5.4.2), or null for none. Call after `setPlay`. With one, a pass blocker in it
    * takes only the man, the gap or the scan list the binding gave him until he is let go to look for work
    * (J6.2.3), and a rusher nobody has runs free unless a blocker with no work reaches him late (J6.2.4).
-   * `passer` answers the slot of the passer in the pocket, or -1: unblocked pressures are noted against him.
+   * `passer` answers the slot of the passer in the pocket, or -1: unblocked pressures are noted against him, and a run
+   * blocker who takes a man while the passer holds the ball (play action) takes him in pass protection.
    */
   setProtection(binding: ProtectionBinding | null, passer: (() => number) | null): void;
   /** The football-lang block target of an offensive slot under the bound protection (`Ctx.blockTarget`). */
@@ -99,7 +102,11 @@ export function createInteract(): Interact {
   let p: TickResolverParams | null = null;
   const open: boolean[] = [], interior: boolean[] = [], held: number[] = [], countered: boolean[] = [];
   const freeUntil = new Int32Array(SLOT_COUNT), everEngaged = new Uint8Array(SLOT_COUNT);
+  // Where each man stood at the snap, across the field: a puller blocks only once he is on his way (see tryOpen).
+  const snapY = new Float64Array(SLOT_COUNT);
   let binding: ProtectionBinding | null = null, passer: (() => number) | null = null;
+  // The designed run's hole across the field (play frame), or null: run-block leverage before the hand-off.
+  let holeAt: number | null = null;
   // Per defender: 1 once an unblocked pressure was noted for him this play.
   const freeNoted = new Uint8Array(SLOT_COUNT);
   /** `beaten[blocker * SLOT_COUNT + coverMan]`: this blocker's hold-up of this cover man is over for the play. */
@@ -119,6 +126,47 @@ export function createInteract(): Interact {
     const c = contests!, pl = w.players;
     pl.dFatigueZ[s] = c.fatiguePenaltyZ(pl.fatigueNow[s]!);
     return c.math.effectiveZ({ zAttr: meanZ(w, s, attrs), dFatigue: pl.dFatigueZ[s]!, dInjury: pl.dInjuryZ[s]!, dKnowledge: pl.dKnowledgeZ[s]!, mTechnique: 0, mLeverage: 0 });
+  };
+  /** J6.3.2: an unblocked second-level defender has come within `combo.commitYd` of the helper on a double. */
+  const linebackerAtLevel = (w: TickWorld, h: number, d: number, q: TickResolverParams): boolean => {
+    const pl = w.players, side = w.slots[h]!.side, reach = q['combo.commitYd']!, onLine = q['combo.onLineYd']!;
+    for (let e = 0; e < SLOT_COUNT; e++) {
+      if (e === d || w.slots[e]!.side === side || pl.engagement[e]! >= 0 || isDown(w, e)) continue;
+      if ((pl.posX[e]! - w.frame.originX) * w.frame.attackDir <= onLine) continue;
+      // Committed: coming downhill at the double, not sitting at his depth.
+      if (-pl.velX[e]! * w.frame.attackDir < q['combo.commitSpeedYps']!) continue;
+      if (gap(w, h, e) <= reach) return true;
+    }
+    return false;
+  };
+  /**
+   * J6.3.1 leverage at contact, "who has the play-side shoulder" (the `mLeverage` term of J6.1.1 for run blocks): the
+   * blocker's lateral offset from his man toward the runner's track, in body widths, clipped to one, times
+   * `runLev.zPerSide`. A down block or a kick-out puts the blocker between the man and the runner (plus); a reach on a
+   * man shaded to the play side puts him behind (minus); head-up is even. The runner is the offence's ball carrier, or
+   * before the hand-off the play's designed hole (the blockers block for where the play goes, not for the back's first
+   * step), else the man whose job is to carry it, projected `runLev.leadS` ahead. Before this every run block was
+   * played head-up: down blocks had no angle (part 4: centre and back-side tackle lost at A -0.7 on power). Projecting
+   * the back before the hand-off gave every down block on a counter the wrong side (the back steps away first), so the
+   * down-blocked 3-technique won the angle and shed onto the back as he crossed (part 9: counter stuffed 36%).
+   */
+  const runLeverage = (w: TickWorld, o: number, d: number, q: TickResolverParams): number => {
+    const pl = w.players, k = q['runLev.zPerSide']!;
+    if (k === 0) return 0;
+    let r = -1;
+    for (let s = 0; s < SLOT_COUNT; s++) { if (pl.hasBall[s] === 1) { r = s; break; } }
+    if (r < 0 || w.slots[r]!.side !== w.slots[o]!.side || pl.behavior[r] === QB) {
+      for (let s = 0; s < SLOT_COUNT; s++) if (w.slots[s]!.side === w.slots[o]!.side && pl.behavior[s] === CARRIER) { r = s; break; }
+    }
+    if (r < 0 || w.slots[r]!.side !== w.slots[o]!.side) return 0;
+    const ty = pl.hasBall[r] !== 1 && holeAt !== null ? w.frame.originY + holeAt * w.frame.attackDir : pl.posY[r]! + pl.velY[r]! * q['runLev.leadS']!;
+    const toward = ty - pl.posY[d]!;
+    const width = w.slots[o]!.movement.bodyRadiusYd + w.slots[d]!.movement.bodyRadiusYd;
+    let side = (pl.posY[o]! - pl.posY[d]!) / width;
+    side = side > 1 ? 1 : side < -1 ? -1 : side;
+    // A runner coming straight at the man gives no side; full weight once he is a body width off.
+    let wgt = (toward < 0 ? -toward : toward) / width; wgt = wgt > 1 ? 1 : wgt;
+    return k * side * (toward >= 0 ? 1 : -1) * wgt;
   };
   const gap = (w: TickWorld, a: number, b: number): number => {
     const pl = w.players, dx = pl.posX[a]! - pl.posX[b]!, dy = pl.posY[a]! - pl.posY[b]!;
@@ -182,10 +230,24 @@ export function createInteract(): Interact {
     const pass = c.type === 'passBlock';
     // The players' own difference is scaled by the contest's rating response; help is a fact of numbers, not of skill, and is not.
     let dz = (pass ? lib.passRush.skillGain() : lib.runBlock.skillGain()) * (zEff(w, o, pass ? PASS_BLOCK_ATTRS : RUN_BLOCK_ATTRS) - zEff(w, d, pass ? PASS_RUSH_ATTRS : RUN_DEFENSE_ATTRS));
+    if (!pass) dz += lib.runBlock.skillGain() * runLeverage(w, o, d, q);
     if (c.helperSlots.length > 0) dz += pass ? lib.passRush.helpZ('double', (w.tick - c.startedTick) * TICK_S) : lib.runBlock.comboZ();
     // Exactly one normal per open contest per tick, whatever happens next.
     const before = c.advantage, ep = paramsOf(i, c);
     let a = lib.math.stepEngagement(before, dz, ep, c.stream.normal());
+    // J6.3.2 the climb: a run-block double lets its helper go to the second level once the double is winning or the
+    // linebacker has committed to the blockers' side (shown at the level of the double). Without this the helper
+    // stayed on the down lineman all play and the linebackers were never blocked.
+    if (!pass && c.helperSlots.length > 0) {
+      for (let k = c.helperSlots.length - 1; k >= 0; k--) {
+        const h = c.helperSlots[k]!;
+        if (!lib.runBlock.comboShouldClimb(a, linebackerAtLevel(w, h, d, q))) continue;
+        if (pl.engagement[h] === i) pl.engagement[h] = -1;
+        c.helperSlots.splice(k, 1);
+        beaten[h * SLOT_COUNT + d] = 1;
+        w.emit({ type: 'detail', t: roundSimS(w.tick * TICK_S), code: 'combo_climb', playerIds: [w.slots[h]!.playerId], spot: null, value: null });
+      }
+    }
     if (pass && !countered[i]) {
       held[i] = lib.passRush.counterClock(a, held[i]!);
       if (lib.passRush.counterReady(held[i]!)) {
@@ -209,7 +271,7 @@ export function createInteract(): Interact {
     if (a > -1 && a < 1) { if (extraLoss(w, i, o, -1, before, dz, ep)) a = -1; else if (extraLoss(w, i, d, 1, before, dz, ep)) a = 1; }
     if ((a <= -1 && heldOn(w, i, o)) || (a >= 1 && heldOn(w, i, d))) { close(w, i); return; }
     if (a <= -1) { freeUntil[d] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S); won(w, i, d, o); return; }
-    if (a >= 1) { pl.onGroundUntilTick[d] = w.tick + 1 + Math.round(q['interact.wonRecoveryS']! / TICK_S); won(w, i, o, d); return; }
+    if (a >= 1) { pl.onGroundUntilTick[d] = w.tick + 1 + Math.round((pass ? q['interact.passWonRecoveryS']! : q['interact.wonRecoveryS']!) / TICK_S); won(w, i, o, d); return; }
     if (!pass && a > 0) {
       // J6.3.1: the blocker moves the defender along the block's direction, taken here as blocker to defender.
       const dx = pl.posX[d]! - pl.posX[o]!, dy = pl.posY[d]! - pl.posY[o]!, len = dSqrt(dx * dx + dy * dy);
@@ -314,6 +376,12 @@ export function createInteract(): Interact {
     const pl = w.players, beh = pl.behavior[b]!, pass = PASS_BLOCKERS.has(beh);
     if (!pass && !RUN_BLOCKERS.has(beh)) return;
     if (pl.engagement[b]! >= 0 || pl.hasBall[b] === 1 || isDown(w, b)) return;
+    // F4.2 pullers: a pulling lineman leaves the line before he blocks. He does not take a man until he is a pull step
+    // down the line (J3.2.2 keyRead.pullStepYd), and he never helps on a block already made: his man is the end man
+    // or the linebacker at the hole. Before this, the down lineman over him took him at the snap and power, counter
+    // and dart were run with no puller at the hole.
+    const pulling = beh === PULL;
+    if (pulling) { const dy = pl.posY[b]! - snapY[b]!; if ((dy < 0 ? -dy : dy) < q['keyRead.pullStepYd']!) return; }
     // F12 kickoff return: the blockers are set facing the coverage a few yards off (B6 set-up zone) and get their hands
     // on a cover man running past within arm's reach. Anywhere else, punt returns included, the bodies have to meet.
     const side = w.slots[b]!.side, reach = q['interact.contactGapYd']!, coverReach = w.situation.playKind === 'kickoff' ? q['interact.coverContactGapYd']! : reach;
@@ -327,7 +395,7 @@ export function createInteract(): Interact {
       const e = pl.engagement[d]!;
       if (bound && d !== mine && (mine >= 0 || (e < 0 && (!work || accountedFor(w, d, q))))) continue;
       // An opponent who is himself blocking someone, or who already has two men on him, is not picked up.
-      if (e >= 0 && (w.contests[e]!.defenseSlot !== d || w.contests[e]!.helperSlots.length > 0)) continue;
+      if (e >= 0 && (pulling || w.contests[e]!.defenseSlot !== d || w.contests[e]!.helperSlots.length > 0)) continue;
       const g = gap(w, b, d);
       if (g > bestGap || g > (!pass && COVERING.has(pl.behavior[d]!) && facing(w, d, b) ? coverReach : reach)) continue;
       // Pass protection (J6.2.1): the rusher belongs to the free protector nearest him, so two men do not
@@ -354,7 +422,13 @@ export function createInteract(): Interact {
       beaten[b * SLOT_COUNT + best] = 2;
     }
     if (existing >= 0) { w.contests[existing]!.helperSlots.push(b); pl.engagement[b] = existing; return; }
-    const type: ContestType = pass ? 'passBlock' : 'runBlock';
+    // F7.1 play action: the line shows run (low hats, see key-evidence) but it is a pass play, and a lineman may not
+    // drive his man downfield while the ball is behind the line (B5 ineligible downfield). So a block a lineman on
+    // run blocks takes while the passer still holds the ball on a pass play is pass protection: no run leverage, no displacement,
+    // the pass-rush contest. Before this a defender who won a fake run block ran free at the quarterback (PA sacks 31%).
+    const qb = passer === null ? -1 : passer();
+    const protecting = !pass && b < SLOTS_PER_TEAM && pl.eligible[b] !== 1 && qb >= 0 && pl.hasBall[qb] === 1 && depthOf(w, qb) <= 0;
+    const type: ContestType = pass || protecting ? 'passBlock' : 'runBlock';
     const idB = w.slots[b]!.playerId, idD = w.slots[best]!.playerId, sit = w.situation;
     const first = everEngaged[best] === 0;
     everEngaged[best] = 1;
@@ -396,6 +470,7 @@ export function createInteract(): Interact {
     run(w: TickWorld): void {
       if (w.tick < 0 || w.deadAtTick !== null || contests === null) return;
       const q = p ?? (p = tickResolverParams(w.params));
+      if (w.tick === 0) for (let s = 0; s < SLOT_COUNT; s++) snapY[s] = w.players.posY[s]!;
       const n = w.contests.length;
       for (let i = 0; i < n; i++) if (open[i]) step(w, i, q);
       for (let b = 0; b < SLOT_COUNT; b++) tryOpen(w, b, q);
@@ -416,7 +491,7 @@ export function createInteract(): Interact {
   return {
     stage, limit,
     slipping: (w, slot) => w.tick >= 0 && w.tick < freeUntil[slot]!,
-    setPlay(c, start, punt = false) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; },
+    setPlay(c, start, punt = false, hole) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; holeAt = hole ?? null; },
     setProtection(b, who) { binding = b; passer = who; },
     blockTarget: (w, slot) => { const t = assigned(w, slot, p ?? (p = tickResolverParams(w.params))); return t === NOT_IN_PROTECTION ? -1 : t; },
     isOpen: (index) => open[index] === true,
