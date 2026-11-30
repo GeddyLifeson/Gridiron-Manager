@@ -43,6 +43,14 @@ export function timeLeft(elapsedSeconds: number, fraction: number, estimateSecon
   return estimateSeconds === null ? null : Math.max(0, estimateSeconds - elapsedSeconds);
 }
 
+/**
+ * X10.3.2: a past that failed its checks twice is told to the player, with what failed, and offered a new seed.
+ * Keeping it anyway takes a deliberate tick (Marlon 2026-11-30: the review let a failed world be kept without a word).
+ */
+export function reviewKeep(failedTwice: boolean, keepAnyway: boolean): { readonly canKeep: boolean; readonly rerunFirst: boolean } {
+  return { canKeep: !failedTwice || keepAnyway, rerunFirst: failedTwice };
+}
+
 function Steps({ at }: { at: Step }) {
   return (
     <ol aria-label={nt('title')} className="gm-steps" style={{ listStyle: 'none' }}>
@@ -78,6 +86,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   const [rerun, setRerun] = useState(0);
   const [progress, setProgress] = useState<newgame.Progress | null>(null);
   const [review, setReview] = useState<newgame.DraftReview | null>(null);
+  const [keepAnyway, setKeepAnyway] = useState(false);
   const [tab, setTab] = useState<'seasons' | 'teams' | 'coaches' | 'hall' | 'legends'>('seasons');
   const [legendsTab, setLegendsTab] = useState<LegendsTab>('search');
   const [coachLevel, setCoachLevel] = useState<'all' | 'pro' | 'college'>('all');
@@ -120,10 +129,11 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   };
 
   const elapsed = Math.max(0, (now() - runStarted.current) / 1000);
+  const keepGate = reviewKeep(review?.failedTwice ?? false, keepAnyway);
   const left = timeLeft(elapsed, progress?.fraction ?? 0, est?.seconds ?? null);
 
   const play = async (n: number) => {
-    setError(''); setStep('running'); setProgress(null); setReview(null); setLegends(null); setRerun(n);
+    setError(''); setStep('running'); setProgress(null); setReview(null); setLegends(null); setRerun(n); setKeepAnyway(false);
     runStarted.current = now();
     try {
       const r = await client.run(choice, n, setProgress);
@@ -319,9 +329,12 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
               onSearch={(text) => void openLegends({ search: text }, 'search')} />
           )}
           <div style={row}>
-            <button onClick={() => void play(rerun + 1)}>{nt('review.rerun')}</button>
+            <button className={keepGate.rerunFirst ? 'gm-primary' : undefined} data-testid="ng-rerun" onClick={() => void play(rerun + 1)}>{nt('review.rerun')}</button>
             <button onClick={() => setStep('world')}>{nt('review.change')}</button>
-            <button className="gm-primary" onClick={() => void toConfirm()} disabled={busy}>{nt('review.keep')}</button>
+            {review.failedTwice && (
+              <label><input type="checkbox" data-testid="ng-keep-anyway" checked={keepAnyway} onChange={(e) => setKeepAnyway(e.target.checked)} /> {nt('review.keepAnyway')}</label>
+            )}
+            <button className={keepGate.rerunFirst ? undefined : 'gm-primary'} data-testid="ng-keep" onClick={() => void toConfirm()} disabled={busy || !keepGate.canKeep}>{nt('review.keep')}</button>
           </div>
         </div>
       )}

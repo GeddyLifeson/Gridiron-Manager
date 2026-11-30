@@ -18,6 +18,7 @@
   "run.elapsed": "Elapsed {time}", "run.left": "About {time} left", "run.cancel": "Stop",
   "review.lead": "World code {code}. Seed {seed}, draft {rerun}.", "review.span": "{from} to {to}: {n} seasons played.",
   "review.failed": "This past failed its checks twice: {failures}. You can rerun it with a new seed.",
+  "review.keepAnyway": "Keep it anyway: I have read what failed",
   "review.unbound": "Not in this past yet (systems still being built): {steps}.",
   "review.people": "{active} active, {inactive} out of football, {deceased} died.",
   "review.tab.seasons": "Seasons", "review.tab.teams": "Teams", "review.tab.coaches": "Coaches", "review.tab.hall": "Hall of Fame", "review.tab.legends": "Legends",
