@@ -14,7 +14,7 @@ import type { Platform } from './platform.ts';
 import type { CareerYear, CareerYearOptions } from './play/career-year.ts';
 import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta } from './play/career-save.ts';
 import { readFilm, writeFilm } from './play/film-save.ts';
-import { FilmCatalogue, shelfFor, sqlShelf, type CatalogueGame } from './play/film-catalogue.ts';
+import { FilmCatalogue, copyShelf, dropShelfTable, hasShelfTable, shelfFor, sqlShelf, type CatalogueGame } from './play/film-catalogue.ts';
 import type { SeatFilmRoom } from './week-loop/film-room.ts';
 
 export const APP_SERVICES_VERSION = `app 0.0.1 / ${ENGINE_VERSION}`;
@@ -321,6 +321,53 @@ export class WorldService {
   liveWorldMeta(): Promise<LiveWorldMeta | null> { return readLiveWorldMeta(this.driver); }
 
   async close(): Promise<void> { await this.save.close(); }
+
+  /**
+   * The career file to download (O5, P5.7) with the save's league film catalogue inside it. The catalogue lives
+   * beside the save (platform.ts FilmShelf), so a plain export would leave every filmed game behind: the parts are
+   * copied into the file's own catalogue table on a scratch copy, and the save itself is never changed. A platform
+   * without a shelf (desktop) keeps that table in the save already.
+   */
+  static async exportCareer(platform: Platform, saveName: string): Promise<Uint8Array> {
+    const bytes = await platform.exportSave(saveName);
+    const shelf = platform.filmShelf;
+    if (!shelf || (await shelf.parts(saveName)).length === 0) return bytes;
+    const scratch = `${saveName} (export)`;
+    const drop = async () => { if ((await platform.listSaves()).some((s) => s.name === scratch)) await platform.deleteSave(scratch); };
+    await drop();
+    await platform.importSave(scratch, bytes);
+    const d = await platform.openSave(scratch, false);
+    try {
+      await copyShelf(shelfFor(shelf, saveName), sqlShelf(d));
+      if (d.exportBytes) return await d.exportBytes();
+      await platform.flushSave(scratch, d);
+      return await platform.exportSave(scratch);
+    } finally {
+      await d.close();
+      await drop();
+    }
+  }
+
+  /**
+   * Imports a career file as `saveName`. A file that carries a film catalogue table (exportCareer) puts its parts
+   * on the platform's shelf and drops the table, so the save the platform rewrites on every flush stays small; a
+   * platform without a shelf keeps the table where it is.
+   */
+  static async importCareer(platform: Platform, saveName: string, bytes: Uint8Array): Promise<void> {
+    await platform.importSave(saveName, bytes);
+    const shelf = platform.filmShelf;
+    if (!shelf) return;
+    const d = await platform.openSave(saveName, false);
+    try {
+      if (!(await hasShelfTable(d))) return;
+      await copyShelf(sqlShelf(d), shelfFor(shelf, saveName));
+      await dropShelfTable(d);
+      await d.exec('VACUUM;');
+      await platform.flushSave(saveName, d);
+    } finally {
+      await d.close();
+    }
+  }
 }
 
 /** The core functions a save replay needs (P1.1.3). */

@@ -7,7 +7,7 @@ import { rt } from './text.ts';
 import { resolveColours, tokenValue } from '../tokens/tokens.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
 import type { CareerPort, GameSession, LiveField, SeasonToday, StandingRow, WeekToday } from './port.ts';
-import { filmSources, statisticsSources, weekSources, type FilmView } from './sources/index.ts';
+import { filmSources, librarySource, statisticsSources, weekSources, type FilmView } from './sources/index.ts';
 
 type ConsoleConfig = gameCallingCommands.ConsoleConfig;
 type Resolve = (chord: string, contexts: readonly string[]) => string | undefined;
@@ -65,6 +65,8 @@ export interface SeasonPortHost {
   readonly film?: weekLoop.SeatFilmRoom;
   /** Called after the film screens change the room (a grade, a note, a correction accepted, a reel built). */
   filmChanged?(): void;
+  /** The save's league film catalogue (every game played in the save) for the league film library; absent: no save. */
+  readonly filmCatalogue?: play.FilmCatalogue;
 }
 
 /** The theme's own home and away colours for a team the content gives none: presentation only, no team mark (A6). */
@@ -270,7 +272,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
       if (!host.pool) { sp.finishGame(); done(); return; }
       return sp.finishGameIn(host.pool, onProgress).then(done);
     },
-    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id), () => host.filmChanged?.()), ...statisticsSources(sp) }),
+    routeSources: (redraw) => ({ ...(desk ? weekSources(desk, redraw) : {}), ...filmSources(film, filmView, (id) => sp.nameOf(id), () => host.filmChanged?.(), host.filmCatalogue ? librarySource(host.filmCatalogue, (id) => sp.nameOf(id)) : undefined), ...statisticsSources(sp) }),
     liveField: () => field,
     delegateGame: (onProgress) => {
       const done = () => { gameDay = false; loop = null; };

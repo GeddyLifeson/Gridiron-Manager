@@ -13,7 +13,7 @@ export { scoutingSources, scoutingView } from './scouting.ts';
 export { footballSources, playDesignerSource, gameplanCommand, type FootballHubInput, type FootballSourceOptions, type FootballSources } from './football.ts';
 export { sourceTextIds } from './text.ts';
 export { weekSources } from './week.ts';
-export { filmSources, statisticsSources, type FilmView } from './film.ts';
+export { filmSources, statisticsSources, librarySource, type FilmView } from './film.ts';
 export { staffWorkSource, type StaffWorkSource } from './staff-work.ts';
 
 export function hubSources(input: HubSourceInput & FootballHubInput): Partial<RouteSources> {
