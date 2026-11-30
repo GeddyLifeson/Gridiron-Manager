@@ -33,7 +33,8 @@ export function playHistoryGame(
   world?: HistoryGameWorld,
 ): GamePlayed {
   const input = historyGameInput(core, gameId, seedHex, world);
-  const result = core.simulate(input);
+  // Only the score and the play counts are kept, so the records are not hashed play by play (flow `hashPlays`).
+  const result = core.simulate(input, undefined, { hashPlays: false });
   let passPlays = 0, runPlays = 0;
   for (let k = 0; k < result.records.length; k++) {
     const row = statsModule.playByPlay(result.records[k]!, result.records[k + 1] ?? null);

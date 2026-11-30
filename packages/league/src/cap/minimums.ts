@@ -8,6 +8,23 @@ const MIN_KEY = /^cap\.min_salary_y(\d+)_cs(\d+)(?:_(\d+|plus))?$/;
 
 interface Band { readonly year: number; readonly from: number; readonly to: number; readonly key: string }
 
+interface BandTable { readonly all: readonly Band[]; readonly first: number; readonly last: number }
+
+// Parsed once per rule set: the front office asks for minimums on every signing it weighs (a hot path in
+// history seasons, 2026-11-30 profile). Rule sets are frozen, so the parse never goes stale.
+const BAND_CACHE = new WeakMap<RuleSet, BandTable>();
+
+function bandTable(rules: RuleSet): BandTable {
+  const hit = BAND_CACHE.get(rules);
+  if (hit) return hit;
+  const all = bands(rules);
+  if (all.length === 0) throw new Error('league.cap: rule set has no minimum salary table');
+  const years = [...new Set(all.map((b) => b.year))].sort((a, b) => a - b);
+  const t = { all, first: years[0]!, last: years[years.length - 1]! };
+  BAND_CACHE.set(rules, t);
+  return t;
+}
+
 function bands(rules: RuleSet): Band[] {
   const out: Band[] = [];
   for (const key of rules.keys()) {
@@ -26,13 +43,9 @@ function bands(rules: RuleSet): Band[] {
  */
 export function minimumSalary(rules: RuleSet, leagueYear: number, creditedSeasons: number, params: ParamTable = paramTable()): number {
   if (!Number.isSafeInteger(creditedSeasons) || creditedSeasons < 0) throw new Error(`league.cap: credited seasons must be a whole number from 0, not ${creditedSeasons}`);
-  const all = bands(rules);
-  if (all.length === 0) throw new Error('league.cap: rule set has no minimum salary table');
-  const years = [...new Set(all.map((b) => b.year))].sort((a, b) => a - b);
-  const last = years[years.length - 1]!;
+  const { all, first, last } = bandTable(rules);
   // Years before the first table (the history run plays modern rules back to 1869) use the first table, unstepped
   // (assumption, as for years after the agreement; break test #6).
-  const first = years[0]!;
   const year = leagueYear > last ? last : leagueYear < first ? first : leagueYear;
   const band = all.find((b) => b.year === year && creditedSeasons >= b.from && creditedSeasons <= b.to);
   if (!band) throw new Error(`league.cap: no minimum salary for ${leagueYear} with ${creditedSeasons} credited seasons`);

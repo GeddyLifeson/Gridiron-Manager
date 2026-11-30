@@ -307,17 +307,21 @@ export function positionTargets(spec: LevelSpec): Readonly<Record<string, number
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, x) => a + x, 0) / xs.length);
 
 /** The whole-player value the evaluator looks at: the mean of the true attributes, read only inside `observe`. */
-function lookValue(p: PersonRecord, memo?: WeakMap<object, number>): number {
+// A playing block's whole-player value, kept for as long as the block lives. Blocks are never changed in place
+// (every change is a new block, loop/packed-playing.ts), and the value reads nothing but the block and the fixed
+// development numbers, so one value serves every grade context and pass that sees the block: the portal market
+// re-made its context after every signing and recomputed every college player's value each week (profile 2026-11-30).
+const LOOK_VALUES = new WeakMap<object, number>();
+
+function lookValue(p: PersonRecord, _memo?: WeakMap<object, number>): number {
   const playing = p.playing;
   if (!playing) return 0;
   // The whole-player value (development value.ts): worked attributes plus the speed term, so a player who
-  // loses a step is seen to (D8.2.1). Within one grade context no playing block changes in place.
-  if (memo) {
-    const v = memo.get(playing);
-    if (v !== undefined) return v;
-  }
+  // loses a step is seen to (D8.2.1).
+  const hit = LOOK_VALUES.get(playing);
+  if (hit !== undefined) return hit;
   const v = development.wholePlayerValue(DEV, playing, development.familyOf(playing.position));
-  memo?.set(playing, v);
+  LOOK_VALUES.set(playing, v);
   return v;
 }
 

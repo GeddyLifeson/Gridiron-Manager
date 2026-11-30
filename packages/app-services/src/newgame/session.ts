@@ -201,7 +201,7 @@ export function runDraft(
   // The save's film catalogue keeps each history game's input (placeholder rosters: id, seed and rule set) to replay it.
   let film: CatalogueGame[] = [];
   const filmResolver = opts.filmResolver ?? (opts.binding?.games ? season.DEFAULT_REAL_RESOLVER : HISTORY_RESOLVER);
-  const games$: loop.GamePort = (req) => {
+  const weekStart = (req: loop.GameRequest) => {
     if (req.seasonYear !== seasonOf) { seasonOf = req.seasonYear; seasonPlayed = 0; recent = []; }
     if (req.week !== lastWeek) {
       lastWeek = req.week;
@@ -209,7 +209,19 @@ export function runDraft(
       if (schedule) seasonGames = seasonPlayed + gamesFrom(req.world, schedule, req.week);
       report(req.seasonYear, req.week, c.historySeasons);
     }
-    const played = base(req);
+  };
+  const games$: loop.GamePort = (req) => {
+    weekStart(req);
+    return account(req, base(req));
+  };
+  // With a pool the week's games come back together (parallel.ts); each is then counted as if played in turn.
+  const batch = opts.binding?.gamesBatch;
+  const gamesBatch$: loop.GameBatchPort | undefined = batch && ((reqs) => {
+    if (reqs.length > 0) weekStart(reqs[0]!);
+    const played = batch(reqs);
+    return reqs.map((r, i) => account(r, played[i]!));
+  });
+  const account = (req: loop.GameRequest, played: loop.GamePlayed): loop.GamePlayed => {
     games++; seasonPlayed++; sinceReport++;
     // A postseason bracket set from today's standings can differ from the one played: never show more played than held.
     if (seasonPlayed > seasonGames) seasonGames = seasonPlayed;
@@ -226,6 +238,7 @@ export function runDraft(
   const make = bindDraft(setupOf, {
     ...opts.binding,
     games: games$,
+    ...(gamesBatch$ ? { gamesBatch: gamesBatch$ } : {}),
     onSeason: (s, d) => {
       const w = current!;
       done = d; lastWeek = -1;
