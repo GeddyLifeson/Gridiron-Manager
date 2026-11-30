@@ -57,6 +57,8 @@ export type DesignerCommand<E> =
   | { readonly type: 'dismiss'; readonly code: string; readonly role: string | null; readonly reason: string }
   | { readonly type: 'restore_warning'; readonly code: string; readonly role: string | null }
   | { readonly type: 'notes'; readonly text: string }
+  /** The words of the call for a part drawn rather than chosen (the concept's name, the motion's name). */
+  | { readonly type: 'name_part'; readonly part: 'concept' | 'motion'; readonly text: string }
   | { readonly type: 'publish'; readonly confirmIllegal: boolean }
   | { readonly type: 'cancel_publish' }
   | { readonly type: 'restore_version'; readonly n: number }
@@ -210,6 +212,7 @@ export function send<P extends PlayLike, E extends { readonly type: string }>(
     }
     case 'restore_warning': return edit({ type: 'restore_warning', code: cmd.code, role: cmd.role });
     case 'notes': return edit({ type: 'set_notes', notes: cmd.text });
+    case 'name_part': return edit({ type: 'set_name', name: { ...play.name, [cmd.part]: cmd.text } });
     case 'cancel_publish': return { state: { ...s, confirm: null }, effects: [] };
     case 'publish': {
       const messages = ports.validate(play);

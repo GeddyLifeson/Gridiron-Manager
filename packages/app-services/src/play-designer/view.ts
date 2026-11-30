@@ -95,7 +95,7 @@ export function designerView<P extends PlayLike, E extends { readonly type: stri
       look: look ? { id: look.id, markers: look.markers } : null,
       motions: p.presnap.flatMap((st, index) => (st.kind === 'motion' ? [{ index, role: st.role, path: st.path.map((q) => q.at) }] : [])),
     },
-    parts: PART_ORDER.map((kind) => ({ kind, value: partValue(kind, p), options: ports.partOptions(kind, p).map((o) => ({ id: o.id, label: o.label })) })),
+    parts: PART_ORDER.map((kind) => ({ kind, value: ports.partValue?.(kind, p) ?? partValue(kind, p), options: ports.partOptions(kind, p).map((o) => ({ id: o.id, label: o.label })) })),
     properties: sel ? {
       role: sel.role, letter: sel.letter, at: sel.at, onLine: sel.onLine, readout: ports.readout(sel.at, sel.onLine, p.slots, s.hash),
       stance: sel.stance, reportsEligible: sel.reportsEligible, extraTackle: sel.extraTackle,

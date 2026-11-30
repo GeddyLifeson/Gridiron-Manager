@@ -115,6 +115,7 @@ export type DesignerCommand =
   | { readonly type: 'dismiss'; readonly code: string; readonly role: string | null; readonly reason: string }
   | { readonly type: 'restore_warning'; readonly code: string; readonly role: string | null }
   | { readonly type: 'notes'; readonly text: string }
+  | { readonly type: 'name_part'; readonly part: 'concept' | 'motion'; readonly text: string }
   | { readonly type: 'publish'; readonly confirmIllegal: boolean }
   | { readonly type: 'cancel_publish' }
   | { readonly type: 'restore_version'; readonly n: number }

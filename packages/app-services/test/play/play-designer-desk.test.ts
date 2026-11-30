@@ -64,6 +64,29 @@ describe('play designer desk', () => {
     expect(d.play.qb.dropSteps).toBe(5);
   });
 
+  it('the steps read in words: book words for protection and tags, the formation name, the drop spelled out', () => {
+    const book = new FootballDesk({ teamId: 4, ruleSetId: 'pro_2026', level: 'pro' });
+    const d = new PlayDesignerDesk({ ruleSetId: 'pro_2026', calendarLabel: () => 'x', bookParts: () => book.playbook.parts.values() });
+    const part = (k: string) => d.view().parts.find((p) => p.kind === k)!;
+    expect(part('qb').value).toBe('3-step drop, progression read');
+    const protection = part('protection').options[0]!;
+    d.send({ type: 'choose_part', kind: 'protection', id: protection.id });
+    // The 2026-11-30 screenshot showed "protection.basedropback": the id, never the word.
+    expect(part('protection').value).toBe(protection.label);
+    expect(part('protection').value).not.toContain('.');
+    const tag = part('tags').options[0]!;
+    d.send({ type: 'choose_part', kind: 'tags', id: tag.id });
+    expect(part('tags').value).toBe(tag.label);
+    const formation = part('formation').options[0]!;
+    d.send({ type: 'choose_part', kind: 'formation', id: formation.id });
+    expect(part('formation').value).not.toContain('_');
+    expect(part('formation').value).toContain('strength');
+    d.send({ type: 'name_part', part: 'concept', text: 'Stick' });
+    expect(part('concept').value).toBe('Stick');
+    d.send({ type: 'undo' });
+    expect(part('concept').value).toBe('');
+  });
+
   it('a published play goes into the playbook, and publishing it again replaces it', () => {
     const book = new FootballDesk({ teamId: 4, ruleSetId: 'pro_2026', level: 'pro' });
     const before = book.playbookView('offense', {}).rows.length;

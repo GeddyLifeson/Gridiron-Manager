@@ -39,6 +39,7 @@ function reduce(p: PlayLike, e: Edit): PlayLike {
     case 'dismiss_warning': return { ...p, dismissed: [...p.dismissed, { code: e.code, role: e.role, reason: e.reason }], notes: `${p.notes}${p.notes ? '\n' : ''}${e.code}: ${e.reason}` };
     case 'restore_warning': return { ...p, dismissed: p.dismissed.filter((d) => !(d.code === e.code && d.role === e.role)) };
     case 'set_notes': return { ...p, notes: e.notes };
+    case 'set_name': return { ...p, name: e.name };
     case 'mirror': return { ...p, slots: p.slots.map((s) => ({ ...s, at: [s.at[0], neg(s.at[1])] as Yd2, assignment: { ...s.assignment, path: mirrorPts(s.assignment.path) } })) };
     case 'dup_role': return { ...p, slots: [...p.slots, p.slots[0]!] };
   }

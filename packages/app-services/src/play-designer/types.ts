@@ -73,6 +73,7 @@ export type CoreEdit =
   | { readonly type: 'dismiss_warning'; readonly code: string; readonly role: string | null; readonly reason: string }
   | { readonly type: 'restore_warning'; readonly code: string; readonly role: string | null }
   | { readonly type: 'set_notes'; readonly notes: string }
+  | { readonly type: 'set_name'; readonly name: PlayLike['name'] }
   | { readonly type: 'mirror' };
 
 export type HashSpot = 'left' | 'middle' | 'right';
@@ -164,6 +165,8 @@ export interface DesignerPorts<P extends PlayLike, E extends { readonly type: st
   /** Assignment behaviours offered for a slot (keyboard drawing: "choose an assignment from a list"). */
   behaviors(role: string): readonly string[];
   partOptions(kind: PartKind, play: P): readonly PartOption<E>[];
+  /** The part as the screen shows it, in words (a book part's word, not its id); absent: the draft's own text. */
+  partValue?(kind: PartKind, play: P): string | null;
   looks: readonly LookOption[];
   /** Positions the roster cannot fill for this personnel group (O3.1.1 edge case). */
   missingPositions(play: P): readonly string[];

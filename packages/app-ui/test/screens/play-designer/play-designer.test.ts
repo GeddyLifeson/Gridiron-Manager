@@ -9,6 +9,7 @@ import {
   PlayDesignerScreen, playDesignerRoute, keyCommands, designerTextIds, pt, messageText, PLAY_DESIGNER_SCREEN_ID, DESIGNER_TABS,
   type DesignerViewData, type DesignerTab, type DesignerCommand, type MessageView,
 } from '../../../src/screens/play-designer/index.ts';
+import { PENS, penBehavior } from '../../../src/screens/play-designer/PlayDesignerScreen.tsx';
 
 const msg = (level: MessageView['level'], code: string, roles: string[], dismissed = false): MessageView => ({
   level, code, roles, citation: level === 'illegal' ? 'formation.min_on_line' : 'G1.5.3', leaf: 'B4.6.1', foul: level === 'illegal' ? 'illegal_formation' : null,
@@ -128,6 +129,30 @@ describe('play designer screen', () => {
     for (const k of view.parts) expect(ids.has(`pd.part.${k.kind}`)).toBe(true);
     for (const r of ['in_game', 'not_graded_values', 'no_opponents']) expect(ids.has(`pd.bench.refused.${r}`)).toBe(true);
     expect(pt('designer.dismiss.needs_reason')).toBe('designer.dismiss.needs_reason');
+    for (const p of PENS) { expect(ids.has(`pd.pen.${p}`)).toBe(true); if (p !== 'move') expect(ids.has(`pd.pen.help.${p}`)).toBe(true); }
+    for (const n of [1, 2, 3, 4, 5]) expect(ids.has(`pd.howto.${n}`)).toBe(true);
+  });
+
+  it('draw tab shows the how-to, the pens with Finish and Cancel, a named prompt in every step box, and a concept name box', () => {
+    const out = html('draw');
+    expect(out).toContain('data-part="howto"');
+    for (const p of PENS) expect(out).toContain(`data-pen="${p}"`);
+    expect(out).toContain('data-action="finish"');
+    expect(out).toContain('data-action="cancel"');
+    // A closed step box says what it is for, never a blank box (the 2026-11-30 screenshot).
+    expect(out).not.toMatch(/<option value=""><\/option>/);
+    expect(out).toContain('Concept name');
+    // Read-only: no pens and no how-to.
+    const ro = renderToStaticMarkup(createElement(PlayDesignerScreen, { view: { ...view, tab: 'draw' }, send: () => {}, readOnly: true }));
+    expect(ro).not.toContain('data-part="pens"');
+  });
+
+  it('a pen gives the assignment its drawing means', () => {
+    expect(penBehavior('block', 'dropback_pass', true)).toBe('pass_block');
+    expect(penBehavior('block', 'run', true)).toBe('run_block');
+    expect(penBehavior('route', 'dropback_pass', false)).toBe('route');
+    expect(penBehavior('route', 'dropback_pass', true)).toBeNull();
+    expect(penBehavior('motion', 'run', false)).toBeNull();
   });
 });
 
