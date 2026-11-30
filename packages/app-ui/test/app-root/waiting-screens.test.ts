@@ -32,7 +32,7 @@ describe('waiting screens', () => {
     }
     expect(html(t['game.pregame'], 'game.pregame')).toContain(rt('root.wait.nextGame', { opponent: 'Harbor City', days: 4 }));
     expect(html(t['game.postgame'], 'game.postgame')).toContain('W 24-17 vs Lakeview');
-    expect(html(t['film.viewer'], 'film.viewer')).toContain(rt('root.wait.film'));
+    expect(html(t['film.viewer'], 'film.viewer')).toContain(rt('root.wait.film').replace(/'/g, '&#x27;'));
     expect(t['team.draft']).toBeUndefined();
     expect(t['team.cap']).toBeUndefined();
   });

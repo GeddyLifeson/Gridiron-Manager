@@ -126,6 +126,20 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   const desk = host.weekRules ? new weekLoop.WeekDesk(viewLoop, { rules: host.weekRules, countable: host.level === 'college', trip, pressSession }) : null;
   const film = new weekLoop.SeatFilmRoom(sp.seatTeamId, sp.options.seedHex);
   let filmView: { geometry: GameSession['geometry']; home: { primary: string; alternate: string }; away: { primary: string; alternate: string } } | null = null;
+  // Staff-run games go on film too (N1): the room fills every week, not only after games called on the console.
+  let staffTap: ReturnType<typeof presentationLive.liveTap> | null = null;
+  sp.seatFilm = {
+    tap: (r) => (staffTap = presentationLive.liveTap(r)).resolver,
+    filed: (session, input) => {
+      const t = staffTap;
+      staffTap = null;
+      if (!t || !session.final) return;
+      const records = session.events.flatMap((e) => (e.type === 'play_resolved' ? [e.record] : []));
+      film.file({ records, geometry: session.geometry, params: session.params, input, trajectory: (n) => t.trajectory(n) });
+      const own = host.colours?.(sp.keyOf(sp.seatTeamId)) ?? TOKEN_TEAMS[0];
+      filmView = { geometry: session.geometry, home: own, away: TOKEN_TEAMS[1] };
+    },
+  };
   let filmTap: presentationLive.LiveTap | null = null;
   const step = (target: AdvanceTarget) => {
     const l = openLoop();

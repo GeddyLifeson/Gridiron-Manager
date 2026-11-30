@@ -537,6 +537,12 @@ export class SeasonPlay {
   /** The seat team's staff from the live world (career year, `seatStaffIdsOf`); null keeps the placeholder staff. */
   seatStaffIds: (() => Partial<StaffIds>) | null = null;
 
+  /**
+   * Films the seat's staff-run games (N1): `tap` wraps the game's resolver to keep each play's drawn path, and `filed`
+   * gets the finished staff session with its input, for the seat's film room. Null: staff-run games keep no film.
+   */
+  seatFilm: { tap(resolver: GameDeps['resolver']): GameDeps['resolver']; filed(session: GameCallingSession, input: GameInput): void } | null = null;
+
   /** The seat's game on the console, or null between games. */
   get openSession(): GameCallingSession | null { return this.open?.session ?? null; }
 
@@ -665,7 +671,8 @@ export class SeasonPlay {
       outcome = this.teamSource ? this.playFilmed(seat.context, this.seatInput(seat).input) : this.playFilmed(seat.context);
     } else {
       const { input, lineup } = this.seatInput(seat);
-      const deps = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
+      const base = this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture));
+      const deps = this.seatFilm ? { ...base, resolver: this.seatFilm.tap(base.resolver) } : base;
       const own = this.seatConsole?.(String(seat.context.fixture.gameId)).sheets ?? null;
       const session = new GameCallingSession({
         input, deps, userSide: seat.side, lineup, console: STAFF_ONLY_CONSOLE, resolve: () => undefined,
@@ -675,6 +682,7 @@ export class SeasonPlay {
       if (!session.final) throw new Error('season session: the staff-run game stopped before the end');
       outcome = this.outcomeOfSession(seat.context, input, session);
       this.noteRecord(seat.context.fixture.gameId, input, session);
+      this.seatFilm?.filed(session, input);
     }
     this.seatOutcomes.set(seat.context.fixture.gameId, outcome);
     this.advance();
