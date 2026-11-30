@@ -77,6 +77,10 @@ export interface ShellProps {
   paletteItems?: readonly PaletteItem[];
   permissions?: Record<string, PermissionState>;
   sidePanel?: ReactNode;
+  /** The side panel starts hidden (O1.5.1: the user's panel choice survives a restart; the host keeps it). */
+  sideHidden?: boolean;
+  /** Called when the user hides or shows the side panel, so the host can keep the choice. */
+  onSideHiddenChange?: (hidden: boolean) => void;
   history?: RouteHistoryAdapter;
   onAdvance?: () => void;
   /** Clock for the alert line, in milliseconds; defaults to the wall clock (outside the core). */
@@ -279,7 +283,8 @@ export function Shell(props: ShellProps) {
   const { bindings } = useMemo(() => applyOverrides(props.keyOverrides), [props.keyOverrides]);
   const [recent, setRecent] = useState<string[]>([]);
   // O1.5.1: the side panel is the user's to pin; below 1440 wide it overlays the screen, so it can be hidden and shown again.
-  const [sideHidden, setSideHidden] = useState(false);
+  const [sideHidden, setSideHiddenState] = useState(props.sideHidden ?? false);
+  const setSideHidden = (h: boolean): void => { setSideHiddenState(h); props.onSideHiddenChange?.(h); };
   const [now, setNow] = useState(() => (props.now ?? Date.now)());
 
   // Game-day mode follows the game state (O1.4.2).

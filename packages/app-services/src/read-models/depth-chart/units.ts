@@ -57,13 +57,22 @@ const GROUP_OF: Readonly<Record<string, G>> = {
 };
 export function groupOfPosition(position: string): G | undefined { return GROUP_OF[position.toUpperCase()]; }
 
-/** Positions that best fill a job, best first; the job's group is the fallback. */
+/**
+ * Positions that best fill a job, best first; the job's group is the fallback. Each list names both spellings a
+ * roster can carry: the player catalogue's (OT, IOL, EDGE, LB, S: people PROFILE_POSITIONS) and the world's game-day
+ * positions (T, G, C, DE, NT, OLB, ILB, MLB, FS, SS). With only the catalogue's, a world club's opening chart put
+ * centers at tackle, corners at safety and tackles at end, and its staff-run games were lost by about 25 points
+ * (scripts/seat-blowout-probe.ts, 2026-11-30).
+ */
 const PREFER: Readonly<Record<string, readonly string[]>> = {
-  LT: ['OT'], RT: ['OT'], PLT: ['TE'], PRT: ['TE'], LG: ['IOL', 'OT'], RG: ['IOL', 'OT'], C: ['IOL'], PLG: ['IOL', 'OT'], PRG: ['IOL', 'OT'],
-  LDE: ['EDGE', 'DT'], RDE: ['EDGE', 'DT'], LDT: ['DT', 'EDGE'], RDT: ['DT', 'EDGE'],
-  LCB: ['CB'], RCB: ['CB'], NB: ['CB', 'S'], DB6: ['S', 'CB'], FS: ['S', 'CB'], SS: ['S', 'CB'],
-  RB: ['RB'], FB: ['FB', 'RB', 'TE'], RB3: ['RB', 'FB'], F: ['TE'], Y: ['TE'], TE3: ['TE'], TE4: ['TE', 'OT'], H: ['P', 'QB'],
-  NT: ['DT'], LOLB: ['EDGE', 'LB'], ROLB: ['EDGE', 'LB'], ROV: ['S', 'CB'], X: ['WR'], Z: ['WR'], SLOT: ['WR'], W4: ['WR'], W5: ['WR', 'RB'],
+  LT: ['OT', 'T'], RT: ['OT', 'T'], PLT: ['TE'], PRT: ['TE'],
+  LG: ['IOL', 'G', 'C', 'OT', 'T'], RG: ['IOL', 'G', 'C', 'OT', 'T'], C: ['IOL', 'C', 'G'], PLG: ['IOL', 'G', 'C', 'OT', 'T'], PRG: ['IOL', 'G', 'C', 'OT', 'T'],
+  LDE: ['EDGE', 'DE', 'DT'], RDE: ['EDGE', 'DE', 'DT'], LDT: ['DT', 'NT', 'EDGE', 'DE'], RDT: ['DT', 'NT', 'EDGE', 'DE'], NT: ['NT', 'DT'],
+  LOLB: ['EDGE', 'OLB', 'LB', 'DE'], ROLB: ['EDGE', 'OLB', 'LB', 'DE'],
+  MIKE: ['LB', 'MLB', 'ILB', 'OLB'], WILL: ['LB', 'ILB', 'OLB', 'MLB'], SAM: ['LB', 'OLB', 'ILB', 'MLB'],
+  LCB: ['CB'], RCB: ['CB'], NB: ['CB', 'S', 'FS', 'SS'], DB6: ['S', 'FS', 'SS', 'CB'], FS: ['S', 'FS', 'SS', 'CB'], SS: ['S', 'SS', 'FS', 'CB'], ROV: ['S', 'SS', 'FS', 'CB'],
+  RB: ['RB'], FB: ['FB', 'RB', 'TE'], RB3: ['RB', 'FB'], F: ['TE'], Y: ['TE'], TE3: ['TE'], TE4: ['TE', 'OT', 'T'], H: ['P', 'QB'],
+  X: ['WR'], Z: ['WR'], SLOT: ['WR'], W4: ['WR'], W5: ['WR', 'RB'],
   KR: ['WR', 'RB', 'CB'], PR: ['WR', 'CB', 'RB'],
 };
 
