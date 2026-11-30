@@ -20,7 +20,7 @@ import { reactivate } from '../loop/leaving.ts';
 import { param as loopParam } from '../loop/params.ts';
 import { runSidePass } from '../loop/order.ts';
 import type { GameResult, LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
-import { ageIn, levelOfTeam, specOf, type Level, type TurnoverBinding } from './binding.ts';
+import { ageIn, levelOfTeam, seatableTeam, specOf, type Level, type TurnoverBinding } from './binding.ts';
 import { LEFT_UNSIGNED } from './events.ts';
 import { param } from './params.ts';
 import * as pipeline from './pipeline.ts';
@@ -1595,6 +1595,8 @@ export function answerJobOffer(world: LiveWorld, seatId: number, accept: boolean
 /** A chair he can still apply for or be hired into: vacant, or a head chair someone holds as interim (K8.4.2). */
 function openToUser(world: LiveWorld, j: JobRecord | undefined): boolean {
   if (!j) return false;
+  // A chair on a team with no season he can play is never his (seatableTeam): taking it would stop his season.
+  if (!seatableTeam(world, j.teamId)) return false;
   if (j.holderPersonId === null) return true;
   return j.positionId === HEAD && j.holding === 'interim' && j.holderPersonId !== world.userPersonId;
 }
@@ -1746,7 +1748,7 @@ function reachable(c: Cycle, user: number): JobRecord[] {
   const ownTeams = new Set(c.ix.heldBy(user).map((j) => j.teamId));
   const out: JobRecord[] = [];
   for (const j of c.world.jobs.values()) {
-    if (j.holderPersonId !== null || j.positionId === HEAD || ownTeams.has(j.teamId) || !isActive(c.world, j.teamId)) continue;
+    if (j.holderPersonId !== null || j.positionId === HEAD || ownTeams.has(j.teamId) || !isActive(c.world, j.teamId) || !seatableTeam(c.world, j.teamId)) continue;
     if (j.rung < mine || j.rung > mine + USER_REACH) continue;
     const row = positions.CATALOGUE.jobs.find((r) => r.id === j.catalogueId);
     if (!row || !row.userHoldable || !row.onLadder) continue;

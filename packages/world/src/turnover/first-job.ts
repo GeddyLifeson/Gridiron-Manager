@@ -21,6 +21,7 @@ import { isActive } from '../loop/lifecycle.ts';
 import type { LiveWorld } from '../loop/types.ts';
 import { STREAM_COACHES, USER_HOLD_PASSES, USER_JOBS_KEY, coachState, startHeadState, userJobsOf, type HeldChair } from './coaches.ts';
 import { userTies } from './user-ties.ts';
+import { seatableCompetitionIds } from './binding.ts';
 
 /** The last finished season of the world's record (the year before the current one when none is kept). */
 function lastSeasonOf(world: LiveWorld): number {
@@ -52,6 +53,15 @@ export function competitionsLowestFirst(world: LiveWorld): number[] {
 }
 
 /**
+ * The competitions a new coach can start in, lowest first: `competitionsLowestFirst` kept to those with a season he
+ * can play (`seatableCompetitionIds`). A lower subdivision with no season builder is skipped, never offered.
+ */
+export function seatableLowestFirst(world: LiveWorld): number[] {
+  const ok = seatableCompetitionIds(world);
+  return competitionsLowestFirst(world).filter((id) => ok.has(id));
+}
+
+/**
  * The chairs a new coach can be hired into: position coaches under a play-calling coordinator, at the lowest rung found in the
  * lowest competition; first those on a staff where someone he played for or worked with sits (strongest tie first),
  * then low-band teams first. Widens to the next band, then the next competition up, until at least
@@ -70,7 +80,7 @@ export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS, exc
     }
     return r;
   };
-  for (const compId of competitionsLowestFirst(world)) {
+  for (const compId of seatableLowestFirst(world)) {
     const comp = world.competitions.find((c) => c.id === compId)!;
     const teamIds = new Set(comp.teamIds.filter((id) => isActive(world, id)));
     // One rung below the play caller on the real path: a position coach on a side whose coordinator calls plays.

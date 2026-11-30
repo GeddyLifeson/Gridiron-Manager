@@ -4,7 +4,7 @@
 export { MODULE, PARAMS, param, RULE_KEY } from './params.ts';
 export { DRAFT_PICK_TRADED, PLAYER_TERMS, PLAYER_RETIRED, ELIGIBILITY_ENDED, PLAYER_DRAFTED, PLAYER_SIGNED, LEFT_UNSIGNED, TURNOVER_EVENT_TYPES } from './events.ts';
 export {
-  levelOfTeam, specOf, positionTargets, gradeContext, rosteredSet, ageIn,
+  levelOfTeam, seatableCompetitionIds, seatableTeam, specOf, positionTargets, gradeContext, rosteredSet, ageIn,
   type Level, type RuleRead, type RosterPolicy, type TurnoverBinding, type RelationshipPort, type GradeContext, type GradeContextOptions, type Phase, type PolicyContext,
 } from './binding.ts';
 export { CIRCUIT_GROUP_OF, circuitGroupsOf, proDayOf, circuitCalendar, clubCircuitLooks, userClub, type CircuitCalendar } from './circuit.ts';
@@ -38,7 +38,7 @@ export {
   STREAM_BOOKS, STREAM_FAMILY, BOOK_MENTORS, bookLevelOf, familiesOf, mentorsOf, personBook, systemBook, callersOf, sideBookOf, teamBookOf, teamBook, bookToLearn,
   type BookLevel, type CallSide, type TeamCallers,
 } from './books.ts';
-export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, FIRST_JOB_KIND, competitionsLowestFirst, firstJobChairs, openFirstJobs, namedChairOf, seatNamedFirstJob, type NamedChair } from './first-job.ts';
+export { FIRST_JOB_MIN_CHAIRS, FIRST_JOB_HOLD_PASSES, FIRST_JOB_KIND, competitionsLowestFirst, seatableLowestFirst, firstJobChairs, openFirstJobs, namedChairOf, seatNamedFirstJob, type NamedChair } from './first-job.ts';
 export {
   USER_BOOK_KEY, USER_BOOK_KNOWN_AT, USER_BOOK_INSTALL_GAIN, USER_BOOK_REP_GAIN, USER_BOOK_FILM_GAIN,
   workingBook, userBook, learnUserBook, userCallGate, learnedCalls, type LearnWay, type UserBookState, type CallGate,

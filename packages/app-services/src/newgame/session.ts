@@ -346,7 +346,8 @@ export function reviewOf(d: Draft, coachRows = 12): DraftReview {
 
 /** E1.6.2 and E1.2.2 read the generated world: teams by level, head coach stints, staff seasons, vacancies. */
 export function creationWorld(w: loop.LiveWorld, careerStartYear: number): career.coach.CreationWorld {
-  const teams = w.teams.filter((t) => loop.isActive(w, t.id, careerStartYear)).map((t) => ({ id: t.id, level: turnover.levelOfTeam(w, t.id) as career.coach.Level }));
+  // Only teams with a season he can play (world turnover seatableTeam): a lower subdivision has none yet.
+  const teams = w.teams.filter((t) => loop.isActive(w, t.id, careerStartYear) && turnover.seatableTeam(w, t.id)).map((t) => ({ id: t.id, level: turnover.levelOfTeam(w, t.id) as career.coach.Level }));
   const rows = [...w.staffSeasons].sort((a, b) => a.teamId - b.teamId || a.seasonYear - b.seasonYear);
   const lastSeason = w.seasons.at(-1)?.seasonYear ?? careerStartYear - 1;
   const stints: career.coach.HeadStint[] = [];
