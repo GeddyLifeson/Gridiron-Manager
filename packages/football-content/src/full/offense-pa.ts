@@ -46,7 +46,7 @@ function leak(): PlayDef {
   const F = UC12;
   return mk('movement_leak', 'Leak (Boot Left Off Wide Zone Right)', 'movement_pass', F, false, '12', null, 'complement', [
     ...OL.map((role) => slot(F, role, { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'right' }, concept: 'leakLeft', technique: { runBlock: 'zoneStep' }, gaze: 'key', rules: [clause('Sell the wide zone right, then block the man on me', test('timeGt', { s: 0.5 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
-    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'boot', side: 'left', roll: 'full', read: 'highToLow' }, concept: 'leakLeft', load: 2, keys: ['role:H', 'role:X', 'role:Z'], gaze: 'key' }),
+    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'boot', side: 'left', roll: 'full', read: 'highToLow', protection: 'none' }, concept: 'leakLeft', load: 2, keys: ['role:H', 'role:X', 'role:Z'], gaze: 'key' }),
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', fake: true }, path: [through(-3, 3), through(0, 8)], concept: 'leakLeft' }),
     slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'right' }, concept: 'leakLeft', rules: [blockMan('Sell the zone and block the end', 'reach')] }),
     slot(F, 'H', route('leakLeft', [through(-0.5, -4), through(1, -6), settle(3, -12)], { params: { route: 'leak', sell: 'blockDown' }, rules: [clause('Sell the back-side block, then slip out across the flow', test('timeGt', { s: 0.6 }), [act('runPath')])] })),

@@ -54,6 +54,12 @@ export interface HotRule {
   readonly target: QbTarget;
   /** His pre-snap look expected pressure from that side (J5.4.1). */
   readonly expectedPreSnap: boolean;
+  /**
+   * The design leaves the end man on the line on this side free (a naked boot, the leak, the pop pass): -1 or 1, the
+   * sign of his side across the field. At the snap the rusher becomes whoever is the widest defender on the line
+   * there, since which slot that is depends on the front; `rusherSlot` is the fallback when nobody is.
+   */
+  readonly endSide?: number;
 }
 
 /** J7.7.1 mesh read on a zone read, option or run-pass option. */
