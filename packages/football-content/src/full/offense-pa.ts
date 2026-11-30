@@ -65,7 +65,7 @@ function popPass(): PlayDef {
   const set = (role: OLRole): Slot => slot(F, role, { behavior: 'runBlock', params: { scheme: 'insideZoneFake', side: 'right' }, concept: 'popPass', technique: { runBlock: 'zoneStep' }, gaze: 'key', rules: [blockMan('Block the man on me as in inside zone'), comboClimb(role)] });
   return mk('pa_pop_pass', 'Pop Pass', 'play_action', F, false, '11', null, 'complement', [
     ...OL.map(set),
-    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'playAction', drop: 'quickPop', read: 'seamBehindLinebacker' }, concept: 'popPass', load: 1.5, keys: ['role:Y'], gaze: 'key' }),
+    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'playAction', drop: 'quickPop', read: 'seamBehindLinebacker' }, concept: 'popPass', load: 1.5, keys: ['role:Y', 'role:H', 'role:Z'], gaze: 'key' }), // seam, then the check and the hitch underneath (no single-read pop)
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'insideZone', fake: true }, path: [through(-2, 1.5), through(1, 2.5)], concept: 'popPass' }),
     slot(F, 'Y', route('popPass', [through(7, 3), through(11, 3)], { params: { route: 'seam' } })),
     slot(F, 'X', route('popPass', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
