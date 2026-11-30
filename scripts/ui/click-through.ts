@@ -35,8 +35,6 @@ const OPEN_MS = Number(opt('open-timeout', '30000'));
 const ONLY = opt('screens', '').split(',').filter((x) => x.length > 0);
 // --after a,b: screens opened again after the season flow (default the film screens, which fill from games).
 const AFTER = opt('after', 'film.viewer,film.cutups,film.grades,film.tagging').split(',').filter((x) => x.length > 0);
-// --past N: play N seasons of the past in the new-game flow (default 0, "No past"), so history lines exist to check.
-const PAST = Number(opt('past', '0'));
 
 /**
  * Raw ids and text keys in what the player reads (Marlon 2026-11-30: "awards.line.record", "college_top", "title won").
