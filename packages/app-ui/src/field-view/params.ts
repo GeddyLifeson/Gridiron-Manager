@@ -66,7 +66,7 @@ export const PARAMS = {
     // throw and catch pose windows. Display only; the legs move with the record's own positions.
     row('figureScale', 1.4, 1, 2, 'ratio', 'assumption', 'O2.3.2'),
     row('figureMinPx', 10, 6, 32, 'px', 'assumption', 'O2.3.2'),
-    row('figureMinUnitPx', 8, 4, 20, 'px', 'assumption', 'O2.3.2'),
+    row('figureMinUnitPx', 11, 4, 20, 'px', 'assumption', 'O2.3.2'),
     row('figureRunCycleYd', 3.0, 1, 8, 'yd', 'assumption', 'O2.3.2'),
     row('figureSprintCycleYd', 4.6, 1, 8, 'yd', 'assumption', 'O2.3.2'),
     row('figureDriveCycleYd', 1.4, 0.5, 4, 'yd', 'assumption', 'O2.3.2'),
