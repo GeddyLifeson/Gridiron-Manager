@@ -12,7 +12,7 @@ import {
 } from '@gm/store';
 import type { Platform } from './platform.ts';
 import type { CareerYear, CareerYearOptions } from './play/career-year.ts';
-import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta } from './play/career-save.ts';
+import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta, type ReadCareerYearCheck } from './play/career-save.ts';
 import { readFilm, writeFilm } from './play/film-save.ts';
 import { FilmCatalogue, copyShelf, dropShelfTable, hasShelfTable, shelfFor, sqlShelf, type CatalogueGame } from './play/film-catalogue.ts';
 import type { SeatFilmRoom } from './week-loop/film-room.ts';
@@ -275,8 +275,8 @@ export class WorldService {
   }
 
   /** The career year this save holds, checked against its saved world hash, or null when it has none. */
-  loadCareerYear(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>): Promise<CareerYear | null> {
-    return readCareerYear(this.driver, o);
+  loadCareerYear(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, check?: ReadCareerYearCheck): Promise<CareerYear | null> {
+    return readCareerYear(this.driver, o, check);
   }
 
   /**

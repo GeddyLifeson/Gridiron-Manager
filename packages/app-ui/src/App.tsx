@@ -207,10 +207,11 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       }
       const deskJson = await s.loadDesk();
       const desk = deskJson === null ? undefined : JSON.parse(deskJson) as CareerDeskSave;
-      // A save with its live world: the career year comes straight back (checked against its world hash), no replay.
+      // A save with its live world: the career year comes straight back, no replay. The parts are checked by their
+      // stored length and checksum; the whole-world hash would add most of the load time on a big career.
       if (leagueContent && (await s.liveWorldMeta()) !== null) {
         setMsg(`Opening ${n}.`);
-        const y = await s.loadCareerYear({ content: leagueContent });
+        const y = await s.loadCareerYear({ content: leagueContent }, { worldCheck: false });
         const film = (await s.loadFilm()) ?? undefined;
         if (y) { setMsg(''); openYear(y, s.careerUserPersonId(), s, desk, film); return; }
       }

@@ -21,16 +21,18 @@ export const RAW_CODEC: BlobCodec = {
 };
 
 const DEFLATE_ID = 'deflate-raw';
+const GZIP_ID = 'gzip';
 
-interface StreamCtor { new (format: 'deflate-raw'): { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array> } }
+type StreamFormat = 'deflate-raw' | 'gzip';
+interface StreamCtor { new (format: StreamFormat): { readable: ReadableStream<Uint8Array>; writable: WritableStream<Uint8Array> } }
 
 function streamCtors(): { enc: StreamCtor; dec: StreamCtor } | null {
   const g = globalThis as unknown as { CompressionStream?: StreamCtor; DecompressionStream?: StreamCtor };
   return g.CompressionStream && g.DecompressionStream ? { enc: g.CompressionStream, dec: g.DecompressionStream } : null;
 }
 
-async function pump(bytes: Uint8Array, Ctor: StreamCtor): Promise<Uint8Array> {
-  const stream = new Ctor(DEFLATE_ID);
+async function pump(bytes: Uint8Array, Ctor: StreamCtor, format: StreamFormat): Promise<Uint8Array> {
+  const stream = new Ctor(format);
   const writer = stream.writable.getWriter();
   // The write side is driven without awaiting, so a large blob cannot stall on back-pressure; its
   // failure is carried to the read loop below.
@@ -56,18 +58,23 @@ async function pump(bytes: Uint8Array, Ctor: StreamCtor): Promise<Uint8Array> {
   return out;
 }
 
-/** Raw deflate through the platform's stream compressor, or null where the platform has none. */
-export function deflateCodec(): BlobCodec | null {
+function streamCodec(format: StreamFormat): BlobCodec | null {
   const ctors = streamCtors();
   if (!ctors) return null;
   return {
-    id: DEFLATE_ID,
-    encode: (b) => pump(b, ctors.enc),
+    id: format,
+    encode: (b) => pump(b, ctors.enc, format),
     decode: async (b) => {
-      try { return await pump(b, ctors.dec); } catch (e) { throw new CodecError(`compressed blob does not decode: ${e instanceof Error ? e.message : String(e)}`); }
+      try { return await pump(b, ctors.dec, format); } catch (e) { throw new CodecError(`compressed blob does not decode: ${e instanceof Error ? e.message : String(e)}`); }
     },
   };
 }
+
+/** Raw deflate through the platform's stream compressor, or null where the platform has none. */
+export function deflateCodec(): BlobCodec | null { return streamCodec(DEFLATE_ID); }
+
+/** Gzip: deflate plus a CRC-32 and length of the bytes, checked by the platform's decompressor on read. */
+export function gzipCodec(): BlobCodec | null { return streamCodec(GZIP_ID); }
 
 /** Compressed where the platform can, stored as-is where it cannot. */
 export function defaultCodec(): BlobCodec {
@@ -76,8 +83,8 @@ export function defaultCodec(): BlobCodec {
 
 export function codecById(id: string): BlobCodec {
   if (id === RAW_CODEC.id) return RAW_CODEC;
-  if (id === DEFLATE_ID) {
-    const c = deflateCodec();
+  if (id === DEFLATE_ID || id === GZIP_ID) {
+    const c = streamCodec(id);
     if (!c) throw new CodecError('this platform cannot read compressed blobs (no stream decompressor)');
     return c;
   }

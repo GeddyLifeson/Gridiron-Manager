@@ -101,8 +101,8 @@ describe('live world in the save file', () => {
     const plain = new Map<string, string>();
     for (const r of rows) {
       const blob = v1.exec(`SELECT blob FROM ${LIVE_WORLD_BLOB_TABLE} WHERE part = ?`, [r.part])[0]!.values[0]![0] as Uint8Array;
-      const { inflateRawSync } = await import('node:zlib');
-      plain.set(r.part, inflateRawSync(blob).toString('utf8'));
+      const { gunzipSync } = await import('node:zlib');
+      plain.set(r.part, gunzipSync(blob).toString('utf8'));
     }
     v1.run(`DROP TABLE ${LIVE_WORLD_BLOB_TABLE}`);
     for (const [part, json] of plain) v1.run(`INSERT INTO ${LIVE_WORLD_TABLE} (part, json) VALUES (?, ?)`, [part, json]);
@@ -145,5 +145,34 @@ describe('live world in the save file', () => {
     // Any part CareerYear.save() returns must come back: a part the save file leaves out is lost on reload.
     const keys = (s: object): string[] => Object.entries(s).filter(([, v]) => v !== undefined).map(([k]) => k).sort();
     expect(keys(back.save())).toEqual(keys(y.save()));
+  }, 600_000);
+
+  it('opens quickly by checking the stored bytes, and still refuses a damaged part', async () => {
+    const world = freshWorld();
+    const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames });
+    const p = new MemoryPlatform();
+    const svc = await WorldService.newCareer(p, { saveName: 'q', masterSeedHex: '00000000c0ffee02', startSeasonYear: 2026 });
+    await svc.saveCareerYear(y);
+    await svc.close();
+    const SQL = await initSqlJs();
+    const db = new SQL.Database(p.files.get('q'));
+    // Parts are written with a checksum (gzip), so the quick open can trust the bytes it reads.
+    expect(db.exec(`SELECT DISTINCT codec FROM ${LIVE_WORLD_BLOB_TABLE}`)[0]!.values.flat()).toEqual(['gzip']);
+
+    // The quick open skips the whole-world hash, which is most of a big career's load time, and gives the same world.
+    const svc2 = await WorldService.load(p, 'q');
+    const back = (await svc2.loadCareerYear({ content: CONTENT, games: doubleGames }, { worldCheck: false }))!;
+    await svc2.close();
+    expect(back.view().worldHash).toBe(y.view().worldHash);
+
+    // One stored byte changed (the part's checksum): refused, with no world hash to catch it.
+    const [part, blob] = db.exec(`SELECT part, blob FROM ${LIVE_WORLD_BLOB_TABLE} ORDER BY length(blob) DESC LIMIT 1`)[0]!.values[0]! as [string, Uint8Array];
+    const bad = Uint8Array.from(blob); bad[bad.length - 5]! ^= 0xff;
+    db.run(`UPDATE ${LIVE_WORLD_BLOB_TABLE} SET blob = ? WHERE part = ?`, [bad, part]);
+    p.files.set('q2', db.export());
+    const svc3 = await WorldService.load(p, 'q2');
+    await expect(svc3.loadCareerYear({ content: CONTENT, games: doubleGames }, { worldCheck: false })).rejects.toThrow(/does not decode/);
+    await svc3.close();
   }, 600_000);
 });

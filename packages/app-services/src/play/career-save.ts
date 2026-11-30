@@ -91,8 +91,8 @@ function worldOf(row: unknown, p: Map<string, string>): unknown {
   return Array.isArray(row) ? worldFromRows(row as FieldEntry[], p) : row;
 }
 
-/** Writes the career year into the save database, replacing the previous copy. */
-export async function writeCareerYear(driver: SqlDriver, y: CareerYear, codec: snapshot.BlobCodec = snapshot.defaultCodec()): Promise<LiveWorldMeta> {
+/** Writes the career year into the save database, replacing the previous copy. Gzip by default: its CRC lets a load check the bytes. */
+export async function writeCareerYear(driver: SqlDriver, y: CareerYear, codec: snapshot.BlobCodec = snapshot.gzipCodec() ?? snapshot.defaultCodec()): Promise<LiveWorldMeta> {
   await driver.exec(DDL);
   await driver.exec(BLOB_DDL);
   const s = y.save();
@@ -146,11 +146,15 @@ export async function readLiveWorldMeta(driver: SqlDriver): Promise<LiveWorldMet
   return m ? (JSON.parse(m) as LiveWorldMeta) : null;
 }
 
+/** How a load checks the world. worldCheck false skips the whole-world hash (most of a big career's load time) and
+ * trusts the stored bytes: each part's length, and its CRC where the part is gzip. */
+export interface ReadCareerYearCheck { readonly worldCheck?: boolean }
+
 /**
  * Restores the career year from the save database, or null when it holds none. Throws when a part is
- * missing, the version is unknown, or the restored world's hash differs from the one written with it.
+ * missing or damaged, the version is unknown, or (with the world check) the restored world's hash differs from the one written with it.
  */
-export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>): Promise<CareerYear | null> {
+export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, check: ReadCareerYearCheck = {}): Promise<CareerYear | null> {
   const p = await parts(driver);
   if (!p || !p.size) return null;
   for (const part of PARTS) if (!p.has(part)) throw new Error(`live world save: part ${part} is missing`);
@@ -161,7 +165,8 @@ export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOption
     world: worldOf(JSON.parse(p.get('world')!), p), season: JSON.parse(p.get('season')!), injected: JSON.parse(p.get('injected')!) as number[],
     ...Object.fromEntries(OPTIONAL_PARTS.filter((d) => p.has(d)).map((d) => [d, JSON.parse(p.get(d)!)])),
   };
-  const y = CareerYear.restore(o, save);
+  const y = CareerYear.restore(o, save, true);
+  if (check.worldCheck === false) return y;
   const hash = y.view().worldHash;
   if (hash !== meta.worldHash) throw new Error(`live world save: the restored world hashes ${hash}, the save says ${meta.worldHash}`);
   return y;
