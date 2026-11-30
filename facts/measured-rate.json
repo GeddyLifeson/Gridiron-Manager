@@ -12487,6 +12487,42 @@
      "reason": "Computed 2026-11-30: one charter by depth. Searched for a second (PFF, SIS, NGS, NFL.com, PFN, FanDuel): none publishes drops by depth; PFF's drop model uses air yards but prints no table. Pro Football Reference pages refuse automated reads."
     }
    ]
+  },
+  {
+   "id": "F-measured-rate-0513",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Yards after the catch per completion by air-yards band (pro, 2022-2024 regular season, 35,042 completions): behind the line 9.04, at the line 6.68, 1-5 4.14, 6-10 3.29, 11-15 3.44, 16-20 4.39, 21-30 5.58, 31+ 6.63; all completions 5.21.",
+   "value": 5.21,
+   "unit": "yards",
+   "validFor": "2022-2024",
+   "sources": [
+    {
+     "citation": "nflverse play_by_play 2022-2024 (NFL official statistics feed: yards_after_catch, air_yards); computed by the project",
+     "locator": "research/tuning/fit-tools/yac_by_depth.py band table yac_mean",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-official",
+     "primary": false
+    },
+    {
+     "citation": "Stick to the Model, 'YAC, Explained: Yards After Catch' (updated 2026-09-16)",
+     "locator": "'League average is around 5 yards per catch' (level only, no depth)",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "sticktothemodel",
+     "primary": false
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-30: depth shape from one dataset (the NFL official feed, three seasons agree within 0.2 yd per band except 21-30). Level 5.2 is corroborated by a second page (about 5). Searched for a second depth table: PFF prints YAC per reception by band only for named players (2024, 1-9 yd A.J. Brown 5.3; behind the line Flowers 11.6), Fantasy Points gives depth-adjusted ranks only; no league-wide table found."
+    }
+   ]
   }
  ]
 }
