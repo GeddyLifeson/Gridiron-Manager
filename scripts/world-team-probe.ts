@@ -4,7 +4,7 @@
 // fit gives each club's rating. Prints the true team spread (rating variance less the fit's sampling variance),
 // the home edge, the one-game noise and the points per census ISS (rating against the mean primary technique of
 // the 22 starters, the talent-census metric). Compare with research/tuning/margins.md section 7 (4 to 5 points).
-// Usage: npx tsx scripts/world-team-probe.ts [games=544] [procs=4] [seed=00000000000000a1] [level=pro] [<param>=<n> ...]
+// Usage: npx tsx scripts/world-team-probe.ts [games=544] [procs=4] [seed=00000000000000a1] [level=pro] [bodies=placeholder|only|none] [<param>=<n> ...]
 // Env PROBE_WORLD_GAMES=<file>: appends one JSON line per game (home, away club index, scores).
 import { spawn } from 'node:child_process';
 import { appendFileSync, readFileSync } from 'node:fs';
@@ -77,8 +77,15 @@ function rosterOf(c: Club, side: 0 | 1): any {
       const sp = team.players.find((p: any) => p.playerId === pid);
       const at: Record<string, number> = {};
       for (const a of Object.keys(sp.attributes)) at[a] = pick.playing.attributes[a] ?? sp.attributes[a];
-      sp.attributes = at; sp.heightIn = pick.playing.heightIn; sp.weightLb = pick.playing.weightLb;
-      if (pick.playing.tests) sp.tests = pick.playing.tests;
+      // bodies=placeholder keeps the generated grades on the placeholder's 74 in / 220 lb / 4.6 body; bodies=only keeps the
+      // placeholder's 50 grades on the generated body and tests (which half carries a difference against the gate).
+      if (opt.bodies !== 'only' && opt.bodies !== 'none') sp.attributes = at;
+      // Habits (tendencies, e.g. a quarterback's ball_hold) come with the person; habits=off leaves them at 50.
+      if (opt.habits !== 'off' && pick.playing.tendencies) sp.tendencies = { ...pick.playing.tendencies };
+      // bodyPart=size|tests copies only height and weight, or only the timed tests; bodySlots=<regex> on "<unit>:<i>" limits the body to those slots.
+      const bodyHere = opt.bodies !== 'placeholder' && opt.bodies !== 'none' && (!opt.bodySlots || new RegExp(opt.bodySlots).test(`${unit}:${k}`));
+      if (bodyHere && opt.bodyPart !== 'tests') { sp.heightIn = pick.playing.heightIn; sp.weightLb = pick.playing.weightLb; }
+      if (bodyHere && opt.bodyPart !== 'size' && pick.playing.tests) sp.tests = pick.playing.tests;
     });
     (team.__used ??= {})[unit] = [...used];
   }
@@ -89,6 +96,32 @@ function rosterOf(c: Club, side: 0 | 1): any {
   return team;
 }
 
+// DUMP_BODY=1: mean forty, ten split, height and weight by unit slot over all clubs (generated bodies against the placeholder's 4.6 / 220).
+if (process.env.DUMP_BODY) {
+  for (const unit of ['offense', 'defense']) for (let k = 0; k < 11; k++) { const v = clubData.map((c) => { const t = rosterOf(c, 0); return t.players.find((p: any) => p.playerId === t.depth[unit][k]); });
+    const m = (f: (p: any) => number) => (v.reduce((a, p) => a + f(p), 0) / v.length).toFixed(2);
+    console.log(`${unit}:${k} ${WANT[unit]![k]!.join('/')} forty ${m((p) => p.tests.fortyS)} ten ${m((p) => p.tests.tenSplitS)} in ${m((p) => p.heightIn)} lb ${m((p) => p.weightLb)}`); }
+  process.exit(0);
+}
+// DUMP_SPREAD=1: across clubs, sd of the unit means the engine's opposed terms read (z units, (iss - 50) / 10): each
+// unit's READING mean (play_recognition, processing_speed; tick/opposition.ts), the quarterback's accuracy and the
+// defense's coverage grades. How far apart the clubs' defenses are on the grades every quarterback term is read against.
+if (process.env.DUMP_SPREAD) {
+  const sd = (v: number[]) => { const m = v.reduce((a, b) => a + b, 0) / v.length; return Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / (v.length - 1)); };
+  const z = (p: any, attrs: string[]) => attrs.reduce((a, k) => a + ((p.attributes[k] ?? 50) - 50) / 10, 0) / attrs.length;
+  const READ = ['play_recognition', 'processing_speed'], COVER = ['man_coverage_off', 'man_coverage_trail', 'zone_coverage', 'pattern_matching', 'backpedal_and_transition', 'break_on_the_ball'];
+  const ACC = ['accuracy_short', 'accuracy_intermediate', 'accuracy_deep'];
+  const primList = (pos: string): string[] => { const pr = generator.profileOf(pos as never); const v: string[] = []; for (const [g, l] of Object.entries(generator.GROUPS)) if ((generator.POSITION_RELEVANCE as any)[pr][g] === 'p') v.push(...(l as string[])); return v; };
+  const prim = (xs: any[], u: string) => xs.reduce((a2: number, p: any, k: number) => a2 + z(p, primList(WANT[u]![k]![0]!)), 0) / xs.length;
+  const rows = clubData.map((c) => { const t = rosterOf(c, 0); const ps = (u: string) => t.depth[u].map((id: number) => t.players.find((p: any) => p.playerId === id));
+    const off = ps('offense'), def = ps('defense'); const mean = (xs: any[], a: string[]) => xs.reduce((s2, p) => s2 + z(p, a), 0) / xs.length;
+    const ALL = Object.keys(def[0].attributes), MENTAL = ['play_recognition', 'processing_speed', 'assignment_discipline', 'composure', 'football_intelligence'];
+    return { offRead: mean(off, READ), defRead: mean(def, READ), qbAcc: z(off[5], ACC), qbProc: z(off[5], ['processing_speed']), qbArm: z(off[5], ['arm_strength']), qbRelease: z(off[5], ['release_time']), qbAnt: z(off[5], ['anticipation']), qbCovRead: z(off[5], ['coverage_reading_post_snap']), qbPrimary: z(off[5], primList('QB')), defCover: mean(def.slice(7), COVER),
+      defMental: mean(def, MENTAL), defAll: mean(def, ALL), defPrimary: prim(def, 'defense'), offPrimary: prim(off, 'offense'), defPrimRead: (prim(def, 'defense') + mean(def, READ)) / 2 }; });
+  if (process.env.DUMP_SPREAD_ROWS) rows.forEach((r, k) => appendFileSync(process.env.DUMP_SPREAD_ROWS!, JSON.stringify({ k, ...r }) + '\n'));
+  for (const k of Object.keys(rows[0]!)) console.log(`${k}: club sd ${sd(rows.map((r: any) => r[k])).toFixed(3)} z, mean ${(rows.reduce((a, r: any) => a + r[k], 0) / rows.length).toFixed(3)}`);
+  process.exit(0);
+}
 // DUMP=1: mean of every attribute by unit slot over all clubs (what the engine reads, against the placeholder's 50).
 if (process.env.DUMP) {
   const acc: Record<string, Record<string, number[]>> = {};
@@ -110,11 +143,11 @@ type Game = { i: number; h: number; a: number; sh: number; sa: number; st?: Reco
 const sm = stats.createStatsModule({ geometry: field.fieldGeometry(core.rules), params: core.params });
 // League totals of one game (both offenses), for the level check against the placeholder gate.
 function totals(res: any): Record<string, number> {
-  const x: Record<string, number> = {}; const add = (k: string, v = 1) => { x[k] = (x[k] ?? 0) + v; };
-  res.records.forEach((rec: any, k: number) => { const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null);
+  const x: Record<string, number> = {}; let side = 0; const add = (k: string, v = 1) => { x[k] = (x[k] ?? 0) + v; x[k + side] = (x[k + side] ?? 0) + v; };
+  res.records.forEach((rec: any, k: number) => { const r: any = sm.playByPlay(rec, res.records[k + 1] ?? null); side = r.offense ?? 0;
     for (const f of r.penalties) add('pen');
     if (r.noPlay || r.playKind !== 'scrimmage' || r.kickKind) return;
-    if (r.dropback) { add('db'); if (r.sack) add('sack'); else if (r.scramble) add('scr'); else { add('att'); add('passYd', r.yardsGained ?? 0); if (r.airYd !== null) add('air', r.airYd); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) add('cmp'); if (r.yardsAfterCatch !== null) add('yac', r.yardsAfterCatch); if (r.interception) add('int'); } }
+    if (r.dropback) { add('db'); if (r.sack) add('sack'); else if (r.scramble) add('scr'); else { add('att'); add('passYd', r.yardsGained ?? 0); if (r.airYd !== null) add('air', r.airYd); const bk = r.airYd === null ? 'n' : r.airYd < 0 ? 0 : r.airYd < 10 ? 1 : r.airYd < 20 ? 2 : 3; add('ab' + bk + '_'); if (r.resultType === 'complete' || r.yardsAfterCatch !== null) { add('cmp'); add('cb' + bk + '_'); } if (r.yardsAfterCatch !== null) add('yac', r.yardsAfterCatch); if (r.interception) add('int'); } }
     else if (r.offenseKind) { add('rush'); add('rushYd', r.yardsGained ?? 0); }
     if (r.fumbleLost) add('fumL'); if (r.touchdown) add('td'); });
   return x;
@@ -183,3 +216,23 @@ console.log(`${levelId} world ${seedHex}: ${T} clubs, ${games.length} games (${(
 console.log(`  home edge ${beta[0]!.toFixed(2)}; one-game noise ${Math.sqrt(sigma2).toFixed(2)}; rating sd raw ${Math.sqrt(varR).toFixed(2)}, sampling ${Math.sqrt(seVar).toFixed(2)}, TRUE team sd ${trueSd.toFixed(2)} (real pro 4.0 to 4.7)`);
 if (process.env.PROBE_CLUBS) for (let k = 0; k < T; k++) appendFileSync(process.env.PROBE_CLUBS, JSON.stringify({ k, rating: r[k], iss: clubData[k]!.starterIss, unit: clubData[k]!.unit }) + '\n');
 console.log(`  starter primary technique: mean ${im.toFixed(2)} sd ${issSd.toFixed(2)}; rating per ISS ${(cov / (issSd * issSd)).toFixed(2)}, correlation ${(cov / (issSd * Math.sqrt(varR))).toFixed(2)}`);
+// ---- offense and defense ratings: points scored = mu + home + off_o - def_d (sums zero), compared with the real
+// split-half team-season spreads (nflverse 2018-24: points for 3.60, points against 2.25; margins.md section 19) ----
+{
+  const P2 = 2 + 2 * T, M2 = Array.from({ length: P2 }, () => new Array(P2).fill(0)), y3 = new Array(P2).fill(0);
+  const obs: [number[], number][] = [];
+  for (const g of games) for (const [o, d, sc, hm] of [[g.h, g.a, g.sh, 1], [g.a, g.h, g.sa, 0]] as const) {
+    const x = new Array(P2).fill(0); x[0] = 1; x[1] = hm; x[2 + o] = 1; x[2 + T + d] = -1; obs.push([x, sc]);
+  }
+  for (const [x, y] of obs) for (let r2 = 0; r2 < P2; r2++) { y3[r2] += x[r2]! * y; for (let c = 0; c < P2; c++) M2[r2]![c] += x[r2]! * x[c]!; }
+  for (const lo of [2, 2 + T]) for (let r2 = lo; r2 < lo + T; r2++) for (let c = lo; c < lo + T; c++) M2[r2]![c] += 1;
+  const Mi2 = inv(M2), b2 = Mi2.map((row) => row.reduce((s2, v, j) => s2 + v * y3[j]!, 0));
+  let rss2 = 0; for (const [x, y] of obs) rss2 += (y - x.reduce((s2, v, j) => s2 + v * b2[j]!, 0)) ** 2;
+  const s22 = rss2 / Math.max(1, obs.length - P2);
+  const part = (lo: number): string => {
+    const v = b2.slice(lo, lo + T), m = v.reduce((a2, b3) => a2 + b3, 0) / T, raw = v.reduce((a2, b3) => a2 + (b3 - m) ** 2, 0) / (T - 1);
+    let se = 0; for (let k = lo; k < lo + T; k++) se += s22 * Mi2[k]![k]!; se /= T;
+    return `${Math.sqrt(Math.max(0, raw - se)).toFixed(2)} (raw ${Math.sqrt(raw).toFixed(2)})`;
+  };
+  console.log(`  TRUE offense sd ${part(2)} (real points for 3.60), TRUE defense sd ${part(2 + T)} (real points against 2.25)`);
+}

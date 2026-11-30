@@ -569,7 +569,7 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
       const hot = q.behavior.params['protection'] === 'none' && first !== undefined && (free === 'left' || free === 'right')
         ? { hot: { rusherSlot: defenseSlotOf(free === 'left' ? 'LDE' : 'RDE'), target: first.target, expectedPreSnap: true, endSide: Math.sign((free === 'left' ? O[0]! : O[4]!).preSnap.align.py) } }
         : {};
-      return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, checkdown, eligible, pocket, ...roll, ...hot };
+      return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, ...(quick ? { readsOnFake: true } : {}), checkdown, eligible, pocket, ...roll, ...hot };
     }
     default: {
       const back = O[backSlot];

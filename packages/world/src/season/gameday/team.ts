@@ -103,6 +103,7 @@ export function simPlayerOf(p: PersonRecord, seasonYear: number, jersey: number)
     playerId: p.id, position: pl.position, jersey, heightIn: pl.heightIn, weightLb: pl.weightLb,
     // D1.1.1: age for football is age on September 1 of the season; the birth date's season year is the age's base.
     ageYears: Math.max(0, seasonYear - p.birthDate.seasonYear), attributes, tests: pl.tests,
+    ...(pl.tendencies ? { tendencies: { ...pl.tendencies } } : {}),
     gameDay: {
       freshness: 1, freshnessLongTerm: pl.freshnessLongTerm, conditioning: pl.conditioning, playingHurt: [], knowledge: {},
       snapsThisGame: 0, requiredAbsenceDowns: 0, ejected: false, unavailable: false,

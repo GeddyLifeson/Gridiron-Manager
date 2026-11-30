@@ -17,6 +17,8 @@ export const GENERATOR_VERSION = 'g17.2';
 /** Stream names this module opens. Both are keyed so a person never depends on generation order (D13.2.1 step 1, X1.2.1 rule 6). */
 export const STREAM_GEN = 'person.gen';
 export const STREAM_TRAITS = 'person.traits';
+/** Own stream for habits, so adding one never moves any other draw (saves and baked worlds keep their people). */
+export const STREAM_TENDENCIES = 'person.tendencies';
 
 /**
  * Randomness and math handed in by the caller (the world layer binds @gm/engine-core's keyed streams
@@ -258,6 +260,7 @@ export function generatePlayer(req: PlayerRequest, rnd: GeneratorRandom, names: 
         college: { seasonsOfCompetitionUsed: 0, clockStartYear: null, redshirtUsed: false },
         pro: { seasonsOnRoster: 0, accruedSeasons: 0, creditedSeasons: 0 },
       },
+      ...tendenciesOf(req.position, rnd.open(STREAM_TENDENCIES, [req.personId])),
     },
     life: { householdId: null, homeRegion: req.homeRegion },
     history: { honourEventIds: [] },
@@ -270,4 +273,14 @@ export function generatePlayer(req: PlayerRequest, rnd: GeneratorRandom, names: 
     attempts,
     failures: attempts === maxAttempts && failures.length > 0 ? failures : [],
   };
+}
+
+/**
+ * Habits a player shows, on the 0-100 scale (50 the middle; no ceiling, no development). A quarterback's ball_hold is
+ * his habit of holding the ball for a play instead of taking the checkdown or throwing it away. Spread sd 10 = one z,
+ * which the engine sizes to the real passer sack spread left after passing quality (about 1.4 pts, margins pass 27).
+ */
+function tendenciesOf(position: string, t: RandomStream): { tendencies?: Record<string, number> } {
+  if (position !== 'QB') return {};
+  return { tendencies: { ball_hold: r1(clamp(50 + 10 * t.normal(), 0, 100)) } };
 }

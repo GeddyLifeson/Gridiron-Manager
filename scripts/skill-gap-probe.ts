@@ -1,9 +1,10 @@
 // Skill gap probe: real tick-engine games between placeholder rosters of unequal skill. Prints the mean margin
 // (team A minus team B, sides alternated so the home edge cancels) and, with detail=1, each offense's rates.
-// Usage: npx tsx scripts/skill-gap-probe.ts <ruleSetId> <issA> <issB> <games> [detail=1] [label=text]
+// Usage: npx tsx scripts/skill-gap-probe.ts <ruleSetId> <issA> <issB> <games> [detail=1] [label=text] [bodies=profile [bodySlots=<regex>] [bodyPart=size|tests]]
 //   attr=<regex>   only the matching attributes take issA and issB; the rest sit at base (default 50)
 //   not=<regex>    every attribute takes issA and issB except the matching ones, which sit at base
 //   base=<iss>     the level of the attributes held equal
+//   hold=<A>,<B>   each quarterback's ball-holding habit (tendency ball_hold, 0-100, absent 50)
 //   slot=<unit>:<i>  attr= applies only to these team slots, comma separated (offense:5 is the quarterback)
 //   <param>=<n>    any name with a dot is a parameter override, for example contest.passBlock.skillGain=0.1
 //   procs=<n>     split the games over n child processes (same seeds as one process, so results are identical)
@@ -33,7 +34,26 @@ const only = opt.attr ? new RegExp(opt.attr) : null;
 const not = opt.not ? new RegExp(opt.not) : null;
 const base = Number(opt.base ?? '50');
 function team(side: 0 | 1, iss: number) {
-  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS) as any;
+  const t = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, opt.bodies === 'profile' ? 'profile' : 'flat') as any;
+  // bodySlots=<regex> (with bodies=profile): only slots whose profile position matches (OT, IOL, EDGE, DT, RB, ...) keep their
+  // profile body; bodyPart=size|tests keeps only that half of it. The rest go back to the flat body.
+  if (opt.bodies === 'profile' && (opt.bodySlots || opt.bodyPart)) {
+    const flat = season.placeholderTeam(side, only ? base : iss, season.UNIT_JERSEYS, 'flat') as any;
+    const re = opt.bodySlots ? new RegExp(opt.bodySlots) : null;
+    // Same as PLACEHOLDER_SLOT_PROFILE in packages/world/src/season/real-game.ts (not exported from the barrel).
+    const prof: Record<string, string[]> = {
+      offense: ['OT', 'IOL', 'IOL', 'IOL', 'OT', 'QB', 'RB', 'WR', 'WR', 'TE', 'WR'],
+      defense: ['EDGE', 'DT', 'DT', 'EDGE', 'LB', 'LB', 'LB', 'CB', 'CB', 'S', 'S'],
+      kick: ['LS', 'IOL', 'IOL', 'OT', 'OT', 'TE', 'TE', 'LB', 'LB', 'P', 'K'],
+      return: ['LB', 'LB', 'LB', 'TE', 'TE', 'RB', 'CB', 'CB', 'WR', 'RB', 'RB'],
+    };
+    for (const unit of Object.keys(t.depth)) t.depth[unit].forEach((id: number, i: number) => {
+      const p = t.players.find((x: any) => x.playerId === id), f = flat.players.find((x: any) => x.playerId === id);
+      const keep = !re || re.test(prof[unit]![i]!);
+      if (!keep || opt.bodyPart === 'tests') { p.heightIn = f.heightIn; p.weightLb = f.weightLb; }
+      if (!keep || opt.bodyPart === 'size') p.tests = f.tests;
+    });
+  }
   // slot=<unit>:<index>[,...] limits attr= to those team slots (offense:5 is the quarterback, kick:10 the kicker).
   const slots = opt.slot ? new Set(opt.slot.split(',').map((x) => { const [u, k] = x.split(':'); return t.depth[u!]![Number(k)]; })) : null;
   if (only) for (const p of t.players) for (const k of Object.keys(p.attributes)) if (only.test(k) && (!opt.pos || new RegExp(opt.pos).test(p.position)) && (!slots || slots.has(p.playerId))) p.attributes[k] = iss;
@@ -63,6 +83,8 @@ for (let i = i0; i < i1; i++) {
   // alternate home side so home edge cancels
   const flip = i % 2 === 1;
   const A = team(flip ? 1 : 0, Number(a)), B = team(flip ? 0 : 1, Number(b));
+  // hold=<A>,<B>: each quarterback's ball-holding habit (tendency ball_hold, 0-100; absent = 50).
+  if (opt.hold) { const [ha, hb] = opt.hold.split(',').map(Number); for (const [tm, h] of [[A, ha], [B, hb]] as const) tm.players.find((x: any) => x.playerId === tm.depth.offense[5]).tendencies = { ball_hold: h }; }
   const inp = { ...core.input(i, seed), teams: flip ? [B, A] : [A, B] } as any;
   const res: any = core.simulate(inp);
   const sc = res.final?.score ?? res.score ?? res.result?.score;
@@ -112,6 +134,8 @@ for (let i = i0; i < i1; i++) {
     }
     if (r.playKind !== 'scrimmage') return;
     add(t, 'plays');
+    // pass+run snaps the way F-measured-rate-0013 counts them (no punts, field goals, kneels or spikes; no-plays never reach here)
+    if (!r.kickKind && r.offenseKind !== 'kneel' && r.offenseKind !== 'spike') add(t, 'passRun');
     if (!r.kickKind && (r.dropback || r.offenseKind)) { gy[t] += r.yardsGained ?? 0; gp[t]!++; }
     if (r.interception || r.fumbleLost) gt[t]!++;
     const dk = String(r.driveNumber); const d = dr[dk] ??= { t, start: r.yardsToGoalYd, min: r.yardsToGoalYd, td: 0, fg: 0 };
@@ -133,7 +157,7 @@ console.log(`${rulesId} ${a} v ${b} ${opt.label ?? opt.attr ?? 'all'} ${opt.pos 
 if (opt.detail) for (const t of [0, 1]) { const x = T[t]!; const g = (k: string) => x[k] ?? 0;
   console.log(`  ${t === 0 ? 'A' : 'B'} run by state (ypc stuff% n/gm): ` + ['close', 'up9', 'down9', 'in10', 'open', 'short', 'long', 'box6', 'box7', 'box8'].map((k) => `${k} ${(g('run:' + k) / Math.max(1, g('runN:' + k))).toFixed(2)} ${(100 * g('runS:' + k) / Math.max(1, g('runN:' + k))).toFixed(0)}% ${(g('runN:' + k) / N).toFixed(1)}`).join(', '));
   console.log(`  ${t === 0 ? 'A' : 'B'} air by state: ` + ['close', 'up9', 'down9', 'cl', 'pr'].map((k) => `${k} ${(g('air:' + k) / Math.max(1, g('airN:' + k))).toFixed(1)} (n ${(g('airN:' + k) / N).toFixed(1)}/gm)`).join(', '));
-  console.log(`  ${t === 0 ? 'A' : 'B'} off/gm: plays ${(g('plays') / N).toFixed(1)} db ${(g('db') / N).toFixed(1)} cmp% ${(100 * g('cmp') / g('att')).toFixed(1)} y/a ${(g('passYd') / g('att')).toFixed(2)} air ${(g('air') / g('att')).toFixed(1)} sack% ${(100 * g('sack') / g('db')).toFixed(1)} press% ${(100 * g('press') / g('db')).toFixed(1)} int% ${(100 * g('int') / g('att')).toFixed(1)} scr% ${(100 * g('scr') / g('db')).toFixed(1)} | rush ${(g('rush') / N).toFixed(1)} ypc ${(g('rushYd') / g('rush')).toFixed(2)} r10% ${(100 * g('r10') / g('rush')).toFixed(1)} stuff% ${(100 * g('stuff') / g('rush')).toFixed(1)} | fumL ${(g('fumL') / N).toFixed(2)} td ${(g('td') / N).toFixed(2)} fd ${(g('fd') / N).toFixed(1)} pen ${(g('pen') / N).toFixed(1)} penYd ${(g('penYd') / N).toFixed(0)} noPlay ${(g('noPlay') / N).toFixed(1)}`);
+  console.log(`  ${t === 0 ? 'A' : 'B'} off/gm: plays ${(g('plays') / N).toFixed(1)} (pass+run ${(g('passRun') / N).toFixed(1)}) db ${(g('db') / N).toFixed(1)} cmp% ${(100 * g('cmp') / g('att')).toFixed(1)} y/a ${(g('passYd') / g('att')).toFixed(2)} air ${(g('air') / g('att')).toFixed(1)} sack% ${(100 * g('sack') / g('db')).toFixed(1)} press% ${(100 * g('press') / g('db')).toFixed(1)} int% ${(100 * g('int') / g('att')).toFixed(1)} scr% ${(100 * g('scr') / g('db')).toFixed(1)} | rush ${(g('rush') / N).toFixed(1)} ypc ${(g('rushYd') / g('rush')).toFixed(2)} r10% ${(100 * g('r10') / g('rush')).toFixed(1)} stuff% ${(100 * g('stuff') / g('rush')).toFixed(1)} | fumL ${(g('fumL') / N).toFixed(2)} td ${(g('td') / N).toFixed(2)} fd ${(g('fd') / N).toFixed(1)} pen ${(g('pen') / N).toFixed(1)} penYd ${(g('penYd') / N).toFixed(0)} noPlay ${(g('noPlay') / N).toFixed(1)}`);
   const tk = g('ev:tk:made') + g('ev:tk:broken') + g('ev:tk:missed'), cc = g('ev:cp:catch') + g('ev:cp:drop');
   const cp = Object.keys(x).filter((k) => k.startsWith('ev:cp:') && k !== 'ev:cp:contested').reduce((a, k) => a + x[k]!, 0);
   console.log(`   as ball side: tackled ${(100 * g('ev:tk:made') / tk).toFixed(1)}% of ${(tk / N).toFixed(1)} attempts (broken ${(100 * g('ev:tk:broken') / tk).toFixed(1)}, missed ${(100 * g('ev:tk:missed') / tk).toFixed(1)}) | catch points ${(cp / N).toFixed(1)}: caught ${(100 * g('ev:cp:catch') / cp).toFixed(1)}% drop ${(100 * g('ev:cp:drop') / cc).toFixed(1)}% of hands-on, breakup ${(100 * g('ev:cp:breakup') / cp).toFixed(1)}% int ${(100 * g('ev:cp:interception') / cp).toFixed(1)}% uncatchable ${(100 * g('ev:cp:uncatchable') / cp).toFixed(1)}% grounded ${(100 * g('ev:cp:grounded') / cp).toFixed(1)}% contested ${(100 * g('ev:cp:contested') / cp).toFixed(1)}%`);

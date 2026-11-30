@@ -7,7 +7,7 @@ process (`@gm/league` `medical`) and decides nothing medical itself.
 |---|---|
 | `binding.ts` | `healthStep(binding)`, its state in `systemState['health']`, readers (`healthOf`, `isOut`, `openCaseOf`, `injuryHistoryOf`), `diagnosisOf` (J10 region and severity seed to a D11.2.1 catalogue row and grade), `medicalRulesFrom` |
 | `from-engine.ts` | `injuriesFromTruth`: the engine's J10.6.1 `injury` truth events to `GameInjury` rows, for a game port whose rosters are world people |
-| `drawn.ts` | `withDrawnInjuries`: injuries drawn from measured game rates (`data/drawn-rates.json`, facts F-measured-rate-0508..0513) onto the clubs' active players, for games whose port reports none (history seasons on the reference resolver, MA-99) |
+| `drawn.ts` | `withDrawnInjuries`: injuries drawn from measured game rates (`data/drawn-rates.json`, facts F-measured-rate-0600..0513) onto the clubs' active players, for games whose port reports none (history seasons on the reference resolver, MA-99) |
 | `events.ts` | `player_injured` (family health, public, minTier 3, never for imported people) |
 | `params.ts` | Assumptions: medical staff skill and caution at the scale middle, consultant on call daily, concussion keep window |
 

@@ -4156,15 +4156,29 @@
      "howRead": "dataset computed",
      "independenceGroup": "nflverse",
      "primary": false
+    },
+    {
+     "citation": "ESPN NFL team rushing statistics, regular seasons 2022 to 2024, summed over 32 teams (44,063 attempts, 192,355 yards)",
+     "locator": "research/tuning/espn-rushing-2022-2024.md",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-team-stats",
+     "primary": false,
+     "value": 4.37
     }
    ],
-   "status": "2 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "2 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Third independent source added: ESPN team rushing totals 2022-2024 summed over 32 teams give 4.366 (research/tuning/espn-rushing-2022-2024.md). Status as computed by npm run facts (Q6.1.2)."
     }
    ]
   },
@@ -11960,6 +11974,116 @@
    "id": "F-measured-rate-0508",
    "level": "pro",
    "domain": "measured-rate",
+   "statement": "Missed tackles per defense per game: 7.4, the middle of the charted range 6 to 10 (pro, 2023-2024). Charting sources differ by definition: SIS about 6.1, PFF about 8.5 to 9.3, Next Gen Stats about 7 to 10 for mid-table teams. Calibration target is the range.",
+   "value": 7.4,
+   "unit": "count per team-game",
+   "validFor": "2023-2024",
+   "sources": [
+    {
+     "citation": "Sports Info Solutions charting via Pro Football Reference advanced defense (nflverse-data pfr_advstats season files, columns m_tkl); computed by the project",
+     "locator": "research/tuning/margins.md section 16: missed per team-game 2023 5.95, 2024 6.21",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "sis",
+     "primary": false
+    },
+    {
+     "citation": "Pro Football Focus charting as quoted in SI team pages, 2024 season",
+     "locator": "Giants 156 missed in 17 games = 9.2 a game; Bengals 9.3 a game, 10th through week 12, Jets highest at 10.2 (margins.md section 16)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff",
+     "primary": false
+    },
+    {
+     "citation": "Next Gen Stats with AWS (Tackle Probability model), 'Tackling grades for all 32 NFL teams', NFL.com, 2025 (2024 season)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-ngs",
+     "primary": false,
+     "locator": "nfl.com/news/ranking-all-32-teams-by-tackling-metrics-chiefs-dominate-broncos-crack-top-three-lions-pace-nfc : Panthers 'led the NFL in ... missed tackles (208)' = 12.2 a game (the most); Ravens 544 yards at 4.5 a miss = about 121 = 7.1 a game; Giants 1,081 yards at 6.3 a miss = about 172 = 10.1 a game"
+    }
+   ],
+   "status": "Verified",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Computed 2026-11-29: three independent charting groups (SIS, PFF, NFL Next Gen Stats) all put the league middle between 6 and 10 a team-game; the row value is the middle of that range, not a single source's number."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0509",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Missed tackle rate, share of tackle attempts: 0.13 league average (pro, 2024; Next Gen Stats tracking model).",
+   "value": 0.13,
+   "unit": "share",
+   "validFor": "2024",
+   "sources": [
+    {
+     "citation": "Next Gen Stats with AWS (Tackle Probability model), 'Tackling grades for all 32 NFL teams', NFL.com, 2025 (2024 season)",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "nfl-ngs",
+     "primary": false,
+     "locator": "same article, Giants entry: '13.3% missed tackle rate hovered right around the league average (13%)'; Panthers 208 missed v 1,189 made = 14.9%, 'conversion' 85.1%",
+     "value": 0.13
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Computed 2026-11-29; one source. Engine at contest.tackle.beta0 2.45 on profile bodies fails 12.7% of attempts."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0510",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Club spread, defense against offense: true sd of points allowed is 0.62 of the true sd of points scored (pro, 2018-2024; offense about 3.6 points a game, defense about 2.2). Calibration target for the world probe's offense/defense refit.",
+   "value": 0.62,
+   "unit": "ratio",
+   "validFor": "2018-2024",
+   "sources": [
+    {
+     "citation": "nflverse play-by-play, regular season 2018-2024, team-season points for and against; odd/even-week split-half true sd, computed by the project",
+     "locator": "research/tuning/margins.md section 19; fit-tools/pts_spread.py: offense 3.60, defense 2.25 (0.63); EPA/play 0.065 v 0.040 (0.62)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse",
+     "primary": false
+    },
+    {
+     "citation": "ESPN scoreboard API (site.api.espn.com), every regular-season NFL score 2018-2024; opponent-adjusted offense and defense ratings per season, true sd = rating variance less sampling variance, computed by the project",
+     "locator": "research/tuning/margins.md section 20; fit-tools/offdef_espn.py on research/tuning/data/espn-nfl-reg-scores-2002-2024.jsonl: offense 3.65, defense 2.18 (0.60); split-half 3.57 v 2.04 (0.57)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "2 of 3",
+     "reason": "Computed 2026-11-29: two independent score collections (nflverse 0.63; ESPN 0.60 opponent-adjusted, 0.57 split-half) for 2018-2024. Football Perspective (notes) agrees in direction and method but does not give the ratio, so it is not counted. Row value 0.62 is the middle of the two estimates."
+    }
+   ],
+   "notes": "Direction check, not a third number: Neil Paine, 'Another note on the relative impact of offense vs. defense on scoring', Football Perspective, 2013-05-08: relaimpo on team points by game since 1978 against offensive and opposing defensive SRS: offense 57.8%, defense 42.2% of explained variance. The same raw-rating method on ESPN 2002-2012 gives 61.5% v 38.5% (agrees); true-sd ratio for 2002-2009 on ESPN 0.71, falling to 0.60 in 2018-2024."
+  },
+  {
+   "id": "F-measured-rate-0600",
+   "level": "pro",
+   "domain": "measured-rate",
    "statement": "Musculoskeletal injuries causing at least one missed game: 4,378 in 1,275 NFL games (regular and postseason), 2017-2021; 1.72 per team game (derived from the counts; the paper's printed per-1000 rate disagrees with its own counts).",
    "value": 1.717,
    "unit": "injuries per team game",
@@ -11986,7 +12110,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0509",
+   "id": "F-measured-rate-0601",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Game concussions per NFL regular-season game (both teams): 0.617 (790 over 1,280 games, 2015-2019); 0.658 (all game types, 2010-2013); 0.55 (149 over 271, 2022).",
@@ -12033,7 +12157,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0510",
+   "id": "F-measured-rate-0602",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Share of NFL injury-report listings by body region, 2012-2014: knee 17.8%, ankle 12.4%, hamstring 8.7%, shoulder 8.4%, head/concussion 7.0%, lower extremity 61.9% (n=4,284).",
@@ -12062,7 +12186,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0511",
+   "id": "F-measured-rate-0603",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Within NFL time-loss lower-extremity injuries, 2015-2018: knee 29.3%, ankle 22.4%, thigh 17.2%, foot 9.1%.",
@@ -12091,7 +12215,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0512",
+   "id": "F-measured-rate-0604",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Share of NFL injury-report listings by position group, 2012-2014: DB 21.7%, LB 14.8%, OL 14.8%, DL 14.6%, WR 13.9%, RB 10.1%, TE 6.3%, QB 2.8%, K/P 1.1%.",
@@ -12120,7 +12244,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0513",
+   "id": "F-measured-rate-0605",
    "level": "college",
    "domain": "measured-rate",
    "statement": "College football competition time-loss injuries (1+ day): 36.94 per 1,000 athlete-exposures, 7,020 injuries over 190,027 game AEs from about 60 programs a year, 2004-2009: about 23.4 per team-season (derived). Other NCAA ISP papers: 35.90 (1988-2004), 40.23 (2005-06), 32.11 (2004-14).",
@@ -12149,7 +12273,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0514",
+   "id": "F-measured-rate-0606",
    "level": "college",
    "domain": "measured-rate",
    "statement": "Share of college football competition injuries by time lost: 1-6 days 43.2%, 7-21 days 34.2%, 22+ days 20.9% (2004-2009); 44.1 / 34.2 / 21.8% (2004-2014).",
@@ -12187,7 +12311,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0515",
+   "id": "F-measured-rate-0607",
    "level": "college",
    "domain": "measured-rate",
    "statement": "Share of college football competition injuries by body site: knee about 20%, ankle 17%, shoulder/clavicle 13%, head/face 9-10%, hip/thigh/upper leg 8-11%, hand/wrist 6%, trunk 6%.",
@@ -12225,7 +12349,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0516",
+   "id": "F-measured-rate-0608",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "NFL injuries costing at least one game, all regions, per team game: 2.03 (1.72 missed-game musculoskeletal injuries, Angileri 2023 counts, plus 0.31 game concussions, Mack 2021). Cross-check: Out/Doubtful episodes plus IR starts including week-1 IR, 2021-2024, from the nflverse reports: 1.97 to 2.11 per team game (mean 2.04). The injury report alone (Out/Doubtful) gives 1.27 to 1.36.",
@@ -12263,7 +12387,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0517",
+   "id": "F-measured-rate-0609",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Shares of NFL Out/Doubtful episodes, regular season 2015-2024 (n = 6,687): by region knee 16.8%, ankle 14.3%, hamstring 12.7%, concussion 12.0%, shoulder 6.4%, hip/groin 6.4%, foot 5.2%, calf 3.9%, hand/wrist 2.9%, thigh/quad 2.9%, back 2.6%, ribs/chest 3.2%, neck 2.3%, elbow 1.2%, illness and non-injury 3.9%; by position DB 23.7%, OL 16.9%, LB 14.3%, WR 13.0%, DL 13.0%, RB 8.6%, TE 6.9%, QB 2.6%, K/P 1.0%. Same public-report lineage as Lawrence 2015, whose knee, ankle and position shares agree within about 2 points.",

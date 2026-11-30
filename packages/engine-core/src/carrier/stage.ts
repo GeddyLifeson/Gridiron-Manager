@@ -30,7 +30,7 @@ import { contactNumbers, kinParams, type ContactNumbers, type KinParams } from '
 import type { PlayerMind } from '../player-ai/index.ts';
 import type { PlayStage } from '../tick/loop.ts';
 import { repeatChance, repeatTouches } from '../tick/repeat.ts';
-import { READING, opposingElevenZ } from '../tick/opposition.ts';
+import { READING, opposingElevenZ, ownElevenZ } from '../tick/opposition.ts';
 import { declareDead } from '../tick-resolver/finish.ts';
 import { RUN_BLOCK_ATTRS, RUN_DEFENSE_ATTRS, techniqueZ } from '../tick-resolver/interact.ts';
 import {
@@ -325,7 +325,8 @@ export function createCarrier(options: CarrierOptions): Carrier {
     zPatience = zEff(w, c, 'patience_and_tempo');
     // Ruling 2026-11-26 (one pro scale, no level of play): what he sees and how he sets up his blocks is read
     // against how fast the eleven chasing him sorts the play out. His styles are tendencies and are not.
-    const chasing = q['oppose.visionShare'] * opposingElevenZ(w, c, READING);
+    const vfs = q['oppose.visionFieldShare'];
+    const chasing = q['oppose.visionShare'] * (vfs > 0 ? (1 - vfs) * opposingElevenZ(w, c, READING) + vfs * ownElevenZ(w, c, READING) : opposingElevenZ(w, c, READING));
     zVision -= chasing; zPatience -= chasing;
     temp = laneTemperatureYd(zDecisive, q); horizon = horizonS(zVision, q); kAccount = accountedDefenders(zVision, q); noiseSd = laneNoiseSdYd(zVision, q);
     // Designed run: press then read (J8.2.1). Otherwise the assignment's current target is his track.
