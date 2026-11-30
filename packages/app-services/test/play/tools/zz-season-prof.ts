@@ -16,7 +16,7 @@ const world = loop.createWorld({ setup, content: app.content, names: app.names, 
 const games = season.historyGamePort({ resolver: 'reference' });
 const POOL = Number(process.env.POOL ?? 0);
 const spawn = (): HelperWorker => {
-  const w = new Worker(new URL('./zz-past-helper.ts', import.meta.url), { execArgv: ['--import', 'tsx'], resourceLimits: { maxYoungGenerationSizeMb: 64 } });
+  const w = new Worker(new URL('../../newgame/past-helper.ts', import.meta.url), { execArgv: ['--import', 'tsx'], resourceLimits: { maxYoungGenerationSizeMb: 64 } });
   const h: HelperWorker = { postMessage: (m) => w.postMessage(m), onmessage: null, terminate: () => { void w.terminate(); } };
   w.on('message', (m) => h.onmessage?.({ data: m }));
   w.unref();
