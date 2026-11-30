@@ -38,7 +38,7 @@ const ROWS: readonly ParamRow[] = [
   ['combo.commitSpeedYps', 1, 0, 4, 'yd/s', A, 'J6.3.2', 'a linebacker coming downhill at least this fast has committed'],
   ['combo.onLineYd', 1.5, 0.5, 3, 'yd', A, 'J6.3.2', 'a defender deeper than this off the ball is a second-level defender (J4.1.2 front.onLineDepthYd)'],
   ['interact.breakGapYd', 1.5, 0.5, 3, 'yd', A, 'J6.1.2', 'a block ends when the bodies are this far apart'],
-  ['interact.wonRecoveryS', 1.5, 0.5, 4, 's', A, 'J6.1.2', 'defender out of the play after A = +1 on a run block (pancake or driven off)'],
+  ['interact.wonRecoveryS', 0.5, 0.5, 4, 's', A, 'J6.1.2', 'defender out of the play after A = +1 on a run block (pancake or driven off); part 10 1.5 -> 0.5 with runBlock.sigma 0.70: a wider spread drives more men off, and a driven-off man is back in the play sooner than a pancaked one'],
   ['interact.passWonRecoveryS', 0.5, 0.1, 4, 's', A, 'J6.1.2', 'rusher stalled after a pass blocker wins the rep (A = +1): a lockout, rarely a pancake, so he is back on his feet sooner than a run-blocked man'],
   ['interact.shedFreeS', 0.6, 0.1, 2, 's', A, 'J6.1.2', 'no blocker can pick him up again this soon after a shed'],
   ['interact.coverHoldS', 1.5, 0.2, 3, 's', A, 'J6.1.2', 'a block on a man covering a kick holds him up this long at an even contest (a hold-up, not a sustained block)'],

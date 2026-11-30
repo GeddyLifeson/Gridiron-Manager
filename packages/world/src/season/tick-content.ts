@@ -95,6 +95,33 @@ function mirror(a: Assignment): Assignment {
   };
 }
 
+const SIDE_WORD = /left|right|Left|Right/g;
+const SIDE_SWAP: Readonly<Record<string, string>> = { left: 'right', right: 'left', Left: 'Right', Right: 'Left' };
+/** Every side word inside a value swapped, at any depth: zone names (flatLeft), keys (#1:left), rule arguments. */
+function swapDeep<T>(v: T): T {
+  if (typeof v === 'string') return v.replace(SIDE_WORD, (m) => SIDE_SWAP[m]!) as T;
+  if (Array.isArray(v)) return v.map(swapDeep) as T;
+  if (v !== null && typeof v === 'object') { const o: Record<string, unknown> = {}; for (const [k, x] of Object.entries(v)) o[k] = swapDeep(x); return o as T; }
+  return v;
+}
+
+/**
+ * J5.8.1 strength: a defense sets its front and coverage to the formation's strength. The starter defenses are drawn
+ * against a right-handed formation (tight end right, the under front's 3 technique away from him) and the starter
+ * offense is drawn strong right and mirrored whole for runs called left, so on those snaps the defense mirrors too.
+ * Before this the front stayed put while the formation flipped: runs called left met the 3 technique and the
+ * strong-side end, runs called right met the 1 technique, and right runs were stuffed 13% against 17-18% left.
+ */
+function mirrorDefense(a: Assignment): Assignment {
+  const m = mirror(a);
+  return {
+    ...m,
+    behavior: { ...m.behavior, params: swapDeep(a.behavior.params) },
+    preSnap: { ...m.preSnap, align: { ...m.preSnap.align, rule: swapDeep(a.preSnap.align.rule) } },
+    rules: swapDeep(a.rules), keys: swapDeep(a.keys),
+  };
+}
+
 /** Reorders a unit's assignments into the fixed role order; a role the play lacks takes the leftover one (H or F). */
 function inOrder(as: readonly Assignment[], roles: readonly string[]): Assignment[] {
   const left = [...as];
@@ -494,7 +521,10 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
       // behind run blocks he was sacked on two plays in three. Design value until the content draws his path.
       const side = q.behavior.params['side'];
       const roll = action === 'boot' && (side === 'left' || side === 'right')
-        ? { launchPx: -BOOT_DEPTH_YD, launchPy: (side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH }
+        // He reads on the roll as he comes out of the fake (J7.5.3), not after a full five-step set: a three-step
+        // set time plus the fake. With the five-step set he first looked downfield at 2.6 s, and the flat defender
+        // and the free end had him before the first read (boot sacks 35%). Design value (Assumption).
+        ? { launchPx: -BOOT_DEPTH_YD, launchPy: (side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH, drop: 'uc3' as DropType }
         : {};
       return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, checkdown, eligible, pocket, ...roll };
     }
@@ -644,13 +674,14 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
     }
     return p;
   };
-  const defenseOf = (family: string, callId: string | null): Assignment[] => {
+  const defenseOf = (family: string, callId: string | null, strongLeft: boolean): Assignment[] => {
     const named = callId !== null ? defenseById.get(callId) : undefined;
-    const key = named !== undefined ? `id|${named.id}` : family;
+    const key = `${named !== undefined ? `id|${named.id}` : family}|${strongLeft ? 'L' : 'R'}`;
     let d = defense.get(key);
     if (d === undefined) {
       const def = named ?? defenseByFamily.get(family) ?? defenseByFamily.get('cover3')!;
-      d = bound(inOrder(starter.assignmentsOf(def).map(withRally).map(withDropPath), DEFENSE_ROLES));
+      const drawn = starter.assignmentsOf(def).map(withRally).map(withDropPath);
+      d = bound(inOrder(strongLeft ? drawn.map(mirrorDefense) : drawn, DEFENSE_ROLES));
       defense.set(key, d);
     }
     return d;
@@ -723,7 +754,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
           // The other side read the down as a kick (the chart predicts the kick from its side) and sent its
           // return or block unit out against an offensive play: those eleven play the snap as they stand.
           D = o.returnKind === 'punt_return' || o.returnKind === 'punt_block' ? returnUnitsOf('punt', input) : returnUnitsOf('field_goal', input);
-        } else D = defenseOf(o.coverageFamily, o.callContentId);
+        } else D = defenseOf(o.coverageFamily, o.callContentId, left);
         if (o.unit === 'defense' && MAN_FAMILIES.has(o.coverageFamily)) {
           coverage = 'man';
           D.forEach((a, i) => {

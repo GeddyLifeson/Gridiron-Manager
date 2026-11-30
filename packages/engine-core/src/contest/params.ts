@@ -116,6 +116,9 @@ export const PARAMS: ParamFile = {
     ...group('run block engagement', 'J6.3.1', RUN, [
       ['runBlock.kappa', 0.8, 0.3, 2.0, '1/s', 'b'],
       ['runBlock.lambda', 0.4, 0, 1.5, '1/s', 'b'],
+      // J6.3.1 starting value. Part 10 had raised it to 0.70; part 13 (2026-11-30) restored 0.40 and moved the spread to
+      // the one-gap multiplier (J6.3.1: one-gap is the noisier technique, size not stated) and the gap-control shed
+      // (carrier shed.beta0): research/run-game/inside-runs.md Part 13.
       ['runBlock.sigma', 0.40, 0.1, 1.0, 'A/sqrt(s)', 'b'],
       // As passBlock.skillGain. ESPN 2024 run block and run stop win rates: top-ten players sit about 8 to 10
       // points above the team averages (71.5% and 30.5%), again about 0.4 logit per z.
@@ -123,7 +126,9 @@ export const PARAMS: ParamFile = {
       ['runBlock.displacementYps', 1.5, 0.5, 3.0, 'yd/s', 'b'],
       ['runBlock.gapControlMaxA', 0.45, 0, 0.6, 'A', 'b'], // tuned from 0.3 against J15.4.1 yards per carry after runners stopped circling back to path points
       // J6.3.1 says one-gap technique has higher sigma and two-gap lower, without sizes.
-      ['runBlock.sigmaOneGapMult', 1.15, 1.0, 1.5, 'ratio', 'a'],
+      // Part 13: 1.15 -> 1.5 (one-gap sigma 0.60) with carrier shed.beta0 -0.5, once runBlock.sigma went back to 0.40. Every
+      // front the game draws plays one-gap. Pro 64 games: 4.57 ypc, stuff 19% (whole yards), 10+ 9.2%, 20+ 2.4%.
+      ['runBlock.sigmaOneGapMult', 1.5, 1.0, 1.5, 'ratio', 'a'],
       ['runBlock.sigmaTwoGapMult', 0.85, 0.5, 1.0, 'ratio', 'a'],
       ['runBlock.twoGapShedDelayS', 0.2, 0, 0.5, 's', 'a'],
       // J6.1.2: g falls from 1 at A = -1 to a floor at A = +1, "shape per contest". J6.3.1 gives no shape.

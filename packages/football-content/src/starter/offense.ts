@@ -156,9 +156,10 @@ function bootFlood(): PlayDef {
   return {
     id: 'movement_boot_flood', name: 'Boot Right, Flood', kind: 'movement_pass', personnel: '11', formationId: F, shotgun: false, runDirection: null, intent: 'complement', drawnTo: 'right',
     slots: [
-      ...OL.map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'right' }, concept: 'bootFlood', technique: { runBlock: 'zoneStep' }, rules: [clause('Sell the zone run then protect the quarterback\'s edge', test('timeGt', { s: 0.5 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
+      ...OL.map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'left' }, concept: 'bootFlood', technique: { runBlock: 'zoneStep' }, rules: [clause('Sell the zone run then protect the quarterback\'s edge', test('timeGt', { s: 0.5 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
       slot(F, 'Y', { behavior: 'passSet', params: { type: 'edge', side: 'right', job: 'blockBackside' }, concept: 'bootFlood', rules: [clause('Keep in to block the end', not(test('ballThrown')), [act('block', { target: 'nearestRusher', type: 'kickOut' })])] }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', fake: true }, path: [through(-3, 3), through(0, 8)], concept: 'bootFlood' }),
+      // The boot goes away from the run fake (the line and back sell wide zone left, the quarterback boots right).
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', fake: true, side: 'left' }, path: [through(-3, -3), through(0, -8)], concept: 'bootFlood' }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'boot', side: 'right', roll: 'full', read: 'highToLow' }, concept: 'bootFlood', load: 2, keys: ['role:Z', 'role:H', 'role:R'], gaze: 'key' }),
       slot(F, 'Z', { behavior: 'route', path: [through(10, 16), cut(15, 22)], concept: 'bootFlood', keys: ['qb'], gaze: 'quarterback' }),
       slot(F, 'H', { behavior: 'route', path: [through(5, -7.5), cut(12, 6), settle(12, 12)], concept: 'bootFlood', keys: ['qb'], gaze: 'quarterback' }),
