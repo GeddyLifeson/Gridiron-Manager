@@ -25,6 +25,8 @@ const WEEKS = Number(opt('weeks', '40'));
 const BUTTONS = !args.includes('--no-buttons');
 const SEASON = !args.includes('--no-season');
 const MAX_CONTROLS = Number(opt('max-controls', '60'));
+// --screens a,b: crawl only these screen ids (a quick recheck of a few screens).
+const ONLY = opt('screens', '').split(',').filter((x) => x.length > 0);
 
 // Controls that move the career (tested in the season flow, not during the screen crawl), or leave it.
 const FLOW_CONTROL = /^(advance|advance to it|play the game|start the offseason|run the offseason|let the staff|delegate|quit|new career|load|delete)/i;
@@ -159,6 +161,30 @@ async function classify(p: Page): Promise<{ verdict: Verdict; note: string; char
   return { verdict: 'pass', note: 'renders', chars: body.length };
 }
 
+/** The first line of a failed click, plus Playwright's reason (what intercepts the pointer, or what it waited on last). */
+function clickReason(e: Error): string {
+  const lines = e.message.split('\n');
+  const why = lines.filter((l) => /intercepts pointer|not visible|not enabled|not stable|outside of the viewport/.test(l)).pop();
+  return `${lines[0]}${why ? ` / ${why.replace(/\x1b\[[0-9;]*m/g, '').trim()}` : ''}`;
+}
+
+/** Shows (true) or hides (false) the side panel with its own toggle; no-op when the panel is already that way or absent. */
+async function setSidePanel(p: Page, show: boolean): Promise<void> {
+  const b = p.locator(`[data-side-toggle="${show ? 'show' : 'hide'}"]`);
+  if (await b.count()) await b.first().click({ timeout: 5000 }).catch(() => undefined);
+}
+
+async function sidePanelToggle(p: Page, start: string): Promise<FlowResult> {
+  const side = () => p.locator('.gm-side').count();
+  if (!(await side())) return { start, flow: 'side-panel.toggle', verdict: 'warn', note: 'no side panel on this screen' };
+  if (!(await p.locator('[data-side-toggle="hide"]').count())) return { start, flow: 'side-panel.toggle', verdict: 'fail', note: 'side panel has no Hide button' };
+  await setSidePanel(p, false);
+  const hidden = (await side()) === 0;
+  await setSidePanel(p, true);
+  const back = (await side()) > 0;
+  return { start, flow: 'side-panel.toggle', verdict: hidden && back ? 'pass' : 'fail', note: `hide ${hidden ? 'removes' : 'did not remove'} the panel; show ${back ? 'brings it back' : 'did not bring it back'}` };
+}
+
 async function crawlControls(p: Page, hub: string, id: string, errors: string[]): Promise<ControlResult[]> {
   const res: ControlResult[] = [];
   const describe = () => p.$$eval('main button, main select, main input, main textarea, main a[href]', (els) => els.map((e) => {
@@ -196,7 +222,7 @@ async function crawlControls(p: Page, hub: string, id: string, errors: string[])
       } else {
         await el.click({ timeout: 3000 });
       }
-    } catch (e) { res.push({ label, kind, verdict: 'fail', note: `click failed: ${(e as Error).message.split('\n')[0]}` }); continue; }
+    } catch (e) { res.push({ label, kind, verdict: 'fail', note: `click failed: ${clickReason(e as Error)}` }); continue; }
     await sleep(300);
     await settle(p, 60_000);
     const after = await snapshot(p);
@@ -323,7 +349,12 @@ async function main(): Promise<void> {
       if (!(await p.locator('.gm-shell').count())) throw new Error('no career root after the new-game flow');
       const list = await listScreens(p);
       flows.push({ start, flow: 'shell.screens', verdict: 'pass', note: `${list.length} screens in ${new Set(list.map((s) => s.hub)).size} hubs` });
+      // Below 1440 px the side panel overlays the screen (O1.5.1) and covers buttons on the right. Check that the
+      // panel's Hide and Show buttons work, then crawl with it hidden; it comes back before the season flow.
+      flows.push(await sidePanelToggle(p, start));
+      await setSidePanel(p, false);
       for (const s of list) {
+        if (ONLY.length && !ONLY.includes(s.id)) continue;
         errors.splice(0);
         const ok = await goScreen(p, s.hub, s.id);
         if (!ok) { screens.push({ start, ...s, verdict: 'fail', note: 'could not open', textChars: 0, controls: [], errors: [] }); continue; }
@@ -335,6 +366,7 @@ async function main(): Promise<void> {
         process.stdout.write(`${start} ${s.id} ${verdict} ${controls.length} controls\n`);
       }
       errors.splice(0);
+      await setSidePanel(p, true);
       if (SEASON) await playYear(p, start, errors, flows);
       await saveRoundTrip(p, start, flows);
       flows.push({ start, flow: 'run.time', verdict: 'pass', note: `${Math.round((Date.now() - t0) / 1000)} s` });
