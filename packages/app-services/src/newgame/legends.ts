@@ -10,6 +10,7 @@ import { buildPage, pageLinks, type PageModel } from '../read-models/legends/pag
 import { SearchIndex, type IndexEntry } from '../read-models/legends/search.ts';
 import { visibleEvents } from '../read-models/legends/visibility.ts';
 import type { PageKind } from '../read-models/legends/types.ts';
+import { eventLineKeys, lineTextOf, wordParams } from './event-lines.ts';
 
 export interface DraftLink { readonly kind: PageKind; readonly id: number }
 
@@ -29,8 +30,6 @@ function nameOf(w: loop.LiveWorld, kind: string, id: number): string | null {
   if (kind === 'team') return w.teams.find((t) => t.id === id)?.identity.name ?? null;
   return null;
 }
-
-function words(id: string): string { return id.replace(/^event\./, '').replace(/_/g, ' '); }
 
 /** Search entries for every person and team of the draft (X3.5.1), built once per draft. */
 export function draftSearchIndex(w: loop.LiveWorld): SearchIndex {
@@ -58,13 +57,17 @@ export function draftLegends(w: loop.LiveWorld, q: DraftLegendsQuery, index?: Se
   const types = new Map<string, { family: string; lineTemplate: string }>();
   for (const id of w.log.registry.ids()) { const d = w.log.registry.get(id); if (d) types.set(id, { family: d.family, lineTemplate: d.lineTemplate }); }
   const names: Record<string, string> = {};
-  const lineText: Record<string, string> = {};
-  for (const t of types.values()) lineText[t.lineTemplate] = words(t.lineTemplate);
+  // Every known sentence, so a line of a type this world did not register (a career's own) still reads as words.
+  const lineText: Record<string, string> = Object.fromEntries(eventLineKeys().map((k) => [k, lineTextOf(k)]));
+  for (const t of types.values()) lineText[t.lineTemplate] = lineTextOf(t.lineTemplate);
   let page: PageModel | null = null;
   if (q.link) {
     page = buildPage({ kind: q.link.kind, id: q.link.id }, visibleEvents(rows, [], () => undefined), {
       types, keepLine: awards.keepLine(), tier: 1, labels: w.hall.members.some((m) => m.personId === q.link!.id) && q.link.kind === 'person' ? ['hall_of_fame'] : [], legendsTypes: undefined,
     });
+    // Payload ids (award, record, hall ...) in words, so a filled line never shows a raw id.
+    const worded = (ls: PageModel['seasons'][number]['lines']) => ls.map((l) => ({ ...l, params: wordParams(l.params) }));
+    page = { ...page, seasons: page.seasons.map((s) => ({ ...s, notable: worded(s.notable), lines: worded(s.lines) })) };
     for (const l of [q.link, ...pageLinks(page)]) { const n = nameOf(w, l.kind, l.id); if (n) names[`${l.kind}:${l.id}`] = n; }
   }
   let search: DraftLegendsData['search'] = null;

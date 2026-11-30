@@ -42,7 +42,7 @@ export function timeLeft(elapsedSeconds: number, fraction: number, estimateSecon
 
 function Steps({ at }: { at: Step }) {
   return (
-    <ol aria-label={nt('title')} className="gm-steps">
+    <ol aria-label={nt('title')} className="gm-steps" style={{ listStyle: 'none' }}>
       {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined}><b aria-hidden="true">{i + 1}</b>{nt(`step.${s}`)}</li>)}
     </ol>
   );
@@ -77,6 +77,8 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   const [review, setReview] = useState<newgame.DraftReview | null>(null);
   const [tab, setTab] = useState<'seasons' | 'teams' | 'coaches' | 'hall' | 'legends'>('seasons');
   const [legendsTab, setLegendsTab] = useState<LegendsTab>('search');
+  const [coachLevel, setCoachLevel] = useState<'all' | 'pro' | 'college'>('all');
+  const [coachSort, setCoachSort] = useState<'titles' | 'seasons' | 'wins' | 'name'>('titles');
   const [legends, setLegends] = useState<newgame.DraftLegendsData | null>(null);
   const runStarted = useRef(0);
   // The clock ticks every second while the past plays, not only when a progress report lands.
@@ -283,13 +285,29 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
             <table><thead><tr><th align="left">{nt('review.col.team')}</th><th align="left">{nt('review.col.competition')}</th><th>{nt('review.col.founded')}</th><th>{nt('review.col.folded')}</th><th>{nt('review.col.titles')}</th><th>{nt('review.col.record')}</th></tr></thead>
               <tbody>{review.teams.map((t) => <tr key={t.id}><td>{t.name}</td><td>{t.competition}</td><td align="center">{t.founded}</td><td align="center">{t.folded ?? ''}</td><td align="center">{t.titles}</td><td align="center">{t.wins}-{t.losses}{t.ties ? `-${t.ties}` : ''}</td></tr>)}</tbody></table>
           )}
-          {tab === 'coaches' && (
-            <table><thead><tr><th align="left">{nt('review.col.coach')}</th><th>{nt('review.col.seasons')}</th><th>{nt('review.col.titles')}</th><th align="left">{nt('review.col.teams')}</th></tr></thead>
-              <tbody>{review.coaches.map((c) => <tr key={c.personId}><td><button className="gm-link" onClick={() => { setTab('legends'); void openLegends({ link: { kind: 'person', id: c.personId } }, 'page'); }}>{c.name}</button></td><td align="center">{c.headSeasons}</td><td align="center">{c.titles}</td><td>{c.teams.join(', ')}</td></tr>)}</tbody></table>
-          )}
+          {tab === 'coaches' && (() => {
+            const shown = review.coaches.filter((c) => coachLevel === 'all' || c.level === coachLevel || c.level === 'both')
+              .slice().sort((a, b) => coachSort === 'name' ? a.name.localeCompare(b.name)
+                : coachSort === 'seasons' ? b.headSeasons - a.headSeasons || b.titles - a.titles
+                : coachSort === 'wins' ? b.wins - a.wins || b.titles - a.titles
+                : b.titles - a.titles || b.headSeasons - a.headSeasons || b.wins - a.wins);
+            return (<>
+              <div style={row} data-testid="ng-coach-controls">
+                <label>{nt('review.coach.show')} <select value={coachLevel} onChange={(e) => setCoachLevel(e.target.value as typeof coachLevel)}>
+                  {(['all', 'pro', 'college'] as const).map((l) => <option key={l} value={l}>{nt(`review.coach.level.${l}`)}</option>)}
+                </select></label>
+                <label>{nt('review.coach.sort')} <select value={coachSort} onChange={(e) => setCoachSort(e.target.value as typeof coachSort)}>
+                  {(['titles', 'seasons', 'wins', 'name'] as const).map((k) => <option key={k} value={k}>{nt(`review.coach.sort.${k}`)}</option>)}
+                </select></label>
+                <span style={{ color: 'var(--muted)' }}>{nt('review.coach.count', { n: shown.length, total: review.coaches.length })}</span>
+              </div>
+              <table data-testid="ng-coaches-table"><thead><tr><th align="left">{nt('review.col.coach')}</th><th align="left">{nt('review.col.level')}</th><th>{nt('review.col.seasons')}</th><th>{nt('review.col.record')}</th><th>{nt('review.col.titles')}</th><th align="left">{nt('review.col.teams')}</th></tr></thead>
+                <tbody>{shown.map((c) => <tr key={c.personId}><td><button className="gm-link" onClick={() => { setTab('legends'); void openLegends({ link: { kind: 'person', id: c.personId } }, 'page'); }}>{c.name}</button></td><td>{nt(`review.coach.level.${c.level}`)}</td><td align="center">{c.headSeasons}</td><td align="center">{c.wins}-{c.losses}{c.ties ? `-${c.ties}` : ''}</td><td align="center">{c.titles}</td><td>{c.teams.join(', ')}</td></tr>)}</tbody></table>
+            </>);
+          })()}
           {tab === 'hall' && (review.hall.length === 0 ? <p>{nt('review.hall.none')}</p> : (
             <table><thead><tr><th align="left">{nt('review.col.coach')}</th><th>{nt('review.col.hall')}</th><th>{nt('review.col.kind')}</th><th>{nt('review.col.class')}</th></tr></thead>
-              <tbody>{review.hall.map((h) => <tr key={`${h.hall}:${h.personId}`}><td>{h.name}</td><td>{words(h.hall)}</td><td>{h.kind}</td><td>{h.season}</td></tr>)}</tbody></table>
+              <tbody>{review.hall.map((h) => <tr key={`${h.hall}:${h.personId}`}><td>{h.name}</td><td>{String(newgame.valueWords(h.hall))}</td><td>{nt(`review.hall.kind.${h.kind}`)}</td><td>{h.season}</td></tr>)}</tbody></table>
           ))}
           {tab === 'legends' && legends && (
             <LegendsScreen tab={legendsTab} data={legends as unknown as LegendsData}
