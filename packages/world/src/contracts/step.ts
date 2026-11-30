@@ -23,6 +23,19 @@ export const PLAYER_PAY_REASON = 'player_pay';
 export const FLOOR_SHORTFALL_REASON = 'floor_shortfall';
 /** J13 stream of a founding contract's remaining years (PC-03). */
 export const STREAM_FOUNDING = 'world.contracts.founding';
+/**
+ * PC-16: a player who has never been on a pro roster at a season point and has no credited or accrued season is a
+ * Rookie (CBA Art. 1: never signed a player contract), and his first contract is a rookie contract (Art. 7) whoever
+ * signs him and whenever: after the draft and the undrafted fill, the cutdown and the street market sign rookies too.
+ * An undrafted rookie's contract runs the undrafted rookie length (Art. 7 s.3(a)(iii), 3 years), cross-checked on
+ * OverTheCap: 96.8% of undrafted players' first contracts signed in their draft year run 3 years (F-market-pay-0021).
+ * Before this, those late signings were priced as one-year veteran deals and each became an exclusive-rights free
+ * agent a year later.
+ */
+function neverRostered(world: LiveWorld, id: number): boolean {
+  const e = world.people.get(id)?.playing?.eligibility.pro;
+  return e !== undefined && e.seasonsOnRoster === 0 && e.creditedSeasons === 0 && e.accruedSeasons === 0;
+}
 
 export { ruleSetFor, type ContractsBinding } from './binding.ts';
 
@@ -74,7 +87,8 @@ const FIRST_ROUND = 1;
 export type Signing =
   | { readonly kind: 'drafted'; readonly round: number }
   | { readonly kind: 'undrafted' }
-  | { readonly kind: 'free_agent'; readonly suitors: number }
+  /** `signedBefore`: he was drafted or signed undrafted earlier in this same cycle, so this is not his first contract. */
+  | { readonly kind: 'free_agent'; readonly suitors: number; readonly signedBefore?: boolean }
   | { readonly kind: 'veteran' }
   /** C8.3: terms the user's club set (a window agreement, a tag, a tender or a new deal); the contract opens at them. */
   | { readonly kind: 'agreed'; readonly apyCents: number; readonly years: number; readonly guaranteedYears: number; readonly free: boolean };
@@ -166,8 +180,9 @@ function openClub(r: Run, teamId: number, rules: RuleSet, capCents: number, keep
   const vets: number[] = [];
   for (const id of fresh) {
     const sg = r.signings.get(id);
-    if (sg?.kind !== 'drafted' && sg?.kind !== 'undrafted') { vets.push(id); continue; }
-    const round = sg.kind === 'drafted' ? sg.round : null;
+    const first = !r.founding && (sg === undefined || (sg.kind === 'free_agent' && sg.signedBefore !== true)) && neverRostered(world, id);
+    if (sg?.kind !== 'drafted' && sg?.kind !== 'undrafted' && !first) { vets.push(id); continue; }
+    const round = sg?.kind === 'drafted' ? sg.round : null;
     const n = capRules.rookieLength(round, rules);
     const g = round === FIRST_ROUND ? FULL : NONE;
     const years = Array.from({ length: n }, (_, k) => contractYear(year + k, minimum(id, k), g));
@@ -465,7 +480,9 @@ export function contractsStep(b: ContractsBinding, inner: StepHandler): StepHand
           if (e.type === PLAYER_TERMS && typeof payload.termsApyCents === 'number' && typeof payload.termsYears === 'number') {
             signings.set(subject.id, { kind: 'agreed', apyCents: payload.termsApyCents, years: payload.termsYears, guaranteedYears: typeof payload.termsGuaranteedYears === 'number' ? payload.termsGuaranteedYears : 0, free: payload.kind === 'free_agent' });
           } else if (e.type === PLAYER_SIGNED && payload.kind === 'free_agent' && typeof payload.team === 'number') {
-            signings.set(subject.id, { kind: 'free_agent', suitors: suitorsAt(ctx.world, b, (grades ??= gradeContext(ctx.world, rosteredSet(ctx.world))), subject.id, payload.team) });
+            const prior = signings.get(subject.id)?.kind;
+            const signedBefore = prior === 'drafted' || prior === 'undrafted' || (prior === 'free_agent' && (signings.get(subject.id) as { signedBefore?: boolean }).signedBefore === true);
+            signings.set(subject.id, { kind: 'free_agent', suitors: suitorsAt(ctx.world, b, (grades ??= gradeContext(ctx.world, rosteredSet(ctx.world))), subject.id, payload.team), ...(signedBefore ? { signedBefore } : {}) });
           }
         }
         return ctx.emit(e);
