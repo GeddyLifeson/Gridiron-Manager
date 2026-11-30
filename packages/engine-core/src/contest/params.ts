@@ -112,7 +112,11 @@ export const PARAMS: ParamFile = {
     ...group('run block engagement', 'J6.3.1', RUN, [
       ['runBlock.kappa', 0.8, 0.3, 2.0, '1/s', 'b'],
       ['runBlock.lambda', 0.4, 0, 1.5, '1/s', 'b'],
-      ['runBlock.sigma', 0.40, 0.1, 1.0, 'A/sqrt(s)', 'b'],
+      // Run stuff rate part 10 (2026-11-30): 0.40 -> 0.70 with interact.wonRecoveryS 0.5 and shed.beta0 -1.3. Once runs
+      // aimed at the drawn hole and the front set to the formation's strength, a down lineman beat his block by 2.5 s on
+      // 0.9% of reps (ESPN team run stop win rate 25-34%, not the same measure) and losses were too shallow (5th pct -0.7
+      // v -2). Pro 2 x 32 games: 4.44-4.50 ypc, stuff 21%, 20+ 2.4-2.7%, ybc 1.61-1.75 (research/run-game/inside-runs.md Part 10).
+      ['runBlock.sigma', 0.70, 0.1, 1.0, 'A/sqrt(s)', 'b'],
       // As passBlock.skillGain. ESPN 2024 run block and run stop win rates: top-ten players sit about 8 to 10
       // points above the team averages (71.5% and 30.5%), again about 0.4 logit per z.
       ['runBlock.skillGain', 0.07, 0.02, 1, 'share', 'a'],
