@@ -11909,6 +11909,52 @@
      "reason": "Thread Remeasure kick tables and light rush blocks: NCAA official team stats; other collections cover other seasons or have gaps (see notes)."
     }
    ]
+  },
+  {
+   "id": "F-measured-rate-0507",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Running back draws as a share of all rushing plays: 0.0304 (pro, 2022).",
+   "value": 0.0304,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "PFF, Jonathon Macri, 'Fantasy Football: Finding an edge in offensive run concepts' (2023-05), https://www.pff.com/news/fantasy-football-finding-an-edge-in-offensive-run-concepts-2023",
+     "locator": "'Only 923 draw plays have been run in the regular season since 2020 and the league average in 2022 was just 3.04% of rushing plays.'",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff-charting",
+     "primary": false,
+     "value": 0.0304
+    },
+    {
+     "citation": "Sports Info Solutions, Mark Simon, 'Back to the Drawing Board: How Effective Are RB & QB Draws?' (Sharp Football Analysis, 2019-09), https://www.sharpfootballanalysis.com/analysis/rb-qb-draws/",
+     "locator": "Table: 2016 571 draws 4.50% of runs, 2017 420 3.20%, 2018 300 2.40%; 'Draws represent only about 3.3% of all runs since the start of 2016.' Other seasons, so no value attached.",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis-charting",
+     "primary": false
+    },
+    {
+     "citation": "Dan Pizzuta, 'Why the Draw Play Can Be Play-Action for the Run Game' (Sharp Football Analysis, 2019-08), https://www.sharpfootballanalysis.com/analysis/why-the-draw-play-can-be-play-action-for-the-run-game/",
+     "locator": "'running back draws only accounted for about 2.2 percent of all rushing attempts in 2018'. Data provider not named; grouped with SIS (same outlet, same season) so it is not counted as independent. Other season, so no value attached.",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis-charting",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Two independent charting services (PFF, SIS) agree draws are 2-5% of NFL rushes; the share fell from 4.5% (2016) to 2.2-2.4% (2018) and was back to 3.04% in 2022 (PFF says use rose after 2019). Quarterback draws are a further 0.64% of runs (SIS 2016-18), not modelled as draws. No college source found: the college chart uses the pro share (Assumption). The PFF 2025 run-concept piece gives no draw share.",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "2 of 3",
+     "reason": "Thread Fix rivalries, draw calls and vet contract lengths: PFF 2022 and SIS 2016-18 charting; a third independent charting source not found."
+    }
+   ]
   }
  ]
 }

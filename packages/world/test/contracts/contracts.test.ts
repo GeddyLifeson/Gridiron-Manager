@@ -173,6 +173,28 @@ describe('contracts over offseasons (C6.4.2, C8, C6.2.3)', () => {
     for (const c of rows) expect(c.terms.years).toHaveLength(capRules.rookieLength(null, proRules));
   });
 
+  it('signs a player\'s first pro contract as a rookie contract for the undrafted length, whoever signs him (PC-16, CBA Art. 7 s.3(a)(iii))', () => {
+    // Players whose first pro signing is a free-agent signing (the street market after the cutdown), never drafted.
+    const pro = new Set(proTeams(w));
+    const seenBefore = new Set<number>();
+    const firstFa = new Map<number, number>();
+    const founding = Math.min(...st.paidYears);
+    for (const e of w.log.rows()) {
+      const id = e.subjects[0]?.id;
+      if (id === undefined) continue;
+      if (e.type === turnover.PLAYER_DRAFTED || e.type === loop.RELEASED) seenBefore.add(id);
+      if (e.type !== turnover.PLAYER_SIGNED || !pro.has(e.payload.team as number)) continue;
+      if (!seenBefore.has(id) && e.payload.kind === 'free_agent' && e.when.date.seasonYear > founding) firstFa.set(id, e.when.date.seasonYear);
+      seenBefore.add(id);
+    }
+    const rows = st.active.filter((c) => firstFa.has(c.personId) && c.terms.years[0]!.leagueYear === firstFa.get(c.personId));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const c of rows) {
+      expect(c.terms.form).toBe('rookie');
+      expect(c.terms.years).toHaveLength(capRules.rookieLength(null, proRules));
+    }
+  });
+
   it('pays every club every year once, and keeps each year\'s Team Salary under the cap', () => {
     for (let y = first; y <= year; y++) {
       for (const teamId of proTeams(w)) {

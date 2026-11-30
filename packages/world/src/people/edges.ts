@@ -10,6 +10,7 @@ import type { LiveWorld, StepHandler } from '../loop/types.ts';
 import { param } from './params.ts';
 import { KEY, SEASON_TOGETHER, bossOf, groupOfPosition, sideOfGroup, pairContext, stateOf, taughtGroup } from './shared.ts';
 import { AT, TieCache } from './ties.ts';
+import { formRivalries } from './rivals.ts';
 
 export interface EdgesState {
   /** Every live tie by `relationships.tieKey`, packed (ties.ts), both sides in one row (X7.1.1). */
@@ -47,8 +48,10 @@ export function edgesStep(opts: EdgesOptions = {}): StepHandler {
   return (ctx) => {
     const { world } = ctx;
     const state = edgesOf(world);
+    // X7.1.1 rule 3 team rivals: read every pass, since a season's postseason rows are gone after its season point.
+    const rivals = formRivalries(world);
     const season = world.date.seasonYear - 1;
-    if (world.week !== 0 || state.formedFor === season) return { ties: state.ties.size, formed: 0, grown: 0, seasons: 0, retired: 0 };
+    if (world.week !== 0 || state.formedFor === season) return { ties: state.ties.size, formed: 0, grown: 0, seasons: 0, retired: 0, ...(rivals > 0 ? { rivals } : {}) };
     state.formedFor = season;
     // README PD-05: a tie whose two people have both left active life can never be touched again (they run
     // no weekly systems, X12.1.3 rule 1). Its record stays in the log (the season_together rows name both)
@@ -132,6 +135,6 @@ export function edgesStep(opts: EdgesOptions = {}): StepHandler {
     }
     cache.flush();
     const formed = state.ties.size - before + retired;
-    return { ties: state.ties.size, formed, grown: touched - formed, seasons, retired };
+    return { ties: state.ties.size, formed, grown: touched - formed, seasons, retired, ...(rivals > 0 ? { rivals } : {}) };
   };
 }

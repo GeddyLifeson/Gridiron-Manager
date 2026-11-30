@@ -212,6 +212,16 @@ export function expectationOf(world: LiveWorld, teamId: number, oppId: number, g
   return a === null || b === null || a === b ? 'even' : a > b ? 'favoured' : 'underdog';
 }
 
+/**
+ * The stakes of a seat game for the I1.6.1 talks (C3): an elimination (postseason) game or a game against a rival is
+ * high. Rivals are the team's `rivalTeamIds` in the live world: the seeded pairs (U4 content and division pairs,
+ * C1.2.3) and those formed by play (X7.1.1 rule 3, world people/rivals.ts).
+ */
+export function seatGameStakes(world: LiveWorld, teamId: number, opponentId: number | null | undefined, postseason: boolean): 'normal' | 'high' {
+  if (postseason) return 'high';
+  return opponentId != null && world.teams?.find((t) => t.id === teamId)?.rivalTeamIds.includes(opponentId) ? 'high' : 'normal';
+}
+
 /** The room's inputs to a seat game's talks, as `giveTalks` and `roomGameMods` read them (the frame shows the same). */
 export interface RoomTalkInputs {
   readonly expectation: gameday.GameSummary['expectation'];
@@ -314,7 +324,7 @@ export function giveTalks(world: LiveWorld, teamId: number, coachId: number, gam
 
   const theme = q.pregame ?? 'none';
   const themeStreak = theme !== 'none' && theme === s.lastTheme ? s.themeStreak : 0;
-  const pre = gameday.pregameTalk({ theme, stakes: r.kind === 'postseason' ? 'high' : 'normal', youngShare: youngShare(world, teamId), sameThemeStreak: themeStreak, keys: [] });
+  const pre = gameday.pregameTalk({ theme, stakes: seatGameStakes(world, teamId, oppId, r.kind === 'postseason'), youngShare: youngShare(world, teamId), sameThemeStreak: themeStreak, keys: [] });
   if (theme !== 'none') { s.themeStreak = theme === s.lastTheme ? s.themeStreak + 1 : 1; s.lastTheme = theme; }
 
   // The game as the players saw it: the game-day frame's box (sloppy, the points it supports) when the user's frame
@@ -412,14 +422,14 @@ export function teamDisciplineNow(world: LiveWorld, teamId: number, model: Disci
  * talk's opening focus. The same talk is scored again after the game by `giveTalks` with the same inputs, so the
  * record and what the game played agree.
  */
-export function roomGameMods(world: LiveWorld, teamId: number, model: DisciplineModel, postseason: boolean): RoomGameMods {
+export function roomGameMods(world: LiveWorld, teamId: number, model: DisciplineModel, postseason: boolean, opponentId?: number | null): RoomGameMods {
   const s = lockerRoomState(world);
   const d = teamDisciplineNow(world, teamId, model);
   const theme = s.queued.pregame ?? 'none';
   const talkFocus: RoomGameMods['talkFocus'][number][] = [];
   if (theme !== 'none') {
     const pre = gameday.pregameTalk({
-      theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId),
+      theme, stakes: seatGameStakes(world, teamId, opponentId, postseason), youngShare: youngShare(world, teamId),
       sameThemeStreak: theme === s.lastTheme ? s.themeStreak : 0, keys: [],
     });
     if (pre.focusZ !== 0) talkFocus.push({ z: pre.focusZ, fromGameMin: 0, untilGameMin: gameday.pregameDecayGameMin() });
@@ -431,10 +441,10 @@ export function roomGameMods(world: LiveWorld, teamId: number, model: Discipline
  * I1.6.1: a pregame talk given on the game-day frame, scored as the queued one is (`roomGameMods`): the room's young
  * share and the theme streak. The theme is queued too, so the talk scored after the game is the same one.
  */
-export function pregameTalkFocus(world: LiveWorld, teamId: number, theme: gameday.PregameTheme, postseason: boolean): { readonly z: number; readonly untilGameMin: number } {
+export function pregameTalkFocus(world: LiveWorld, teamId: number, theme: gameday.PregameTheme, postseason: boolean, opponentId?: number | null): { readonly z: number; readonly untilGameMin: number } {
   if (!gameday.PREGAME_THEMES.includes(theme)) throw new Error(`locker room: no pregame theme ${theme}`);
   const s = lockerRoomState(world);
-  const pre = gameday.pregameTalk({ theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId), sameThemeStreak: theme === s.lastTheme ? s.themeStreak : 0, keys: [] });
+  const pre = gameday.pregameTalk({ theme, stakes: seatGameStakes(world, teamId, opponentId, postseason), youngShare: youngShare(world, teamId), sameThemeStreak: theme === s.lastTheme ? s.themeStreak : 0, keys: [] });
   queueTalks(world, { pregame: theme });
   return { z: pre.focusZ, untilGameMin: gameday.pregameDecayGameMin() };
 }
@@ -444,11 +454,11 @@ export function pregameTalkFocus(world: LiveWorld, teamId: number, theme: gameda
  * theme game after game). Its focus starts at the second half's kickoff and is gone by the end of the third quarter
  * (the I1.6.1 decay, one quarter). Returns the talk to put on the console session.
  */
-export function halftimeTalk(world: LiveWorld, teamId: number, theme: gameday.PregameTheme, postseason: boolean, periodLengthS: number): { readonly z: number; readonly untilGameMin: number } {
+export function halftimeTalk(world: LiveWorld, teamId: number, theme: gameday.PregameTheme, postseason: boolean, periodLengthS: number, opponentId?: number | null): { readonly z: number; readonly untilGameMin: number } {
   if (!gameday.PREGAME_THEMES.includes(theme)) throw new Error(`locker room: no halftime theme ${theme}`);
   const s = lockerRoomState(world);
   const streak = theme === s.lastHalftime ? (s.halftimeStreak ?? 0) : 0;
-  const pre = gameday.pregameTalk({ theme, stakes: postseason ? 'high' : 'normal', youngShare: youngShare(world, teamId), sameThemeStreak: streak, keys: [] });
+  const pre = gameday.pregameTalk({ theme, stakes: seatGameStakes(world, teamId, opponentId, postseason), youngShare: youngShare(world, teamId), sameThemeStreak: streak, keys: [] });
   s.halftimeStreak = streak + 1;
   s.lastHalftime = theme;
   s.halftime = { theme, focusZ: pre.focusZ };

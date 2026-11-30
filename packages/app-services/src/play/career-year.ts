@@ -402,7 +402,13 @@ export class CareerYear {
    * are read when each seat game is built, for the user's team only. Every other team plays neutral.
    */
   private bindRoom(): void {
-    this.season.seatMods = (g) => roomGameMods(this.world, this.seatTeamId, disciplineModelOf(this.level), g.postseason);
+    this.season.seatMods = (g) => roomGameMods(this.world, this.seatTeamId, disciplineModelOf(this.level), g.postseason, this.seatOpponent(g.gameId));
+  }
+
+  /** The seat game's opponent when the game is the seat's next one, else null (read for the C3 rival stakes). */
+  private seatOpponent(gameId: number): number | null {
+    const g = this.season.nextSeatGame();
+    return g && g.context.fixture.gameId === gameId ? g.opponentId : null;
   }
 
   private newSeason(): SeasonPlay {
@@ -646,7 +652,7 @@ export class CareerYear {
     const session = this.season.openSession;
     if (!session) throw new Error('career year: no game is open on the console');
     if (!session.atHalftime && !session.halftime) throw new Error('career year: the game is not at halftime');
-    const t = halftimeTalk(this.world, this.seatTeamId, theme, session.game.gameType === 'postseason', session.rules.num('clock.period_length_s'));
+    const t = halftimeTalk(this.world, this.seatTeamId, theme, session.game.gameType === 'postseason', session.rules.num('clock.period_length_s'), this.seatOpponent(session.situation().gameId));
     session.halftimeTalk(t.z, t.untilGameMin);
     return t;
   }

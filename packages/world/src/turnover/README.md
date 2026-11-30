@@ -283,6 +283,9 @@ S4.3.2 and S4.5.1 (K6.5.2): at the coach offseason, after the main and unit revi
   rather than lose a player for nothing). letWalk and keepTerms read one plan per club and cycle (`keepPlan`).
   Fresh run at 0.77 (seed c0ffee02, 2030-34): tags 8, 10, 11, 1, 11 (mean 8.2); RFA tenders 13 to 26; offer sheets 1 to
   2 a year, all matched (real 1.6, F-dmkt-0016).
+  Re-fit to 0.96 (2026-11-30) after PC-16 (first contracts are rookie deals) raised tags to 12.3 a year at 0.77:
+  probe 2030-35, seeds c0ffee02 and c0ffee03, 0.95 gives 9.0 and 7.0, 1.0 gives 7.7 and 5.3 (run at 1.0 on c0ffee03:
+  6, 6, 4, 8, 4, 4).
 - AK-06. `gmPolicy({ probe })` reports each AI club's best tag ratio and each tendered player's best offer-sheet ratio,
   so one measure counts tags and sheets for any threshold. Calibration only; play never reads it.
 - TM-01 (C11.6.2, L8.2.5, FM-05). Other clubs' players the user's club reached before the window ride in `UserBoards.earlyContacts`; when the market opens the moves step commits each as the user's own act (`early_contact_player`, source user) into the compliance pipeline, so detection, cases and penalties are the league ladder's, as for AI general managers. The act is committed, never decided, and its gain is 0 wins.

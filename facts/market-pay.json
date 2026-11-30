@@ -600,6 +600,36 @@
      "reason": "First load from the nflverse OverTheCap file (Last-Modified 2026-11-25)."
     }
    ]
+  },
+  {
+   "id": "F-market-pay-0021",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "An undrafted player's first NFL contract, when signed in his draft year, runs 3 years in 0.968 of cases (OverTheCap rows 2015-2025, n 5,063; where a player has two contracts signed in his draft year, the longer is taken as the first, the shorter being a re-signing after release). Matches the CBA's undrafted rookie length (Art. 7 s.3(a)(iii)).",
+   "value": 0.968,
+   "unit": "share of first contracts",
+   "validFor": "undrafted players, first contract signed in draft year, 2015-2025",
+   "sources": [
+    {
+     "citation": "OverTheCap contract data as re-published by nflverse (nflverse-data release \"contracts\", historical_contracts.parquet), github.com/nflverse/nflverse-data releases; computed by the project",
+     "howRead": "dataset computed",
+     "independenceGroup": "overthecap",
+     "primary": false,
+     "locator": "draft_round empty, earliest year_signed per otc_id (ties: longer), year_signed = draft_year, 2015-2025; facts/market-pay-build/first_contract_length.py",
+     "dateRead": "2026-11-30",
+     "value": 0.968
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "The CBA rule itself (rookie.length_undrafted, 3 years) is the rule; this row is the market cross-check that undrafted first contracts really run that length. Tie rule matters: taking the shorter of two same-year contracts gives 0.53 three-year, because a released rookie's second same-year contract is usually one year. Players whose first OverTheCap contract comes a year or more after their draft year (n 1,044, mostly former practice-squad players) sign 1 year 0.50, 2 years 0.38, 3 years 0.11. Second and third sources owed (Spotrac contract pages, a club's signing announcements).",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "1 of 3",
+     "reason": "First load from the nflverse OverTheCap file."
+    }
+   ]
   }
  ]
 }
