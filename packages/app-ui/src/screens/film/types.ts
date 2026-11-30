@@ -104,4 +104,13 @@ export interface FilmScreenSource {
   cutups(): CutUpsDataLike;
   /** Sends a film command (FilmTagPlay, FilmGradeSnap, ...). Throws with the reason when refused. */
   send(type: string, payload: unknown): void;
+  /** The film hub's pickers (career film room): games on film, newest first. */
+  games?(): readonly FilmGameLike[];
+  /** The club's players graded for a game (the position coaches' sheets, or the user's). */
+  players?(gameId: number): readonly GradedPlayerLike[];
+  /** Builds a standard reel (N1.2.2) of the club's own film into the cut-ups; returns its plays. */
+  reel?(templateId: string): number;
 }
+
+export interface FilmGameLike { readonly gameId: number; readonly opponent: string; readonly plays: number }
+export interface GradedPlayerLike { readonly personId: number; readonly jersey: number; readonly role: string; readonly snaps: number; readonly grader: string }
