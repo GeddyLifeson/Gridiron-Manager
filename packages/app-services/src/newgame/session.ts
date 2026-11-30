@@ -10,6 +10,7 @@ import { bindDraft, draftSetup, type BindingOptions } from './binding.ts';
 import type { BakedHistory } from './baked.ts';
 import { placeCareerUser, type BackgroundRules } from './place-user.ts';
 import { SANDBOX_WORLD_KEY, isSandboxWorld } from './sandbox.ts';
+import { catalogueEntry, type CatalogueGame } from '../play/film-catalogue.ts';
 export { SANDBOX_WORLD_KEY, isSandboxWorld };
 
 export const GAME_VERSION = 'gridiron-manager';
@@ -82,6 +83,8 @@ export interface Draft {
   readonly built: loop.BuiltHistory;
   readonly setup: generation.SetupRecord;
   readonly worldCode: string;
+  /** Every game of the chosen history as a film catalogue entry (play/film-catalogue.ts), oldest first. */
+  readonly film: readonly CatalogueGame[];
 }
 
 const teamName = (w: loop.LiveWorld, id: number): string => w.teams.find((t) => t.id === id)?.identity.name ?? `team ${id}`;
@@ -93,7 +96,11 @@ const compName = (w: loop.LiveWorld, id: number): string => w.competitions.find(
  */
 export function runDraft(
   c: WorldChoice, rerun: number,
-  opts: { readonly onProgress?: (p: Progress) => void; readonly now?: () => number; readonly binding?: BindingOptions } = {},
+  opts: {
+    readonly onProgress?: (p: Progress) => void; readonly now?: () => number; readonly binding?: BindingOptions;
+    /** The resolver `binding.games` plays on, for the film catalogue (default the real game's, as the app plays). */
+    readonly filmResolver?: season.RealResolver;
+  } = {},
 ): Draft {
   const problems = worldChoiceProblems(c);
   if (problems.length) throw new Error(`world choice refused: ${problems.join('; ')}`);
@@ -113,10 +120,15 @@ export function runDraft(
     });
   };
   // Progress inside a season too: one report as each week's first game starts (a season takes minutes).
+  // The save's film catalogue keeps each history game's input (placeholder rosters: id, seed and rule set) to replay it.
+  let film: CatalogueGame[] = [];
+  const filmResolver = opts.filmResolver ?? season.DEFAULT_REAL_RESOLVER;
   const games$: loop.GamePort = (req) => {
     if (req.week !== lastWeek) { lastWeek = req.week; report(req.seasonYear, req.week, c.historySeasons); }
     games++;
-    return base(req);
+    const played = base(req);
+    film.push(catalogueEntry(req, played, filmResolver));
+    return played;
   };
   const make = bindDraft(setupOf, {
     ...opts.binding,
@@ -131,11 +143,11 @@ export function runDraft(
   const draft = loop.draftHistory(c.seedHex, rerun, (seedHex, step) => {
     const parts = make(seedHex, step);
     current = parts.world;
-    currentStep = step; done = 0; games = 0; lastWeek = -1; lastChampions = [];
+    currentStep = step; done = 0; games = 0; lastWeek = -1; lastChampions = []; film = [];
     return parts;
   });
   const setup = draft.built.world.setup;
-  return { choice: c, rerun, seedHex: draft.seedHex, built: draft.built, setup, worldCode: generation.worldCode(setup, GAME_VERSION, appWorldContent().content.contentVersion) };
+  return { choice: c, rerun, seedHex: draft.seedHex, built: draft.built, setup, worldCode: generation.worldCode(setup, GAME_VERSION, appWorldContent().content.contentVersion), film };
 }
 
 // ---------- the review ----------
@@ -303,6 +315,8 @@ export interface CareerStart {
    * Empty when his choices named a first job. Optional: starts saved before it have none.
    */
   readonly firstJobChairs?: readonly { readonly seatId: number; readonly teamId: number }[];
+  /** The chosen history's games for the save's film catalogue (written once, when the save is made). Never stored in the save header. */
+  readonly historyFilm?: readonly CatalogueGame[];
 }
 
 /** The world choice, rerun count and coach choices a career save rebuilds its start from. */
@@ -372,7 +386,7 @@ export function startCareer(d: Draft, choices: career.coach.CreationChoices, sav
       level: r.coach.level, ruleSetId: RULE_SET_OF_LEVEL[r.coach.level],
       seatTeamId, seatTeamName: teamName(w, seatTeamId), seatKind: named === null ? 'entry' : 'team',
       saveName, sandbox, coach: r.coach, recipe: { choice: d.choice, rerun: d.rerun, choices, worldHash, ...(sandbox ? { sandbox } : {}) },
-      firstJobChairs: placed.held,
+      firstJobChairs: placed.held, historyFilm: d.film,
     },
   };
 }

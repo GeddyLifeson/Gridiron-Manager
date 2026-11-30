@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import initSqlJs from 'sql.js';
 import { SqlJsDriver, type SqlDriver } from '@gm/store';
-import { WorldService, type Platform } from '../src/index.ts';
+import { WorldService, type FilmShelf, type Platform } from '../src/index.ts';
+import type { CatalogueGame } from '../src/play/film-catalogue.ts';
 
 class MemoryPlatform implements Platform {
   readonly kind = 'headless' as const;
@@ -114,5 +115,37 @@ describe('career season in the save', () => {
     const back = await WorldService.load(p, 'd');
     expect(await back.loadDesk()).toBe('{"football":2}');
     expect(await back.loadSeason()).toBe('{"week":3}');
+  });
+
+  it('keeps the league film catalogue on the platform shelf beside the save, or in the save where there is none', async () => {
+    const game = (seasonYear: number, gameId: number): CatalogueGame => ({
+      gameId, seasonYear, week: 1, ruleSetId: 'pro_2026', resolverId: 'reference', engine: 'e', seedHex: '0000000000000001', teamIds: [1, 2], score: [3, 0],
+    });
+    // A platform with a shelf: the save file never carries the catalogue.
+    const shelfFiles = new Map<string, Uint8Array>();
+    const shelf: FilmShelf = {
+      put: async (save, part, b) => { shelfFiles.set(`${save}/${part}`, b); }, get: async (save, part) => shelfFiles.get(`${save}/${part}`) ?? null,
+      parts: async (save) => [...shelfFiles.keys()].filter((k) => k.startsWith(`${save}/`)).map((k) => k.slice(save.length + 1)).sort(),
+      remove: async (save, part) => { shelfFiles.delete(`${save}/${part}`); },
+    };
+    const p = Object.assign(new MemoryPlatform(), { filmShelf: shelf });
+    const svc = await WorldService.newCareer(p, { saveName: 's', masterSeedHex: '00000000000000aa', startSeasonYear: 2026 });
+    const before = p.files.get('s')!.length;
+    await svc.saveHistoryFilm([game(2024, 1), game(2024, 2), game(2025, 3)]);
+    await svc.saveCatalogue([game(2026, 4)]);
+    expect([...shelfFiles.keys()]).toEqual(['s/2024.season', 's/2025.season', 's/2026.w01']);
+    expect(p.files.get('s')!.length).toBe(before);
+    expect((await svc.filmCatalogue().rows(2024)).map((r) => r.gameId)).toEqual([1, 2]);
+    await svc.close();
+
+    // No shelf (desktop): a table in the save, read back after reopening.
+    const q = new MemoryPlatform();
+    const a = await WorldService.newCareer(q, { saveName: 't', masterSeedHex: '00000000000000aa', startSeasonYear: 2026 });
+    await a.saveHistoryFilm([game(2025, 9)]);
+    await a.close();
+    const b = await WorldService.load(q, 't');
+    expect(await b.filmCatalogue().seasons()).toEqual([2025]);
+    expect((await b.filmCatalogue().game(2025, 9))?.score).toEqual([3, 0]);
+    await b.close();
   });
 });

@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import initSqlJs, { type SqlJsStatic } from 'sql.js';
 import { SqlJsDriver, SAVE_FILE_EXTENSION, type SqlDriver } from '@gm/store';
-import type { Platform, SaveListing } from '@gm/app-services';
+import type { FilmShelf, Platform, SaveListing } from '@gm/app-services';
 
 let sqlPromise: Promise<SqlJsStatic> | undefined;
 export function sqlJs(): Promise<SqlJsStatic> {
@@ -45,7 +45,16 @@ export class NodePlatform implements Platform {
     return out;
   }
 
-  async deleteSave(name: string): Promise<void> { await rm(this.file(name), { force: true }); }
+  async deleteSave(name: string): Promise<void> { await rm(this.file(name), { force: true }); await rm(this.filmDir(name), { recursive: true, force: true }); }
+
+  /** The save's film catalogue: one file per part in the folder `<save>.film` beside the save file. */
+  private filmDir(name: string): string { return join(this.dir, `${name}.film`); }
+  readonly filmShelf: FilmShelf = {
+    put: async (save, part, bytes) => { await mkdir(this.filmDir(save), { recursive: true }); await writeFile(join(this.filmDir(save), part), bytes); },
+    get: async (save, part) => { const f = join(this.filmDir(save), part); return existsSync(f) ? new Uint8Array(await readFile(f)) : null; },
+    parts: async (save) => (existsSync(this.filmDir(save)) ? (await readdir(this.filmDir(save))).sort() : []),
+    remove: async (save, part) => { await rm(join(this.filmDir(save), part), { force: true }); },
+  };
   async exportSave(name: string): Promise<Uint8Array> { return new Uint8Array(await readFile(this.file(name))); }
   async importSave(name: string, bytes: Uint8Array): Promise<void> { await mkdir(this.dir, { recursive: true }); await writeFile(this.file(name), bytes); }
   appVersion(): string { return `headless (node ${process.versions.node})`; }

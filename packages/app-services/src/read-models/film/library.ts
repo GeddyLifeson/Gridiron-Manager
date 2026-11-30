@@ -84,6 +84,17 @@ export class FilmLibrary {
   }
 
   get(playId: string): FilmRecord | undefined { return this.records.get(playId); }
+  /** Drops every play of a game and its notes (retention, P5.4.1). */
+  dropGame(gameId: number): void {
+    for (const [id, r] of this.records) if (r.gameId === gameId) { this.records.delete(id); this.notes.delete(id); }
+    this.gameOrder.delete(gameId);
+  }
+  /** The annotation layer and game order, for the save (the records go per game). */
+  dumpWork(): { notes: Annotation[]; order: [number, number][] } { return { notes: [...this.notes.values()], order: [...this.gameOrder] }; }
+  loadWork(w: { notes: readonly Annotation[]; order: readonly (readonly [number, number])[] }): void {
+    for (const a of w.notes) this.notes.set(a.playId, a);
+    for (const [g, o] of w.order) this.gameOrder.set(g, o);
+  }
   get size(): number { return this.records.size; }
   all(): FilmRecord[] { return [...this.records.values()]; }
 

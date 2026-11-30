@@ -6,22 +6,33 @@
 // clubs field their own people and the game reports its injuries to the world (D11 via the games step).
 import { field } from '@gm/engine-core';
 import { stats } from '@gm/engine-game';
-import type { SimTeam } from '@gm/schema';
+import type { GameInput, SimTeam } from '@gm/schema';
 import type { GamePlayed, GamePort, GameRequest } from '../loop/types.ts';
 import { gameInjuries } from './gameday/injuries.ts';
 import { homeSurfaceOf } from './gameday/venue.ts';
 import { createRealGameCore, type RealGameCore, type RealGameOptions } from './real-game.ts';
 
+/** A world game's own teams and field, beside the real game's placeholder input. */
+export interface HistoryGameWorld { readonly teams: readonly [SimTeam, SimTeam]; readonly teamIds: readonly [number, number]; readonly surfaceType?: string }
+
+/**
+ * The input a history or world game plays from: the real game's input for its id and seed, with the clubs' own teams
+ * and the home field where given. The film catalogue replays a game from the same input (app film-catalogue.ts).
+ */
+export function historyGameInput(core: RealGameCore, gameId: number, seedHex: string, world?: Omit<HistoryGameWorld, 'teamIds'>): GameInput {
+  const base = core.input(gameId - 1, seedHex);
+  // A world game is played on the home club's own field (J12 surface type; J10.6.1 surface term and ball bounces).
+  return world
+    ? { ...base, teams: world.teams as unknown as typeof base.teams, ...(world.surfaceType ? { environment: { ...base.environment, surfaceType: world.surfaceType } } : {}) }
+    : base;
+}
+
 /** One played game reduced to what the loop stores: score and the counted pass and run plays. */
 export function playHistoryGame(
   core: RealGameCore, statsModule: ReturnType<typeof stats.createStatsModule>, gameId: number, seedHex: string,
-  world?: { readonly teams: readonly [SimTeam, SimTeam]; readonly teamIds: readonly [number, number]; readonly surfaceType?: string },
+  world?: HistoryGameWorld,
 ): GamePlayed {
-  const base = core.input(gameId - 1, seedHex);
-  // A world game is played on the home club's own field (J12 surface type; J10.6.1 surface term and ball bounces).
-  const input = world
-    ? { ...base, teams: world.teams as unknown as typeof base.teams, ...(world.surfaceType ? { environment: { ...base.environment, surfaceType: world.surfaceType } } : {}) }
-    : base;
+  const input = historyGameInput(core, gameId, seedHex, world);
   const result = core.simulate(input);
   let passPlays = 0, runPlays = 0;
   for (let k = 0; k < result.records.length; k++) {

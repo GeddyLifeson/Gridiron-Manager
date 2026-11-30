@@ -8,11 +8,14 @@ import { RULE_SET_FILES, LEAGUE_RULES_IDS } from '@gm/rules-data';
 import { DUMMY_PARAMETER_SET, ENGINE_VERSION } from '@gm/engine-game';
 import { type SaveHeader, type WorldState, type WorldSummaryModel, WorldSummaryModel as WorldSummarySchema } from '@gm/schema';
 import {
-  save as saveCore, migrations, type SqlDriver, type ContentItem, type ReplayDeps,
+  save as saveCore, migrations, retention, type SqlDriver, type ContentItem, type ReplayDeps,
 } from '@gm/store';
 import type { Platform } from './platform.ts';
 import type { CareerYear, CareerYearOptions } from './play/career-year.ts';
 import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta } from './play/career-save.ts';
+import { readFilm, writeFilm } from './play/film-save.ts';
+import { FilmCatalogue, shelfFor, sqlShelf, type CatalogueGame } from './play/film-catalogue.ts';
+import type { SeatFilmRoom } from './week-loop/film-room.ts';
 
 export const APP_SERVICES_VERSION = `app 0.0.1 / ${ENGINE_VERSION}`;
 
@@ -273,6 +276,45 @@ export class WorldService {
   /** The career year this save holds, checked against its saved world hash, or null when it has none. */
   loadCareerYear(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>): Promise<CareerYear | null> {
     return readCareerYear(this.driver, o);
+  }
+
+  /**
+   * Writes the seat's film room into this save and flushes it (P5.4.1): first the room drops the games older than
+   * the save's user-film window (store.retention.<profile>.userFilm, the current season counting as one).
+   */
+  async saveFilm(room: SeatFilmRoom, currentSeason: number): Promise<void> {
+    room.prune(currentSeason, retention.retentionPolicy(this.save.header().settings.retentionProfile).userFilm);
+    await writeFilm(this.driver, room);
+    await this.platform.flushSave(this.saveName, this.driver);
+  }
+
+  /** The film room this save holds, or null when it has none. */
+  loadFilm(): Promise<SeatFilmRoom | null> { return readFilm(this.driver); }
+
+  private catalogue: FilmCatalogue | null = null;
+  /**
+   * The save's league film catalogue (play/film-catalogue.ts): every world game of this save, kept as its input and
+   * replayed into film on demand. On the platform's shelf beside the save file; where the platform has none (the
+   * desktop shell writes its native SQLite in place), a table in the save itself.
+   */
+  filmCatalogue(): FilmCatalogue {
+    return (this.catalogue ??= new FilmCatalogue(this.platform.filmShelf ? shelfFor(this.platform.filmShelf, this.saveName) : sqlShelf(this.driver)));
+  }
+
+  /** The chosen history's games (new career): one closed part per season. */
+  async saveHistoryFilm(games: readonly CatalogueGame[]): Promise<void> {
+    const bySeason = new Map<number, CatalogueGame[]>();
+    for (const g of games) bySeason.set(g.seasonYear, [...(bySeason.get(g.seasonYear) ?? []), g]);
+    for (const [season, list] of [...bySeason].sort((a, b) => a[0] - b[0])) await this.saveCatalogue(list, season);
+  }
+
+  /** Files games into the catalogue and writes them to the shelf (a shelf in the save itself is flushed with it). */
+  async saveCatalogue(games: readonly CatalogueGame[], closeSeason?: number): Promise<void> {
+    const c = this.filmCatalogue();
+    c.add(games);
+    await c.flush();
+    if (closeSeason !== undefined) await c.closeSeason(closeSeason);
+    if (!this.platform.filmShelf) await this.platform.flushSave(this.saveName, this.driver);
   }
 
   /** Where the saved live world stands, without restoring it; null when the save has none. */

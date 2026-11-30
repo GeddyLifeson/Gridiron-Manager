@@ -1,6 +1,7 @@
 // Career composition root (handoff item D): Today from the season, the season panel, and the season session
 // adapter on both levels (advance to game day, a delegated game lands in the record and the standings).
 import { readFileSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
 import { join, resolve as resolvePath } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -297,7 +298,9 @@ describe('film hub on a staff-run game (film hub build)', () => {
     const sp = play.SeasonPlay.start(CONTENT as never, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: '5b4a39281706f5e4', seatTeamKey: teams[3].id });
     // The app's start sets the seat's call sheets, which sends the staff-run game through the staff session.
     sp.seatConsole = (gameId) => gameCalling.staffConsoleConfig('pro_2026', gameId, DEFAULT_KEYMAP.bindings);
-    const port = careerPortFromSeason(sp, { level: 'pro', seasonYear: 2026, resolve, consoleConfig: (gameId) => gameCalling.staffConsoleConfig('pro_2026', gameId, DEFAULT_KEYMAP.bindings) });
+    const room = new weekLoop.SeatFilmRoom(sp.seatTeamId, '5b4a39281706f5e4');
+    let changes = 0;
+    const port = careerPortFromSeason(sp, { level: 'pro', seasonYear: 2026, resolve, film: room, filmChanged: () => { changes++; }, consoleConfig: (gameId) => gameCalling.staffConsoleConfig('pro_2026', gameId, DEFAULT_KEYMAP.bindings) });
     port.advanceToGameDay();
     const gameId = sp.nextSeatGame()!.context.fixture.gameId;
     const opponent = sp.nextSeatGame()!.opponentId;
@@ -320,6 +323,23 @@ describe('film hub on a staff-run game (film hub build)', () => {
     expect(sheet.grader).toBe('staff:0');
     expect(film.source.corrections(gameId).shown.length).toBeGreaterThan(0);
     expect(film.source.reel!('early_downs')).toBeGreaterThan(0);
+    expect(changes).toBe(1); // the reel: the save hears of it
+    expect(room.seasonOf(gameId)).toBe(2026);
+    // The save's size on real tick-engine paths. Measured 2026-11-29: about 36.7 KB a play raw (P5.4.1 planned 11.2 KB)
+    // and 1.3 MB a game stored (deflate-raw), so P5.4.1's 25 MB per 3 seasons does not hold. The bound that matters is
+    // compact's: 600 MB at season 30 against a measured 556 MB without film leaves 44 MB for one season of film,
+    // about 20 games (17 plus a postseason run), so 2.2 MB a game.
+    const g = room.saveGame(gameId)!;
+    const { paths, ...gameRows } = g;
+    const stored = deflateRawSync(paths).length + deflateRawSync(Buffer.from(JSON.stringify(gameRows))).length;
+    expect(stored).toBeLessThan(44_000_000 / 20);
+    // A restored room (a loaded save, or next season's port) shows the same film from the start.
+    const back = weekLoop.SeatFilmRoom.restore(room.save());
+    const port2 = careerPortFromSeason(sp, { level: 'pro', seasonYear: 2027, resolve, film: back, consoleConfig: (id) => gameCalling.staffConsoleConfig('pro_2026', id, DEFAULT_KEYMAP.bindings) });
+    const film2 = port2.routeSources!(() => undefined).film!;
+    expect(film2.geometry).toEqual(film.geometry);
+    expect(film2.source.games!()).toEqual(games);
+    expect(film2.source.cutups()).toEqual(film.source.cutups());
     // The strength table opens a team's plays in tagging.
     const strength = src.analytics!.load({} as never).strength!;
     expect(strength.teams.find((t) => t.teamId === sp.seatTeamId)!.games).toBe(1);

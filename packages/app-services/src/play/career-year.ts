@@ -35,6 +35,7 @@ import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, encodePlain } from './plain.ts';
+import { catalogueEntry, type CatalogueGame } from './film-catalogue.ts';
 import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
 import { RecruitingDesk, type RecruitingDeskSave } from './recruiting-desk.ts';
@@ -227,6 +228,11 @@ export class CareerYear {
    */
   private readonly worldTeams = seasons.gameday.worldTeamsOf();
   private canPlayAhead = false;
+  /** World games played since the last `takeFilm`, for the save's film catalogue (film-catalogue.ts). */
+  private filmLog: CatalogueGame[] = [];
+
+  /** The world games played since the last call, as film catalogue entries (the host writes them to the save's shelf). */
+  takeFilm(): CatalogueGame[] { const out = this.filmLog; this.filmLog = []; return out; }
 
   private gamePort(own: loop.GamePort | undefined): loop.GamePort {
     if (own) return own;
@@ -236,10 +242,13 @@ export class CareerYear {
       const key = `${req.seasonYear}:${req.game.gameId}:${req.seedHex}`;
       const hit = this.ahead.get(key);
       this.ahead.delete(key);
+      const teams = this.worldTeams(req);
       // A game played ahead stands only if the clubs would field the same men now (a step before the games step
       // may have moved someone); otherwise it is played again in place.
-      if (hit && hit.sig === teamSig(this.worldTeams(req))) return hit.played;
-      return real(req);
+      const played = hit && hit.sig === teamSig(teams) ? hit.played : real(req);
+      // The save's film catalogue keeps the game's input to replay it into film (film-catalogue.ts).
+      this.filmLog.push(catalogueEntry(req, played, seasons.DEFAULT_REAL_RESOLVER, teams, teams ? seasons.gameday.homeSurfaceOf(req.world, req.game.homeTeamId) : null));
+      return played;
     };
   }
 

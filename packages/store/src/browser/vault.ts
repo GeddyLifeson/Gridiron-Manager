@@ -74,6 +74,8 @@ const fileKey = (name: string) => {
   return name + SAVE_FILE_EXTENSION;
 };
 
+const filmKey = (name: string, part: string) => `${fileKey(name).slice(0, -SAVE_FILE_EXTENSION.length)}.gmfilm.${part}`;
+
 export interface VaultOptions {
   readonly backend: BytesBackend;
   /** `navigator.storage`, or nothing where the browser has no storage manager. */
@@ -154,7 +156,25 @@ export class BrowserSaveVault {
 
   load(name: string): Promise<Uint8Array | undefined> { return this.backend.get(fileKey(name)); }
 
+  /**
+   * A save's film catalogue parts (app play/film-catalogue.ts), each its own file `<save>.gmfilm.<part>` beside the
+   * save, so a save write never carries them. Not listed as saves; removed with the save.
+   */
+  async filmPut(name: string, part: string, bytes: Uint8Array): Promise<void> {
+    try { await this.backend.put(filmKey(name, part), bytes); } catch (e) {
+      if (e instanceof StorageFullError) throw new VaultError(`not enough browser storage to keep the film of ${name}`);
+      throw e;
+    }
+  }
+  async filmGet(name: string, part: string): Promise<Uint8Array | null> { return (await this.backend.get(filmKey(name, part))) ?? null; }
+  async filmParts(name: string): Promise<string[]> {
+    const pre = filmKey(name, '');
+    return (await this.backend.list()).filter((f) => f.key.startsWith(pre)).map((f) => f.key.slice(pre.length)).sort();
+  }
+  async filmRemove(name: string, part: string): Promise<void> { await this.backend.del(filmKey(name, part)); }
+
   async remove(name: string): Promise<void> {
+    for (const part of await this.filmParts(name)) await this.backend.del(filmKey(name, part));
     await this.backend.del(fileKey(name));
     delete this.meta.lastExportMs[name];
     await this.writeMeta();

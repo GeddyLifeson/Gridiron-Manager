@@ -6,6 +6,7 @@ import * as career from '@gm/career';
 import { seedFromHex, stream } from '@gm/engine-core';
 import { contracts, generation, loop, season, turnover } from '@gm/world';
 import { newgame } from '../../src/index.ts';
+import { replayGame } from '../../src/play/film-catalogue.ts';
 
 function trimmed(clubs: number, schools: number): newgame.AppWorldContent {
   const app = newgame.appWorldContent();
@@ -144,6 +145,17 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(again.start.firstJobChairs).toEqual(started.start.firstJobChairs);
     expect(loop.worldHash(again.world)).toBe(loop.worldHash(started.world));
     expect(newgame.rebuildMismatch(recipe, again.start)).toBeNull();
+  });
+
+  it('keeps every history game for the save\'s film catalogue, and a kept game replays to its score', () => {
+    const d = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) }, filmResolver: 'reference' });
+    const games = d.built.world.seasons.reduce((n, x) => n + x.games, 0);
+    expect(d.film.length).toBeGreaterThan(0);
+    expect(d.film.length).toBe(games);
+    expect(new Set(d.film.map((g) => g.seasonYear))).toEqual(new Set([2024, 2025]));
+    const g = d.film[Math.floor(d.film.length / 2)]!;
+    expect(g.teams).toBeUndefined();
+    expect(replayGame(g).score).toEqual(g.score);
   });
 
   it('the same choice and rerun give the same world (the history is a pure function of its seed)', () => {

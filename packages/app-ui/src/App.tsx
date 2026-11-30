@@ -10,7 +10,7 @@ import { NewGameFlow } from './screens/new-game/index.ts';
 import { SoundStageCaptions, type SoundStage } from './audio/stage/index.ts';
 import { CareerRoot, firstTeamKey, resolverFor, startCareerSeason, type CareerDeskSave, type CareerPort, type LeagueContent } from './app-root/index.ts';
 import { DEFAULT_KEYMAP } from './shell/keymap.ts';
-import type { gameCallingCommands } from '@gm/app-services';
+import type { gameCallingCommands, weekLoop } from '@gm/app-services';
 
 export interface AppProps {
   platform: Platform;
@@ -113,6 +113,10 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
     const json = JSON.stringify(desk);
     writes.current = writes.current.then(() => s.saveDesk(json)).then(() => setSaveError(''), (e: unknown) => setSaveError(`The playbook and call sheets could not be saved: ${(e as Error).message}`));
   };
+  // The seat's film room (P5.4.1): its new games and the film work go into the save after a step or a film edit.
+  const saveFilm = (s: WorldService, film: weekLoop.SeatFilmRoom, seasonYear: number) => {
+    writes.current = writes.current.then(() => s.saveFilm(film, seasonYear)).then(() => setSaveError(''), (e: unknown) => setSaveError(`The film could not be saved: ${(e as Error).message}`));
+  };
   // The career year's live world goes into the save after each step. A write already waiting to start takes the
   // newest state when it runs, so a run of quick steps (byes) makes one write, not one per step.
   const yearQueued = useRef(false);
@@ -121,30 +125,38 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
     yearQueued.current = true;
     writes.current = writes.current.then(() => { yearQueued.current = false; return s.saveCareerYear(y); })
       .then(() => setSaveError(''), (e: unknown) => setSaveError(`The career could not be saved: ${(e as Error).message}`));
+    saveCatalogue(s, y);
+  };
+  // The save's league film catalogue: every world game played since the last write (play/film-catalogue.ts). At the
+  // season's end its weeks merge into one part.
+  const saveCatalogue = (s: WorldService, y: play.CareerYear, closeSeason?: number) => {
+    writes.current = writes.current.then(() => s.saveCatalogue(y.takeFilm(), closeSeason))
+      .then(() => setSaveError(''), (e: unknown) => setSaveError(`The league film could not be saved: ${(e as Error).message}`));
   };
   // The career root: the career year (the live world and the seat's season in it), on the office and the console.
   // Each season's port is built from the year; the offseason runs the world's season point and builds the next one.
-  const openYear = (y: play.CareerYear, userPersonId: number | null, save: WorldService | null, restoreDesk?: CareerDeskSave) => {
+  const openYear = (y: play.CareerYear, userPersonId: number | null, save: WorldService | null, restoreDesk?: CareerDeskSave, film?: weekLoop.SeatFilmRoom) => {
     if (!leagueContent) { setMsg('This build has no league content, so the career cannot open.'); return; }
     const ruleSetId = y.ruleSetId;
-    const offseason = async (desk: CareerDeskSave, onProgress?: (p: play.WeekProgress) => void) => {
+    const offseason = async (desk: CareerDeskSave, onProgress?: (p: play.WeekProgress) => void, room?: weekLoop.SeatFilmRoom) => {
       // Let the office draw the running line before the season point holds the thread. The world's last weeks
       // play their games in the worker pool; the season point itself (development, the draft, signings) runs here.
       await new Promise((r) => setTimeout(r, 0));
+      const closing = y.season.options.seasonYear;
       if (weekPool) await y.runOffseasonIn(weekPool, onProgress); else y.runOffseason();
-      if (save) { saveYear(save, y); saveDesk(save, desk); await writes.current; }
-      openYear(y, userPersonId, save, desk);
+      if (save) { saveCatalogue(save, y, closing); saveYear(save, y); saveDesk(save, desk); if (room) saveFilm(save, room, y.season.options.seasonYear); await writes.current; }
+      openYear(y, userPersonId, save, desk, room);
     };
     careerSave.current = save;
     setCareer(startCareerSeason(leagueContent, {
       level: y.level, ruleSetId, seasonYear: y.season.options.seasonYear, seedHex: y.season.options.seedHex, seat: { world: y.world, teamId: y.seatTeamId },
-      live: { world: y.world, userPersonId }, year: y, ...(restoreDesk ? { restoreDesk } : {}),
+      live: { world: y.world, userPersonId }, year: y, ...(restoreDesk ? { restoreDesk } : {}), ...(film ? { film } : {}),
     }, {
       ...(consoleConfig ? { consoleConfig: (gameId: string) => consoleConfig(ruleSetId, gameId) } : {}), resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings,
       ...(weekPool ? { pool: weekPool } : {}), onOffseason: offseason,
       // His first job moved the season to his new team: the year opens again there (a fresh desk for a new staff's book).
       onSeatMoved: () => { if (save) saveYear(save, y); openYear(y, userPersonId, save); },
-      ...(save ? { onSeasonChange: () => saveYear(save, y), onDeskChange: (d: CareerDeskSave) => saveDesk(save, d) } : {}),
+      ...(save ? { onSeasonChange: () => saveYear(save, y), onDeskChange: (d: CareerDeskSave) => saveDesk(save, d), onFilmChange: (f: weekLoop.SeatFilmRoom, year: number) => saveFilm(save, f, year) } : {}),
     }));
   };
   /** A new career (or a save from before the career year): the year starts on the new game's world. */
@@ -170,8 +182,12 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
         career: { recipeJson: JSON.stringify(start.recipe), userPersonId: start.coach.personId, userJob: start.seatKind === 'entry' ? 'entry' : start.coach.start, summary: `${who}, ${start.seatTeamName}, ${start.careerStartYear}` },
       });
     } catch (e) { setMsg(`The career could not be saved: ${(e as Error).message}`); return; }
+    // The chosen history's games go into the save's film catalogue once, a part per season.
+    const historyFilm = start.historyFilm ?? [];
+    if (historyFilm.length) writes.current = writes.current.then(() => s.saveHistoryFilm(historyFilm)).then(() => setSaveError(''), (e: unknown) => setSaveError(`The history's film could not be saved: ${(e as Error).message}`));
     await refresh();
-    enterCareer({ ...start, saveName }, world, s);
+    const { historyFilm: _film, ...kept } = start;
+    enterCareer({ ...kept, saveName }, world, s);
   };
   const load = async (n: string) => {
     setMsg('');
@@ -191,7 +207,8 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       if (leagueContent && (await s.liveWorldMeta()) !== null) {
         setMsg(`Opening ${n}.`);
         const y = await s.loadCareerYear({ content: leagueContent });
-        if (y) { setMsg(''); openYear(y, s.careerUserPersonId(), s, desk); return; }
+        const film = (await s.loadFilm()) ?? undefined;
+        if (y) { setMsg(''); openYear(y, s.careerUserPersonId(), s, desk, film); return; }
       }
       if (!newGame) { await s.close(); setMsg('This build has no new-game service, so a career save cannot be rebuilt.'); return; }
       const seasonJson = await s.loadSeason();
