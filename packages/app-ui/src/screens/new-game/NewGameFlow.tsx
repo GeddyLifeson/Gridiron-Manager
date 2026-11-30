@@ -32,8 +32,8 @@ const STEPS: Step[] = ['coach', 'world', 'running', 'review', 'confirm'];
 
 function Steps({ at }: { at: Step }) {
   return (
-    <ol aria-label={nt('title')} style={{ display: 'flex', gap: 16, listStyle: 'none', padding: 0, flexWrap: 'wrap' }}>
-      {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined} style={{ fontWeight: s === at ? 700 : 400, color: s === at ? 'var(--text)' : 'var(--muted)' }}>{i + 1}. {nt(`step.${s}`)}</li>)}
+    <ol aria-label={nt('title')} className="gm-steps">
+      {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined}><b>{i + 1}</b>{nt(`step.${s}`)}</li>)}
     </ol>
   );
 }
@@ -151,7 +151,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
 
   return (
     <section style={box} aria-label={nt('title')} data-testid="new-game">
-      <h2 style={{ fontSize: 17 }}>{nt('title')}</h2>
+      <h2>{nt('title')}</h2>
       <Steps at={step} />
 
       {step === 'coach' && (
@@ -183,7 +183,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
               </select></label>
             </div>
           )}
-          <button onClick={() => setStep('world')} disabled={!saveName}>{nt('coach.next')}</button>
+          <button className="gm-primary" onClick={() => setStep('world')} disabled={!saveName}>{nt('coach.next')}</button>
         </div>
       )}
 
@@ -208,7 +208,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
           {est && <p data-testid="ng-estimate">{nt('world.estimate', { time: duration(est.seconds) })}{est.provisional ? ` ${nt('world.estimate.provisional')}` : ''}</p>}
           <div style={row}>
             <button onClick={() => setStep('coach')}>{nt('world.back')}</button>
-            <button onClick={() => void play(0)} disabled={seed.length !== 16}>{nt('world.go')}</button>
+            <button className="gm-primary" onClick={() => void play(0)} disabled={seed.length !== 16}>{nt('world.go')}</button>
           </div>
         </div>
       )}
@@ -270,7 +270,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
           <div style={row}>
             <button onClick={() => void play(rerun + 1)}>{nt('review.rerun')}</button>
             <button onClick={() => setStep('world')}>{nt('review.change')}</button>
-            <button onClick={() => void toConfirm()} disabled={busy}>{nt('review.keep')}</button>
+            <button className="gm-primary" onClick={() => void toConfirm()} disabled={busy}>{nt('review.keep')}</button>
           </div>
         </div>
       )}
@@ -299,7 +299,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
           )}
           <div style={row}>
             <button onClick={() => setStep('review')}>{nt('confirm.back')}</button>
-            <button onClick={() => void start()} disabled={busy || !validation || validation.problems.length > 0} data-testid="ng-start">{nt('confirm.start', { year: careerStartYear })}</button>
+            <button className="gm-primary" onClick={() => void start()} disabled={busy || !validation || validation.problems.length > 0} data-testid="ng-start">{nt('confirm.start', { year: careerStartYear })}</button>
           </div>
         </div>
       )}

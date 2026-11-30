@@ -10,6 +10,10 @@ import { NewGameFlow } from './screens/new-game/index.ts';
 import { SoundStageCaptions, type SoundStage } from './audio/stage/index.ts';
 import { CareerRoot, firstTeamKey, resolverFor, startCareerSeason, type CareerDeskSave, type CareerPort, type LeagueContent } from './app-root/index.ts';
 import { DEFAULT_KEYMAP } from './shell/keymap.ts';
+import { rootStyle, DEFAULT_DISPLAY } from './shell/Shell.tsx';
+import { shellDisplayOf } from './app-root/sources/settings.ts';
+import { APP_CSS } from './theme/appCss.ts';
+import { TITLE_CSS, STEPS_CSS } from './theme/titleCss.ts';
 import type { gameCallingCommands, weekLoop } from '@gm/app-services';
 
 export interface AppProps {
@@ -253,9 +257,15 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
     {saveError && <p role="alert" style={{ ...box, margin: 8, borderColor: 'var(--accent)' }}>{saveError}</p>}
     <CareerRoot port={career} soundStage={soundStage} settings={settingsStore} />
   </>);
+  const display = { ...DEFAULT_DISPLAY, theme: 'classic' as const, ...(settingsStore ? shellDisplayOf(settingsStore.all()) : {}) };
   return (
-    <main style={{ maxWidth: 860, margin: '0 auto', padding: '16px' }}>
-      <h1 style={{ fontSize: 22 }}>Gridiron Manager</h1>
+    <div className="gm-app gm-title" style={rootStyle(display)} data-reduced-motion={display.reducedMotion}>
+    <style>{APP_CSS}{TITLE_CSS}{STEPS_CSS}</style>
+    <header className="gm-title-band">
+      <div className="gm-title-mark"><span className="gm-title-ball" aria-hidden="true" /><h1>Gridiron Manager</h1></div>
+      <p className="gm-title-tag">A head coach's life, from the first meeting to the last whistle</p>
+    </header>
+    <main className="gm-title-main">
       {devPanels && <p style={{ color: 'var(--muted)' }}>Phase 0 build: an empty world, saves, and the determinism check. Platform: {platform.kind}. Engine {VERSIONS.engine}, save format {VERSIONS.saveFormat}.</p>}
 
       {!svc && newGame && saves && (
@@ -304,5 +314,6 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
       </section>}
       <SoundStageCaptions stage={soundStage} />
     </main>
+    </div>
   );
 }

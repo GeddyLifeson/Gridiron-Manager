@@ -64,6 +64,66 @@
         "https://sources.debian.org/copyright/license/musescore-general-soundfont/0.2-3"
       ],
       "licenceStatus": "Verified"
+    },
+    {
+      "path": "assets/fonts/barlow-condensed-latin-500-normal.woff2",
+      "sha256": "2d2c4912162eaa41299aaf5063ecb92a26d76071fe6d1f77742b32c833daab99",
+      "source": "Barlow Condensed by Jeremy Tribby, latin subset WOFF2 from the @fontsource/barlow-condensed 5.1.0 npm package (jsDelivr); licence text from google/fonts ofl/barlowcondensed/OFL.txt",
+      "licence": "SIL Open Font License 1.1; Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow); licence text shipped beside the font",
+      "licenceId": "OFL-1.1",
+      "author": "Jeremy Tribby (The Barlow Project Authors)",
+      "dateRetrieved": "2026-11-30",
+      "licenceSources": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/OFL.txt",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/METADATA.pb",
+        "https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.1.0/package.json"
+      ],
+      "licenceStatus": "Verified"
+    },
+    {
+      "path": "assets/fonts/barlow-condensed-latin-600-normal.woff2",
+      "sha256": "0b281bf2f4179c06ba68f0a427f2341287c41eacc2ce9d534c6f5c513ac633fb",
+      "source": "Barlow Condensed by Jeremy Tribby, latin subset WOFF2 from the @fontsource/barlow-condensed 5.1.0 npm package (jsDelivr); licence text from google/fonts ofl/barlowcondensed/OFL.txt",
+      "licence": "SIL Open Font License 1.1; Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow); licence text shipped beside the font",
+      "licenceId": "OFL-1.1",
+      "author": "Jeremy Tribby (The Barlow Project Authors)",
+      "dateRetrieved": "2026-11-30",
+      "licenceSources": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/OFL.txt",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/METADATA.pb",
+        "https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.1.0/package.json"
+      ],
+      "licenceStatus": "Verified"
+    },
+    {
+      "path": "assets/fonts/barlow-condensed-latin-700-normal.woff2",
+      "sha256": "8320299532b4b81498d5b3714d49c9d5938883b55f4c2a1efe6f105bf4a942bd",
+      "source": "Barlow Condensed by Jeremy Tribby, latin subset WOFF2 from the @fontsource/barlow-condensed 5.1.0 npm package (jsDelivr); licence text from google/fonts ofl/barlowcondensed/OFL.txt",
+      "licence": "SIL Open Font License 1.1; Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow); licence text shipped beside the font",
+      "licenceId": "OFL-1.1",
+      "author": "Jeremy Tribby (The Barlow Project Authors)",
+      "dateRetrieved": "2026-11-30",
+      "licenceSources": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/OFL.txt",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/METADATA.pb",
+        "https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.1.0/package.json"
+      ],
+      "licenceStatus": "Verified"
+    },
+    {
+      "path": "assets/fonts/OFL-BarlowCondensed.txt",
+      "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f",
+      "source": "Barlow Condensed by Jeremy Tribby, latin subset WOFF2 from the @fontsource/barlow-condensed 5.1.0 npm package (jsDelivr); licence text from google/fonts ofl/barlowcondensed/OFL.txt",
+      "licence": "SIL Open Font License 1.1; Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow); licence text shipped beside the font",
+      "licenceId": "OFL-1.1",
+      "author": "Jeremy Tribby (The Barlow Project Authors)",
+      "dateRetrieved": "2026-11-30",
+      "licenceSources": [
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/OFL.txt",
+        "https://raw.githubusercontent.com/google/fonts/main/ofl/barlowcondensed/METADATA.pb",
+        "https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.1.0/package.json"
+      ],
+      "licenceStatus": "Verified"
     }
   ]
 }
