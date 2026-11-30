@@ -2,6 +2,7 @@
 // observed world (G-27). A missing row shows as `#id`, so a gap is visible rather than invented (O6.6.1).
 import type { ObservedWorld, WorldTableName } from '../../observer/index.ts';
 import type { DateLike, ScheduleGame, TeamRef, WLT } from './types.ts';
+import { valueWords } from '../../newgame/event-lines.ts';
 
 export type Row = Record<string, unknown>;
 export type Params = Readonly<Record<string, string | number | boolean | null>>;
@@ -18,7 +19,7 @@ export const cmpStr = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 
 export const cmpDate = (a: DateLike, b: DateLike): number => a.seasonYear - b.seasonYear || a.dayIndex - b.dayIndex;
 export const params = (v: unknown): Params => {
   const out: Record<string, string | number | boolean | null> = {};
-  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v as Row)) if (x === null || ['string', 'number', 'boolean'].includes(typeof x)) out[k] = x as string | number | boolean | null;
+  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v as Row)) if (x === null || ['string', 'number', 'boolean'].includes(typeof x)) out[k] = valueWords(x as string | number | boolean | null);
   return out;
 };
 

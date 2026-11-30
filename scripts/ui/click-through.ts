@@ -31,6 +31,30 @@ const OPEN_MS = Number(opt('open-timeout', '30000'));
 const ONLY = opt('screens', '').split(',').filter((x) => x.length > 0);
 // --after a,b: screens opened again after the season flow (default the film screens, which fill from games).
 const AFTER = opt('after', 'film.viewer,film.cutups,film.grades,film.tagging').split(',').filter((x) => x.length > 0);
+// --past N: play N seasons of the past in the new-game flow (default 0, "No past"), so history lines exist to check.
+const PAST = Number(opt('past', '0'));
+
+/**
+ * Raw ids and text keys in what the player reads (Marlon 2026-11-30: "awards.line.record", "college_top", "title won").
+ * A dotted key of three or more parts, a snake_case id, or an unfilled {slot}. Code blocks, inputs and URLs are left out.
+ */
+const RAW_KEY = /\b[a-z][a-z0-9]*(?:\.[a-z][a-z0-9_]*)+\b|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\{[a-zA-Z_]+\}/g;
+const rawHits: { start: string; where: string; hits: string[] }[] = [];
+async function rawScan(p: Page, start: string, where: string): Promise<string[]> {
+  const text = await p.evaluate(() => {
+    const root = document.querySelector('main') ?? document.body;
+    const clone = root.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll('code, pre, input, textarea, script, style, [data-raw-ok]').forEach((e) => e.remove());
+    return clone.innerText;
+  }).catch(() => '');
+  const clean = text.replace(/https?:\/\/\S+/g, '');
+  // Each hit with a little of the line around it, so the screen part that shows it can be found.
+  // The glossary runs a definition's last word into the next term ("side.academic"): one-dot hits there are not keys.
+  const real = (m: RegExpMatchArray) => !(where === 'school.glossary' && /^[a-z]+\.[a-z]+$/.test(m[0]));
+  const hits = [...new Set([...clean.matchAll(RAW_KEY)].filter(real).map((m) => `${m[0]} [${clean.slice(Math.max(0, m.index! - 30), m.index! + m[0].length + 20).replace(/\s+/g, ' ')}]`))].slice(0, 20);
+  if (hits.length) rawHits.push({ start, where, hits });
+  return hits;
+}
 
 // Controls that move the career (tested in the season flow, not during the screen crawl), or leave it.
 const FLOW_CONTROL = /^(advance|advance to it|play the game|start the offseason|run the offseason|let the staff|delegate|quit|new career|load|delete)/i;
@@ -97,9 +121,13 @@ async function newCareer(p: Page, start: string, errors: string[]): Promise<Flow
     await level.selectOption({ label: start.startsWith('pro') ? 'Pro' : 'College' });
   }
   await p.click("text=Next: the world's past");
-  await p.check('text=No past: start in 2026');
   await p.selectOption('main select', { label: 'Small' });
+  // The length choices load from the worker; the custom length is clamped to them, so wait for them first.
+  await p.waitForSelector('main input[name=ng-length]', { timeout: 60_000 });
+  if (PAST > 0) { await p.fill('[data-testid=ng-seasons]', String(PAST)); await sleep(300); } else await p.check('text=No past: start in 2026');
   await p.click('text=Play the past');
+  // A played past can take minutes: wait for the review, not only for the busy lines to clear.
+  await p.waitForSelector('[data-testid=ng-review]', { timeout: 1_800_000 });
   await settle(p);
   const look = await p.innerText('main');
   out.push({ start, flow: 'newgame.past', verdict: /World code/.test(look) ? 'pass' : 'fail', note: look.split('\n').find((l) => /seasons played/.test(l)) ?? look.slice(0, 200) });
@@ -110,6 +138,18 @@ async function newCareer(p: Page, start: string, errors: string[]): Promise<Flow
     await sleep(300);
     const after = await p.innerText('main');
     out.push({ start, flow: `newgame.review.${tab}`, verdict: after !== before || tab === 'Seasons' ? 'pass' : 'warn', note: after !== before ? 'view changed' : 'no visible change (empty past?)' });
+    await rawScan(p, start, `newgame.review.${tab}`);
+    await p.screenshot({ path: `${OUT}/review-${start}-${tab.replace(/\W+/g, '-').toLowerCase()}.png`, fullPage: true }).catch(() => {});
+  }
+  // A legends page of a team with history lines (the first champion of the Seasons tab), checked for raw keys.
+  if (PAST > 0) {
+    await p.click('main button:has-text("Seasons")');
+    const champ = p.locator('[data-testid=ng-seasons-table] button.gm-link').first();
+    if (await champ.count()) {
+      await champ.click(); await sleep(800);
+      await rawScan(p, start, 'newgame.legends.team-page');
+      await p.screenshot({ path: `${OUT}/review-${start}-legends-page.png`, fullPage: true }).catch(() => {});
+    }
   }
   await p.click('text=Keep this world');
   await settle(p);
@@ -454,6 +494,7 @@ async function main(): Promise<void> {
         const ok = await goScreen(p, s.hub, s.id);
         if (!ok) { screens.push({ start, ...s, verdict: 'fail', note: 'could not open', textChars: 0, controls: [], errors: [] }); continue; }
         const c = await classify(p);
+        await rawScan(p, start, s.id);
         const openErr = errors.splice(0);
         const controls = BUTTONS && c.verdict !== 'fail' ? await crawlControls(p, s.hub, s.id, errors) : [];
         const verdict: Verdict = openErr.length ? 'fail' : c.verdict;
@@ -483,6 +524,8 @@ async function main(): Promise<void> {
   }
   await browser.close();
   writeReport(screens, flows);
+  writeFileSync(join(OUT, 'raw-keys.json'), JSON.stringify(rawHits, null, 1));
+  console.log(`raw keys: ${rawHits.length} places${rawHits.length ? `\n${rawHits.map((h) => `  ${h.start} ${h.where}: ${h.hits.join(', ')}`).join('\n')}` : ''}`);
   const tally = (v: Verdict) => screens.filter((s) => s.verdict === v).length + flows.filter((f) => f.verdict === v).length;
   console.log(`click-through: ${tally('pass')} pass, ${tally('warn')} warn, ${tally('fail')} fail; report ${join(OUT, 'report.md')}`);
 }

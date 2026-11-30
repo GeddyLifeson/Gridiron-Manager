@@ -19,9 +19,12 @@ export function parseTab(v: unknown): SchoolTab {
   return typeof v === 'string' && (SCHOOL_TABS as readonly string[]).includes(v) ? (v as SchoolTab) : 'lessons';
 }
 
-const counts = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ');
+const counts = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k.replace(/_/g, ' ')} ${n}`).join(', ');
 
-function Course({ course, onOpenLesson }: { course: MapCourse; onOpenLesson?: (id: string) => void }) {
+/** An id in words (a term or status id with no title of its own). */
+const spaced = (id: string): string => id.replace(/^term\./, '').replace(/[._-]+/g, ' ');
+
+function Course({ course, titles, onOpenLesson }: { course: MapCourse; titles?: ReadonlyMap<string, string>; onOpenLesson?: (id: string) => void }) {
   return (
     <section className="gm-school-course" data-course={course.id}>
       <h3>{course.order}. {course.title} <span className="gm-school-course-state">{st(`school.course.${course.state}`)}</span></h3>
@@ -30,10 +33,10 @@ function Course({ course, onOpenLesson }: { course: MapCourse; onOpenLesson?: (i
           <li key={l.id} data-lesson={l.id} data-state={l.state}>
             <button type="button" onClick={() => onOpenLesson?.(l.id)}>{l.title}</button>
             {' '}<span>{st(`school.state.${l.state}`)}</span>{' '}<span>{st('school.minutes', { m: l.minutes })}</span>
-            {l.prerequisites.length > 0 && <div className="gm-school-prereq">{st('school.prereq', { list: l.prerequisites.join(', ') })}</div>}
+            {l.prerequisites.length > 0 && <div className="gm-school-prereq">{st('school.prereq', { list: l.prerequisites.map((id) => titles?.get(id) ?? spaced(id)).join(', ') })}</div>}
             {!l.gradable && <div className="gm-school-nopack">{st('school.no_pack')}</div>}
             {l.otherLevel && <div className="gm-school-level">{st('school.other_level')}</div>}
-            {l.flaggedTerms.map((t) => <div key={t.id} className="gm-school-flag" data-term={t.id}>{st('school.flagged', { term: t.id, status: t.status })}</div>)}
+            {l.flaggedTerms.map((t) => <div key={t.id} className="gm-school-flag" data-term={t.id}>{st('school.flagged', { term: spaced(t.id), status: spaced(t.status) })}</div>)}
           </li>
         ))}
       </ol>
@@ -89,29 +92,29 @@ function Drills({ d, kneel, onKneel }: { d: DrillsData; kneel?: KneelDrill; onKn
   );
 }
 
-export function WorkOn({ card, onOpenLesson }: { card: WorkOnCard | null; onOpenLesson?: (id: string) => void }) {
+export function WorkOn({ card, titles, onOpenLesson }: { card: WorkOnCard | null; titles?: ReadonlyMap<string, string>; onOpenLesson?: (id: string) => void }) {
   if (!card) return <section className="gm-school-workon"><h3>{st('school.work_on')}</h3><p>{st('school.work_on.none')}</p></section>;
   return (
     <section className="gm-school-workon" data-bucket={card.bucket}>
       <h3>{st('school.work_on')}</h3>
       <p>{st('school.work_on.evidence', { games: card.games, decisions: card.decisions, type: card.decisionType.replace(/_/g, ' '), chosen: counts(card.chosen), favoured: counts(card.modelFavoured) })}</p>
       <p>{st('school.work_on.cost', { pts: (card.costPerGame * 100).toFixed(1) })}</p>
-      {card.lesson && <button type="button" onClick={() => onOpenLesson?.(card.lesson!)}>{st('school.work_on.lesson', { lesson: card.lesson })}</button>}
+      {card.lesson && <button type="button" onClick={() => onOpenLesson?.(card.lesson!)}>{st('school.work_on.lesson', { lesson: titles?.get(card.lesson) ?? spaced(card.lesson) })}</button>}
       {card.drill && <p>{st('school.work_on.drill', { drill: st(`school.drill.${card.drill}`) })}</p>}
     </section>
   );
 }
 
-function Development({ dev, current, onOpenLesson }: { dev: DevelopmentPage; current: WorkOnCard | null; onOpenLesson?: (id: string) => void }) {
+function Development({ dev, current, titles, onOpenLesson }: { dev: DevelopmentPage; current: WorkOnCard | null; titles?: ReadonlyMap<string, string>; onOpenLesson?: (id: string) => void }) {
   return (
     <div className="gm-school-development">
-      <WorkOn card={current} onOpenLesson={onOpenLesson} />
+      <WorkOn card={current} titles={titles} onOpenLesson={onOpenLesson} />
       <ul className="gm-school-patterns">
-        {dev.patterns.map((e) => <li key={`${e.card.bucket}-${e.shownAfterGame}`} data-status={e.status}>{e.card.bucket}: {st(`school.improvement.${e.status}`)}</li>)}
+        {dev.patterns.map((e) => <li key={`${e.card.bucket}-${e.shownAfterGame}`} data-status={e.status}>{spaced(e.card.bucket)}: {st(`school.improvement.${e.status}`)}</li>)}
       </ul>
       {dev.offers.length > 0 && (
         <section><h3>{st('school.offers')}</h3>
-          <ul>{dev.offers.map((o) => <li key={o.duty}>{st('school.offer', { duty: o.duty, lessons: o.lessons.join(', ') })}</li>)}</ul>
+          <ul>{dev.offers.map((o) => <li key={o.duty}>{st('school.offer', { duty: o.duty, lessons: o.lessons.map((id) => titles?.get(id) ?? spaced(id)).join(', ') })}</li>)}</ul>
         </section>
       )}
     </div>
@@ -128,15 +131,16 @@ export interface SchoolScreenProps {
 }
 
 export function SchoolScreen({ tab, data, onTab, onOpenLesson, onKneel }: SchoolScreenProps) {
+  const lessonTitles = new Map(data.map.courses.flatMap((c) => c.lessons.map((l) => [l.id, l.title] as const)));
   return (
     <div className="gm-school">
       <div role="tablist" aria-label={st('school.tabs')}>
         {SCHOOL_TABS.map((t) => <button key={t} type="button" role="tab" aria-selected={t === tab} onClick={() => onTab(t)}>{st(`school.tab.${t}`)}</button>)}
       </div>
       <p className="gm-school-progress">{st('school.progress', { passed: data.map.passed, total: data.map.total, mastered: data.map.mastered })}</p>
-      {tab === 'lessons' && data.map.courses.map((c) => <Course key={c.id} course={c} onOpenLesson={onOpenLesson} />)}
+      {tab === 'lessons' && data.map.courses.map((c) => <Course key={c.id} course={c} titles={lessonTitles} onOpenLesson={onOpenLesson} />)}
       {tab === 'drills' && <Drills d={data.drills} kneel={data.kneel} onKneel={onKneel} />}
-      {tab === 'development' && <Development dev={data.development} current={data.current} onOpenLesson={onOpenLesson} />}
+      {tab === 'development' && <Development dev={data.development} current={data.current} titles={lessonTitles} onOpenLesson={onOpenLesson} />}
       <p className="gm-school-note">{st('school.no_benefit')}</p>
     </div>
   );

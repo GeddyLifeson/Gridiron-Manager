@@ -24,7 +24,7 @@ export interface UiRow {
   tags: readonly string[]; status: string; role: string; readinessEstimate: number | null; called: number; lastCalledWeek: number | null;
   avgResult: number | null; sample: number; lengthS: number; words: number; overLimit: boolean; latestStartS: number | null;
 }
-export interface UiFamily { key: string; plays: readonly string[]; gaps: readonly string[] }
+export interface UiFamily { key: string; word?: string; plays: readonly string[]; gaps: readonly string[] }
 export interface UiWord { partId: string; type: string; word: string; syllables: number; usedBy: number; duplicate: boolean; soundsLike: readonly string[] }
 export interface UiLock { allowed: boolean; heldBy: string | null; suggest: boolean }
 export interface UiOption { id: string; word: string }

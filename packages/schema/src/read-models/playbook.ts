@@ -22,7 +22,7 @@ const Row = z.object({
   lengthS: secs(), words: count(), overLimit: flag(), latestStartS: own(z.number(), 's').nullable(),
 }).strict();
 
-const Family = z.object({ key: text(), plays: own(z.array(z.string())), gaps: own(z.array(z.string())) }).strict();
+const Family = z.object({ key: text(), word: text(), plays: own(z.array(z.string())), gaps: own(z.array(z.string())) }).strict();
 const Word = z.object({ partId: text(), type: text(), word: text(), syllables: count(), usedBy: count(), duplicate: flag(), soundsLike: own(z.array(z.string())) }).strict();
 const Option = own(z.object({ id: text(), word: text() }).strict());
 const Lock = own(z.object({ allowed: flag(), heldBy: text().nullable(), suggest: flag() }).strict());

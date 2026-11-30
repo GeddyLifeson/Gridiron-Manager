@@ -216,6 +216,13 @@
     "pp.room.captains.appoint": "Appoint your own captains instead",
     "pp.room.captains.appointGo": "Appoint these {n}",
     "pp.room.captains.changed": "You have already changed the captains this season.",
-    "pp.room.captains.meetings": "Players-only meetings held: {n}"
+    "pp.room.captains.meetings": "Players-only meetings held: {n}",
+    "pp.roster.list.active": "Active roster",
+    "pp.roster.list.practice_squad": "Practice squad",
+    "pp.roster.list.injured_reserve": "Injured reserve",
+    "pp.roster.list.reserve": "Reserve lists",
+    "pp.roster.list.offseason": "Offseason roster",
+    "pp.roster.list.scholarship": "Scholarships",
+    "pp.roster.list.walk_on": "Walk-ons"
   }
 }

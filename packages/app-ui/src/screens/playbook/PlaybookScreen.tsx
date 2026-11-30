@@ -27,6 +27,9 @@ export interface PlaybookScreenProps {
 const WARN_COLOUR = { none: 'state.good', amber: 'state.caution', red: 'state.bad' } as const;
 const box = { border: `1px solid ${v('line.default')}`, background: v('surface.panel'), padding: '8px', margin: '8px 0' };
 
+/** A play family, section or tag id in words (play_action -> play action). */
+const spaced = (id: string): string => id.replace(/_/g, ' ');
+
 function Badge({ colour, children }: { colour: string; children: ReactNode }) {
   return <span className="pb-badge" style={{ borderLeft: `4px solid ${v(colour)}`, paddingLeft: '4px' }}>{children}</span>;
 }
@@ -101,8 +104,8 @@ function Row({ r, view, readOnly, selected, open, onSelect, onOpen, onIntent, in
   return (
     <tr data-play={r.id} data-status={r.status} data-over={r.overLimit ? 'true' : undefined} aria-current={open ? 'true' : undefined} {...drag}>
       <td><input type="checkbox" aria-label={pt('pb.select', { call: r.call })} checked={selected} onChange={(e) => onSelect(e.target.checked)} /></td>
-      <th scope="row"><button type="button" className="pb-open" title={pt('pb.detail.open', { call: r.call })} onClick={onOpen}>{r.call}</button>{r.tags.length ? <span className="gm-line"> {r.tags.join(' ')}</span> : null}</th>
-      <td>{r.family}</td>
+      <th scope="row"><button type="button" className="pb-open" title={pt('pb.detail.open', { call: r.call })} onClick={onOpen}>{r.call}</button>{r.tags.length ? <span className="gm-line"> {r.tags.map((t) => t.replace(/_/g, ' ')).join(', ')}</span> : null}</th>
+      <td>{spaced(r.family)}</td>
       <td>{r.personnel}</td>
       <td>{r.formation}</td>
       <td>{r.concept}</td>
@@ -147,8 +150,8 @@ function Detail({ r, view, readOnly, onIntent, onClose }: { r: UiRow; view: Play
     <aside className="pb-detail" data-detail={r.id} aria-label={pt('pb.detail.title', { call: r.call })} style={box}>
       <h2>{r.call}</h2>
       <dl>
-        {field('family', r.family)}{field('section', r.section)}{field('personnel', r.personnel)}{field('formation', r.formation)}
-        {field('concept', r.concept)}{field('protection', r.protection || pt('pb.none'))}{field('tags', r.tags.length ? r.tags.join(', ') : pt('pb.none'))}
+        {field('family', spaced(r.family))}{field('section', spaced(r.section))}{field('personnel', r.personnel)}{field('formation', r.formation)}
+        {field('concept', r.concept)}{field('protection', r.protection || pt('pb.none'))}{field('tags', r.tags.length ? r.tags.map((t) => t.replace(/_/g, ' ')).join(', ') : pt('pb.none'))}
         {field('role', pt(`pb.role.${r.role}`))}{field('status', pt(`pb.status.${r.status}`))}
         {field('readiness', r.readinessEstimate === null ? pt('pb.noEstimate') : `${Math.round(r.readinessEstimate * 100)}%`)}
         {field('called', r.lastCalledWeek === null ? String(r.called) : pt('pb.detail.calledWeek', { called: r.called, week: r.lastCalledWeek }))}
@@ -197,7 +200,7 @@ function Library({ view, readOnly, onFilter, onIntent, sort, onSort, selectedPla
       {readOnly ? <p className="gm-line">{pt('pb.readOnly')}</p> : null}
       {folder ? <p role="note" data-open-folder={folder.id}>{pt('pb.folders.showing', { name: folder.name })}</p> : null}
       <nav aria-label={pt('pb.sections')}>
-        <ul className="pb-sections">{view.sections.map((s) => <li key={s.key} data-section={s.key}>{s.key} ({s.count})</li>)}</ul>
+        <ul className="pb-sections">{view.sections.map((s) => <li key={s.key} data-section={s.key}>{spaced(s.key)} ({s.count})</li>)}</ul>
       </nav>
       <div className="pb-bulk">
         <Action lock={view.locks.edit_side_playbook} readOnly={readOnly} disabled={!liveSel.length} label={pt('pb.action.retire', { count: liveSel.length })} onClick={() => onIntent({ kind: 'retire', playIds: liveSel })} />{' '}
@@ -271,7 +274,7 @@ function Families({ view }: { view: PlaybookUi }) {
       <ul>
         {view.families.map((f) => (
           <li key={f.key} data-family={f.key} style={box}>
-            <strong>{f.key}</strong> ({f.plays.length})
+            <strong>{f.word ?? spaced(f.key)}</strong> ({f.plays.length})
             {f.gaps.map((g) => <p key={g} role="note" data-gap={g}><Badge colour="state.caution">{pt('pb.families.gap', { play: call(g) })}</Badge></p>)}
           </li>
         ))}

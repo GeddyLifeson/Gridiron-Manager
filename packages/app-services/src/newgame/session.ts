@@ -11,6 +11,7 @@ import type { BakedHistory } from './baked.ts';
 import { placeCareerUser, type BackgroundRules } from './place-user.ts';
 import { SANDBOX_WORLD_KEY, isSandboxWorld } from './sandbox.ts';
 import { catalogueEntry, type CatalogueGame } from '../play/film-catalogue.ts';
+import { competitionLabel } from './event-lines.ts';
 export { SANDBOX_WORLD_KEY, isSandboxWorld };
 
 export const GAME_VERSION = 'gridiron-manager';
@@ -150,12 +151,7 @@ function leadersOf(w: loop.LiveWorld, seasonYear: number): Progress['leaders'] {
 }
 
 const teamName = (w: loop.LiveWorld, id: number): string => w.teams.find((t) => t.id === id)?.identity.name ?? `team ${id}`;
-const compName = (w: loop.LiveWorld, id: number): string => {
-  const name = w.competitions.find((c) => c.id === id)?.name ?? `competition ${id}`;
-  // Some generated competitions carry their level id as the name (college_top): say it in words.
-  const m = /^college_(top|second|third)$/.exec(name);
-  return m ? `College ${m[1] === 'top' ? 'top' : m[1]} division` : name;
-};
+const compName = (w: loop.LiveWorld, id: number): string => competitionLabel(w.competitions.find((c) => c.id === id)?.name ?? `competition ${id}`);
 
 /**
  * Generate draft `rerun` of the past for a world choice. Rerun 0 uses the chosen seed; each rerun derives
@@ -265,7 +261,13 @@ export interface ReviewTeam {
   readonly wins: number; readonly losses: number; readonly ties: number;
 }
 export interface ReviewSeason { readonly seasonYear: number; readonly games: number; readonly points: number; readonly champions: readonly { readonly competition: string; readonly teamId: number; readonly team: string }[] }
-export interface ReviewCoach { readonly personId: number; readonly name: string; readonly headSeasons: number; readonly teams: readonly string[]; readonly titles: number }
+export interface ReviewCoach {
+  readonly personId: number; readonly name: string; readonly headSeasons: number; readonly teams: readonly string[]; readonly titles: number;
+  /** Levels the coach was a head coach at: pro, college, or both. */
+  readonly level: 'pro' | 'college' | 'both';
+  /** Wins, losses and ties as head coach over the past. */
+  readonly wins: number; readonly losses: number; readonly ties: number;
+}
 export interface ReviewHall { readonly personId: number; readonly name: string; readonly hall: string; readonly kind: 'player' | 'coach'; readonly season: number; readonly charter: boolean }
 
 /** What the review screen draws. Plain data, so it crosses the worker boundary as it is. */
@@ -291,7 +293,8 @@ export interface DraftReview {
 
 const personName = (w: loop.LiveWorld, id: number): string => { const p = w.people.get(id); return p ? `${p.name.first} ${p.name.last}` : `person ${id}`; };
 
-export function reviewOf(d: Draft, coachRows = 12): DraftReview {
+/** The review of a draft. Every head coach of the past is listed (the screen sorts and filters them); `coachRows` caps it only for tools. */
+export function reviewOf(d: Draft, coachRows = Number.POSITIVE_INFINITY): DraftReview {
   const w = d.built.world;
   const titles = new Map<number, number>();
   for (const s of w.seasons) for (const tid of Object.values(s.champions)) titles.set(tid, (titles.get(tid) ?? 0) + 1);
@@ -307,24 +310,32 @@ export function reviewOf(d: Draft, coachRows = 12): DraftReview {
     const r = record.get(t.id) ?? { wins: 0, losses: 0, ties: 0 };
     const c = compOf.get(t.id);
     return {
-      id: t.id, name: t.identity.name, competition: c?.name ?? '', level: c?.level ?? '', founded: span?.founded ?? d.setup.firstSeasonYear,
+      id: t.id, name: t.identity.name, competition: c ? competitionLabel(c.name) : '', level: c?.level ?? '', founded: span?.founded ?? d.setup.firstSeasonYear,
       folded: span?.folded ?? null, titles: titles.get(t.id) ?? 0, ...r,
     };
   }).filter((t) => t.founded < d.choice.careerStartYear)
     .sort((a, b) => b.titles - a.titles || b.wins - a.wins || a.id - b.id);
 
-  const head = new Map<number, { seasons: number; teams: Set<number>; titles: number }>();
+  const head = new Map<number, { seasons: number; teams: Set<number>; titles: number; levels: Set<string>; wins: number; losses: number; ties: number }>();
   const champOf = new Map(w.seasons.map((s) => [s.seasonYear, new Set(Object.values(s.champions))]));
+  const seasonByYear = new Map(w.seasons.map((s) => [s.seasonYear, s]));
   for (const s of w.staffSeasons) {
     if (s.headCoachId === null) continue;
-    const e = head.get(s.headCoachId) ?? { seasons: 0, teams: new Set<number>(), titles: 0 };
+    const e = head.get(s.headCoachId) ?? { seasons: 0, teams: new Set<number>(), titles: 0, levels: new Set<string>(), wins: 0, losses: 0, ties: 0 };
     e.seasons++; e.teams.add(s.teamId);
+    const lv = compOf.get(s.teamId)?.level;
+    if (lv) e.levels.add(lv);
+    const r = seasonByYear.get(s.seasonYear)?.records[s.teamId];
+    if (r) { e.wins += r.wins; e.losses += r.losses; e.ties += r.ties; }
     if (champOf.get(s.seasonYear)?.has(s.teamId)) e.titles++;
     head.set(s.headCoachId, e);
   }
   const coaches: ReviewCoach[] = [...head.entries()]
     .sort((a, b) => b[1].titles - a[1].titles || b[1].seasons - a[1].seasons || a[0] - b[0]).slice(0, coachRows)
-    .map(([id, e]) => ({ personId: id, name: personName(w, id), headSeasons: e.seasons, teams: [...e.teams].sort((a, b) => a - b).map((t) => teamName(w, t)), titles: e.titles }));
+    .map(([id, e]) => ({
+      personId: id, name: personName(w, id), headSeasons: e.seasons, teams: [...e.teams].sort((a, b) => a - b).map((t) => teamName(w, t)), titles: e.titles,
+      level: e.levels.size > 1 ? 'both' as const : e.levels.has('pro') ? 'pro' as const : 'college' as const, wins: e.wins, losses: e.losses, ties: e.ties,
+    }));
 
   const last = w.seasons.at(-1);
   return {
