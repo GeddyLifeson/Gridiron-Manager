@@ -47,7 +47,7 @@ function isFirstJob(w: loop.LiveWorld, j: { teamId: number; side: string; positi
 describe('first job by fit', () => {
   it('offers position-coach chairs under play callers at the lowest rung of the lowest level, low-resource programs first', () => {
     const s = scene();
-    const lowest = turnover.competitionsLowestFirst(s.w)[0]!;
+    const lowest = turnover.seatableLowestFirst(s.w)[0]!;
     const comp = s.w.competitions.find((c) => c.id === lowest)!;
     const chairs = turnover.firstJobChairs(s.w);
     expect(chairs.length).toBeGreaterThanOrEqual(Math.min(turnover.FIRST_JOB_MIN_CHAIRS, chairs.length));

@@ -331,6 +331,8 @@ export class CareerYear {
   private followJob(): void {
     const to = this.jobTeam();
     if (to === null || to === this.seatTeamId) return;
+    // A team with no season he can play keeps the old seat, delegated (the job market offers none, turnover seatableTeam).
+    if (!turnover.seatableTeam(this.world, to)) return;
     try { contentKeyOfWorldTeam(this.content, this.world, to); } catch { return; }
     this.seatTeamId = to;
     this.seatCompetitionId = competitionOf(this.world, to);
