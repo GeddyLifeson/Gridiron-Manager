@@ -212,6 +212,16 @@ export interface GradeContext {
    * grade context (with the draft pool) has any.
    */
   interview?(teamId: number, personId: number): readonly InterviewLook[] | null;
+  /**
+   * The parts of a club's grade that do not read the census, for a context with no draft pool: the look's value
+   * and its weight against the prior, so that `grade` is exactly `m0 + w * (value - m0)` with `m0` from
+   * `priorMean`. Both are worked from the player's playing block, the club's lean and the season only, so a
+   * caller may keep them while the block stands (the transfer market, portal/step.ts). Null with a draft pool
+   * (visits and circuit looks join the posterior) or for a person who is not a player.
+   */
+  filmPart?(teamId: number, personId: number): { readonly value: number; readonly w: number } | null;
+  /** The census prior mean a club's look at this player is pulled toward (D6.4.1), in this context. */
+  priorMean?(teamId: number, personId: number): number;
 }
 
 interface PreLook {
@@ -600,6 +610,17 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
   return {
     world,
     grade: (teamId, personId) => look(teamId, personId).mean,
+    filmPart(teamId, personId) {
+      if (prospectSet) return null;
+      const b = preLook(teamId, personId);
+      if (b === null) return null;
+      const { v0 } = priorOf(teamId, b.p, b.filmed);
+      return { value: b.obs.value, w: v0 / (v0 + b.obs.variance) };
+    },
+    priorMean(teamId, personId) {
+      const p = world.people.get(personId)!;
+      return priorMean(teamId, p.playing!.position, isRookie(p));
+    },
     belief: look,
     interview: interviewOf,
     publicGrade(personId) {

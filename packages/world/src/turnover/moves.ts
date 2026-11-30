@@ -725,7 +725,7 @@ function recruitByOffers(c: Cycle, order: readonly number[], ready0: readonly nu
   for (const teamId of order) {
     const open = limit(teamId) - (c.world.rosters.get(teamId) ?? []).length;
     if (open <= 0) continue;
-    for (const id of offersOf(c, teamId, lists.get(teamId) ?? [], open) ?? []) offers.set(id, [...(offers.get(id) ?? []), teamId]);
+    for (const id of offersOf(c, teamId, lists.get(teamId) ?? [], open) ?? []) { const a = offers.get(id); if (a) a.push(teamId); else offers.set(id, [teamId]); }
   }
   const left: number[] = [];
   for (const id of byGrade) {

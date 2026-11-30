@@ -12,8 +12,11 @@ const early: { data: unknown }[] = [];
 scope.onmessage = (e) => { early.push(e); };
 
 const cores = typeof navigator !== 'undefined' && navigator.hardwareConcurrency ? navigator.hardwareConcurrency : 2;
-// This worker takes jobs too, and the screen keeps a core: helpers = cores - 2, at most 8.
-const helpers = Math.max(0, Math.min(8, cores - 2));
+// This worker takes jobs too, and the screen keeps a core: helpers = cores - 2. Each helper holds its own copy
+// of the game engine, so the pool stops at 4 (measured 2026-11-30: 8 helpers pushed a 32 GB PC with other
+// programs open past 85% memory, 3 peaked near 4.5 GB in all) and at 2 where the browser reports under 8 GB.
+const memoryGb = typeof navigator !== 'undefined' ? (navigator as { deviceMemory?: number }).deviceMemory : undefined;
+const helpers = Math.max(0, Math.min(memoryGb !== undefined && memoryGb < 8 ? 2 : 4, cores - 2));
 const pool = helpers > 0
   ? await newgame.startPastPool(() => new Worker(new URL('./past-helper.ts', import.meta.url), { type: 'module' }) as unknown as newgame.HelperWorker, helpers)
   : null;

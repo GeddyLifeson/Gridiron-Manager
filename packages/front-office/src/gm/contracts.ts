@@ -57,7 +57,7 @@ export function capPlan(gm: GmProfile, input: CapPlanInput, ctx: ValueContext): 
   const years = input.roomCentsByYear.length;
   const scored = input.options.map((o) => ({ o, s: optionSurplus(gm, input.views.get(o.personId)!, o, ctx) }));
   const byPlayer = new Map<PersonId, { o: ContractOption; s: number }[]>();
-  for (const x of scored) byPlayer.set(x.o.personId, [...(byPlayer.get(x.o.personId) ?? []), x]);
+  for (const x of scored) { const a = byPlayer.get(x.o.personId); if (a) a.push(x); else byPlayer.set(x.o.personId, [x]); }
   const ids = [...byPlayer.keys()].sort((a, b) => a - b);
   const pick = new Map<PersonId, { o: ContractOption; s: number }>();
   for (const id of ids) pick.set(id, [...byPlayer.get(id)!].sort((a, b) => b.s - a.s || (a.o.action < b.o.action ? -1 : 1))[0]!);
