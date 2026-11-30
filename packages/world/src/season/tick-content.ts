@@ -521,7 +521,10 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
       // behind run blocks he was sacked on two plays in three. Design value until the content draws his path.
       const side = q.behavior.params['side'];
       const roll = action === 'boot' && (side === 'left' || side === 'right')
-        ? { launchPx: -BOOT_DEPTH_YD, launchPy: (side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH }
+        // He reads on the roll as he comes out of the fake (J7.5.3), not after a full five-step set: a three-step
+        // set time plus the fake. With the five-step set he first looked downfield at 2.6 s, and the flat defender
+        // and the free end had him before the first read (boot sacks 35%). Design value (Assumption).
+        ? { launchPx: -BOOT_DEPTH_YD, launchPy: (side === 'right' ? O[4]! : O[0]!).preSnap.align.py * BOOT_WIDTH, drop: 'uc3' as DropType }
         : {};
       return { ...base, underCenter: !def.shotgun, playActionS: quick ? POP_FAKE_S : 0.5, checkdown, eligible, pocket, ...roll };
     }
