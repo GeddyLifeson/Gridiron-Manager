@@ -19,7 +19,7 @@ export function parseTab(v: unknown): SchoolTab {
   return typeof v === 'string' && (SCHOOL_TABS as readonly string[]).includes(v) ? (v as SchoolTab) : 'lessons';
 }
 
-const counts = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', ');
+const counts = (r: Record<string, number>) => Object.entries(r).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k.replace(/_/g, ' ')} ${n}`).join(', ');
 
 /** An id in words (a term or status id with no title of its own). */
 const spaced = (id: string): string => id.replace(/^term\./, '').replace(/[._-]+/g, ' ');

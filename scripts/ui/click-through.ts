@@ -124,6 +124,8 @@ async function newCareer(p: Page, start: string, errors: string[]): Promise<Flow
   await p.waitForSelector('main input[name=ng-length]', { timeout: 60_000 });
   if (PAST > 0) { await p.fill('[data-testid=ng-seasons]', String(PAST)); await sleep(300); } else await p.check('text=No past: start in 2026');
   await p.click('text=Play the past');
+  // A played past can take minutes: wait for the review, not only for the busy lines to clear.
+  await p.waitForSelector('[data-testid=ng-review]', { timeout: 1_800_000 });
   await settle(p);
   const look = await p.innerText('main');
   out.push({ start, flow: 'newgame.past', verdict: /World code/.test(look) ? 'pass' : 'fail', note: look.split('\n').find((l) => /seasons played/.test(l)) ?? look.slice(0, 200) });

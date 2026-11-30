@@ -22,7 +22,7 @@ export function valueWords<T>(v: T): T | string {
   if (typeof v !== 'string') return v;
   const known = VALUES[v];
   if (known !== undefined) return known;
-  return /^[a-z0-9]+([._][a-z0-9]+)+$/.test(v) ? v.replace(/[._]+/g, ' ') : v;
+  return /^(?=[^.]*[a-z])[a-z0-9]+([._][a-z0-9]+)+$/.test(v) ? v.replace(/[._]+/g, ' ') : v;
 }
 
 /** A payload's slots with every id value put in words (numbers, booleans and nulls kept). */
