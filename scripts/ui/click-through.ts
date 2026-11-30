@@ -29,6 +29,8 @@ const MAX_CONTROLS = Number(opt('max-controls', '60'));
 // --open-timeout ms: how long a screen may take to open (default 30 s); a slower open is a WARN with its time.
 const OPEN_MS = Number(opt('open-timeout', '30000'));
 const ONLY = opt('screens', '').split(',').filter((x) => x.length > 0);
+// --after a,b: screens opened again after the season flow (default the film screens, which fill from games).
+const AFTER = opt('after', 'film.viewer,film.cutups,film.grades,film.tagging').split(',').filter((x) => x.length > 0);
 
 // Controls that move the career (tested in the season flow, not during the screen crawl), or leave it.
 const FLOW_CONTROL = /^(advance|advance to it|play the game|start the offseason|run the offseason|let the staff|delegate|quit|new career|load|delete)/i;
@@ -161,6 +163,7 @@ async function classify(p: Page): Promise<{ verdict: Verdict; note: string; char
   const body = main.split('\n').slice(1).join('\n').trim();
   const missing = await p.$$eval('main [data-binding-missing]', (els) => els.map((e) => e.getAttribute('data-binding-missing')));
   if (/Its package has not been merged yet/.test(body)) return { verdict: 'fail', note: 'placeholder: no route source', chars: body.length };
+  if (await p.locator('main [data-screen-waiting]').count()) return { verdict: 'pass', note: `waiting: ${body.split('\n')[0]!.slice(0, 120)}`, chars: body.length };
   if (/This screen needs /.test(body)) return { verdict: 'warn', note: body.match(/This screen needs [^.]*/)![0], chars: body.length };
   if (missing.length) return { verdict: 'fail', note: `binding missing: ${missing.join(', ')}`, chars: body.length };
   const bad = /\b(undefined|NaN|null|\[object Object\]|could not|failed|threw)\b|Error:/;
@@ -326,6 +329,7 @@ async function playYear(p: Page, start: string, errors: string[], flows: FlowRes
 async function saveRoundTrip(p: Page, start: string, flows: FlowResult[]): Promise<void> {
   const before = await seasonPanel(p);
   const top = await p.innerText('.gm-top');
+  await setSidePanel(p, false);
   await sleep(2000); // let the queued save write
   await p.goto(URL0);
   await p.waitForSelector('main button', { timeout: 60_000 });
@@ -336,6 +340,9 @@ async function saveRoundTrip(p: Page, start: string, flows: FlowResult[]): Promi
   await p.waitForSelector('.gm-shell', { timeout: 600_000 }).catch(() => undefined);
   await settle(p);
   if (!(await p.locator('.gm-shell').count())) { flows.push({ start, flow: 'save.load', verdict: 'fail', note: (await p.innerText('body')).slice(0, 300) }); return; }
+  const kept = (await p.locator('.gm-side').count()) === 0 && (await p.locator('[data-side-toggle="show"]').count()) > 0;
+  flows.push({ start, flow: 'side-panel.kept', verdict: kept ? 'pass' : 'fail', note: kept ? 'hidden before the reload, still hidden after (O1.5.1)' : 'hidden before the reload, shown after' });
+  await setSidePanel(p, true);
   const after = await seasonPanel(p);
   const top2 = await p.innerText('.gm-top');
   const same = after.record === before.record && after.standings === before.standings && top === top2;
@@ -396,6 +403,14 @@ async function main(): Promise<void> {
       errors.splice(0);
       await setSidePanel(p, true);
       if (SEASON) await playYear(p, start, errors, flows);
+      // Screens that fill from played games (film from staff-run games, G-63): open again after the games.
+      for (const id of AFTER) {
+        const s = list.find((x) => x.id === id);
+        if (!s || !(await goScreen(p, s.hub, s.id))) { flows.push({ start, flow: `after-games.${id}`, verdict: 'fail', note: 'could not open' }); continue; }
+        const c = await classify(p);
+        const waiting = c.note.startsWith('waiting');
+        flows.push({ start, flow: `after-games.${id}`, verdict: c.verdict === 'fail' ? 'fail' : waiting ? 'warn' : 'pass', note: `${c.note} (${c.chars} chars)` });
+      }
       await saveRoundTrip(p, start, flows);
       flows.push({ start, flow: 'run.time', verdict: 'pass', note: `${Math.round((Date.now() - t0) / 1000)} s` });
     } catch (e) {
