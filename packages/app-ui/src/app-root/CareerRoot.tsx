@@ -21,6 +21,7 @@ import { ct } from '../screens/game-calling/GameConsole.tsx';
 import { deskAdd, deskSearch, searchAsked } from './desk.ts';
 import { teamSources } from './sources/team.ts';
 import { settingsSources, shellDisplayOf } from './sources/settings.ts';
+import { fillWaitingScreens } from './waiting.ts';
 import type { CareerPort, GameSession, SeasonToday, WeekProgress } from './port.ts';
 import type { SoundStage } from '../audio/stage/index.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
@@ -143,6 +144,14 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   const running = useRef(false);
   // The shell is opened afresh on the office after a game, so it does not stay on the closed console.
   const [shellKey, nextShell] = useReducer((n: number) => n + 1, 0);
+  // O1.5.1: the side panel's Hide/Show choice is kept in the user's settings (navigation.layout) across restarts.
+  const layout = (settingValues?.['navigation.layout'] ?? {}) as Readonly<Record<string, unknown>>;
+  const sideHidden = layout['sidePanel'] === 'hidden';
+  const onSideHiddenChange = useCallback((hidden: boolean) => {
+    if (!settings) return;
+    const now = (settings.all()['navigation.layout'] ?? {}) as Readonly<Record<string, unknown>>;
+    void settings.set('navigation.layout', { ...now, sidePanel: hidden ? 'hidden' : 'shown' });
+  }, [settings]);
   const today = useMemo(() => port.today(), [port, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const gameDay = session !== null || (today.nextGame !== null && today.nextGame.daysToGame === 0);
 
@@ -236,6 +245,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
         ),
       };
     }
+    fillWaitingScreens(t, { today, gameOpen: session !== null, certified: settingValues?.['gameplay.certified'] === true });
     return t;
   }, [port, session, frame, bindings, now, soundStage, step, done, version, status, settingsSource]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -245,7 +255,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   };
   return (
     <Shell
-      key={shellKey} routes={routes} context={context} initialPath="/office/today" onAdvance={advance} soundStage={soundStage}
+      key={shellKey} routes={routes} sideHidden={sideHidden} onSideHiddenChange={onSideHiddenChange} context={context} initialPath="/office/today" onAdvance={advance} soundStage={soundStage}
       display={settingValues ? shellDisplayOf(settingValues) : { theme: 'classic' }} {...(settingValues ? { audioSettings: settingValues } : {})}
       // The console takes the whole width on game day (O2.1.1 fixed layout); the season panel returns after the game.
       sidePanel={gameDay ? undefined : <SeasonPanel today={today} canDelegate={today.nextGame !== null && progress === null} onDelegate={delegate} onOffseason={progress === null ? offseason : undefined} />}

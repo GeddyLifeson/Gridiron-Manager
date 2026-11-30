@@ -65,5 +65,20 @@
   "root.staff.double": "Double speed",
   "root.staff.summary": "Summary",
   "root.staff.paused": "Stopped ({reason}). {key} to go on.",
-  "root.staff.keys": "{offense} {defense} {special} {management}: take or hand back · {mode}: pace · {timeout}: timeout · {series}: staff runs the series"
+  "root.staff.keys": "{offense} {defense} {special} {management}: take or hand back · {mode}: pace · {timeout}: timeout · {series}: staff runs the series",
+  "root.wait.pregame": "The pre-game opens on game day, before kickoff, when you take the game on the console.",
+  "root.wait.halftime": "Halftime opens at the half of a game you coach on the console.",
+  "root.wait.postgame": "The post-game opens after the final whistle of a game you coach on the console.",
+  "root.wait.nextGame": "Next game: {opponent}, in {days} days.",
+  "root.wait.gameToday": "Game day today: {opponent}.",
+  "root.wait.noGame": "No game left on the schedule this season.",
+  "root.wait.toToday": "Go to Today",
+  "root.wait.film": "No film yet. The film room fills with the plays of games you coach on the console. Games the staff runs keep no film, and film is not kept in the save yet, so it starts empty after loading a career.",
+  "root.wait.hiring": "You hire your own staff once you hold a head coach's chair. Until then the head coach does the hiring.",
+  "root.wait.modsFolder": "This build reads no user content folder yet, so there are no packs to list. The editors above open in the game.",
+  "root.proOnly.draft": "The draft board is a pro screen. College football has no draft: players join through recruiting and the transfer portal.",
+  "root.proOnly.circuit": "The draft circuit (pro days, workouts, visits) is a pro staff job. College staffs recruit instead.",
+  "root.proOnly.fa": "Free agency and trades are pro screens. College football has neither: the roster changes through recruiting and the transfer portal.",
+  "root.proOnly.cap": "Contracts and the salary cap are pro screens. College players have no contracts and there is no cap.",
+  "root.proOnly.recruiting": "Go to recruiting"
 }
