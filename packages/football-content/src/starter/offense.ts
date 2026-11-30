@@ -104,7 +104,7 @@ function stick(): PlayDef {
     id: 'quick_stick', name: 'Stick', kind: 'quick_pass', personnel: '11', formationId: F, shotgun: true, runDirection: null, intent: 'base', drawnTo: 'right',
     slots: [
       ...OL.map(pro),
-      slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop: 'threeStepFromGun', read: 'flatDefender' }, concept: 'stick', load: 1.5, keys: ['role:H'], gaze: 'key',
+      slot(F, 'Q', { behavior: 'quarterback', params: { action: 'dropback', drop: 'oneStepFromGun', read: 'flatDefender' }, concept: 'stick', load: 1.5, keys: ['role:H'], gaze: 'key',
         rules: [clause('Flat defender widens or takes the flat: throw the stick', test('cushion', { target: 'role:Y', lt: 3 }), [act('continue')]), clause('Flat defender sits on the stick: throw the flat', test('inZone', { target: 'role:H' }), [act('continue')])] }),
       slot(F, 'R', { behavior: 'passSet', params: { type: 'back', side: 'left' }, concept: 'stick' }),
       slot(F, 'Y', { behavior: 'route', path: [through(4.5, 6.5), settle(5, 7.5)], concept: 'stick', keys: ['qb'], gaze: 'quarterback',
@@ -118,6 +118,7 @@ function stick(): PlayDef {
       { claim: 'Stick: tight end runs about 5 yd and sits, back or receiver to the flat, outside clears, quarterback reads the flat defender', status: 'Verified', sources: ['campbell-stick', 'sampath-stick', 'weeklyspiral', 'corrill-stick'] },
       { claim: 'Stick depth: 3 to 7 yd or set by the first-down marker; sources say about 5 yd for the base', status: 'Conflict', sources: ['campbell-stick', 'sampath-stick', 'weeklyspiral', 'campbell-routes'] },
       { claim: 'Stick sits between zone defenders and breaks away against man', status: '1 of 3', sources: ['campbell-routes'] },
+      { claim: 'Quick-game concepts from the gun take a one-step drop (or a hip turn and throw); the three-step drop is from under centre', status: 'Verified', sources: ['haddad-quickfootwork', 'pff-dropdepth', 'kratzer-quickgame'] },
       ROUTE_DEPTH, PERSONNEL_USE,
     ],
   };
