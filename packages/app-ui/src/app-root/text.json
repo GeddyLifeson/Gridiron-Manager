@@ -73,7 +73,7 @@
   "root.wait.gameToday": "Game day today: {opponent}.",
   "root.wait.noGame": "No game left on the schedule this season.",
   "root.wait.toToday": "Go to Today",
-  "root.wait.film": "No film yet. The film room fills with every play of your team's games, whether you or the staff coach them. Film is not kept in the save yet, so it starts empty after loading a career.",
+  "root.wait.film": "No film yet. The film room fills with every play of your team's games, whether you or the staff coach them. Film is kept in the career save, so loading a career brings its games back.",
   "root.wait.hiring": "You hire your own staff once you hold a head coach's chair. Until then the head coach does the hiring.",
   "root.wait.modsFolder": "This build reads no user content folder yet, so there are no packs to list. The editors above open in the game.",
   "root.proOnly.draft": "The draft board is a pro screen. College football has no draft: players join through recruiting and the transfer portal.",

@@ -18,14 +18,14 @@ export interface FilmView {
   readonly away: FilmRouteContext['away'];
 }
 
-export function filmSources(room: weekLoop.SeatFilmRoom, view: FilmView, nameOf: (teamId: number) => string): Pick<RouteSources, 'film'> {
+export function filmSources(room: weekLoop.SeatFilmRoom, view: FilmView, nameOf: (teamId: number) => string, onChange?: () => void): Pick<RouteSources, 'film'> {
   // The read-model data fits the film screens' structural copies (the film package's types, CR-G63-2).
   const source: FilmScreenSource = {
     play: (id) => room.play(id), list: (f) => room.list(f), sheet: (g, p, s) => room.sheet(g, p, s),
-    corrections: (g) => room.corrections(g), cutups: () => room.cutups(), send: (t, p) => room.send(t, p),
+    corrections: (g) => room.corrections(g), cutups: () => room.cutups(), send: (t, p) => { room.send(t, p); onChange?.(); },
     games: () => room.filmGames().map((g) => ({ gameId: g.gameId, opponent: nameOf(g.opponentId), plays: g.plays })),
     players: (g) => room.gradedPlayers(g),
-    reel: (id) => room.makeReel(id),
+    reel: (id) => { const n = room.makeReel(id); onChange?.(); return n; },
   };
   return { film: { ...view, source } };
 }

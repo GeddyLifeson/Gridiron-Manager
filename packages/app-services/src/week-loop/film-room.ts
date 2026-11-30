@@ -15,7 +15,12 @@
 // Not here yet:
 //   - Other clubs' games: the archive keeps charting rows only (week-loop film.ts); a viewer reel of them
 //     needs `rebuildFilm` with a tapped resolver.
-//   - The room lives in memory for the session: the save has no film tables yet (CR-G63-1).
+//
+// The room is saved (`save`/`restore`, written by play/film-save.ts into its own compressed table): each game's
+// film records go once, as a row blob and a path blob, and the staff's and the user's film work (sheets, lines,
+// corrections, cut-ups, notes) as one part rewritten on each save. It carries from season to season (the host
+// keeps one room for the career's seat team); `prune` drops games older than the save's user-film window
+// (P5.4.1, store.retention.<profile>.userFilm).
 import { stats } from '@gm/engine-game';
 import { tendencies } from '@gm/models';
 import { seedFromHex } from '@gm/engine-core';
@@ -29,6 +34,7 @@ import type { CommandSpec } from '@gm/schema';
 import { liveSlots } from '../presentation/live/index.ts';
 import type { GameCallingSession } from '../commands/game-calling/index.ts';
 import { P } from './params.ts';
+import { encodePlain, decodePlain } from '../play/plain.ts';
 
 /** One finished game the user called: its play records, field, params, input and each play's drawn path. */
 export interface CalledGame {
@@ -44,15 +50,47 @@ export interface CalledGame {
   trajectory(playNumber: number): TrajectoryRecord | null;
 }
 
+/** A game's film records with each path cut out into one byte blob (the save stores the two compressed). */
+export interface FilmGameSave {
+  readonly gameId: number;
+  readonly season: number;
+  readonly opponentId: number;
+  readonly order: number;
+  readonly records: readonly (Omit<FilmRecord, 'trajectory'> & { trajectory: { formatVersion: number; firstTick: number; tickCount: number; offset: number; length: number } })[];
+  readonly paths: Uint8Array;
+}
+
+/** The film room's work beside the games: plain JSON (maps and sets tagged, play/plain.ts). */
+export interface FilmWorkSave {
+  readonly version: 1;
+  readonly teamId: number;
+  readonly seedHex: string;
+  readonly games: readonly { gameId: number; season: number; opponentId: number }[];
+  readonly errorsByGame: readonly (readonly ErrorSnap[])[];
+  readonly geometry: unknown;
+  readonly room: unknown;
+}
+
+export interface FilmRoomSave { readonly work: FilmWorkSave; readonly games: readonly FilmGameSave[] }
+
 export class SeatFilmRoom {
   readonly room: FilmRoom;
   private readonly seed: ReturnType<typeof seedFromHex>;
   private readonly games: number[] = [];
+  /** Season of each game filed, for retention. */
+  private readonly seasons = new Map<number, number>();
+  /** The season a game filed now belongs to (the host sets it as seasons turn over). */
+  season = 0;
 
-  constructor(readonly teamId: number, seedHex: string) {
+  constructor(readonly teamId: number, readonly seedHex: string) {
     this.room = new FilmRoom(teamId);
     this.seed = seedFromHex(seedHex);
   }
+
+  /** Bumped whenever the room's film or work changes, so a host saves only when something moved. */
+  version = 0;
+  /** The field the club's games are drawn on, from the last game filed (null until the first). */
+  geometry: CalledGame['geometry'] | null = null;
 
   /** Game ids filed, oldest first. */
   get gameIds(): readonly number[] { return this.games; }
@@ -92,9 +130,113 @@ export class SeatFilmRoom {
       n++;
     });
     this.games.push(gameId);
+    this.seasons.set(gameId, this.season);
+    if (n) this.geometry = g.geometry;
     this.opponents.set(gameId, ids[0] === this.teamId ? ids[1] : ids[0]);
     if (filed.length) this.staffReview(gameId, filed);
+    this.version++;
     return n;
+  }
+
+  // ---- the save (P5.4.1: the user's own film is stored outright, in the user-film window) ----
+
+  /** The season each game was filed in. */
+  seasonOf(gameId: number): number | undefined { return this.seasons.get(gameId); }
+
+  /** Drops games filed before the window of `window` seasons ending at `currentSeason` (null keeps all). Returns the games dropped. */
+  prune(currentSeason: number, window: number | null): number[] {
+    if (window === null) return [];
+    const drop = this.games.filter((g) => (this.seasons.get(g) ?? currentSeason) <= currentSeason - window);
+    if (!drop.length) return [];
+    const gone = new Set(drop);
+    for (const g of drop) {
+      this.room.library.dropGame(g);
+      this.room.corrections.delete(g);
+      for (const k of [...this.room.sheets.keys()]) if (Number(k.split(':')[0]) === g) this.room.sheets.delete(k);
+      this.seasons.delete(g);
+      this.opponents.delete(g);
+    }
+    const playGone = (id: string) => !this.room.library.get(id);
+    for (const [id] of this.room.responsibility) if (playGone(id)) this.room.responsibility.delete(id);
+    for (const [id, c] of this.room.cutups) this.room.cutups.set(id, { ...c, playIds: c.playIds.filter((p) => !playGone(p)) });
+    const keep = this.games.filter((g) => !gone.has(g));
+    this.games.length = 0;
+    this.games.push(...keep);
+    // The repeat counts look back over the games still kept.
+    this.errorsByGame.splice(keep.length);
+    this.modelsMade = null;
+    this.version++;
+    return drop;
+  }
+
+  /** Marks the room changed after a film command (the screens' edits are saved with it). */
+  touch(): void { this.version++; }
+
+  /** The game ids whose film is stored with this room. */
+  savedGames(): readonly number[] { return this.games.filter((g) => this.room.library.all().some((r) => r.gameId === g)); }
+
+  /** One game's film for the save, or null when it has no plays on film. */
+  saveGame(gameId: number): FilmGameSave | null {
+    const recs = this.room.library.all().filter((r) => r.gameId === gameId).sort((a, b) => a.playNumber - b.playNumber);
+    if (!recs.length) return null;
+    let total = 0;
+    for (const r of recs) total += r.trajectory.buffer.length;
+    const paths = new Uint8Array(total);
+    let at = 0;
+    const records = recs.map((r) => {
+      const { buffer, ...t } = r.trajectory;
+      paths.set(buffer, at);
+      const out = { ...r, trajectory: { ...t, offset: at, length: buffer.length } };
+      at += buffer.length;
+      return out;
+    });
+    return { gameId, season: this.seasons.get(gameId) ?? this.season, opponentId: this.opponents.get(gameId) ?? -1, order: this.games.indexOf(gameId) + 1, records, paths };
+  }
+
+  /** The room's work beside the games' film. */
+  saveWork(): FilmWorkSave {
+    const r = this.room;
+    return {
+      version: 1, teamId: this.teamId, seedHex: this.seedHex,
+      games: this.games.map((gameId) => ({ gameId, season: this.seasons.get(gameId) ?? this.season, opponentId: this.opponents.get(gameId) ?? -1 })),
+      errorsByGame: this.errorsByGame, geometry: encodePlain(this.geometry),
+      room: encodePlain({
+        library: r.library.dumpWork(), sheets: r.sheets, responsibility: r.responsibility, corrections: r.corrections,
+        cutups: r.cutups, policies: r.policies, watched: r.watched,
+      }),
+    };
+  }
+
+  save(): FilmRoomSave {
+    return { work: this.saveWork(), games: this.savedGames().map((g) => this.saveGame(g)!).filter(Boolean) };
+  }
+
+  /** The room a save holds: games' film first, then the work (notes, grades, corrections) on top. */
+  static restore(s: FilmRoomSave): SeatFilmRoom {
+    const w = s.work;
+    if (w.version !== 1) throw new Error(`film save: version ${String(w.version)} is not supported`);
+    const f = new SeatFilmRoom(w.teamId, w.seedHex);
+    for (const g of w.games) { f.games.push(g.gameId); f.seasons.set(g.gameId, g.season); f.opponents.set(g.gameId, g.opponentId); f.season = Math.max(f.season, g.season); }
+    for (const g of s.games) {
+      for (const r of g.records) {
+        const { offset, length, ...t } = r.trajectory;
+        f.room.library.add({ ...r, trajectory: { ...t, buffer: g.paths.slice(offset, offset + length) } } as FilmRecord, g.order);
+      }
+    }
+    f.errorsByGame.push(...w.errorsByGame.map((e) => [...e]));
+    f.geometry = (decodePlain(w.geometry) ?? null) as SeatFilmRoom['geometry'];
+    const room = decodePlain(w.room) as {
+      library: Parameters<FilmRoom['library']['loadWork']>[0]; sheets: FilmRoom['sheets']; responsibility: FilmRoom['responsibility'];
+      corrections: FilmRoom['corrections']; cutups: FilmRoom['cutups']; policies: FilmRoom['policies']; watched: FilmRoom['watched'];
+    };
+    f.room.library.loadWork(room.library);
+    for (const [k, v] of room.sheets) f.room.sheets.set(k, v);
+    for (const [k, v] of room.responsibility) f.room.responsibility.set(k, v);
+    for (const [k, v] of room.corrections) f.room.corrections.set(k, v);
+    for (const [k, v] of room.cutups) f.room.cutups.set(k, v);
+    for (const [k, v] of room.policies) f.room.policies.set(k, v);
+    for (const [k, v] of room.watched) f.room.watched.set(k, v);
+    return f;
   }
 
   /**
@@ -178,6 +320,7 @@ export class SeatFilmRoom {
     const c = reelFromTemplate(this.room.library, t, this.teamId);
     const prev = this.room.cutups.get(c.id);
     this.room.cutups.set(c.id, prev ? { ...c, audience: prev.audience } : c);
+    this.version++;
     return c.playIds.length;
   }
 
@@ -212,6 +355,7 @@ export class SeatFilmRoom {
   send(type: string, payload: unknown): void {
     if (typeof payload !== 'object' || payload === null) throw new Error(`${type}: the payload is not an object`);
     applyFilmCommand(this.room, PASS_SPECS, type, payload);
+    this.version++;
   }
 }
 
