@@ -40,6 +40,7 @@
     "film.decision_log": { "kind": "staff" },
     "film.statistics": { "kind": "staff" },
     "film.tagging": { "kind": "staff" },
+    "film.library": { "kind": "staff" },
     "people.staff": { "kind": "staff" },
     "people.staff_work": { "kind": "staff" },
     "people.hiring": { "kind": "staff" },

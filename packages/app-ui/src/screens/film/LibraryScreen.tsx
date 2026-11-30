@@ -94,7 +94,7 @@ export function LibraryList({ seasons, season, rows, team, onTeam, onPick, error
               {[...seasons].reverse().map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </label>{' '}
-          <label>Team{' '}<input data-library-team value={team} placeholder="any team" onChange={(e) => onTeam(e.target.value)} /></label>
+          <label>Club{' '}<input data-library-team value={team} placeholder="any club" onChange={(e) => onTeam(e.target.value)} /></label>
         </p>
       )}
       {season !== null && rows !== null && (
@@ -112,7 +112,7 @@ export function LibraryList({ seasons, season, rows, team, onTeam, onPick, error
           </tbody>
         </table>
       )}
-      {season !== null && rows !== null && list.length === 0 && rows.length > 0 && <p>No {season} game has a team matching "{team}".</p>}
+      {season !== null && rows !== null && list.length === 0 && rows.length > 0 && <p>No {season} game has a club matching "{team}".</p>}
     </section>
   );
 }
