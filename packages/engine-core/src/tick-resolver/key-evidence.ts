@@ -118,6 +118,7 @@ export function createKeyEvidence(): KeyEvidence {
       // No back coming downhill and the quarterback already off his spot with the ball: he is dropping.
       else if (px[base + c]! - px0[c]! <= -q['keyRead.qbDropStepYd']!) out[2] = q['keyRead.qbDropEvidence']!;
     }
+    if (handed) out[6] = 1;
     // A defender keyed on the quarterback reads through him to the mesh: before it, what the back shows.
     if (cls[key] === C_QB && qbHolds && !meshed) { out[0] = out[2]!; out[1] = out[3]!; }
   };
