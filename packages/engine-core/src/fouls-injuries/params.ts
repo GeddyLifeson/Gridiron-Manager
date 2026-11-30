@@ -35,7 +35,7 @@ const INJ = 'J10.6.1: about 15.6 Out episodes per team season (1 of 3); position
 // starts) and mechanisms scaled to real region shares (F3.B: concussion 12%, hamstring 12.7%, shoulder 6.4%, knee+ankle 31%).
 const INJ_FIT = 'Fit: 1.70 in-season missed-game episodes per club game (nflverse 2021-24 computed; RotoWire/SIS games lost cross-check; 2 of 3, one lineage); region shares F3.B (1 of 3)';
 const AGE0 = 'nflverse 2021-24: new missed-game episodes per 100 active player-weeks flat from 22 to 33 (3.7 to 4.7, no trend; computed); M-FANS: team age vs AGL no relationship; earlier per-year NFL age effect sign Conflict (research/injury-spread). 2 of 3';
-const AGESNAP = 'nflverse 2021-24 regular season: game injuries (out episode starting the week after the player took snaps) per snap, position-adjusted (indirect standardisation over 9 position groups), one-parameter Poisson fit of 4 age bands, centred at 26; computed (scripts/research/nflverse-age-per-snap.py, .out.json slopePerYear). Kept only where |z| > 2 and n >= 50 (19 regions tested). All regions together: +0.008/yr, z 1.1 (flat, a8 stays 0). 1 of 3 (one data lineage); no age-by-region cross-check found yet (owed)';
+const AGESNAP = 'nflverse 2016-24 regular season (9 seasons): game injuries (out episode starting the week after the player took snaps) per snap, position-adjusted (indirect standardisation over 9 position groups), one-parameter Poisson fit of 4 age bands, centred at 26; computed (scripts/research/nflverse-age-per-snap.py, .2016-2024.out.json slopePerYear). Kept only where |z| > 2 and n >= 50 (19 regions tested). Out-of-sample check: the 2021-24 fit found ankle -0.062 (z -2.5) and concussion -0.052 (z -2.1); the separate 2016-20 span repeats ankle -0.074 (z -3.1) and the concussion sign (-0.031, z -1.3). Knee (+0.046 in 2021-24) and foot (+0.102) did not repeat in 2016-20 (+0.008, -0.010), pooled z 1.9 and 1.6, so they stay 0. All regions together: +0.003/yr, z 0.5 (flat, a8 stays 0). One data lineage (NFL injury reports): 1 of 3; ankle direction agrees with Delahunt & Remus 2019 (J Athl Train 54(6):611, younger age raises sprain rate, general population)'
 const CONC = 'J10.7.2 acceptance; D11 concussion rows';
 const STRUCT = 'none: structural';
 const SEV = 'B11 call model reads severity; J10.1.1';
@@ -197,10 +197,10 @@ const ROWS = [
   // Per-region age terms (per snap): the region's hazard times exp(slope * (age - ageCentre)); the mechanism's chance moves by
   // the weighted mean of its regions' factors and the region pick by each factor (formulas.ts ageRegionTable).
   ['injury.ageCentre', 26, 22, 30, 'yr', 'assumption', 'J10.6.1', AGESNAP],
-  ['injury.ageSlope.knee', 0.0462, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Knee: se 0.0205, z 2.25, n 236`],
-  ['injury.ageSlope.ankle', -0.062, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Ankle: se 0.0246, z -2.52, n 209`],
-  ['injury.ageSlope.concussion', -0.0521, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Concussion: se 0.0251, z -2.08, n 198`],
-  ['injury.ageSlope.foot', 0.1017, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Foot: se 0.0384, z 2.65, n 54`],
+  ['injury.ageSlope.knee', 0, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Knee: pooled +0.0285, se 0.0150, z 1.90, n 464 (below the bar; 2016-20 alone +0.008)`],
+  ['injury.ageSlope.ankle', -0.0683, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Ankle: se 0.0170, z -4.01, n 427`],
+  ['injury.ageSlope.concussion', -0.0388, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Concussion: se 0.0170, z -2.29, n 406`],
+  ['injury.ageSlope.foot', 0, -0.2, 0.2, '1/yr', 'assumption', 'J10.6.1', `${AGESNAP}. Foot: pooled +0.0459, se 0.0286, z 1.60, n 115 (below the bar; 2016-20 alone -0.010)`],
   ['injury.peakAge', 27, 24, 31, 'yr', 'assumption', 'J10.6.1', 'D8 aging curves'],
   // Kickers and punters: "near-zero contact exposure" (J10.6.1 edge case) comes from exposure; this scales the rest.
   ['injury.specialistContact', 0.3, 0.05, 1, 'ratio', 'assumption', 'J10.6.1', INJ],
