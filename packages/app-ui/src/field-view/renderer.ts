@@ -11,7 +11,7 @@ import { mergeNotes, layoutNotes, type FieldNote, type PlacedNote } from './fiel
 import { buildParticles, wetTint, type CosmeticDraw, type FieldWeather, type WeatherParticles } from './weather.ts';
 import { markerFor, positionLetter, DEFAULT_MARKERS, type MarkerStyle, type MarkerTable } from './markers.ts';
 import { param } from './params.ts';
-import { drawFigure, drawOfficialFigure, strideDistances, distanceAt, uniformFor, kitsFor, THROW_RELEASE, type FigurePose, type Uniform } from './figures.ts';
+import { drawFigure, drawOfficialFigure, strideDistances, distanceAt, uniformFor, kitsFor, numberFits, THROW_RELEASE, type FigurePose, type Uniform } from './figures.ts';
 import { newSample, sampleFrames, type FrameSample } from './sample.ts';
 import { fieldPalette, inkOn, mixColour, contrastRatio, type FieldPalette, type ResolvedColours } from './colours.ts';
 import type { FieldGeometryLike, FilmPlay, FilmSide, Orientation, PlaybackMode, TeamColours, Zoom } from './types.ts';
@@ -633,7 +633,7 @@ export class FieldRenderer {
         x: cam.sx(s.x[slot]!, s.y[slot]!), y: cam.sy(s.x[slot]!, s.y[slot]!), r: u,
         bodyRad: Math.atan2(cam.dirY(heading), cam.dirX(heading)), headRad: Math.atan2(cam.dirY(gaze), cam.dirX(gaze)),
         pose, stride: distanceAt(this.frames, this.dist, s.tick, slot) / cycle, action: Math.max(0, this.throwAction(slot)),
-        uniform: this.uniforms[look.side], shadow: this.pal.shadow, ball: this.pal.ball, ballEdge: this.pal.ballEdge,
+        number: look.jersey, uniform: this.uniforms[look.side], shadow: this.pal.shadow, ball: this.pal.ball, ballEdge: this.pal.ballEdge,
       });
     }
   }
@@ -736,9 +736,15 @@ export class FieldRenderer {
     ctx.font = `bold ${Math.round(fontPx)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    // Numbers ride on the ink figures' jerseys when they are big enough to read there.
+    const onShirt = this.figuresDrawn && numberFits(r * param('figureScale'));
     for (let i = 0; i < n; i++) {
       const look = this.looks[i]!;
       const x = cam.sx(s.x[i]!, s.y[i]!), y = cam.sy(s.x[i]!, s.y[i]!);
+      if (onShirt) {
+        if (this.opts.showPositionLetters) { ctx.fillStyle = this.pal.lines; ctx.textAlign = 'left'; ctx.fillText(look.letter, x + r * 1.3 + LABEL_GAP_PX, y + r); ctx.textAlign = 'center'; }
+        continue;
+      }
       const lift = this.labelLift[i]! * (fontPx + LABEL_GAP_PX);
       const colour = this.opts.colours.sides[look.side];
       if (small || lift > 0) {

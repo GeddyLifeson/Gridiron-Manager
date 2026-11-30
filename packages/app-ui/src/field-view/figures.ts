@@ -23,6 +23,8 @@ export interface Uniform {
   readonly helmet: string;
   /** Helmet centre stripe and sleeve stripes. */
   readonly stripe: string;
+  /** Jersey number colour: the trim when it reads at 3:1 on the jersey, else white or black. */
+  readonly number: string;
   readonly pants: string;
   readonly mask: string;
   readonly ink: string;
@@ -45,6 +47,7 @@ export function uniformFor(jersey: string, team: string, pal: FieldPalette, minC
     jersey,
     helmet,
     stripe: trimOn(jersey === team ? helmet : jersey, jersey === team ? pal.lines : team, pal),
+    number: jersey !== team && contrastRatio(team, jersey) >= 3 ? team : pal.lines,
     // Period pants: a pale shade of the team colour (plan 2.1, classic 1970s-80s kit).
     pants: mixColour(team, pal.lines, 0.62),
     mask: mixColour(pal.lines, pal.shadow, 0.3),
@@ -91,7 +94,17 @@ export interface FigureSpec {
   readonly shadow: string;
   readonly ball: string;
   readonly ballEdge: string;
+  /** Jersey number painted across the back of the shoulders, upright on screen; left out when too small to read. */
+  readonly number?: string;
 }
+
+/** Smallest number height worth painting on a figure, in pixels; below it the renderer labels above instead. */
+export const NUMBER_MIN_PX = 7;
+/** Number height as a share of the body unit. */
+const NUMBER_FRAC = 0.78;
+
+/** Whether a figure of body unit `u` pixels can carry its number on the jersey. */
+export function numberFits(u: number): boolean { return u * NUMBER_FRAC >= NUMBER_MIN_PX; }
 
 const TWO_PI = 2 * Math.PI;
 const SHADOW_ALPHA = 0.32;
@@ -253,7 +266,7 @@ export function drawFigure(ctx: Canvas2DLike, f: FigureSpec): void {
 
   // Helmet: turned by the gaze, not the hips. Shell, a centre stripe front to back, and the facemask bars.
   ctx.save();
-  ctx.translate(u * 0.06, 0);
+  ctx.translate(f.number && numberFits(u) ? u * 0.2 : u * 0.06, 0);
   ctx.rotate(f.headRad - f.bodyRad - twist);
   ellipse(ctx, 0, 0, u * 0.44, u * 0.4);
   inkFill(ctx, U.helmet, U.ink, lw);
@@ -267,6 +280,23 @@ export function drawFigure(ctx: Canvas2DLike, f: FigureSpec): void {
   ctx.lineWidth = Math.max(1, u * 0.07);
   ctx.beginPath(); ctx.arc(u * 0.12, 0, u * 0.4, -0.85, 0.85); ctx.stroke();
   ctx.restore();
+
+  // The number across the back of the shoulders, over everything and upright on screen so it reads at any
+  // facing (the period's shoulder numbers were there for the overhead camera). An ink drop keeps it legible.
+  if (f.number && numberFits(u)) {
+    const px = Math.round(u * NUMBER_FRAC);
+    ctx.save();
+    ctx.translate(-u * 0.3, 0);
+    ctx.rotate(-(f.bodyRad + twist));
+    ctx.font = `bold ${px}px "Barlow Condensed", sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = U.ink;
+    ctx.fillText(f.number, 1, 1);
+    ctx.fillStyle = U.number;
+    ctx.fillText(f.number, 0, 0);
+    ctx.restore();
+  }
 
   ctx.restore();
   ctx.restore();
