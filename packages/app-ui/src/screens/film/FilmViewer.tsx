@@ -87,7 +87,7 @@ export function FilmViewer(props: FilmViewerProps) {
   const colours = useMemo(() => resolveTeamColours(props.home, props.away, { colourBlindSafe: false, palette }), [props.home, props.away, palette]);
   const userSide = data.record.viewerSide ?? data.record.situation.offenseSide;
   const renderer = useMemo(() => new FieldRenderer(play, geometry, { mode: 'film', ...VIEW_FRAMING[view], userSide, colours, palette, figures: props.figures ?? (theme === 'high-contrast' ? 'markers' : 'ink'), teams: { home: props.home, away: props.away } }), [play, geometry, colours, palette, userSide, props.figures, theme, props.home, props.away]);
-  const transport = useMemo(() => new FilmTransport(renderer.frames, play.ticksPerSecond, play.events), [renderer, play]);
+  const transport = useMemo(() => { const t = new FilmTransport(renderer.frames, play.ticksPerSecond, play.events); t.seek(t.openTick); return t; }, [renderer, play]);
   const stock = stockFor(props.season ?? TAPE_FROM_SEASON);
   const looks = lookActive({ reducedMotion: props.reducedMotion ?? false, highContrast: theme === 'high-contrast', plainFilm: props.plainFilm ?? false });
   const grain = useMemo(() => (props.cosmetic ? props.cosmetic({ gameId: data.record.gameId, playNumber: data.record.playNumber }).display : null), [props.cosmetic, data.record.gameId, data.record.playNumber]);
