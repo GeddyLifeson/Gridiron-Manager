@@ -48,6 +48,31 @@ describe('history length choices', () => {
   });
 });
 
+describe('the history run as the app plays it (Marlon 2026-11-30: bar empty, timer wrong, a season far too slow)', { timeout: 300_000 }, () => {
+  it('plays on the reference resolver and reports a bar that only fills, game by game, with scores and leaders', () => {
+    let t = 0;
+    const progress: newgame.Progress[] = [];
+    // No game port given: the app's default. A fake clock 100 ms per read, so the quarter-second reports fire.
+    const d = newgame.runDraft(CHOICE, 0, { binding: { content: CONTENT }, now: () => (t += 100), onProgress: (p) => progress.push(p) });
+    expect(newgame.HISTORY_RESOLVER).toBe('reference');
+    expect(d.film.length).toBeGreaterThan(0);
+    expect(d.film.every((g) => g.resolverId === 'reference')).toBe(true);
+    const lastTry = progress.filter((p) => p.seedStep === progress.at(-1)!.seedStep);
+    const fr = lastTry.map((p) => p.fraction);
+    expect(fr.every((x, i) => i === 0 || x >= fr[i - 1]!)).toBe(true);
+    expect(fr.at(-1)).toBe(1);
+    // Reports inside a week, not only at its start: more reports than weeks, and part-filled values between seasons.
+    const weekReports = lastTry.filter((p) => p.week >= 0);
+    expect(weekReports.length).toBeGreaterThan(new Set(weekReports.map((p) => `${p.seasonYear}:${p.week}`)).size);
+    expect(fr.some((x) => x > 0 && x < 0.5)).toBe(true);
+    expect(fr.some((x) => x > 0.5 && x < 1)).toBe(true);
+    expect(weekReports.every((p) => p.seasonGames > 0 && p.seasonGamesPlayed <= p.seasonGames)).toBe(true);
+    expect(weekReports.some((p) => p.recent.length > 0 && p.recent[0]!.home.length > 0)).toBe(true);
+    expect(weekReports.some((p) => p.leaders.length > 0 && p.leaders[0]!.wins > 0)).toBe(true);
+    expect(lastTry.at(-1)!.elapsedMs).toBeGreaterThan(0);
+  });
+});
+
 describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () => {
   const client = newgame.inlineClient({ binding: { content: CONTENT, games: season.historyGamePort({ resolver: 'reference' }) } });
   it('plays every season with the real game, reports progress, reruns with a fresh seed, never touches baked data, and starts the career', async () => {

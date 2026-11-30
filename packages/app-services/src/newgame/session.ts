@@ -74,7 +74,25 @@ export interface Progress {
   readonly people: number;
   readonly hallMembers: number;
   readonly elapsedMs: number;
+  /** Games of the current season played so far, and the games the schedule holds for it (postseason counted from today's standings). */
+  readonly seasonGamesPlayed: number;
+  readonly seasonGames: number;
+  /** Share of the whole run done, 0 to 1: finished seasons plus the share of the current season's games. */
+  readonly fraction: number;
+  /** The latest finished games of the top level, newest first, with names (the live ticker). */
+  readonly recent: readonly RecentGame[];
+  /** Each top-level competition's best record this season so far. */
+  readonly leaders: readonly { readonly competition: string; readonly team: string; readonly wins: number; readonly losses: number; readonly ties: number }[];
 }
+
+export interface RecentGame { readonly competition: string; readonly home: string; readonly away: string; readonly homePoints: number; readonly awayPoints: number; readonly title: boolean }
+
+/** History games use the reference resolver (ruling 2026-11-29: history seasons reference, user games tick). */
+export const HISTORY_RESOLVER: season.RealResolver = 'reference';
+/** A progress report at most this often (ms), plus at every new week and at least every this many games. */
+const REPORT_MS = 250;
+const REPORT_GAMES = 25;
+const RECENT_GAMES = 4;
 
 export interface Draft {
   readonly choice: WorldChoice;
@@ -87,8 +105,57 @@ export interface Draft {
   readonly film: readonly CatalogueGame[];
 }
 
+/** The top level: the pro league where the world has one, else every competition (the college-only early past). */
+const topLevel = (w: loop.LiveWorld, competitionId: number): boolean => {
+  const c = w.competitions.find((x) => x.id === competitionId);
+  return !!c && (c.level === 'pro' || !w.competitions.some((x) => x.level === 'pro'));
+};
+
+/**
+ * Games the schedule holds from `week` to the season's end. A postseason round whose field waits on games not yet
+ * played cannot be listed: counting stops there and the next week's count adds it.
+ */
+function gamesFrom(w: loop.LiveWorld, schedule: loop.SchedulePort, week: number): number {
+  let n = 0;
+  const weeks = schedule.weeksInSeason(w);
+  for (let k = week; k < weeks; k++) {
+    try { n += schedule.gamesOn(w, k).length; } catch { break; }
+  }
+  return n;
+}
+
+/** Best win-loss record in each top-level competition from the season's results so far (ties broken by fewer losses). */
+function leadersOf(w: loop.LiveWorld, seasonYear: number): Progress['leaders'] {
+  const rec = new Map<number, Map<number, { w: number; l: number; t: number }>>();
+  for (let i = w.results.length - 1; i >= 0; i--) {
+    const r = w.results[i]!;
+    if (r.seasonYear !== seasonYear) break;
+    if (r.kind !== 'regular' || !topLevel(w, r.competitionId)) continue;
+    let m = rec.get(r.competitionId);
+    if (!m) rec.set(r.competitionId, (m = new Map()));
+    const h = m.get(r.homeTeamId) ?? { w: 0, l: 0, t: 0 }, a = m.get(r.awayTeamId) ?? { w: 0, l: 0, t: 0 };
+    if (r.homePoints > r.awayPoints) { h.w++; a.l++; } else if (r.homePoints < r.awayPoints) { a.w++; h.l++; } else { h.t++; a.t++; }
+    m.set(r.homeTeamId, h); m.set(r.awayTeamId, a);
+  }
+  const out: { competition: string; team: string; wins: number; losses: number; ties: number }[] = [];
+  for (const [cid, m] of [...rec].sort((x, y) => x[0] - y[0])) {
+    let best: [number, { w: number; l: number; t: number }] | null = null;
+    for (const e of [...m].sort((x, y) => x[0] - y[0])) {
+      const [, v] = e;
+      if (!best || v.w - v.l > best[1].w - best[1].l || (v.w - v.l === best[1].w - best[1].l && v.w > best[1].w)) best = e;
+    }
+    if (best) out.push({ competition: compName(w, cid), team: teamName(w, best[0]), wins: best[1].w, losses: best[1].l, ties: best[1].t });
+  }
+  return out;
+}
+
 const teamName = (w: loop.LiveWorld, id: number): string => w.teams.find((t) => t.id === id)?.identity.name ?? `team ${id}`;
-const compName = (w: loop.LiveWorld, id: number): string => w.competitions.find((c) => c.id === id)?.name ?? `competition ${id}`;
+const compName = (w: loop.LiveWorld, id: number): string => {
+  const name = w.competitions.find((c) => c.id === id)?.name ?? `competition ${id}`;
+  // Some generated competitions carry their level id as the name (college_top): say it in words.
+  const m = /^college_(top|second|third)$/.exec(name);
+  return m ? `College ${m[1] === 'top' ? 'top' : m[1]} division` : name;
+};
 
 /**
  * Generate draft `rerun` of the past for a world choice. Rerun 0 uses the chosen seed; each rerun derives
@@ -109,25 +176,51 @@ export function runDraft(
   let current: loop.LiveWorld | null = null;
   let currentStep = 0;
   let done = 0, games = 0, lastWeek = -1, lastChampions: Progress['champions'] = [];
+  let schedule: loop.SchedulePort | null = null;
+  let seasonOf = -1, seasonPlayed = 0, seasonGames = 0, lastReportAt = -Infinity, sinceReport = 0;
+  let recent: RecentGame[] = [];
+  let shown = 0;
   const setupOf = (seedHex: string) => draftSetup({ ...c, seedHex });
-  const base = opts.binding?.games ?? season.historyGamePort();
+  const base = opts.binding?.games ?? season.historyGamePort({ resolver: HISTORY_RESOLVER });
   const report = (seasonYear: number, week: number, of: number) => {
     const w = current!;
+    const share = seasonGames > 0 ? Math.min(1, seasonPlayed / seasonGames) : 0;
+    lastReportAt = now(); sinceReport = 0;
+    // The bar never runs backward when a postseason round joins the count.
+    shown = Math.max(shown, of > 0 ? Math.min(1, (week === -1 ? done : done + share) / of) : 1);
     opts.onProgress?.({
       rerun, seedStep: currentStep, done, of, seasonYear, week, gamesPlayed: games, champions: lastChampions,
       teamsActive: w.teams.filter((t) => loop.isActive(w, t.id, seasonYear)).length,
       people: w.people.size, hallMembers: w.hall.members.length, elapsedMs: now() - t0,
+      seasonGamesPlayed: seasonPlayed, seasonGames,
+      fraction: shown,
+      recent, leaders: week === -1 ? [] : leadersOf(w, seasonYear),
     });
   };
-  // Progress inside a season too: one report as each week's first game starts (a season takes minutes).
+  // Progress inside a season too: a report as each week starts and every quarter second (or 25 games) while it plays.
   // The save's film catalogue keeps each history game's input (placeholder rosters: id, seed and rule set) to replay it.
   let film: CatalogueGame[] = [];
-  const filmResolver = opts.filmResolver ?? season.DEFAULT_REAL_RESOLVER;
+  const filmResolver = opts.filmResolver ?? (opts.binding?.games ? season.DEFAULT_REAL_RESOLVER : HISTORY_RESOLVER);
   const games$: loop.GamePort = (req) => {
-    if (req.week !== lastWeek) { lastWeek = req.week; report(req.seasonYear, req.week, c.historySeasons); }
-    games++;
+    if (req.seasonYear !== seasonOf) { seasonOf = req.seasonYear; seasonPlayed = 0; recent = []; }
+    if (req.week !== lastWeek) {
+      lastWeek = req.week;
+      // Each new week: games played plus the games the schedule holds from here (later postseason rounds once they are set).
+      if (schedule) seasonGames = seasonPlayed + gamesFrom(req.world, schedule, req.week);
+      report(req.seasonYear, req.week, c.historySeasons);
+    }
     const played = base(req);
+    games++; seasonPlayed++; sinceReport++;
+    // A postseason bracket set from today's standings can differ from the one played: never show more played than held.
+    if (seasonPlayed > seasonGames) seasonGames = seasonPlayed;
     film.push(catalogueEntry(req, played, filmResolver));
+    if (topLevel(req.world, req.game.competitionId)) {
+      recent = [{
+        competition: compName(req.world, req.game.competitionId), home: teamName(req.world, req.game.homeTeamId), away: teamName(req.world, req.game.awayTeamId),
+        homePoints: played.homePoints, awayPoints: played.awayPoints, title: req.game.title,
+      }, ...recent].slice(0, RECENT_GAMES);
+    }
+    if (sinceReport >= REPORT_GAMES || now() - lastReportAt >= REPORT_MS) report(req.seasonYear, req.week, c.historySeasons);
     return played;
   };
   const make = bindDraft(setupOf, {
@@ -142,8 +235,9 @@ export function runDraft(
   });
   const draft = loop.draftHistory(c.seedHex, rerun, (seedHex, step) => {
     const parts = make(seedHex, step);
-    current = parts.world;
+    current = parts.world; schedule = parts.plan.schedule;
     currentStep = step; done = 0; games = 0; lastWeek = -1; lastChampions = []; film = [];
+    seasonOf = -1; seasonPlayed = 0; seasonGames = 0; recent = []; shown = 0;
     return parts;
   });
   const setup = draft.built.world.setup;
