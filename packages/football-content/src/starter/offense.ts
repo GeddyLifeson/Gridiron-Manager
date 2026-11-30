@@ -242,7 +242,7 @@ function draw(): PlayDef {
       ...OL.map(passSet),
       slot(F, 'Y', { behavior: 'passSet', params: { type: 'tight' }, concept: 'draw' }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'fakeDrop', drop: 'threeStepFromGun', exchange: 'delayedHandoff' }, concept: 'draw', load: 1.5 }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'draw', delay: 'late', read: 'nose' }, path: [through(-3, 1), through(0, 1), cut(6, 0)], concept: 'draw', load: 1.5, keys: ['nearestDefender'], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'draw', delay: 'late', read: 'nose', delayS: DRAW_HOLD_S }, path: [through(-4.3, 1.4), through(-5.3, 0.6), through(-2, 0.8), through(0, 1), cut(6, 0)], concept: 'draw', load: 1.5, keys: ['nearestDefender'], gaze: 'key' }),
       ...(['X', 'H', 'Z'] as const).map((r) => slot(F, r, { behavior: 'route', path: [through(8, r === 'X' ? -17 : r === 'Z' ? 17 : -7.5), through(15, r === 'X' ? -17 : r === 'Z' ? 17 : -7.5)], concept: 'draw', rules: [clause('Block downfield when the back has the ball', test('ballCarrierDeclared'), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
     ],
     coachingPoints: ['Linemen show pass set and invite the rush, then wash rushers the way they run.', 'The back delays, takes the ball late and reads the block on the nose or centre.', 'Best in long yardage; weak to interior twists and the blitz.'],
@@ -253,6 +253,9 @@ function draw(): PlayDef {
     ],
   };
 }
+
+/** The draw back sets as a protector this long before he comes across for the ball (F4 draw: he delays and takes it late). Design value (Assumption): sources give the delay but no time. */
+const DRAW_HOLD_S = 1.0;
 
 // ---- 9. qb_run: zone read, quarterback keep ------------------------------------------------------
 function zoneRead(): PlayDef {

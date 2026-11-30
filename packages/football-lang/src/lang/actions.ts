@@ -43,6 +43,14 @@ function followPath(c: Ctx): boolean {
     hold(c);
     return true;
   }
+  // F4 the draw: the back sets as a pass protector at his first point and holds there until his delay is up, then
+  // runs the rest of his track to take the ball late. Before this the draw back ran straight to the mesh and the
+  // ball was handed off 0.4 s after the snap, before any defender had read pass.
+  const delayS = c.a.behavior.params['delayS'];
+  if (c.behavior === 'ballCarrier' && typeof delayS === 'number' && c.view.tSinceSnapS < delayS && c.view.believedCarrierSlot() !== c.slot) {
+    c.pathIndex = 0; aim(c, path[0]!.px, path[0]!.py); c.intent.arrival = 'arrive'; c.intent.moveMode = 'shuffle';
+    return false;
+  }
   while (c.pathIndex < n) {
     const w = path[c.pathIndex]!;
     const d = dist(w.px, w.py, c.self.px, c.self.py);
@@ -61,6 +69,7 @@ function followPath(c: Ctx): boolean {
     const w = path[c.pathIndex]!;
     aim(c, w.px, w.py);
     c.intent.arrival = w.kind === 'settle' ? 'arrive' : 'through';
+
     return w.kind === 'settle' && c.atTarget;
   }
   // Past the last point: keep running along the last leg.

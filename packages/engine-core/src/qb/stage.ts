@@ -987,8 +987,9 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     const p = P!, bp = BP!, play = cur!, h = play.handoff!, s = play.qbSlot, pl = w.players;
     lookAtSlot(w, h.backSlot);
     if (h.meet !== null) move(w, h.meet.px, h.meet.py, 'run', 1, 'arrive'); else stay(w, v);
-    if (handGap(w, s, h.backSlot) > bp['exchange.handoffRangeYd']!) {
-      if (t - gotBallT >= p['handoff.giveUpS']) { handoff = { tick: w.tick, given: false, fumbled: false }; detail(w, 'qb.handoff.missed'); note(w, 'handoff missed', h.backSlot); startRun(w, v, 'keep'); }
+    const early = h.notBeforeS !== undefined && t < h.notBeforeS;
+    if (early || handGap(w, s, h.backSlot) > bp['exchange.handoffRangeYd']!) {
+      if (!early && t - gotBallT >= p['handoff.giveUpS'] + (h.notBeforeS ?? 0)) { handoff = { tick: w.tick, given: false, fumbled: false }; detail(w, 'qb.handoff.missed'); note(w, 'handoff missed', h.backSlot); startRun(w, v, 'keep'); }
       return;
     }
     const spot = { x: roundYd(pl.posX[s]!), y: roundYd(pl.posY[s]!) };

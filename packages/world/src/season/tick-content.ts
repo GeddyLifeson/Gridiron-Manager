@@ -498,7 +498,10 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
       // quarterback had turned, so every one of those calls ended as a quarterback keep.
       const back = O[backSlot]!;
       const meet = meshPoint(q.preSnap.align, back.preSnap.align, back.behavior.path);
-      return { ...base, kind: 'handoff', reads: [], eligible, handoff: { backSlot, meet }, pocket };
+      // F4 the draw: the back holds as a protector for his delay, and the quarterback shows pass and gives no sooner.
+      // He meets the back at the second point of the back's track, behind him, where the back comes across.
+      const hold = back.behavior.params['delayS'], across = back.behavior.path[1];
+      return { ...base, kind: 'handoff', reads: [], eligible, handoff: typeof hold === 'number' ? { backSlot, meet: across ? { px: across.px, py: across.py } : meet, notBeforeS: hold } : { backSlot, meet }, pocket };
     }
     case 'zoneRead': {
       const keep = q.behavior.params['keep'];
