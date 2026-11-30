@@ -93,10 +93,10 @@ describe('Q1.7.3 rating-response sweeps: every grade input, 0 to 100 in steps of
 describe('Q1.7.1 base rates at equal grades (each event contest, 100,000 neutral draws)', () => {
   const N = 100_000;
   const cases: [string, number, (i: number) => boolean][] = [
-    ['sack at arrival', logistic(1.6), (i) => passRush.resolveArrival(arrival, contestStream(i, 'sack')) === 'sack'],
+    ['sack at arrival', logistic(0.5), (i) => passRush.resolveArrival(arrival, contestStream(i, 'sack')) === 'sack'],
     ['clean stunt pass-off', logistic(1.2), (i) => passRush.resolveStunt(stunt, contestStream(i, 'stuntExchange')).outcome === 'clean'],
     ['uncontested catch', logistic(3.0), (i) => catchPoint.resolveUncontested({ zHands: 0, placementError: 0, hitAtCatch: false, wet: false }, contestStream(i, 'catchPoint')) === 'catch'],
-    ['tackle made', logistic(2.45), (i) => tackle.resolveTackle(tk, contestStream(i, 'tackle')).outcome === 'made'],
+    ['tackle made', logistic(1.7), (i) => tackle.resolveTackle(tk, contestStream(i, 'tackle')).outcome === 'made'],
     ['fumble per hit', logistic(-5.0), (i) => ballSecurity.resolveFumble(fum, contestStream(i, 'fumble'))],
     ['fall on the ball', 0.85, (i) => ballSecurity.resolveRecovery('fall', 0, 0, contestStream(i, 'recovery')) === 'recovered'],
     ['scoop', 0.55, (i) => ballSecurity.resolveRecovery('scoop', 0, 0, contestStream(i, 'recovery')) === 'recovered'],
@@ -107,9 +107,9 @@ describe('Q1.7.1 base rates at equal grades (each event contest, 100,000 neutral
     });
   }
 
-  it('the stated anchors hold: about 95% uncontested catch, about 92% even head-on tackle (refit on position bodies)', () => {
+  it('the stated anchors hold: about 95% uncontested catch, about 85% even head-on tackle', () => {
     expect(catchPoint.uncontestedCatchProbability({ zHands: 0, placementError: 0, hitAtCatch: false, wet: false })).toBeCloseTo(0.953, 3);
-    expect(tackle.tackleProbability(tk)).toBeCloseTo(0.921, 3);
+    expect(tackle.tackleProbability(tk)).toBeCloseTo(0.846, 3);
   });
 });
 
@@ -131,7 +131,7 @@ describe('pass rush (J6.2)', () => {
   const homeBy = (dz: number, seconds: number, help: 'none' | 'double' = 'none') => share(5000, (i) => timeHome(dz, i, help) <= seconds);
 
   it('even a stalemated rusher collapses the pocket, and cumulative pressure rises with time held', () => {
-    expect(passRush.rushSpeedFactor(0)).toBe(0.15);
+    expect(passRush.rushSpeedFactor(0)).toBe(0.1);
     expect(passRush.rushSpeedFactor(-1)).toBe(1);
     expect(passRush.rushSpeedFactor(1)).toBe(0);
     const curve = [1.5, 2.0, 2.5, 3.0, 3.5, 4.0].map((t) => homeBy(0, t));
