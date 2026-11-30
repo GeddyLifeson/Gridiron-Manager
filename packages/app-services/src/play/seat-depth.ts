@@ -84,10 +84,24 @@ function slotRule(unit: EngineUnit, slot: string, kind: string | null): { names:
   }
 }
 
+/**
+ * An odd (3-4) front on the engine's four-man slots (ASSUMPTION, A5.2.1). The content port's defense has four line
+ * slots and three linebacker slots, an odd front three linemen and four linebackers, so one outside linebacker
+ * plays on the line as the weak-side end (the "under" look F8 describes for 3-4 teams): LOLB to LDE, the left end
+ * inside to LDT, the nose to RDT, the right end stays, ROLB to SAM. Without this the left slot inside went to an
+ * outside linebacker (step 3 below), a 240-260 lb man at defensive tackle on every snap.
+ */
+const ODD_SLOT: Readonly<Record<string, string>> = { LOLB: 'LDE', LDE: 'LDT', NT: 'RDT', ROLB: 'SAM' };
+function oddFront(jobs: readonly depth.JobDef[]): boolean {
+  const has = new Set(jobs.map((j) => (j.mapsTo ?? j.job).toUpperCase()));
+  return has.has('NT') && (has.has('LOLB') || has.has('ROLB'));
+}
+
 /** The chart's starters of one unit (job to person), placed in the engine unit's slot order. */
 export function slotOrder(unit: EngineUnit, kind: string | null, lineup: Readonly<Record<string, number>>, jobs: readonly depth.JobDef[], groupOf: (id: number) => G | undefined): number[] {
   const labelOf = (job: string) => (jobs.find((j) => j.job === job)?.mapsTo ?? job).toUpperCase();
-  const left = Object.entries(lineup).map(([job, id]) => ({ label: labelOf(job), id }));
+  const odd = unit === 'defense' && oddFront(jobs);
+  const left = Object.entries(lineup).map(([job, id]) => { const label = labelOf(job); return { label: odd ? ODD_SLOT[label] ?? label : label, id }; });
   const placed: (number | null)[] = SLOTS[unit].map(() => null);
   const take = (i: number, k: number) => { placed[i] = left[k]!.id; left.splice(k, 1); };
   const rules = SLOTS[unit].map((s) => slotRule(unit, s, kind));
@@ -206,7 +220,7 @@ export function seatTeamFromDepth(base: SimTeam, d: SeatDepth): SeatTeam {
   // One number per man, inside his position's band (B2.3.1): the engine flags a receiver wearing a lineman's number
   // as an illegal formation on every snap. A chart player's own number (the world team's, or the one he last wore)
   // stands when it fits and is free; anyone else (a man with no past number) gets the first free one in his band.
-  const jerseys = seasons.gameday.assignJerseys([...players.values()].map((p) => ({ id: p.playerId, position: p.position, lastJersey: p.jersey })));
+  const jerseys = seasons.gameday.assignJerseys([...players.values()].map((p) => ({ id: p.playerId, position: p.position, lastJersey: p.jersey })), { scarceFirst: true });
   const dressed = [...players.values()].map((p) => (jerseys.get(p.playerId) === p.jersey ? p : { ...p, jersey: jerseys.get(p.playerId)! }));
   const team: SimTeam = { ...base, players: dressed, depth: out };
   // Same lookup as the chart caller's depthRoster: the kind, then the personnel, then the unit.

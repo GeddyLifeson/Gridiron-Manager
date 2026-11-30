@@ -44,7 +44,9 @@ describe('seat depth chart', () => {
     expect(posOf(w as never, c.units[off]!.LT![0])).toBe('OT');
     expect(posOf(w as never, c.units[off]!.C![0])).toBe('IOL');
     const baseDef = defs.find((d) => d.unitId.startsWith('def:') && d.base === undefined)!;
-    expect(posOf(w as never, c.units[baseDef.unitId]!.LDE![0])).toBe('EDGE');
+    // A 3-4 end is the size of a 4-3 tackle (units.ts ODD_PREFER); a four-man front's end is an edge.
+    const odd = baseDef.jobs.some((x) => x.job === 'NT');
+    expect(posOf(w as never, c.units[baseDef.unitId]!.LDE![0])).toBe(odd ? 'DT' : 'EDGE');
     expect(['EDGE', 'DT']).toContain(posOf(w as never, c.units[baseDef.unitId]![baseDef.jobs[1]!.job]![0]));
     expect(posOf(w as never, c.units['st:punt']!.P![0])).toBe('P');
     expect(posOf(w as never, c.units['st:field_goal']!.K![0])).toBe('K');
