@@ -307,17 +307,21 @@ export function positionTargets(spec: LevelSpec): Readonly<Record<string, number
 const mean = (xs: readonly number[]): number => (xs.length === 0 ? 0 : xs.reduce((a, x) => a + x, 0) / xs.length);
 
 /** The whole-player value the evaluator looks at: the mean of the true attributes, read only inside `observe`. */
-function lookValue(p: PersonRecord, memo?: WeakMap<object, number>): number {
+// A playing block's whole-player value, kept for as long as the block lives. Blocks are never changed in place
+// (every change is a new block, loop/packed-playing.ts), and the value reads nothing but the block and the fixed
+// development numbers, so one value serves every grade context and pass that sees the block: the portal market
+// re-made its context after every signing and recomputed every college player's value each week (profile 2026-11-30).
+const LOOK_VALUES = new WeakMap<object, number>();
+
+function lookValue(p: PersonRecord, _memo?: WeakMap<object, number>): number {
   const playing = p.playing;
   if (!playing) return 0;
   // The whole-player value (development value.ts): worked attributes plus the speed term, so a player who
-  // loses a step is seen to (D8.2.1). Within one grade context no playing block changes in place.
-  if (memo) {
-    const v = memo.get(playing);
-    if (v !== undefined) return v;
-  }
+  // loses a step is seen to (D8.2.1).
+  const hit = LOOK_VALUES.get(playing);
+  if (hit !== undefined) return hit;
   const v = development.wholePlayerValue(DEV, playing, development.familyOf(playing.position));
-  memo?.set(playing, v);
+  LOOK_VALUES.set(playing, v);
   return v;
 }
 
@@ -422,10 +426,26 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     }
     return m;
   };
+  // The census mean by level, position and rookie flag, through nested maps (no key string per look), and each
+  // team's level once: the transfer market asks for a prior on every entrant from every program each week.
+  const teamLevels = new Map<number, Level>();
+  const priorMeans = new Map<Level, Map<string, [number | undefined, number | undefined]>>();
+  const priorMean = (teamId: number, position: string, rookie: boolean): number => {
+    let level = teamLevels.get(teamId);
+    if (level === undefined) { level = levelOfTeam(world, teamId); teamLevels.set(teamId, level); }
+    let byPos = priorMeans.get(level);
+    if (byPos === undefined) { byPos = new Map(); priorMeans.set(level, byPos); }
+    let pair = byPos.get(position);
+    if (pair === undefined) { pair = [undefined, undefined]; byPos.set(position, pair); }
+    const i = rookie ? 0 : 1;
+    let m = pair[i];
+    if (m === undefined) { m = censusMean(level, position, rookie); pair[i] = m; }
+    return m;
+  };
   const priorOf = (teamId: number, p: PersonRecord, filmed: boolean): { m0: number; v0: number } => {
     const info: scouting.PublicInformation = !filmed ? 'none' : pooledSeasons(p) >= param('grade.pooledSeasonsMax') ? 'established_starter' : 'production';
     const sd0 = scouting.priorSd(info);
-    return { m0: censusMean(levelOfTeam(world, teamId), p.playing!.position, isRookie(p)), v0: sd0 * sd0 };
+    return { m0: priorMean(teamId, p.playing!.position, isRookie(p)), v0: sd0 * sd0 };
   };
   const withPrior = (teamId: number, p: PersonRecord, filmed: boolean, value: number, variance: number): { mean: number; variance: number } => {
     const { m0, v0 } = priorOf(teamId, p, filmed);
@@ -527,9 +547,14 @@ export function gradeContext(world: LiveWorld, rosteredIds: ReadonlySet<number>,
     const source = clubAtStart.get(personId) === teamId ? 'game_film' : 'opponent_film';
     const draw = () => lookOf(p, filmed, source, len!, { id: evaluatorOf(teamId), line: `team:${teamId}` },
       (s) => stream(world.seed, 'world.turnover.look', [teamId, personId, s]));
-    const item = raw
-      ? rawLook(rawOf(raw, teamId), personId * 4 + (filmed ? 2 : 0) + (source === 'game_film' ? 1 : 0), season, lookValue(p, looks), filmed ? pooledSeasons(p) : 1, len, draw)
-      : draw();
+    let item: { value: number; variance: number };
+    if (raw) {
+      // rawLook's own check, made before the draw is built: most looks in a pass were drawn in an earlier one.
+      const m = rawOf(raw, teamId), k = personId * 4 + (filmed ? 2 : 0) + (source === 'game_film' ? 1 : 0);
+      const truth = lookValue(p, looks), seasons = filmed ? pooledSeasons(p) : 1;
+      const h = m.get(k);
+      item = h !== undefined && h.season === season && h.truth === truth && h.seasons === seasons && h.leniency === len ? h : rawLook(m, k, season, truth, seasons, len, draw);
+    } else item = draw();
     let obs = { value: item.value, variance: item.variance };
     const n = circuitLooks(teamId, personId);
     if (n > 0) {

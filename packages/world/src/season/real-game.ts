@@ -105,7 +105,7 @@ export interface RealGameCore {
   /** The game's dependencies; `seat.extraPlays` lets the tick engine run plays the seat drew (G-90). */
   deps(input: GameInput, seat?: SeatPlays, books?: GameBooks): GameDeps;
   /** A whole game; `books` gives each side its staff's own book (the level starter book where null or left out). */
-  simulate(input: GameInput, books?: GameBooks): ReturnType<typeof flow.simulateGame>;
+  simulate(input: GameInput, books?: GameBooks, options?: flow.FlowOptions): ReturnType<typeof flow.simulateGame>;
 }
 
 /**
@@ -230,7 +230,7 @@ export function createRealGameCore(ruleSetId: string, opts: RealGameOptions = {}
       chart.createChartCaller({ side: 1, geometry, roster: chart.depthRoster(inp.teams[1].depth), regulationPeriods, overrides, book: bookFor(books, 1) }),
     ],
   });
-  return { rules, params, resolverId, input, deps, simulate: (inp, books) => flow.simulateGame(inp, deps(inp, undefined, books)) };
+  return { rules, params, resolverId, input, deps, simulate: (inp, books, options) => flow.simulateGame(inp, deps(inp, undefined, books), options) };
 }
 
 export interface RealPortOptions {
