@@ -17,6 +17,22 @@ const flip = (py: number): number => (py === 0 ? 0 : -py);
 const point = (p: Pt): Assignment['behavior']['path'][number] => ({ px: p.px, py: flip(p.py), kind: p.kind ?? 'through', landmark: p.landmark ?? null });
 const when = (c: Clause): WhenClause => ({ when: c.when, guard: c.guard ?? null, then: [...c.then], text: c.text });
 
+/**
+ * F10.1.4 run support: a deep safety is the alley or extra fitter in every two-high and one-high shell (the free safety
+ * from the middle in Cover 3, both safeties in quarters, late from depth in Cover 2). A safety whose call gives him no
+ * run rule of his own comes downhill on a run read, staying in his deep behaviour so a thrown ball still sends him to
+ * it. How late he comes is his read (J3.2.2) from depth. Before this deep safeties backpedalled on every run and the
+ * runs that got past the front went 20 yards.
+ */
+const SAFETY_ROLES = new Set(['FS', 'SS']);
+const readsRun = (c: Condition): boolean => c.op === 'test' ? c.name === 'read' && c.args['kind'] === 'run' : c.op === 'not' ? false : c.of.some(readsRun);
+const SAFETY_RUN_SUPPORT: Clause = clause('Run read: come down and fit the alley from depth', test('read', { kind: 'run', dir: 'any' }), [act('pursue', { angle: 'intercept' })]);
+function withRunSupport(s: Slot): readonly Clause[] {
+  const rules = s.rules ?? [];
+  if (s.behavior !== 'deepZone' || !SAFETY_ROLES.has(s.role) || rules.some((r) => readsRun(r.when))) return rules;
+  return [...rules, SAFETY_RUN_SUPPORT];
+}
+
 export function toAssignment(s: Slot): Assignment {
   return {
     role: s.role,
@@ -27,7 +43,7 @@ export function toAssignment(s: Slot): Assignment {
       stance: s.stance ?? '',
       motion: (s.motion ?? []).map(point),
     },
-    rules: (s.rules ?? []).map(when),
+    rules: withRunSupport(s).map(when),
     keys: [...(s.keys ?? [])],
     gaze: s.gaze ?? '',
     technique: { ...(s.technique ?? {}) },
