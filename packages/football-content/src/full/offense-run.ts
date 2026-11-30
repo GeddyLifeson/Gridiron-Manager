@@ -142,7 +142,7 @@ function counter(): PlayDef {
       slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'counter', side: 'right', job: 'seal' }, concept: 'counterRight', rules: [downMan('Seal the end side')] }),
       slot(F, 'F', { behavior: 'pull', params: { scheme: 'counter', type: 'wrap' }, path: [through(-2, -1), through(0, 3)], concept: 'counterRight', load: 1.5, rules: [clause('Second puller: wrap behind the kick-out to the linebacker', test('timeGt', { s: 0.3 }), [act('pull', { type: 'wrap' })])] }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'handoff', side: 'right', exchange: 'underCenter', counterStep: true }, concept: 'counterRight', load: 1.5, gaze: 'ball' }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'counter', follow: 'secondPuller', cuts: 1 }, path: [through(-6.3, -0.8), through(-2.5, 1.8), cut(1.5, 3.6), through(7, 4.2)], concept: 'counterRight', load: 1.5, rules: [clause('Step away first, then follow the second puller', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'counter', follow: 'secondPuller', aim: 'drawnHole', cuts: 1 }, path: [through(-6.3, -0.8), through(-2.5, 1.8), cut(1.5, 3.6), through(7, 4.2)], concept: 'counterRight', load: 1.5, rules: [clause('Step away first, then follow the second puller', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
       slot(F, 'X', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'counterRight' }),
       slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: 'counterRight' }),
     ],

@@ -81,7 +81,7 @@ export interface Interact {
    * Call before the loop's `begin`. `startAdvantage(blockerSlot, defenderSlot)` gives the J5.6.1
    * get-off term for the first contest of a defender; null when the play has no snap count.
    */
-  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null, puntShield?: boolean): void;
+  setPlay(contests: Contests, startAdvantage: ((blocker: number, defender: number) => number) | null, puntShield?: boolean, holePy?: number | null): void;
   /** True while contest `index` of `world.contests` is still being fought. */
   isOpen(index: number): boolean;
   /**
@@ -104,6 +104,8 @@ export function createInteract(): Interact {
   // Where each man stood at the snap, across the field: a puller blocks only once he is on his way (see tryOpen).
   const snapY = new Float64Array(SLOT_COUNT);
   let binding: ProtectionBinding | null = null, passer: (() => number) | null = null;
+  // The designed run's hole across the field (play frame), or null: run-block leverage before the hand-off.
+  let holeAt: number | null = null;
   // Per defender: 1 once an unblocked pressure was noted for him this play.
   const freeNoted = new Uint8Array(SLOT_COUNT);
   /** `beaten[blocker * SLOT_COUNT + coverMan]`: this blocker's hold-up of this cover man is over for the play. */
@@ -141,8 +143,11 @@ export function createInteract(): Interact {
    * blocker's lateral offset from his man toward the runner's track, in body widths, clipped to one, times
    * `runLev.zPerSide`. A down block or a kick-out puts the blocker between the man and the runner (plus); a reach on a
    * man shaded to the play side puts him behind (minus); head-up is even. The runner is the offence's ball carrier, or
-   * before the hand-off the man whose job is to carry it, projected `runLev.leadS` ahead. Before this every run block
-   * was played head-up: down blocks had no angle (part 4: centre and back-side tackle lost at A -0.7 on power).
+   * before the hand-off the play's designed hole (the blockers block for where the play goes, not for the back's first
+   * step), else the man whose job is to carry it, projected `runLev.leadS` ahead. Before this every run block was
+   * played head-up: down blocks had no angle (part 4: centre and back-side tackle lost at A -0.7 on power). Projecting
+   * the back before the hand-off gave every down block on a counter the wrong side (the back steps away first), so the
+   * down-blocked 3-technique won the angle and shed onto the back as he crossed (part 9: counter stuffed 36%).
    */
   const runLeverage = (w: TickWorld, o: number, d: number, q: TickResolverParams): number => {
     const pl = w.players, k = q['runLev.zPerSide']!;
@@ -153,7 +158,8 @@ export function createInteract(): Interact {
       for (let s = 0; s < SLOT_COUNT; s++) if (w.slots[s]!.side === w.slots[o]!.side && pl.behavior[s] === CARRIER) { r = s; break; }
     }
     if (r < 0 || w.slots[r]!.side !== w.slots[o]!.side) return 0;
-    const ty = pl.posY[r]! + pl.velY[r]! * q['runLev.leadS']!, toward = ty - pl.posY[d]!;
+    const ty = pl.hasBall[r] !== 1 && holeAt !== null ? w.frame.originY + holeAt * w.frame.attackDir : pl.posY[r]! + pl.velY[r]! * q['runLev.leadS']!;
+    const toward = ty - pl.posY[d]!;
     const width = w.slots[o]!.movement.bodyRadiusYd + w.slots[d]!.movement.bodyRadiusYd;
     let side = (pl.posY[o]! - pl.posY[d]!) / width;
     side = side > 1 ? 1 : side < -1 ? -1 : side;
@@ -478,7 +484,7 @@ export function createInteract(): Interact {
   return {
     stage, limit,
     slipping: (w, slot) => w.tick >= 0 && w.tick < freeUntil[slot]!,
-    setPlay(c, start, punt = false) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; },
+    setPlay(c, start, punt = false, hole) { contests = c; startAdvantage = start; binding = null; passer = null; puntShield = punt; holeAt = hole ?? null; },
     setProtection(b, who) { binding = b; passer = who; },
     blockTarget: (w, slot) => { const t = assigned(w, slot, p ?? (p = tickResolverParams(w.params))); return t === NOT_IN_PROTECTION ? -1 : t; },
     isOpen: (index) => open[index] === true,
