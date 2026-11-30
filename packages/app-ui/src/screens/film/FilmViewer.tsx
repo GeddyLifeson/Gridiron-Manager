@@ -13,7 +13,7 @@ import { FilmTransport, ReelCursor, FILM_SPEEDS } from './transport.ts';
 import { VIEW_FRAMING, ViewMemory, type FilmView } from './views.ts';
 import { buildOverlays, drawOverlays, LEGEND, OVERLAY_KEYS, OVERLAY_LAYERS, type OverlayLayer, type OverlayRole } from './overlays.ts';
 import { toFilmPlay } from './wire.ts';
-import type { FilmPlayDataLike, FilmScreenSource, OverlayLineLike } from './types.ts';
+import type { FilmPlayDataLike, FilmScreenSource, OverlayLineLike, SideLike } from './types.ts';
 import { FreezeHolds, TitleCardTimer, Telestrator, titleCard, spotlightCircle, drawSpotlight, screenToField, drawCommand, eraseCommand, stockFor, TAPE_FROM_SEASON, lookActive, filmFrame, frameCounter, drawFrameCounter, drawPlainCard, type FilmLookPort, type DisplayDraw } from './presentation/index.ts';
 
 export interface FilmViewerProps {
@@ -211,6 +211,7 @@ export function FilmViewer(props: FilmViewerProps) {
         {responsibility && <p data-bust>Bust: {jerseyOf(r, responsibility.personId)}, {responsibility.cause} ({responsibility.by === 'user' ? 'your call' : 'position coach'})</p>}
         {annotation.note && <p>Note: {annotation.note}</p>}
         {(annotation.tags.length > 0 || annotation.causeTags.length > 0) && <p>Tags: {[...annotation.causeTags, ...annotation.tags].join(', ')}</p>}
+        <OnField record={r} name={(id) => source.personName?.(id) ?? null} selected={selected} onPick={(slot) => setSelected(slot === selected ? null : slot)} />
         <label>Player <select value={selected ?? ''} onChange={(e) => setSelected(e.target.value === '' ? null : Number(e.target.value))}>
           <option value="">All paths</option>
           {r.slots.map((s) => <option key={s.slot} value={s.slot}>#{s.jersey} {s.role}</option>)}
@@ -230,6 +231,46 @@ export function FilmViewer(props: FilmViewerProps) {
           {OVERLAY_LAYERS.map((l) => <li key={l} style={{ opacity: layers.has(l) ? 1 : 0.5 }}>{LEGEND[l]}</li>)}
         </ul>
       </aside>
+    </div>
+  );
+}
+
+/** Order of positions down each side's list: the line first, then backs and receivers; front, backers, secondary. */
+const ROLE_ORDER = ['LT', 'LG', 'C', 'RG', 'RT', 'OT', 'OG', 'OL', 'T', 'G', 'TE', 'Y', 'H', 'QB', 'FB', 'RB', 'HB', 'TB', 'WR', 'X', 'Z', 'SL',
+  'DE', 'EDGE', 'DT', 'NT', 'DL', 'OLB', 'SAM', 'ILB', 'MLB', 'MIKE', 'WILL', 'LB', 'CB', 'NB', 'NCB', 'DB', 'SS', 'FS', 'S',
+  'K', 'P', 'LS', 'HOLD', 'KR', 'PR'];
+const roleRank = (role: string): number => { const i = ROLE_ORDER.indexOf(role.toUpperCase()); return i < 0 ? ROLE_ORDER.length : i; };
+
+/**
+ * The 22 on the field for this play, by side: jersey number, name and position (Marlon, 2026-11-30). Public
+ * roster facts only (D1); a row picks that player for the path and assignment view, like the Player list.
+ */
+export function OnField({ record, name, selected, onPick }: { record: FilmPlayDataLike['record']; name: (personId: number) => string | null; selected: number | null; onPick: (slot: number) => void }) {
+  const offense = record.situation.offenseSide;
+  const kick = record.base.odk === 'K';
+  const sideLabel = (side: SideLike) => side === offense ? (kick ? 'Kicking side' : 'Offense') : (kick ? 'Receiving side' : 'Defense');
+  const bySide = [offense, (1 - offense) as SideLike].map((side) => ({
+    side, rows: record.slots.filter((x) => x.side === side).slice().sort((a, b) => roleRank(a.role) - roleRank(b.role) || a.jersey - b.jersey),
+  }));
+  const cell = { padding: '1px 6px 1px 0' } as const;
+  return (
+    <div data-on-field aria-label="Players on the field" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '6px 0' }}>
+      {bySide.map(({ side, rows }) => (
+        <table key={side} style={{ borderCollapse: 'collapse', fontSize: '0.85em' }}>
+          <caption style={{ textAlign: 'left', fontWeight: 700 }}>{sideLabel(side)}{record.viewerSide === side ? ' (us)' : ''}</caption>
+          <thead><tr><th style={cell}>#</th><th style={cell}>Name</th><th style={cell}>Pos</th></tr></thead>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.slot} data-on-field-row={x.slot} onClick={() => onPick(x.slot)} aria-selected={selected === x.slot}
+                style={{ cursor: 'pointer', background: selected === x.slot ? v('surface.raised') : undefined, color: selected === x.slot ? v('accent.default') : undefined }}>
+                <td style={{ ...cell, fontWeight: 700, textAlign: 'right' }}>{x.jersey}</td>
+                <td style={cell}>{name(x.personId) ?? '—'}</td>
+                <td style={cell}>{x.role}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
     </div>
   );
 }

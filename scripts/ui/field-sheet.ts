@@ -59,7 +59,7 @@ async function main(): Promise<void> {
     ['presnap', 'tight', 'markers', -1, 0], ['presnap', 'tight', 'ink', -1, 0],
     ['throw', 'tight', 'markers', 14, 0], ['throw', 'tight', 'ink', 14, 0],
     ['catch', 'wide', 'ink', 25, 0], ['tackle', 'wide', 'ink', 34, 0],
-    ['shotgun', 'wide', 'ink', 5, 1], ['wide-markers', 'wide', 'markers', 5, 1],
+    ['shotgun', 'wide', 'ink', 5, 1], ['all22', 'full', 'ink', 5, 0], ['wide-markers', 'wide', 'markers', 5, 1],
   ];
   {
     const z = await browser.newPage({ viewport: { width: 960, height: 600 }, deviceScaleFactor: 2 });

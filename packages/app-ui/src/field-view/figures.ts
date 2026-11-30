@@ -98,13 +98,13 @@ export interface FigureSpec {
   readonly number?: string;
 }
 
-/** Smallest number height worth painting on a figure, in pixels; below it the renderer labels above instead. */
+/** Smallest number height painted on a figure, in pixels: a small figure gets a number this tall, never a label above. */
 export const NUMBER_MIN_PX = 7;
 /** Number height as a share of the body unit. */
 const NUMBER_FRAC = 0.78;
 
-/** Whether a figure of body unit `u` pixels can carry its number on the jersey. */
-export function numberFits(u: number): boolean { return u * NUMBER_FRAC >= NUMBER_MIN_PX; }
+/** Ink figures always carry their number on the jersey (Marlon, 2026-11-30), at every zoom. */
+export function numberFits(_u: number): boolean { return true; }
 
 const TWO_PI = 2 * Math.PI;
 const SHADOW_ALPHA = 0.32;
@@ -284,7 +284,7 @@ export function drawFigure(ctx: Canvas2DLike, f: FigureSpec): void {
   // The number across the back of the shoulders, over everything and upright on screen so it reads at any
   // facing (the period's shoulder numbers were there for the overhead camera). An ink drop keeps it legible.
   if (f.number && numberFits(u)) {
-    const px = Math.round(u * NUMBER_FRAC);
+    const px = Math.max(NUMBER_MIN_PX, Math.round(u * NUMBER_FRAC));
     ctx.save();
     ctx.translate(-u * 0.3, 0);
     ctx.rotate(-(f.bodyRad + twist));
