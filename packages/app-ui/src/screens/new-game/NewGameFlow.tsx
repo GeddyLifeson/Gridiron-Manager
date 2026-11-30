@@ -30,16 +30,27 @@ const box: React.CSSProperties = { border: '1px solid var(--line)', borderRadius
 const row: React.CSSProperties = { display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', margin: '8px 0' };
 const STEPS: Step[] = ['coach', 'world', 'running', 'review', 'confirm'];
 
+/**
+ * Seconds left: the pace so far once a little of the run is done (2 percent, or 10 seconds in), else the
+ * estimate shown before the run less the time spent. Null when neither is known or the run is done.
+ */
+export function timeLeft(elapsedSeconds: number, fraction: number, estimateSeconds: number | null): number | null {
+  if (fraction >= 1) return null;
+  if (fraction > 0 && (fraction >= 0.02 || elapsedSeconds >= 10)) return (elapsedSeconds / fraction) * (1 - fraction);
+  return estimateSeconds === null ? null : Math.max(0, estimateSeconds - elapsedSeconds);
+}
+
 function Steps({ at }: { at: Step }) {
   return (
-    <ol aria-label={nt('title')} style={{ display: 'flex', gap: 16, listStyle: 'none', padding: 0, flexWrap: 'wrap' }}>
-      {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined} style={{ fontWeight: s === at ? 700 : 400, color: s === at ? 'var(--text)' : 'var(--muted)' }}>{i + 1}. {nt(`step.${s}`)}</li>)}
+    <ol aria-label={nt('title')} className="gm-steps">
+      {STEPS.map((s, i) => <li key={s} aria-current={s === at ? 'step' : undefined}><b aria-hidden="true">{i + 1}</b>{nt(`step.${s}`)}</li>)}
     </ol>
   );
 }
 
 export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, now = () => 0, benchmarkRatio = 1, initialSaveName = 'career-1' }: NewGameFlowProps): ReactNode {
   const [step, setStep] = useState<Step>('coach');
+  const [sandbox, setSandbox] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -68,6 +79,13 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   const [legendsTab, setLegendsTab] = useState<LegendsTab>('search');
   const [legends, setLegends] = useState<newgame.DraftLegendsData | null>(null);
   const runStarted = useRef(0);
+  // The clock ticks every second while the past plays, not only when a progress report lands.
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    if (step !== 'running') return;
+    const t = setInterval(() => setTick((n) => n + 1), 1000);
+    return () => clearInterval(t);
+  }, [step]);
 
   // Confirm
   const [options, setOptions] = useState<newgame.CoachOptions | null>(null);
@@ -95,6 +113,9 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
       : newgame.coachCards.fromPreset(presetId, coachSeed, firstTeamId, openOnly);
     return { ...base, level: way === 'origin' ? level : base.level, name: { first: first.trim() || base.name.first, last: last.trim() || base.name.last }, firstTeamId: firstTeamId ?? base.firstTeamId, openJobsOnly: openOnly };
   };
+
+  const elapsed = Math.max(0, (now() - runStarted.current) / 1000);
+  const left = timeLeft(elapsed, progress?.fraction ?? 0, est?.seconds ?? null);
 
   const play = async (n: number) => {
     setError(''); setStep('running'); setProgress(null); setReview(null); setLegends(null); setRerun(n);
@@ -138,7 +159,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
   const start = async () => {
     setError(''); setBusy(true);
     try {
-      const r = await client.start(coachChoices(), saveName);
+      const r = await client.start(coachChoices(), saveName, { sandbox });
       if (!r.ok) { setValidation((v) => (v ? { ...v, problems: r.problems, notices: r.notices } : v)); setBusy(false); return; }
       setBusy(false);
       onStart(r.start, r.world);
@@ -150,7 +171,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
 
   return (
     <section style={box} aria-label={nt('title')} data-testid="new-game">
-      <h2 style={{ fontSize: 17 }}>{nt('title')}</h2>
+      <h2>{nt('title')}</h2>
       <Steps at={step} />
 
       {step === 'coach' && (
@@ -182,7 +203,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
               </select></label>
             </div>
           )}
-          <button onClick={() => setStep('world')} disabled={!saveName}>{nt('coach.next')}</button>
+          <button className="gm-primary" onClick={() => setStep('world')} disabled={!saveName}>{nt('coach.next')}</button>
         </div>
       )}
 
@@ -207,7 +228,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
           {est && <p data-testid="ng-estimate">{nt('world.estimate', { time: duration(est.seconds) })}{est.provisional ? ` ${nt('world.estimate.provisional')}` : ''}</p>}
           <div style={row}>
             <button onClick={() => setStep('coach')}>{nt('world.back')}</button>
-            <button onClick={() => void play(0)} disabled={seed.length !== 16}>{nt('world.go')}</button>
+            <button className="gm-primary" onClick={() => void play(0)} disabled={seed.length !== 16}>{nt('world.go')}</button>
           </div>
         </div>
       )}
@@ -216,14 +237,24 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
         <div data-testid="ng-running" aria-live="polite">
           {progress ? (
             <>
-              <p>{progress.week >= 0 ? nt('run.week', { season: progress.seasonYear, week: progress.week + 1, done: progress.done, of: progress.of }) : nt('run.season', { season: progress.seasonYear, done: progress.done, of: progress.of })} {nt('run.games', { n: progress.gamesPlayed })}</p>
-              <progress max={progress.of} value={progress.done} style={{ width: '100%' }} />
+              <p data-testid="ng-run-where">{progress.week >= 0 ? nt('run.week', { season: progress.seasonYear, week: progress.week + 1, done: progress.done, of: progress.of }) : nt('run.season', { season: progress.seasonYear, done: progress.done, of: progress.of })}</p>
+              <progress data-testid="ng-run-bar" max={1} value={progress.fraction} style={{ width: '100%' }} aria-valuetext={`${Math.round(progress.fraction * 100)}%`} />
+              <p data-testid="ng-run-games">{nt('run.share', { pct: Math.floor(progress.fraction * 100) })}{progress.week >= 0 && progress.seasonGames > 0 ? ` ${nt('run.seasonGames', { n: progress.seasonGamesPlayed.toLocaleString(), of: progress.seasonGames.toLocaleString() })}` : ''}</p>
               {progress.seedStep > 0 && <p>{nt('run.retry')}</p>}
+              {progress.recent.length > 0 && (
+                <div data-testid="ng-run-recent">
+                  <p style={{ margin: '8px 0 2px' }}>{nt('run.recent')}</p>
+                  <ul style={{ margin: 0, paddingLeft: 20 }}>
+                    {progress.recent.map((g, i) => <li key={i}>{g.away} {g.awayPoints}, {g.home} {g.homePoints}{g.title ? ` (${nt('run.title')})` : ''}</li>)}
+                  </ul>
+                </div>
+              )}
+              {progress.leaders.length > 0 && <p data-testid="ng-run-leaders">{nt('run.leaders')}: {progress.leaders.map((l) => `${l.team} ${l.wins}-${l.losses}${l.ties ? `-${l.ties}` : ''} (${l.competition})`).join(', ')}</p>}
               {progress.champions.length > 0 && <p>{nt('run.champions')}: {progress.champions.map((c) => `${c.team} (${c.competition})`).join(', ')}</p>}
-              <p>{nt('run.teams', { n: progress.teamsActive })} · {nt('run.people', { n: progress.people })} · {nt('run.hall', { n: progress.hallMembers })}</p>
-              <p style={{ color: 'var(--muted)' }}>
-                {nt('run.elapsed', { time: duration((now() - runStarted.current) / 1000) })}
-                {progress.done > 0 && progress.done < progress.of ? ` · ${nt('run.left', { time: duration(((now() - runStarted.current) / 1000 / progress.done) * (progress.of - progress.done)) })}` : ''}
+              <p style={{ color: 'var(--muted)' }}>{nt('run.teams', { n: progress.teamsActive })} · {nt('run.people', { n: progress.people.toLocaleString() })} · {nt('run.hall', { n: progress.hallMembers })}</p>
+              <p data-testid="ng-run-time" style={{ color: 'var(--muted)' }}>
+                {nt('run.elapsed', { time: duration(elapsed) })}
+                {left !== null ? ` · ${nt('run.left', { time: duration(left) })}` : ''}
               </p>
             </>
           ) : <p>{nt('busy')}</p>}
@@ -269,7 +300,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
           <div style={row}>
             <button onClick={() => void play(rerun + 1)}>{nt('review.rerun')}</button>
             <button onClick={() => setStep('world')}>{nt('review.change')}</button>
-            <button onClick={() => void toConfirm()} disabled={busy}>{nt('review.keep')}</button>
+            <button className="gm-primary" onClick={() => void toConfirm()} disabled={busy}>{nt('review.keep')}</button>
           </div>
         </div>
       )}
@@ -286,6 +317,10 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
               <label><input type="checkbox" checked={openOnly} onChange={(e) => setOpenOnly(e.target.checked)} /> {nt('confirm.openOnly')}</label>
             </div>
           )}
+          <div style={row}>
+            <label><input type="checkbox" checked={sandbox} onChange={(e) => setSandbox(e.target.checked)} data-testid="ng-sandbox" /> {nt('confirm.sandbox')}</label>
+            <span style={{ color: 'var(--muted)' }}>{nt('confirm.sandbox.note')}</span>
+          </div>
           {validation && validation.notices.length > 0 && (
             <div><p>{nt('confirm.notices')}</p><ul>{validation.notices.map((n, i) => <li key={i}>{words(n.key)} {Object.values(n.params).join(' ')}</li>)}</ul></div>
           )}
@@ -294,7 +329,7 @@ export function NewGameFlow({ client, careerStartYear, randomSeedHex, onStart, n
           )}
           <div style={row}>
             <button onClick={() => setStep('review')}>{nt('confirm.back')}</button>
-            <button onClick={() => void start()} disabled={busy || !validation || validation.problems.length > 0} data-testid="ng-start">{nt('confirm.start', { year: careerStartYear })}</button>
+            <button className="gm-primary" onClick={() => void start()} disabled={busy || !validation || validation.problems.length > 0} data-testid="ng-start">{nt('confirm.start', { year: careerStartYear })}</button>
           </div>
         </div>
       )}

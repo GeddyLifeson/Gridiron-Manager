@@ -54,12 +54,12 @@
     "concussion": 0.1523
    },
    "factIds": [
-    "F-measured-rate-0506",
-    "F-measured-rate-0507",
-    "F-measured-rate-0514",
-    "F-measured-rate-0515",
     "F-measured-rate-0508",
-    "F-measured-rate-0510"
+    "F-measured-rate-0509",
+    "F-measured-rate-0516",
+    "F-measured-rate-0517",
+    "F-measured-rate-0510",
+    "F-measured-rate-0512"
    ]
   },
   "college": {
@@ -86,10 +86,10 @@
     "all_other": 0.186
    },
    "factIds": [
-    "F-measured-rate-0511",
-    "F-measured-rate-0512",
     "F-measured-rate-0513",
-    "F-measured-rate-0510"
+    "F-measured-rate-0514",
+    "F-measured-rate-0515",
+    "F-measured-rate-0512"
    ]
   }
  }

@@ -491,6 +491,38 @@ export function applyTransaction(state: LeagueRosters, tx: Transaction, rules: R
   return { ok: true, state: d, wire: ctx.wire, breakable: ctx.breakable };
 }
 
+/**
+ * Signs many free agents in one pass, club by club in the order given: the same checks and the same result as
+ * filing one `sign_free_agent` after another, but the league state is copied once instead of once per player (a
+ * college league holds about 14,000 players, and the one-at-a-time build froze the roster moves screen for
+ * minutes). A club stops at its first refused signing, as the one-at-a-time build did; the rest still sign.
+ */
+export function signFreeAgentsInBulk(state: LeagueRosters, signings: readonly { readonly clubId: number; readonly personIds: readonly number[] }[], rules: RosterRules): { state: LeagueRosters; refused: { clubId: number; refusal: Refusal }[] } {
+  const d = structuredClone(state) as Draft;
+  const refused: { clubId: number; refusal: Refusal }[] = [];
+  // Every player already on a club or on waivers; a signing adds to it (C5.7.1: only a free agent can be signed).
+  const taken = new Set<number>([...d.clubs.flatMap((c) => c.entries.map((e) => e.personId)), ...d.waivers.map((w) => w.personId)]);
+  for (const { clubId, personIds } of signings) {
+    for (const personId of personIds) {
+      const ctx = new Ctx(d, rules);
+      const club = ctx.club(clubId);
+      if (!club) { refused.push({ clubId, refusal: refuse('C5.7.1', 'unknown', `no club ${clubId}`, 'file for a club in the league') }); break; }
+      if (ctx.player(personId) === null || taken.has(personId)) {
+        refused.push({ clubId, refusal: refuse('C5.7.1', 'eligibility', `player ${personId} is not a free agent`, ctx.onWaivers(personId) ? 'file a waiver claim instead' : 'sign a free agent') });
+        break;
+      }
+      ctx.touch(club);
+      const seq = d.wireSeq;
+      club.entries.push(newEntry(personId, LIST.active, d.now.dayIndex));
+      ctx.post('signed', club.clubId, personId, { list: LIST.active });
+      const lim = ctx.limits(null);
+      if (lim) { club.entries.pop(); d.wireSeq = seq; refused.push({ clubId, refusal: lim }); break; }
+      taken.add(personId);
+    }
+  }
+  return { state: d, refused };
+}
+
 /** Waiver order in force (C5.5.1 rule 2): last season's order through the key's week, then standings. */
 export function waiverOrder(state: LeagueRosters, rules: RosterRules): readonly number[] {
   if (!rules.waivers) return [];

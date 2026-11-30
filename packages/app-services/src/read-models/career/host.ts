@@ -10,7 +10,7 @@ import { ObservedWorld, ReadModelRegistry, buildReadModel, observerFor } from '.
 import { applyNotebookAction, buildLedgerView, buildNotebook, exportNotebookText, type LedgerView, type NotebookAction, type NotebookFilter, type NotebookNamer, type NotebookView } from '../notebook/index.ts';
 import { careerSourcesOf, type TeamSeasonLine } from './live.ts';
 import { liveCareerTables } from './live-tables.ts';
-import { coachScreenInputs, ensureCoachState } from './coach-state.ts';
+import { answerSettlement, coachScreenInputs, ensureCoachState } from './coach-state.ts';
 import { CAREER_MODELS } from './spec.ts';
 import { careerSpecs } from './spec.ts';
 import type { AssignmentsView, CareerView, ContractView, FinanceView, JobMarketView, LifeView, RecordView } from './types.ts';
@@ -46,6 +46,8 @@ export interface CareerHost {
   notebookAct(a: NotebookAction, real?: string | null): { readonly ok: true } | { readonly ok: false; readonly key: string };
   /** The notebook as a text file (E11.4.1 rule 5); the shell saves it. */
   notebookText(): string;
+  /** His answer to an old employer's lump-sum offer (finance offer id `settlement:<jobId>`, E3.3.5). */
+  answerFinanceOffer(offerId: string, accept: boolean): { readonly ok: true } | { readonly ok: false; readonly key: string };
 }
 
 /** Save keys of the coach's own files, in the world's system state (plain data, saved with the world). */
@@ -163,5 +165,12 @@ export function careerHost(world: LiveWorld, opts: CareerHostOptions = {}): Care
       return { ok: true };
     },
     notebookText: () => { const b = get(); return b ? exportNotebookText(notebookOf(), b.names) : ''; },
+    answerFinanceOffer: (offerId, accept) => {
+      const m = /^settlement:(\d+)$/.exec(offerId);
+      if (personId === null || !m) return { ok: false, key: 'finance.no_offer' };
+      const r = answerSettlement(world, personId, Number(m[1]), accept);
+      if (r.ok) built = null;
+      return r;
+    },
   };
 }

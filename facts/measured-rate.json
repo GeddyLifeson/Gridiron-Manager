@@ -5389,15 +5389,38 @@
      "independenceGroup": "nflverse",
      "primary": false,
      "value": 0.0046
+    },
+    {
+     "citation": "NFL.com team stats, special teams punts, regular seasons 2022 to 2024 (nfl.com/stats/team-stats/special-teams/punts/<year>/reg/all, column P Blk); summed by the project",
+     "locator": "research/tuning/kick-blocks/nflcom/nflcom_blocks.py, nflcom_output.txt (project files): 30 blocked of 6,479 punts = 0.00463",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "nfl-com-stats",
+     "primary": false,
+     "value": 0.0046
+    },
+    {
+     "citation": "ESPN team season statistics (sports.core.api.espn.com, punting puntsBlocked and punts), regular seasons 2022 to 2024; summed by the project",
+     "locator": "research/tuning/kick-blocks/espn/espn_blocks.py, espn_nfl_output.txt (project files): 30 blocked of 6,483 punts = 0.00463",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "espn-stats",
+     "primary": false,
+     "value": 0.0046
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "1 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-29",
+     "status": "Verified",
+     "reason": "Thread Remeasure kick tables and light rush blocks: NFL.com team stats and ESPN team statistics give the same 0.0046 for 2022-2024 (2025: 9 of about 1,930, 0.0047)."
     }
    ]
   },
@@ -9060,17 +9083,41 @@
      "independenceGroup": "espn-cfb-schedules",
      "primary": false,
      "value": 2.5
+    },
+    {
+     "citation": "Benz, Bliss and Lopez, A comprehensive survey of the home advantage in American football, arXiv 2401.16392v2 (https://arxiv.org/abs/2401.16392)",
+     "locator": "Section 5.1 and Table 3: 2023 home advantage by league, team strength modelled (Bayesian)",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "benz-bliss-lopez-2024",
+     "primary": false,
+     "quote": "followed by FBS [2.39 (1.89, 2.88)]"
+    },
+    {
+     "citation": "Wharton Sports Analytics and Business Initiative, Who has the Biggest Home-Field Advantage? It's Not Who You Think, 2024-07-29 (https://wsb.wharton.upenn.edu/?p=9411)",
+     "locator": "FBS 2005-2023, home edge with team ability and venue estimated per season",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "wharton-wsb-2024",
+     "primary": false,
+     "quote": "we can estimate the average home field advantage is 2.8 points per game"
     }
    ],
-   "status": "1 of 3",
+   "status": "Verified",
    "usedBy": [],
    "statusHistory": [
     {
      "date": "2026-11-26",
      "status": "1 of 3",
      "reason": "First load of the calibration targets from the bible (WP-13). Sources are the ones the bible and the research files record; no outside page was re-opened in this load."
+    },
+    {
+     "date": "2026-11-30",
+     "status": "Verified",
+     "reason": "Computed from 3 independent source groups (project fit, Benz/Bliss/Lopez 2024, Wharton WSB 2024)."
     }
-   ]
+   ],
+   "notes": "Three independent strength-adjusted estimates, none from a betting market: our ESPN-schedule fit 2.5 (FBS v FBS 2022-2025); Benz, Bliss and Lopez 2.39 points for FBS in 2023 (95% interval 1.89 to 2.88, which holds 2.5), with FBS showing the largest decline of any league (about -0.1 points a year); Wharton WSB 2.8 points per game as the 2005-2023 average (0.11 points per drive times 12.5 drives), which sits above 2.5 as expected for an older span given that decline. The two outside values are not typed as source values because they are for other spans; they agree with 2.5 within their own uncertainty. Not counted: Brian Fremeau (bcftoys) 2023 raw FBS v FBS margin +4.1, which is not strength-adjusted; Neil Paine's roughly 3 points for conference games (raw)."
   },
   {
    "id": "F-measured-rate-0296",
@@ -11835,6 +11882,82 @@
   },
   {
    "id": "F-measured-rate-0506",
+   "level": "college",
+   "domain": "measured-rate",
+   "statement": "Punts blocked, FBS teams' punts: 0.0107 (college, 2023-2025).",
+   "value": 0.0107,
+   "unit": "share",
+   "validFor": "2023-2025",
+   "sources": [
+    {
+     "citation": "NCAA.com official FBS team statistics, Blocked Punts Allowed (ncaa.com/stats/football/fbs/<year>/team/791), seasons 2023 to 2025, all games; summed by the project",
+     "locator": "research/tuning/kick-blocks/college/ncaa_scrape.py, n791_2023.tsv to n791_2025.tsv (project files): 222 blocked of 20,786 punts (2023 74/7,040, 2024 71/6,888, 2025 77/6,858)",
+     "dateRead": "2026-11-29",
+     "howRead": "dataset computed",
+     "independenceGroup": "ncaa-stats",
+     "primary": false,
+     "value": 0.0107
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Cross-checks that do not match the scope, so no value is attached: cfbfastR legacy ESPN play-by-play 2017-2021, every punt in the feed, 290 of 33,470 = 0.0087 (cfb_blocks.py; 2021 alone 0.0118 against NCAA 2021 0.0139, the feed misses some games); NCAA 2026 to late November 57 of 6,656 = 0.0086; ESPN team statistics 2022-2024 give 0.0063 but their block fields are incomplete (2025 all zero, field goals blocked about 0), so not used. Gallo (Bless your chart 154, 2025-09-19): 579 blocked punts in FBS-v-FBS games since 2016 from collegefootballdata.com, about 63 a season, in line with NCAA's 71-77 a season that include FCS opponents.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "Thread Remeasure kick tables and light rush blocks: NCAA official team stats; other collections cover other seasons or have gaps (see notes)."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0507",
+   "level": "pro",
+   "domain": "measured-rate",
+   "statement": "Running back draws as a share of all rushing plays: 0.0304 (pro, 2022).",
+   "value": 0.0304,
+   "unit": "share",
+   "validFor": "2022",
+   "sources": [
+    {
+     "citation": "PFF, Jonathon Macri, 'Fantasy Football: Finding an edge in offensive run concepts' (2023-05), https://www.pff.com/news/fantasy-football-finding-an-edge-in-offensive-run-concepts-2023",
+     "locator": "'Only 923 draw plays have been run in the regular season since 2020 and the league average in 2022 was just 3.04% of rushing plays.'",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "pff-charting",
+     "primary": false,
+     "value": 0.0304
+    },
+    {
+     "citation": "Sports Info Solutions, Mark Simon, 'Back to the Drawing Board: How Effective Are RB & QB Draws?' (Sharp Football Analysis, 2019-09), https://www.sharpfootballanalysis.com/analysis/rb-qb-draws/",
+     "locator": "Table: 2016 571 draws 4.50% of runs, 2017 420 3.20%, 2018 300 2.40%; 'Draws represent only about 3.3% of all runs since the start of 2016.' Other seasons, so no value attached.",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis-charting",
+     "primary": false
+    },
+    {
+     "citation": "Dan Pizzuta, 'Why the Draw Play Can Be Play-Action for the Run Game' (Sharp Football Analysis, 2019-08), https://www.sharpfootballanalysis.com/analysis/why-the-draw-play-can-be-play-action-for-the-run-game/",
+     "locator": "'running back draws only accounted for about 2.2 percent of all rushing attempts in 2018'. Data provider not named; grouped with SIS (same outlet, same season) so it is not counted as independent. Other season, so no value attached.",
+     "dateRead": "2026-11-30",
+     "howRead": "secondary summary",
+     "independenceGroup": "sis-charting",
+     "primary": false
+    }
+   ],
+   "status": "2 of 3",
+   "usedBy": [],
+   "notes": "Two independent charting services (PFF, SIS) agree draws are 2-5% of NFL rushes; the share fell from 4.5% (2016) to 2.2-2.4% (2018) and was back to 3.04% in 2022 (PFF says use rose after 2019). Quarterback draws are a further 0.64% of runs (SIS 2016-18), not modelled as draws. No college source found: the college chart uses the pro share (Assumption). The PFF 2025 run-concept piece gives no draw share.",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "2 of 3",
+     "reason": "Thread Fix rivalries, draw calls and vet contract lengths: PFF 2022 and SIS 2016-18 charting; a third independent charting source not found."
+    }
+   ]
+  },
+  {
+   "id": "F-measured-rate-0508",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Musculoskeletal injuries causing at least one missed game: 4,378 in 1,275 NFL games (regular and postseason), 2017-2021; 1.72 per team game (derived from the counts; the paper's printed per-1000 rate disagrees with its own counts).",
@@ -11863,7 +11986,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0507",
+   "id": "F-measured-rate-0509",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Game concussions per NFL regular-season game (both teams): 0.617 (790 over 1,280 games, 2015-2019); 0.658 (all game types, 2010-2013); 0.55 (149 over 271, 2022).",
@@ -11910,7 +12033,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0508",
+   "id": "F-measured-rate-0510",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Share of NFL injury-report listings by body region, 2012-2014: knee 17.8%, ankle 12.4%, hamstring 8.7%, shoulder 8.4%, head/concussion 7.0%, lower extremity 61.9% (n=4,284).",
@@ -11939,7 +12062,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0509",
+   "id": "F-measured-rate-0511",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Within NFL time-loss lower-extremity injuries, 2015-2018: knee 29.3%, ankle 22.4%, thigh 17.2%, foot 9.1%.",
@@ -11968,7 +12091,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0510",
+   "id": "F-measured-rate-0512",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Share of NFL injury-report listings by position group, 2012-2014: DB 21.7%, LB 14.8%, OL 14.8%, DL 14.6%, WR 13.9%, RB 10.1%, TE 6.3%, QB 2.8%, K/P 1.1%.",
@@ -11997,7 +12120,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0511",
+   "id": "F-measured-rate-0513",
    "level": "college",
    "domain": "measured-rate",
    "statement": "College football competition time-loss injuries (1+ day): 36.94 per 1,000 athlete-exposures, 7,020 injuries over 190,027 game AEs from about 60 programs a year, 2004-2009: about 23.4 per team-season (derived). Other NCAA ISP papers: 35.90 (1988-2004), 40.23 (2005-06), 32.11 (2004-14).",
@@ -12026,7 +12149,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0512",
+   "id": "F-measured-rate-0514",
    "level": "college",
    "domain": "measured-rate",
    "statement": "Share of college football competition injuries by time lost: 1-6 days 43.2%, 7-21 days 34.2%, 22+ days 20.9% (2004-2009); 44.1 / 34.2 / 21.8% (2004-2014).",
@@ -12064,7 +12187,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0513",
+   "id": "F-measured-rate-0515",
    "level": "college",
    "domain": "measured-rate",
    "statement": "Share of college football competition injuries by body site: knee about 20%, ankle 17%, shoulder/clavicle 13%, head/face 9-10%, hip/thigh/upper leg 8-11%, hand/wrist 6%, trunk 6%.",
@@ -12102,7 +12225,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0514",
+   "id": "F-measured-rate-0516",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "NFL injuries costing at least one game, all regions, per team game: 2.03 (1.72 missed-game musculoskeletal injuries, Angileri 2023 counts, plus 0.31 game concussions, Mack 2021). Cross-check: Out/Doubtful episodes plus IR starts including week-1 IR, 2021-2024, from the nflverse reports: 1.97 to 2.11 per team game (mean 2.04). The injury report alone (Out/Doubtful) gives 1.27 to 1.36.",
@@ -12140,7 +12263,7 @@
    ]
   },
   {
-   "id": "F-measured-rate-0515",
+   "id": "F-measured-rate-0517",
    "level": "pro",
    "domain": "measured-rate",
    "statement": "Shares of NFL Out/Doubtful episodes, regular season 2015-2024 (n = 6,687): by region knee 16.8%, ankle 14.3%, hamstring 12.7%, concussion 12.0%, shoulder 6.4%, hip/groin 6.4%, foot 5.2%, calf 3.9%, hand/wrist 2.9%, thigh/quad 2.9%, back 2.6%, ribs/chest 3.2%, neck 2.3%, elbow 1.2%, illness and non-injury 3.9%; by position DB 23.7%, OL 16.9%, LB 14.3%, WR 13.0%, DL 13.0%, RB 8.6%, TE 6.9%, QB 2.6%, K/P 1.0%. Same public-report lineage as Lawrence 2015, whose knee, ankle and position shares agree within about 2 points.",

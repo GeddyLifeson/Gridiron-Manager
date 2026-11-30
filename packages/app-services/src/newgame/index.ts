@@ -2,11 +2,11 @@
 // with progress, the review in the legends browser, rerun with a fresh seed, then the career start.
 export { appWorldContent, type AppWorldContent } from './content.ts';
 export { bindDraft, draftSetup, type DraftSetupInput, type DraftParts, type BindingOptions } from './binding.ts';
-export { FALLBACK_BAKED, MEASURED_SECONDS_PER_SEASON_SMALL, bakedFingerprint, type BakedHistory, type LeagueShape } from './baked.ts';
+export { FALLBACK_BAKED, MEASURED_SECONDS_PER_SEASON_SMALL, MEASURED_SECONDS_PER_SEASON_STANDARD, bakedFingerprint, type BakedHistory, type LeagueShape } from './baked.ts';
 export {
-  GAME_VERSION, RULE_SET_OF_LEVEL, historyChoices, worldChoiceProblems, estimate, runDraft, reviewOf, creationWorld, coachRules, validateCoach, startCareer, rebuildMismatch, entrySeatTeamId,
-  type HistoryChoice, type WorldChoice, type Estimate, type Progress, type Draft, type DraftReview, type ReviewTeam, type ReviewSeason, type ReviewCoach,
-  type ReviewHall, type CareerStart, type CareerRecipe, type StartResult, type CreationChoices, type CreationValidation, coachCards,
+  GAME_VERSION, RULE_SET_OF_LEVEL, HISTORY_RESOLVER, historyChoices, worldChoiceProblems, estimate, runDraft, reviewOf, creationWorld, coachRules, validateCoach, startCareer, isSandboxWorld, SANDBOX_WORLD_KEY, rebuildMismatch, entrySeatTeamId,
+  type HistoryChoice, type WorldChoice, type Estimate, type Progress, type RecentGame, type Draft, type DraftReview, type ReviewTeam, type ReviewSeason, type ReviewCoach,
+  type ReviewHall, type CareerStart, type CareerRecipe, type StartResult, type StartOptions, type CreationChoices, type CreationValidation, coachCards,
 } from './session.ts';
 export { draftLegends, draftSearchIndex, type DraftLegendsData, type DraftLegendsQuery, type DraftLink } from './legends.ts';
 export {
@@ -14,3 +14,4 @@ export {
   type CoachOptions, type HandlerOptions, type Request, type Message, type StartReply, type WorkerLike, type StartOutcome, type StartedWorld, type NewGameClient,
 } from './client.ts';
 export { WORLD_EVENT_TYPES, worldLogInput } from './event-types.ts';
+export { startPastPool, serveHelper, canPool, createPastRunner, type PastPool, type PastJob, type PastResult, type HelperWorker } from './parallel.ts';

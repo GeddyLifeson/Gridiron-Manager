@@ -14,8 +14,17 @@ export interface BakedHistory {
   shapeAt(seasonsBack: number): LeagueShape | null;
 }
 
-/** Measured on the container, one core, small world (this PR's probe): one history season of real games and steps. */
-export const MEASURED_SECONDS_PER_SEASON_SMALL = 126;
+/**
+ * Measured on the container, one core, small world: one history season of real games and steps on the reference
+ * resolver (history seasons use it, ruling 2026-11-29), setup included. 2026-11-30: 55.6 s and 58.5 s, seed
+ * 00000000000a11ce, 1,117 games (scripts/history-season-probe.ts). The tick engine took about 0.4 s a game (~450 s).
+ * Later 2026-11-30 the living world joined the past (health, statistics, needs, memory, news...): side-by-side runs
+ * of the same seed put the first season at 1.38x and later seasons at about 1.33x the old binding, so both
+ * constants are the old measurements times 1.38 (estimates; a later season also runs the full offseason cycle).
+ */
+export const MEASURED_SECONDS_PER_SEASON_SMALL = 79;
+/** The same probe on a standard world (298 teams, 1,832 games): 98.4 s and 99.3 s. Full measured the same today. */
+export const MEASURED_SECONDS_PER_SEASON_STANDARD = 137;
 
 /**
  * The estimate before the bake lands: the X10.3.3 formula with this build's measured season time, scaled
@@ -23,8 +32,8 @@ export const MEASURED_SECONDS_PER_SEASON_SMALL = 126;
  */
 export const FALLBACK_BAKED: BakedHistory = Object.freeze({
   provisional: true,
-  estimateHistorySeconds: ({ seasons, benchmarkRatio }: { seasons: number; size: generation.SizePreset; benchmarkRatio: number }) =>
-    loop.scaledEstimate(loop.historySeconds({ seasons, gamesPerSeason: 0, gameMs: 0, seasonMs: MEASURED_SECONDS_PER_SEASON_SMALL * 1000 }), benchmarkRatio, 1),
+  estimateHistorySeconds: ({ seasons, size, benchmarkRatio }: { seasons: number; size: generation.SizePreset; benchmarkRatio: number }) =>
+    loop.scaledEstimate(loop.historySeconds({ seasons, gamesPerSeason: 0, gameMs: 0, seasonMs: (size === 'small' ? MEASURED_SECONDS_PER_SEASON_SMALL : MEASURED_SECONDS_PER_SEASON_STANDARD) * 1000 }), benchmarkRatio, 1),
   shapeAt: () => null,
 });
 

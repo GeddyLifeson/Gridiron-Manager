@@ -1,6 +1,7 @@
 {
   "$comment": "Interview screens (coach.interview, people.hiring; S6.4.1, E2.4.3, O4, O7). View questions have no right answer (Marlon 2026-11-26 14:26); the graded work is graded on correctness by the job's own tools (14:52).",
   "strings": {
+    "iv.none": "No interview on your calendar. When a school or club asks you in, the interview room opens here.",
     "iv.title": "Interview: {title}, {team}",
     "iv.date": "{date}",
     "iv.panel": "Across the table",
@@ -16,6 +17,13 @@
     "iv.task.done": "Graded: {grade}",
     "iv.progress": "{done} of {total} answered",
     "iv.submit": "Finish the interview",
+    "iv.staff": "Your staff plan",
+    "iv.staff.note": "Name the coaches you would bring, highest chair first. The panel checks: a name who would not truly come counts against you.",
+    "iv.staff.none": "nobody named",
+    "iv.staff.free": "out of work",
+    "iv.staff.choice": "{name} ({where}, worked together {tie}/100)",
+    "iv.staff.noChairs": "This staff has no chairs a new head coach brings colleagues to.",
+    "iv.staff.noChoices": "You have not worked with any coach who could follow you.",
     "iv.stage.open": "In the room.",
     "iv.stage.submitted": "Done. They will be in touch.",
     "iv.stage.offered": "They offered you the job.",

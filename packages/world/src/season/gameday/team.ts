@@ -8,6 +8,7 @@ import type { PersonRecord, SimPlayer, SimTeam, Side } from '@gm/schema';
 import { ATTRIBUTE_IDS } from '@gm/schema';
 import type { LiveWorld } from '../../loop/types.ts';
 import { fillUnit, unitPlans, type Candidate } from './lineup.ts';
+import { clubLoadOf } from '../../health/club-load.ts';
 
 /** B2.3.1 position bands a coach hands numbers from (pro numbering since 2021; ASSUMPTION for the band order). */
 export const JERSEY_BANDS: Readonly<Record<string, readonly (readonly [number, number])[]>> = {
@@ -22,18 +23,33 @@ export const JERSEY_BANDS: Readonly<Record<string, readonly (readonly [number, n
 function bandsOf(position: string): readonly (readonly [number, number])[] { return JERSEY_BANDS[position] ?? [[1, 99]]; }
 const inBands = (n: number, bands: readonly (readonly [number, number])[]): boolean => bands.some(([a, b]) => n >= a && n <= b);
 
-/** Numbers for the dressed players: the last number worn when it fits the position band and is free, else the first free one in the bands. */
-export function assignJerseys(people: readonly { id: number; position: string; lastJersey: number | null }[]): Map<number, number> {
+/**
+ * Positions that must wear a number from 1 to 19 to stand where the play puts them: the passer, and the kicker and
+ * punter in the scrimmage-kick backfield, where the engine checks eligible numbers (B4.2.1 item 4). With
+ * `scarceFirst` they draw numbers before anyone else; otherwise a big roster (the seat's whole depth chart) gave
+ * 1-19 to receivers and backs first and the kicker 91, an illegal formation on every field goal and try.
+ */
+const SCARCE: readonly string[] = ['QB', 'K', 'P'];
+
+/**
+ * Numbers for the dressed players: the last number worn when it fits the position band and is free, else the first
+ * free one in the bands. `scarceFirst`: quarterbacks, kickers and punters are numbered first (see SCARCE).
+ */
+export function assignJerseys(people: readonly { id: number; position: string; lastJersey: number | null }[], o: { readonly scarceFirst?: boolean } = {}): Map<number, number> {
   const taken = new Set<number>();
   const out = new Map<number, number>();
-  const sorted = [...people].sort((a, b) => a.id - b.id);
+  const rank = (p: { position: string }) => (o.scarceFirst && SCARCE.includes(p.position) ? 0 : 1);
+  const sorted = [...people].sort((a, b) => rank(a) - rank(b) || a.id - b.id);
+  // A scarce position keeps his own number only inside 1-19, and looks there first.
+  const bandsFor = (p: { position: string }) => (rank(p) === 0 ? [[1, 19] as const, ...bandsOf(p.position)] : bandsOf(p.position));
   for (const p of sorted) {
-    if (p.lastJersey !== null && inBands(p.lastJersey, bandsOf(p.position)) && !taken.has(p.lastJersey)) { taken.add(p.lastJersey); out.set(p.id, p.lastJersey); }
+    const keep = rank(p) === 0 ? [[1, 19] as const] : bandsOf(p.position);
+    if (p.lastJersey !== null && inBands(p.lastJersey, keep) && !taken.has(p.lastJersey)) { taken.add(p.lastJersey); out.set(p.id, p.lastJersey); }
   }
   for (const p of sorted) {
     if (out.has(p.id)) continue;
     let n = -1;
-    for (const [a, b] of bandsOf(p.position)) { for (let k = a; k <= b && n < 0; k++) if (!taken.has(k)) n = k; if (n >= 0) break; }
+    for (const [a, b] of bandsFor(p)) { for (let k = a; k <= b && n < 0; k++) if (!taken.has(k)) n = k; if (n >= 0) break; }
     if (n < 0) for (let k = 0; k <= 99 && n < 0; k++) if (!taken.has(k)) n = k;
     taken.add(n); out.set(p.id, n);
   }
@@ -74,7 +90,8 @@ export function worldTeam(world: LiveWorld, teamId: number, side: Side, o: World
   const dressed = people.filter((p) => dressedIds.has(p.id)).sort((a, b) => a.id - b.id);
   const jerseys = assignJerseys(dressed.map((p) => ({ id: p.id, position: p.playing!.position, lastJersey: p.playing!.lastJersey })));
   const players: SimPlayer[] = dressed.map((p) => simPlayerOf(p, season, jerseys.get(p.id)!));
-  return { teamId: side + 1, side, players, depth, teamDiscipline: { defCoverage: 1, postPlay: 1 } };
+  // Club injury load (health/club-load.ts): the club's persistent multiplier on every in-game injury hazard.
+  return { teamId: side + 1, side, players, depth, teamDiscipline: { defCoverage: 1, postPlay: 1 }, injuryLoad: clubLoadOf(world, teamId) };
 }
 
 /** One person as the engine reads him at kickoff: fresh for the day, carrying his long-term load (D10.1.1). */

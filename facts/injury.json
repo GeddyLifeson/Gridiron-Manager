@@ -1289,6 +1289,159 @@
      "reason": "First load by G-10 from sources read this session."
     }
    ]
+  },
+  {
+   "id": "F-injury-0042",
+   "level": "pro",
+   "domain": "medical",
+   "statement": "NFL players after suture-button fixation of an isolated syndesmotic injury: mean 189.6 days (SD 123.2) from surgery to first game (n = 14 NFL; 7 NCAA players averaged 39.0 days; all 21 averaged 139.4 days).",
+   "value": 189.6,
+   "unit": "days",
+   "validFor": "2017-2023",
+   "sources": [
+    {
+     "citation": "Ziedas A et al., Arthroscopy, Sports Medicine, and Rehabilitation 2025;7(6):101220, doi 10.1016/j.asmr.2025.101220, PMID 41541541 (PubMed abstract)",
+     "locator": "Results: NCAA players returned 39.0 +/- 20.4 days vs NFL 189.6 +/- 123.2 days, P = .005",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "ziedas-2025-nfl-ncaa-suture-button",
+     "primary": false,
+     "quote": "NCAA players were able to RTS significantly earlier than NFL players (39.0 ± 20.4 days vs 189.6 ± 123.2 days",
+     "value": 189.6
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Return = first game played, so surgeries in the off-season include the wait for the next season; public-record data, not a clinical follow-up. Operative time to return for a syndesmotic (high ankle) injury. Three studies read on 2026-11-29 do not agree (50.3 d elite multi-sport meta-analysis, F-injury-0043; 103 d professional soccer, F-injury-0044; 189.6 d NFL, F-injury-0042), because populations differ and a first-game endpoint includes off-season surgeries. They are kept as separate rows, not merged, so no row shows a false agreement. See research/surgery-timing-2026-11-29.md.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load from the PubMed abstract read 2026-11-29 (abstract only, full text not read)."
+    }
+   ]
+  },
+  {
+   "id": "F-injury-0043",
+   "level": "both",
+   "domain": "medical",
+   "statement": "Elite (collegiate or professional) athletes after surgical treatment of ankle syndesmosis injury: mean 50.3 days (SD 13) to return to sport (n = 171; 96% suture button; about 7 weeks).",
+   "value": 50.3,
+   "unit": "days",
+   "validFor": "systematic review through 2022",
+   "sources": [
+    {
+     "citation": "Bolia IK et al., Clin J Sport Med 2023;33(1):90-96, doi 10.1097/JSM.0000000000001019, PMID 36599363 (PubMed abstract)",
+     "locator": "Main results: operative group 171 athletes, mean 50.3 +/- 13 (range 41-137) days",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "bolia-2023-elite-meta-analysis",
+     "primary": false,
+     "quote": "A total of 171 athletes (171 of 440%, 100%) athletes returned at a mean time of 50.3 ± 13 (range, 41-137) days.",
+     "value": 50.3
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "Several sports, not football only; pooled studies may overlap football samples. Operative time to return for a syndesmotic (high ankle) injury. Three studies read on 2026-11-29 do not agree (50.3 d elite multi-sport meta-analysis, F-injury-0043; 103 d professional soccer, F-injury-0044; 189.6 d NFL, F-injury-0042), because populations differ and a first-game endpoint includes off-season surgeries. They are kept as separate rows, not merged, so no row shows a false agreement. See research/surgery-timing-2026-11-29.md.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load from the PubMed abstract read 2026-11-29 (abstract only, full text not read)."
+    }
+   ]
+  },
+  {
+   "id": "F-injury-0044",
+   "level": "both",
+   "domain": "medical",
+   "statement": "Professional (association) football players after surgical stabilisation of an isolated unstable syndesmosis injury, West Point grade IIB or III: first official match on average 103 days (SD 28) after surgery (n = 110); team training at 72 days.",
+   "value": 103,
+   "unit": "days",
+   "validFor": "2012-2017",
+   "sources": [
+    {
+     "citation": "D'Hooghe P et al., Br J Sports Med 2020;54(19):1168-1173, doi 10.1136/bjsports-2018-100298, PMID 31473593 (PubMed abstract)",
+     "locator": "Results: first official match 103 +/- 28 days postoperatively; team training 72 +/- 28 days",
+     "dateRead": "2026-11-29",
+     "howRead": "secondary summary",
+     "independenceGroup": "dhooghe-2020-aspetar-soccer",
+     "primary": false,
+     "quote": "The first official match was played on average 103±28 days postoperatively.",
+     "value": 103
+    }
+   ],
+   "status": "1 of 3",
+   "usedBy": [],
+   "notes": "This is soccer (Aspetar, Qatar), not American football; kept as a physiological cross-check only. Operative time to return for a syndesmotic (high ankle) injury. Three studies read on 2026-11-29 do not agree (50.3 d elite multi-sport meta-analysis, F-injury-0043; 103 d professional soccer, F-injury-0044; 189.6 d NFL, F-injury-0042), because populations differ and a first-game endpoint includes off-season surgeries. They are kept as separate rows, not merged, so no row shows a false agreement. See research/surgery-timing-2026-11-29.md.",
+   "statusHistory": [
+    {
+     "date": "2026-11-29",
+     "status": "1 of 3",
+     "reason": "First load from the PubMed abstract read 2026-11-29 (abstract only, full text not read)."
+    }
+   ]
+  },
+  {
+   "id": "F-injury-0045",
+   "level": "pro",
+   "domain": "medical",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "statement": "Per-snap ankle injury hazard changes with age by exp(-0.0683 x (age - 26)): slope -0.0683 per year (se 0.017, z -4.01, n 427 injuries), NFL 2016-2024, fitted by the project.",
+   "value": -0.0683,
+   "unit": "1/yr (log hazard per year of age)",
+   "sources": [
+    {
+     "citation": "nflverse injury reports and snap counts 2016-2024, fitted by the project (scripts/research/nflverse-age-per-snap.py; out file nflverse-age-per-snap.2016-2024.out.json)",
+     "locator": "ageSlope.ankle; out-of-sample check on 2016-2020",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-injury-reports",
+     "primary": false,
+     "value": -0.0683
+    }
+   ],
+   "status": "1 of 3",
+   "notes": "Engine key injury.ageSlope.ankle (packages/engine-core/src/fouls-injuries/params.ts, status assumption). Disagrees in direction: Binney, Epidemiology and Prediction of Injuries in the NFL, Emory PhD dissertation 2018 (https://etd.library.emory.edu/concern/etds/zw12z530q), Aim 1, 2007-2015, rates per 1,000 game and practice exposures, finds ankle sprain rates rose with player age, and checked survivor bias by excluding QBs and specialists and by closed cohorts. Binney uses Football Outsiders' database built from the same NFL injury reports, so it is not an independent group even where it agrees. Per-snap and per-exposure rates can differ (older starters play more snaps per game), but the sign conflict is open. Binney 2018 finds ankle rates rose with age. No published per-snap or per-exposure age fit by body part for the NFL was found (Consensus, OpenAlex, web; Delahunt and Remus 2019 is general population). FLAGGED: keep searching. Because the sign is in conflict, the engine key is set to 0 from 2026-11-30 (fitted value kept here and in the params note) until a second independent lineage agrees on a direction.",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
+    }
+   ]
+  },
+  {
+   "id": "F-injury-0046",
+   "level": "pro",
+   "domain": "medical",
+   "validFor": "2016-2024",
+   "usedBy": [],
+   "statement": "Per-snap concussion injury hazard changes with age by exp(-0.0388 x (age - 26)): slope -0.0388 per year (se 0.017, z -2.29, n 406 injuries), NFL 2016-2024, fitted by the project.",
+   "value": -0.0388,
+   "unit": "1/yr (log hazard per year of age)",
+   "sources": [
+    {
+     "citation": "nflverse injury reports and snap counts 2016-2024, fitted by the project (scripts/research/nflverse-age-per-snap.py; out file nflverse-age-per-snap.2016-2024.out.json)",
+     "locator": "ageSlope.concussion; out-of-sample check on 2016-2020",
+     "dateRead": "2026-11-30",
+     "howRead": "dataset computed",
+     "independenceGroup": "nflverse-injury-reports",
+     "primary": false,
+     "value": -0.0388
+    }
+   ],
+   "status": "1 of 3",
+   "notes": "Engine key injury.ageSlope.concussion (packages/engine-core/src/fouls-injuries/params.ts, status assumption). Disagrees in direction: Binney, Epidemiology and Prediction of Injuries in the NFL, Emory PhD dissertation 2018 (https://etd.library.emory.edu/concern/etds/zw12z530q), Aim 1, 2007-2015, rates per 1,000 game and practice exposures, finds ankle sprain rates rose with player age, and checked survivor bias by excluding QBs and specialists and by closed cohorts. Binney uses Football Outsiders' database built from the same NFL injury reports, so it is not an independent group even where it agrees. Per-snap and per-exposure rates can differ (older starters play more snaps per game), but the sign conflict is open. Binney 2018 finds no association between age and concussion rate (contact injuries), so a negative slope is not supported either. No published per-snap or per-exposure age fit by body part for the NFL was found (Consensus, OpenAlex, web; Delahunt and Remus 2019 is general population). FLAGGED: keep searching. Because the sign is in conflict, the engine key is set to 0 from 2026-11-30 (fitted value kept here and in the params note) until a second independent lineage agrees on a direction.",
+   "statusHistory": [
+    {
+     "date": "2026-11-30",
+     "status": "1 of 3",
+     "reason": "Computed from 1 independent source group."
+    }
+   ]
   }
  ]
 }

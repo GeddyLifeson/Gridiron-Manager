@@ -289,3 +289,12 @@ describe('parameters', () => {
     }
   });
 });
+
+describe('qualifying offers after the sourced table (CBA Art. 9 s.2(b)(iv))', () => {
+  it('a later year takes the last table, raised by the cap increase', () => {
+    const later = marketRules(RS, 2029, (y) => (y === 2026 ? 1.25 : 1));
+    expect(later.tenders!.first_round).toBe(Math.round(MR.tenders!.first_round * 1.25));
+    expect(later.tenders!.rofr).toBe(Math.round(MR.tenders!.rofr * 1.25));
+    expect(marketRules(RS, 2029).tenders).toEqual(MR.tenders);
+  });
+});

@@ -112,14 +112,10 @@ export function leagueRostersFromWorld(world: LiveWorld, competitionId: number, 
   const facts = roster.applyEvent(state, { type: 'set_player_facts', facts: ids.map((id) => playerFactsOf(world, id)) }, r);
   if (!facts.ok) throw new Error(`league rosters: player facts refused: ${facts.message}`);
   state = facts.state;
-  const over: { clubId: number; rule: string; message: string }[] = [];
-  for (const clubId of clubIds) {
-    for (const personId of world.rosters.get(clubId) ?? []) {
-      const t = roster.applyTransaction(state, { type: 'sign_free_agent', clubId, personId }, r);
-      if (t.ok) state = t.state;
-      else { over.push({ clubId, rule: t.rule, message: t.message }); break; }
-    }
-  }
+  // One pass over every club's players (the state is copied once, not once per player: a college league is ~14,000).
+  const signed = roster.signFreeAgentsInBulk(state, clubIds.map((clubId) => ({ clubId, personIds: world.rosters.get(clubId) ?? [] })), r);
+  state = signed.state;
+  const over: { clubId: number; rule: string; message: string }[] = signed.refused.map((x) => ({ clubId: x.clubId, rule: x.refusal.rule, message: x.refusal.message }));
   if (world.week > 0 && over.length === 0) {
     const now = worldInstant(world);
     const deadline = roster.applyEvent(state, { type: 'roster_deadline', claimDeadline: { dayIndex: now.dayIndex, hour: now.hour + 1 } }, r);

@@ -3,7 +3,7 @@
 // and writes the result to the command log (P5). Plain data only, so a save replays them (Q1.3.1).
 
 export type PregameCommand =
-  | { readonly type: 'pregame.do_task'; readonly task: string; readonly costMin?: number } // doTask
+  | { readonly type: 'pregame.do_task'; readonly task: string; readonly costMin?: number; readonly theme?: string } // doTask (theme: the talk task's I1.6.1 theme)
   | { readonly type: 'pregame.delegate'; readonly task: string; readonly staffId: string } // delegate
   | { readonly type: 'pregame.advance' } // advanceToNextDeadline
   | { readonly type: 'pregame.run_to_kickoff' }; // runToKickoff

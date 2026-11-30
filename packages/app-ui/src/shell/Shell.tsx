@@ -12,6 +12,7 @@ import { alertLine, officeMarked, type Alert } from './alerts.ts';
 import { availability } from './phase.ts';
 import { t } from './text.ts';
 import { tokenVariables, v, type ThemeId, type ColourVisionId } from '../tokens/index.ts';
+import { APP_CSS, mix, stripe } from '../theme/appCss.ts';
 import { SoundStageCaptions, placeFromNav, settingsGetter, unlockOnFirstInput, type SoundStage } from '../audio/stage/index.ts';
 
 /** O1.5.1: the minimum supported window. */
@@ -77,6 +78,10 @@ export interface ShellProps {
   paletteItems?: readonly PaletteItem[];
   permissions?: Record<string, PermissionState>;
   sidePanel?: ReactNode;
+  /** The side panel starts hidden (O1.5.1: the user's panel choice survives a restart; the host keeps it). */
+  sideHidden?: boolean;
+  /** Called when the user hides or shows the side panel, so the host can keep the choice. */
+  onSideHiddenChange?: (hidden: boolean) => void;
   history?: RouteHistoryAdapter;
   onAdvance?: () => void;
   /** Clock for the alert line, in milliseconds; defaults to the wall clock (outside the core). */
@@ -91,7 +96,7 @@ export interface ShellProps {
   offseason?: boolean;
 }
 
-const DEFAULT_DISPLAY: ShellDisplay = { theme: 'system', colourVision: 'none', interfaceScalePct: 100, textScalePct: 100, reducedMotion: false };
+export const DEFAULT_DISPLAY: ShellDisplay = { theme: 'system', colourVision: 'none', interfaceScalePct: 100, textScalePct: 100, reducedMotion: false };
 
 function systemPrefersDark(): boolean {
   return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -125,55 +130,90 @@ export function contextsFor(nav: NavState): string[] {
 /** Global actions the shell still handles while the console owns the keyboard (O1.3.1). */
 const CONSOLE_GLOBALS = new Set(['nav.back', 'help.keys']);
 
+const S = (n: number) => `calc(var(--gm-space) * ${n})`;
+const HAIR = 'var(--gm-line-weight-hair)';
+const DISPLAY = 'var(--gm-font-display)';
+
+// The shell's frame (Classic overhaul, MA-84): a scoreboard band across the top, a program-index hub column,
+// a lamp-panel status line. Screens inside get the shared sheet (theme/appCss.ts) through the `gm-app` class.
 const css = `
 .gm-shell { position: fixed; inset: 0; display: grid; grid-template-columns: auto 1fr auto; grid-template-rows: auto auto 1fr auto;
   grid-template-areas: "top top top" "hubs crumbs crumbs" "hubs main side" "status status status";
-  background: ${v('surface.bg')}; color: ${v('text.ink')}; font-family: var(--gm-font); font-size: var(--gm-type-md);
+  background: radial-gradient(ellipse 80% 60% at 50% -10%, ${mix('accent.default', 7)}, transparent 70%), ${v('surface.bg')};
+  color: ${v('text.ink')}; font-family: var(--gm-font); font-size: var(--gm-type-md);
   font-feature-settings: var(--gm-font-features); line-height: 1.4; min-width: ${MIN_WINDOW_PX.width}px; min-height: ${MIN_WINDOW_PX.height}px; }
 .gm-shell *:focus-visible { outline: var(--gm-line-weight-thick) solid ${v('line.focus')}; outline-offset: 1px; }
-.gm-top { grid-area: top; display: flex; gap: calc(var(--gm-space) * 4); align-items: center; padding: calc(var(--gm-space) * 2) calc(var(--gm-space) * 3);
-  background: ${v('surface.panel')}; border-bottom: var(--gm-line-weight-hair) solid ${v('line.default')}; }
-.gm-top .gm-team { font-weight: 600; font-size: var(--gm-type-lg); }
-.gm-top .gm-badge { padding: 0 calc(var(--gm-space) * 2); border: var(--gm-line-weight-hair) solid ${v('line.strong')}; border-radius: calc(var(--gm-space) * 2); }
-.gm-top .gm-alert { margin-left: auto; color: ${v('text.muted')}; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%; }
+.gm-top { grid-area: top; display: flex; gap: ${S(3)}; align-items: center; padding: ${S(2)} ${S(4)} calc(${S(2)} + 4px);
+  background: ${stripe(4)} bottom / 100% 4px no-repeat, linear-gradient(to bottom, ${v('era.lampPanel')}, ${v('surface.panel')});
+  font-family: ${DISPLAY}; letter-spacing: 0.04em; }
+.gm-brand { display: flex; align-items: center; gap: ${S(2)}; width: calc(${S(48)} - ${S(4)}); flex: none; text-transform: uppercase; font-weight: 700;
+  font-size: var(--gm-type-sm); letter-spacing: 0.16em; color: ${v('text.muted')}; }
+.gm-ball { width: 22px; height: 13px; border-radius: 50%; background: ${v('field.ball')}; position: relative; flex: none;
+  box-shadow: inset 0 -2px 0 ${mix('field.shadow', 35)}; transform: rotate(-20deg); }
+.gm-ball::before { content: ""; position: absolute; left: 6px; right: 6px; top: 6px; height: 1px; background: ${v('field.ballEdge')}; }
+.gm-ball::after { content: ""; position: absolute; left: 8px; right: 8px; top: 4px; height: 5px;
+  background: repeating-linear-gradient(to right, ${v('field.ballEdge')} 0 1px, transparent 1px 3px); }
+.gm-top .gm-team { font-weight: 700; font-size: var(--gm-type-xl); text-transform: uppercase; letter-spacing: 0.05em; color: ${v('era.lampOn')}; }
+.gm-top .gm-lamp { display: inline-flex; align-items: baseline; gap: ${S(1.5)}; padding: ${S(0.5)} ${S(2.5)}; background: ${v('era.lampPanel')};
+  border: ${HAIR} solid ${v('line.default')}; border-radius: var(--gm-radius); font-size: var(--gm-type-md); font-weight: 600; }
+.gm-top .gm-lamp b { font-weight: 700; color: ${v('era.segmentOn')}; font-size: var(--gm-type-lg); letter-spacing: 0.06em; }
+.gm-top .gm-lamp small { color: ${v('text.muted')}; font-size: var(--gm-type-xs); text-transform: uppercase; letter-spacing: 0.1em; }
+.gm-top .gm-badge { padding: ${S(0.5)} ${S(3)}; border-radius: 999px; background: ${v('accent.default')}; color: ${v('accent.onAccent')};
+  font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; font-size: var(--gm-type-sm); }
+.gm-top .gm-alert { margin-left: auto; color: ${v('text.muted')}; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40%;
+  font-family: var(--gm-font); letter-spacing: 0; }
 .gm-top .gm-alert[data-level="urgent"] { color: ${v('state.bad')}; font-weight: 600; }
-.gm-hubs { grid-area: hubs; display: flex; flex-direction: column; width: calc(var(--gm-space) * 48); box-sizing: border-box; background: ${v('surface.panel')}; border-right: var(--gm-line-weight-hair) solid ${v('line.default')};
-  padding: var(--gm-space) 0; overflow-y: auto; }
-.gm-hub { display: block; text-align: left; border: 0; background: none; color: ${v('text.ink')}; padding: var(--gm-space) calc(var(--gm-space) * 3); cursor: pointer; font: inherit; }
-.gm-hub[aria-current="true"] { background: ${v('surface.raised')}; font-weight: 600; box-shadow: inset var(--gm-line-weight-thick) 0 0 ${v('accent.default')}; }
-.gm-hub[aria-disabled="true"] { color: ${v('text.muted')}; cursor: not-allowed; }
-.gm-hub .gm-key { display: inline-block; width: calc(var(--gm-space) * 4); color: ${v('text.muted')}; }
-.gm-hub .gm-mark { color: ${v('state.bad')}; font-weight: 700; }
-.gm-screens { list-style: none; margin: 0 0 var(--gm-space) 0; padding: 0; }
-.gm-screens button { display: block; width: 100%; text-align: left; border: 0; background: none; color: ${v('text.ink')}; font: inherit; font-size: var(--gm-type-sm);
-  padding: calc(var(--gm-space) / 2) calc(var(--gm-space) * 3) calc(var(--gm-space) / 2) calc(var(--gm-space) * 7); cursor: pointer; }
-.gm-screens button[aria-current="page"] { color: ${v('accent.default')}; font-weight: 600; }
-.gm-screens .gm-key { color: ${v('text.muted')}; margin-right: var(--gm-space); }
-.gm-crumbs { grid-area: crumbs; padding: var(--gm-space) calc(var(--gm-space) * 4); color: ${v('text.muted')}; font-size: var(--gm-type-sm); }
-.gm-crumbs a { color: inherit; }
-.gm-main { grid-area: main; overflow: auto; padding: calc(var(--gm-space) * 2) calc(var(--gm-space) * 4); min-width: 0; }
-.gm-main h1 { font-size: var(--gm-type-xl); margin: 0 0 calc(var(--gm-space) * 2) 0; display: flex; gap: calc(var(--gm-space) * 3); align-items: baseline; }
-.gm-perm { font-size: var(--gm-type-sm); font-weight: 600; padding: 0 calc(var(--gm-space) * 2); border: var(--gm-line-weight-hair) solid ${v('line.strong')}; border-radius: var(--gm-space); }
+.gm-hubs { grid-area: hubs; display: flex; flex-direction: column; width: ${S(48)}; box-sizing: border-box; background: ${v('surface.panel')};
+  border-right: ${HAIR} solid ${v('line.default')}; padding: ${S(2)} 0; overflow-y: auto; }
+.gm-hub { display: flex; align-items: center; gap: ${S(2.5)}; width: 100%; text-align: left; border: 0; background: none; color: ${v('text.ink')};
+  padding: ${S(1.5)} ${S(3)}; cursor: pointer; font-family: ${DISPLAY}; font-size: var(--gm-type-lg); font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em;
+  transition: background-color 90ms linear; }
+.gm-hub:hover { background: ${mix('accent.default', 9)}; }
+.gm-hub[aria-current="true"] { background: ${v('surface.raised')}; color: ${v('accent.default')}; box-shadow: inset 4px 0 0 ${v('accent.default')}; }
+.gm-hub[aria-disabled="true"] { color: ${v('text.muted')}; cursor: not-allowed; opacity: 0.6; }
+.gm-hub .gm-key { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none; border-radius: 3px; font-size: var(--gm-type-sm); font-weight: 700;
+  color: ${v('era.segmentOn')}; background: ${v('era.lampPanel')}; border: ${HAIR} solid ${v('line.default')}; letter-spacing: 0; }
+.gm-hub[aria-current="true"] .gm-key { background: ${v('accent.default')}; color: ${v('accent.onAccent')}; border-color: ${v('accent.default')}; }
+.gm-hub .gm-mark { color: ${v('state.bad')}; font-weight: 700; margin-left: auto; }
+.gm-screens { list-style: none; margin: ${S(0.5)} 0 ${S(2)} ${S(5.5)}; padding: 0; border-left: ${HAIR} solid ${v('line.strong')}; }
+.gm-screens button { display: flex; gap: ${S(2)}; width: 100%; text-align: left; border: 0; background: none; color: ${v('text.muted')}; font: inherit; font-size: var(--gm-type-sm);
+  padding: ${S(0.75)} ${S(3)} ${S(0.75)} ${S(3)}; cursor: pointer; transition: color 90ms linear, background-color 90ms linear; }
+.gm-screens button:hover { color: ${v('text.ink')}; background: ${mix('accent.default', 7)}; }
+.gm-screens button[aria-current="page"] { color: ${v('text.ink')}; font-weight: 600; box-shadow: inset 2px 0 0 ${v('accent.default')}; margin-left: -1px; }
+.gm-screens .gm-key { color: ${v('accent.default')}; width: 1ch; font-family: ${DISPLAY}; font-weight: 700; }
+.gm-crumbs { grid-area: crumbs; padding: ${S(2)} ${S(6)} 0; color: ${v('text.muted')}; font-family: ${DISPLAY}; font-size: var(--gm-type-sm);
+  text-transform: uppercase; letter-spacing: 0.1em; }
+.gm-crumbs a { color: inherit; text-decoration: none; }
+.gm-crumbs a:hover { color: ${v('accent.default')}; }
+.gm-main { grid-area: main; overflow: auto; padding: ${S(1)} ${S(6)} ${S(8)}; min-width: 0; }
+.gm-main h1 { font-size: calc(var(--gm-type-xl) * 1.45); margin: 0 0 ${S(4)} 0; padding-bottom: ${S(2)}; display: flex; gap: ${S(3)}; align-items: baseline;
+  background: ${stripe(3)} left bottom / ${S(24)} 3px no-repeat; }
+.gm-perm { font-family: ${DISPLAY}; font-size: var(--gm-type-sm); font-weight: 600; letter-spacing: 0.08em; padding: 0 ${S(2)}; border: ${HAIR} solid ${v('line.strong')};
+  border-radius: 999px; color: ${v('text.muted')}; text-transform: uppercase; }
 .gm-line { color: ${v('text.muted')}; }
-.gm-side { grid-area: side; width: calc(var(--gm-space) * 90); background: ${v('surface.panel')}; border-left: var(--gm-line-weight-hair) solid ${v('line.default')}; overflow: auto; padding: calc(var(--gm-space) * 3); }
-@media (max-width: ${SIDE_PANEL_INLINE_MIN_PX - 1}px) { .gm-side { position: absolute; right: 0; top: 0; bottom: 0; z-index: 2; box-shadow: 0 0 0 var(--gm-line-weight-hair) ${v('line.strong')}; } }
-.gm-status { grid-area: status; display: flex; gap: calc(var(--gm-space) * 6); padding: var(--gm-space) calc(var(--gm-space) * 3); font-size: var(--gm-type-sm);
-  background: ${v('surface.panel')}; border-top: var(--gm-line-weight-hair) solid ${v('line.default')}; color: ${v('text.muted')}; }
+.gm-side { grid-area: side; width: ${S(90)}; box-sizing: border-box; background: ${v('surface.panel')}; border-left: ${HAIR} solid ${v('line.default')}; overflow: auto; padding: ${S(3)} ${S(4)}; }
+.gm-side h2, .gm-side h3 { font-size: var(--gm-type-md); margin-top: ${S(4)}; }
+.gm-side h2:first-of-type { margin-top: ${S(1)}; }
+@media (max-width: ${SIDE_PANEL_INLINE_MIN_PX - 1}px) { .gm-side { position: absolute; right: 0; top: 0; bottom: 0; z-index: 2; box-shadow: 0 0 ${S(6)} ${mix('field.shadow', 60)}; } }
+.gm-shell .gm-side-toggle { float: right; font-size: var(--gm-type-xs); min-height: 0; padding: ${S(0.5)} ${S(2)}; }
+.gm-status .gm-side-toggle { float: none; margin-left: auto; order: 9; }
+.gm-status { grid-area: status; display: flex; gap: ${S(6)}; align-items: center; padding: ${S(1)} ${S(4)}; font-family: ${DISPLAY}; font-size: var(--gm-type-sm);
+  letter-spacing: 0.06em; text-transform: uppercase; background: ${v('era.lampPanel')}; border-top: ${HAIR} solid ${v('line.default')}; color: ${v('text.muted')}; min-height: 22px; }
 .gm-status .gm-notice { color: ${v('state.caution')}; }
 /* PV-14 captions strip: over the screen, above the status line, out of the grid flow; never takes focus or clicks. */
-.gm-captions { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(var(--gm-space) * 10); max-width: 60%; z-index: 5; pointer-events: none; }
-.gm-overlay { position: absolute; inset: 0; z-index: 5; display: flex; justify-content: center; align-items: flex-start; padding-top: calc(var(--gm-space) * 20); }
-.gm-dialog { background: ${v('surface.panel')}; color: ${v('text.ink')}; border: var(--gm-line-weight-medium) solid ${v('line.strong')}; border-radius: calc(var(--gm-space) * 2);
-  width: calc(var(--gm-space) * 160); max-height: 70%; overflow: auto; padding: calc(var(--gm-space) * 4); }
-.gm-dialog h2 { font-size: var(--gm-type-lg); margin: 0 0 calc(var(--gm-space) * 2) 0; }
-.gm-dialog input { width: 100%; box-sizing: border-box; font: inherit; padding: var(--gm-space) calc(var(--gm-space) * 2); background: ${v('surface.bg')}; color: ${v('text.ink')};
-  border: var(--gm-line-weight-hair) solid ${v('line.strong')}; }
-.gm-results { list-style: none; margin: calc(var(--gm-space) * 2) 0 0 0; padding: 0; }
-.gm-results li { padding: calc(var(--gm-space) / 2) calc(var(--gm-space) * 2); display: flex; gap: calc(var(--gm-space) * 3); }
-.gm-results li[aria-selected="true"] { background: ${v('surface.raised')}; box-shadow: inset var(--gm-line-weight-thick) 0 0 ${v('accent.default')}; }
-.gm-results .gm-group { color: ${v('text.muted')}; width: calc(var(--gm-space) * 28); font-size: var(--gm-type-sm); }
-.gm-dialog table { border-collapse: collapse; width: 100%; }
-.gm-dialog td, .gm-dialog th { text-align: left; height: var(--gm-row); padding: 0 calc(var(--gm-space) * 3) 0 0; border-bottom: var(--gm-line-weight-hair) solid ${v('line.default')}; }
+.gm-captions { position: absolute; left: 50%; transform: translateX(-50%); bottom: ${S(10)}; max-width: 60%; z-index: 5; pointer-events: none; }
+.gm-overlay { position: absolute; inset: 0; z-index: 5; display: flex; justify-content: center; align-items: flex-start; padding-top: ${S(20)};
+  background: ${mix('field.shadow', 45)}; }
+.gm-dialog { background: ${v('surface.panel')}; color: ${v('text.ink')}; border: ${HAIR} solid ${v('line.strong')}; border-radius: var(--gm-radius);
+  width: ${S(160)}; max-height: 70%; overflow: auto; padding: ${S(5)} ${S(5)} ${S(4)}; box-shadow: 0 ${S(4)} ${S(12)} ${mix('field.shadow', 60)};
+  background-image: ${stripe(4)}; background-repeat: no-repeat; background-size: 100% 4px; }
+.gm-dialog h2 { font-size: var(--gm-type-lg); margin: 0 0 ${S(3)} 0; }
+.gm-dialog input { width: 100%; }
+.gm-results { list-style: none; margin: ${S(2)} 0 0 0; padding: 0; }
+.gm-results li { padding: ${S(1)} ${S(2)}; display: flex; gap: ${S(3)}; border-radius: var(--gm-radius); cursor: pointer; }
+.gm-results li[aria-selected="true"] { background: ${v('surface.raised')}; box-shadow: inset 3px 0 0 ${v('accent.default')}; }
+.gm-results .gm-group { color: ${v('text.muted')}; width: ${S(28)}; font-family: ${DISPLAY}; text-transform: uppercase; letter-spacing: 0.06em; font-size: var(--gm-type-sm); }
+.gm-dialog table { width: 100%; }
 .gm-shell[data-reduced-motion="true"] * { transition: none !important; animation: none !important; }
 `;
 
@@ -276,6 +316,9 @@ export function Shell(props: ShellProps) {
     });
   const { bindings } = useMemo(() => applyOverrides(props.keyOverrides), [props.keyOverrides]);
   const [recent, setRecent] = useState<string[]>([]);
+  // O1.5.1: the side panel is the user's to pin; below 1440 wide it overlays the screen, so it can be hidden and shown again.
+  const [sideHidden, setSideHiddenState] = useState(props.sideHidden ?? false);
+  const setSideHidden = (h: boolean): void => { setSideHiddenState(h); props.onSideHiddenChange?.(h); };
   const [now, setNow] = useState(() => (props.now ?? Date.now)());
 
   // Game-day mode follows the game state (O1.4.2).
@@ -365,13 +408,14 @@ export function Shell(props: ShellProps) {
 
   const crumbEntity = Object.values(nav.location.params)[0];
   return (
-    <div className="gm-shell" style={rootStyle(display)} data-theme={resolveTheme(display.theme)} data-reduced-motion={display.reducedMotion} data-mode={nav.mode} data-screen={screen.id}>
-      <style>{css}</style>
+    <div className="gm-shell gm-app" style={rootStyle(display)} data-theme={resolveTheme(display.theme)} data-reduced-motion={display.reducedMotion} data-mode={nav.mode} data-screen={screen.id}>
+      <style>{APP_CSS}{css}</style>
       <header className="gm-top" aria-label={t('shell.topBar')}>
+        <span className="gm-brand" aria-hidden="true"><span className="gm-ball" />{t('shell.brand')}</span>
         {ctx.teamName && <span className="gm-team">{ctx.teamName}</span>}
-        {ctx.record && <span>{t('shell.record', { record: ctx.record })}</span>}
+        {ctx.record && <span className="gm-lamp" aria-label={t('shell.record', { record: ctx.record })}><small>{t('shell.recordLabel')}</small><b>{ctx.record}</b></span>}
         {ctx.phaseLabel && <span className="gm-badge">{ctx.phaseLabel}</span>}
-        {ctx.dateLabel && <span>{ctx.dateLabel}</span>}
+        {ctx.dateLabel && <span className="gm-lamp"><b>{ctx.dateLabel}</b></span>}
         {ctx.hoursLeft !== undefined && <span>{t('shell.hoursLeft', { hours: ctx.hoursLeft })}</span>}
         <span className="gm-alert" role="status" aria-live="polite" aria-label={t('shell.alerts')} data-level={line.level ?? undefined}>
           {line.burstCount ? t('shell.alertBurst', { count: line.burstCount }) : line.text ?? ''}
@@ -416,8 +460,9 @@ export function Shell(props: ShellProps) {
         {missing.length ? <p className="gm-line">{t('shell.missingParam', { param: missing.join(', ') })}</p> : render(screen, nav.location, avail.readOnly)}
       </main>
 
-      {(props.sidePanel || panelScreen) && (
+      {(props.sidePanel || panelScreen) && !sideHidden && (
         <aside className="gm-side" aria-label={t('shell.sidePanel')}>
+          <button type="button" className="gm-side-toggle" data-side-toggle="hide" onClick={() => setSideHidden(true)}>{t('shell.sidePanel.hide')}</button>
           {panelScreen ? render(panelScreen, { path: panelScreen.route, screenId: panelScreen.id, params: {}, view: {} }, false) : props.sidePanel}
         </aside>
       )}
@@ -425,6 +470,7 @@ export function Shell(props: ShellProps) {
       {stage && <div className="gm-captions"><SoundStageCaptions stage={stage} /></div>}
 
       <footer className="gm-status" aria-label={t('shell.status')}>
+        {(props.sidePanel || panelScreen) && sideHidden && <button type="button" className="gm-side-toggle" data-side-toggle="show" onClick={() => setSideHidden(false)}>{t('shell.sidePanel.show')}</button>}
         {ctx.saveState && <span>{t('shell.saveState', { state: ctx.saveState })}</span>}
         {ctx.simActivity && <span>{t('shell.simActivity', { activity: ctx.simActivity })}</span>}
         {nav.notice && <span className="gm-notice" role="status">{t(nav.notice.id, nav.notice.slots)}</span>}

@@ -1,7 +1,7 @@
 // One club's film room state (N1): its library, grade sheets, responsibility lines, correction lists,
 // cut-ups and grade policy. Plain data plus the library; the film commands (commands/film) change it
 // and the read models (models.ts) read it. Persisting it is the save's job: the world contract has no
-// film tables yet (CR-G63-1), so the room is built in memory from the play records of the save.
+// film tables (CR-G63-1); the seat's room goes in the career save's own table (play/film-save.ts).
 import { FilmLibrary } from './library.ts';
 import type { GradePolicy, PolicyForm } from './grading.ts';
 import type { Correction, CutUp, GradeSheet, Responsibility } from './views.ts';

@@ -4,9 +4,11 @@
 // Everything works by keyboard: tabs and actions are buttons (Q1.5.2). No headshots or team marks.
 import { useState, type ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
+import { RoomPanels } from './RoomPanels.tsx';
+import type { RoomIntent, UiRoomPanels } from './room-view.ts';
 import {
   CARD_TABS, dateText, pt, type CardTab, type PeopleIntent, type TextOf, type UiCard, type UiCoachCard, type UiHealthRow, type UiLockerRoom,
-  type UiOwner, type UiRead, type UiRoster, type UiStaff,
+  type UiOwner, type UiOwnerOffice, type UiRead, type UiRoster, type UiStaff,
 } from './view.ts';
 
 const box = { border: `1px solid ${v('line.default')}`, background: v('surface.panel'), padding: '8px', margin: '8px 0' };
@@ -301,10 +303,16 @@ export function CoachCardScreen({ view, text = idText, readOnly, onIntent }: { v
 
 // --- O4.4.1 locker room ---------------------------------------------------------------------------------
 
-export function LockerRoomScreen({ view, text = idText, names = (id: number) => `#${id}`, onIntent }: { view: UiLockerRoom | null; text?: TextOf; names?: (id: number) => string; onIntent(i: PeopleIntent): void }) {
-  if (!view) return <Empty />;
+export function LockerRoomScreen({ view, text = idText, names = (id: number) => `#${id}`, onIntent, room = null, roomLine = null, readOnly = false, onRoom }: {
+  view: UiLockerRoom | null; text?: TextOf; names?: (id: number) => string; onIntent(i: PeopleIntent): void;
+  /** The talks picker, crisis panel and captains panel (career only), and the line the last press left. */
+  room?: UiRoomPanels | null; roomLine?: string | null; readOnly?: boolean; onRoom?(i: RoomIntent): void;
+}) {
+  const panels = room && onRoom ? <RoomPanels room={room} line={roomLine} text={text} readOnly={readOnly} onIntent={onRoom} /> : null;
+  if (!view) return panels ?? <Empty />;
   return (
     <div className="pp-room" data-club={view.clubId}>
+      {panels}
       {view.lostRoom ? <p role="alert" data-lost-room>{pt('pp.room.lost')} {view.lostRoom.causeKeys.map(text).join('; ')}</p> : null}
       <Read label={pt('pp.room.culture')} read={view.culture} text={text} />
       <Read label={pt('pp.room.buyIn')} read={view.buyIn} text={text} />
@@ -345,6 +353,7 @@ export function OwnerScreen({ view, text = idText, readOnly, onIntent }: { view:
         {o.nextMeeting ? <p>{pt('pp.owner.next', { date: dateText(o.nextMeeting) })}</p> : null}
         {!readOnly && o.personId !== null ? <button type="button" onClick={() => onIntent({ kind: 'meeting', personId: o.personId!, subjectKey: 'meeting.owner' })}>{pt('pp.owner.askMeeting')}</button> : null}
       </Section>
+      {view.office ? <OwnerOfficePanel office={view.office} readOnly={readOnly} onIntent={onIntent} /> : null}
       <Section title={pt('pp.gm.title')}>
         {g.personId === null ? <p>{pt('pp.gm.none')}</p> : <p>{g.name}</p>}
         <Read label={pt('pp.gm.relationship')} read={g.relationship} text={text} />
@@ -361,5 +370,75 @@ export function OwnerScreen({ view, text = idText, readOnly, onIntent }: { view:
         {!readOnly && g.personId !== null ? <button type="button" onClick={() => onIntent({ kind: 'meeting', personId: g.personId!, subjectKey: 'meeting.gm' })}>{pt('pp.owner.askMeeting')}</button> : null}
       </Section>
     </div>
+  );
+}
+
+/** The owner screen over a host that changes: answering an item or a request re-reads the office. */
+export function OwnerLive({ load, text = idText, readOnly, onIntent }: { load(): UiOwner | null; text?: TextOf; readOnly: boolean; onIntent(i: PeopleIntent): void }) {
+  const [, setTick] = useState(0);
+  return <OwnerScreen view={load()} text={text} readOnly={readOnly} onIntent={(i) => { onIntent(i); setTick((n) => n + 1); }} />;
+}
+
+// --- L5.1.2 meetings and L5.1.3 requests ------------------------------------------------------------------
+
+/** L5.1.4: the ask list of the open meeting, one ask per meeting, each with its yearly cost. */
+function OwnerAsks({ office, readOnly, onIntent }: { office: UiOwnerOffice; readOnly: boolean; onIntent(i: PeopleIntent): void }) {
+  const m = office.meeting;
+  const usd = (n: number) => '$' + Math.round(n).toLocaleString('en-US');
+  return (
+    <div data-asks>
+      <h3>{pt('pp.office.asks')}</h3>
+      {office.unreturnedGrants ? <p data-unreturned>{pt('pp.office.askUnreturned', { n: String(office.unreturnedGrants) })}</p> : null}
+      {m === null ? <p>{pt('pp.office.askNone')}</p> : m.ask ? (
+        <p data-ask-result={m.ask.outcome}>{pt('pp.office.askUsed', { item: pt(`pp.office.askItem.${m.ask.item}`, { band: '' }), outcome: pt(`pp.office.outcome.${m.ask.outcome}`), reason: m.ask.reason })}</p>
+      ) : (
+        <ul>
+          {(office.asks ?? []).map((a) => (
+            <li key={a.item} data-ask={a.item}>
+              {pt(`pp.office.askItem.${a.item}`, { band: a.band ?? '' })}
+              {a.costUsd !== null ? ' · ' + pt('pp.office.askCost', { cost: usd(a.costUsd) }) : null}
+              {!readOnly ? <button type="button" data-ask-item={a.item} disabled={!a.available} onClick={() => onIntent({ kind: 'ownerAsk', item: a.item })}>{pt('pp.office.asks')}</button> : null}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function OwnerOfficePanel({ office, readOnly, onIntent }: { office: UiOwnerOffice; readOnly: boolean; onIntent(i: PeopleIntent): void }) {
+  const m = office.meeting;
+  const r = office.request;
+  return (
+    <Section title={pt(`pp.office.title.${office.bossKind}`, { name: office.bossName })}>
+      <p data-cadence={office.cadence}>{pt(`pp.office.cadence.${office.cadence}`)} · {pt('pp.office.nextWeek', { week: String(office.nextMeetingWeek) })}</p>
+      <p data-standing>{office.standing}</p>
+      <h3>{m?.review ? pt('pp.office.review') : pt('pp.office.agenda')}</h3>
+      {m === null || m.items.length === 0 ? <p>{pt('pp.office.noAgenda')}</p> : (
+        <ul>
+          {m.items.map((it) => (
+            <li key={it.itemId} data-item={it.kind}>
+              {pt(`pp.office.item.${it.kind}`, { game: String(it.gameId) })}
+              {it.answer !== null ? ` · ${pt(`pp.office.answer.${it.answer}`)}` : null}
+              {it.answer === null && !readOnly ? (
+                <span>{office.answers.map((a) => <button key={a} type="button" data-answer={a} onClick={() => onIntent({ kind: 'ownerAnswer', itemId: it.itemId, answer: a })}>{pt(`pp.office.answer.${a}`)}</button>)}</span>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      {r !== null ? (
+        <div data-request={r.kind}>
+          <h3>{pt('pp.office.request')}</h3>
+          <p>{r.kind === 'hire_staff' && r.subjectName ? pt('pp.office.hire.named', { name: r.subjectName }) : pt(`pp.office.ask.${r.kind}`, { name: r.subjectName ?? '' })}</p>
+          {!readOnly ? <span>{office.responses.map((x) => <button key={x} type="button" data-response={x} onClick={() => onIntent({ kind: 'ownerRespond', response: x })}>{pt(`pp.office.response.${x}`)}</button>)}</span> : null}
+        </div>
+      ) : null}
+      {office.asks ? <OwnerAsks office={office} readOnly={readOnly} onIntent={onIntent} /> : null}
+      {office.promises?.length ? <><h3>{pt('pp.office.promises')}</h3><ul>{office.promises.map((x) => <li key={x.id} data-promise={x.kind} data-status={x.status}>{pt(`pp.office.promise.${x.kind}`, { name: x.subjectName ?? '', status: x.status })}</li>)}</ul></> : null}
+      {m?.review && office.seasonRequests?.length ? <><h3>{pt('pp.office.seasonRequests')}</h3><ul>{office.seasonRequests.map((h, i) => <li key={i} data-kind={h.kind}>{pt(`pp.office.hist.${h.kind}`, { key: h.key })}</li>)}</ul></> : null}
+      {office.learned.length ? <><h3>{pt('pp.office.learned')}</h3><ul>{office.learned.map((l) => <li key={l}>{l}</li>)}</ul></> : null}
+      {office.history.length ? <><h3>{pt('pp.office.history')}</h3><ul>{office.history.slice(0, 8).map((h, i) => <li key={i} data-kind={h.kind}>{pt(`pp.office.hist.${h.kind}`, { key: h.key })}</li>)}</ul></> : null}
+    </Section>
   );
 }

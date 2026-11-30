@@ -49,8 +49,19 @@ function build(port: loop.GamePort, withHealth = true) {
 describe('diagnosis from the engine report (J10.6.1 to D11.2.1)', () => {
   it('names the catalogue row by region and bands the seed into grades, grade 1 lowest', () => {
     expect(health.diagnosisOf(CATALOGUE, 'knee', 0.05)).toEqual({ typeId: 'knee', grade: 1 });
-    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.5)).toEqual({ typeId: 'knee', grade: 2 });
-    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.999)).toEqual({ typeId: 'knee', grade: 3 });
+    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.3)).toEqual({ typeId: 'knee', grade: 2 });
+    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.6)).toEqual({ typeId: 'knee', grade: 3 });
+  });
+  it('gives the top long band of the seed a long injury: the severe row where the region has one, else a long hold-out', () => {
+    // knee long share 0.31 (health param long.knee): seeds at or above 0.69 are ACL tears.
+    expect(health.diagnosisOf(CATALOGUE, 'knee', 0.999)).toEqual({ typeId: 'acl_tear', grade: 3 });
+    expect(health.diagnosisOf(CATALOGUE, 'calf', 0.99).typeId).toBe('achilles_rupture');
+    const a = health.diagnosisOf(CATALOGUE, 'ankle', 0.99);
+    expect(a.typeId).toBe('ankle');
+    expect(a.recoveryDays).toBeGreaterThanOrEqual(70);
+    expect(a.recoveryDays).toBeLessThanOrEqual(140);
+    // Concussions keep the symptom model: no long band.
+    expect(health.diagnosisOf(CATALOGUE, 'concussion', 0.999).recoveryDays).toBeUndefined();
   });
   it('sends a region the catalogue lacks to all_other, and a row with no numeric grades to grade null', () => {
     expect(health.diagnosisOf(CATALOGUE, 'spleen', 0.2).typeId).toBe('all_other');
@@ -113,6 +124,42 @@ describe('the health step in the world (D11 off-screen)', () => {
     expect(healed + h2.cases.length).toBe(h2.opened);
   });
 
+  it('opens a report left after the season weeks (late postseason) on the next pass instead of dropping it', () => {
+    const { w, sys } = build(injuringPort(0));
+    loop.runSeason(w, sys, testSchedule);
+    const before = health.healthOf(w);
+    const team = w.teams.find((t) => (w.rosters.get(t.id) ?? []).length > 0)!;
+    const personId = w.rosters.get(team.id)![0]!;
+    // A career's season session plays its title game after the world's last weekly pass: the report carries that week.
+    const late: loop.WeekInjuries = {
+      seasonYear: w.date.seasonYear - 1, week: w.week, reportedGames: 1,
+      injuries: [{ personId, teamId: team.id, mechanism: 'contact_lower', region: 'acl_tear', severitySeed: 0.5, headImpact: false, evaluationMissed: false, gameId: -1 }],
+    };
+    w.systemState.set(loop.GAME_INJURIES_KEY, late);
+    loop.runWeek(w, sys);
+    const h = health.healthOf(w);
+    expect(h.opened).toBe(before.opened + 1);
+    expect(h.reportedGames).toBe(before.reportedGames + 1 + w.results.filter((r) => r.seasonYear === w.date.seasonYear).length);
+    const c = health.openCaseOf(w, personId);
+    expect(c?.typeId).toBe('acl_tear');
+    // Opened on the day after the last pass's last day, so it has healed over the offseason gap since.
+    expect(c!.occurredDay).toBe(before.lastDay! + 1);
+    expect(w.systemState.has(loop.LATE_INJURIES_KEY)).toBe(false);
+  });
+
+  it('keeps a late report when a writer for the current week comes first (stashLateInjuries)', () => {
+    const { w } = build(injuringPort(0));
+    const rep: loop.WeekInjuries = { seasonYear: w.date.seasonYear, week: w.week + 3, reportedGames: 1, injuries: [] };
+    w.systemState.set(loop.GAME_INJURIES_KEY, rep);
+    loop.stashLateInjuries(w);
+    expect(w.systemState.has(loop.GAME_INJURIES_KEY)).toBe(false);
+    expect(w.systemState.get(loop.LATE_INJURIES_KEY)).toEqual([rep]);
+    const now: loop.WeekInjuries = { seasonYear: w.date.seasonYear, week: w.week, reportedGames: 1, injuries: [] };
+    w.systemState.set(loop.GAME_INJURIES_KEY, now);
+    loop.stashLateInjuries(w);
+    expect(w.systemState.get(loop.GAME_INJURIES_KEY)).toBe(now);
+  });
+
   it('keeps a recovered concussion in the person history for the prior-concussion effect (D11.4.2)', () => {
     const { w, sys } = build(injuringPort(1, ['concussion']));
     loop.runSeason(w, sys, testSchedule);
@@ -148,5 +195,40 @@ describe('the health step in the world (D11 off-screen)', () => {
   it('leaves a world whose port reports no injuries hashing as before when health is not bound', () => {
     const a = build(testGamePort(), false); loop.runSeason(a.w, a.sys, testSchedule);
     expect(a.w.systemState.size).toBe(0);
+  });
+});
+
+describe('camp injuries before the first games (world/health camp.ts)', () => {
+  function campWorld() {
+    const w = loop.createWorld({ setup: setup({}), content, names: NAMES, eventTypes: [...turnover.TURNOVER_EVENT_TYPES, ...health.HEALTH_EVENT_TYPES] });
+    const sys = loop.systemsFrom({
+      games: loop.gamesStep(testSchedule, injuringPort(0), { beforeGames: health.campDraw(binding) }), leaving: loop.leavingStep(), health: health.healthStep(binding),
+    }, 'test: not bound');
+    return { w, sys };
+  }
+  it('opens a Poisson count of held-out cases for each pro club before week 0, once a season, and keeps them out', () => {
+    const { w, sys } = campWorld();
+    const pro = w.teams.filter((t) => loop.isActive(w, t.id) && turnover.levelOfTeam(w, t.id) === 'pro').map((t) => t.id);
+    let outAtKickoff = 0;
+    const port = loop.gamesStep(testSchedule, (req) => {
+      for (const id of [req.game.homeTeamId, req.game.awayTeamId]) for (const p of req.world.rosters.get(id) ?? []) if (health.isOut(req.world, p)) outAtKickoff++;
+      return testGamePort()(req);
+    }, { beforeGames: health.campDraw(binding) });
+    loop.runWeek(w, { ...sys, games: port });
+    const camp = health.healthOf(w).cases.filter((c) => c.mechanism === 'camp');
+    expect(health.healthOf(w).campSeason).toBe(w.date.seasonYear);
+    expect(camp.length).toBeGreaterThan(pro.length * 3);
+    expect(camp.length).toBeLessThan(pro.length * 11);
+    expect(camp.every((c) => pro.includes(c.teamId))).toBe(true);
+    expect(outAtKickoff).toBeGreaterThan(0);
+    const before = health.healthOf(w).opened;
+    loop.runWeek(w, sys);
+    expect(health.healthOf(w).cases.filter((c) => c.mechanism === 'camp' && c.id > health.healthOf(w).nextCaseId).length).toBe(0);
+    expect(health.healthOf(w).opened).toBe(before);
+  });
+  it('is deterministic for a seed', () => {
+    const a = campWorld(), b = campWorld();
+    loop.runWeek(a.w, a.sys); loop.runWeek(b.w, b.sys);
+    expect(JSON.stringify(health.healthOf(a.w))).toBe(JSON.stringify(health.healthOf(b.w)));
   });
 });

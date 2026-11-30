@@ -118,18 +118,22 @@ export function watchAction(session: GameSession, action: string): void {
   }
 }
 
-export interface StaffStripProps { readonly session: GameSession; readonly bindings: readonly Binding[] }
+export interface StaffStripProps { readonly session: GameSession; readonly bindings: readonly Binding[]; readonly staffName?: (personId: number) => string | null }
 
 /** Who is calling each unit, how the game is paced, and the keys to change it (item 2b). */
-export function StaffStrip({ session, bindings }: StaffStripProps): ReactNode {
+export function StaffStrip({ session, bindings, staffName }: StaffStripProps): ReactNode {
   if (!session.hasStaff) return null;
   const key = keyForIn(bindings);
   const k = (a: string) => key(a) ?? '';
   const c = session.callers();
-  const who = (u: gameCallingCommands.SeatUnit) => (c[u].isUser ? rt('root.staff.you') : rt('root.staff.coordinator', { id: c[u].personId ?? '-' }));
+  const who = (u: gameCallingCommands.SeatUnit) => {
+    if (c[u].isUser) return rt('root.staff.you');
+    const id = c[u].personId;
+    return (id !== null ? staffName?.(id) : null) ?? rt('root.staff.coordinator', { id: id ?? '-' });
+  };
   const w = session.watching;
   return (
-    <section aria-label={rt('root.staff.calls')} data-staff-strip style={{ padding: '4px 8px', fontFamily: 'monospace', color: v('text.primary'), borderBottom: `1px solid ${v('line.default')}` }}>
+    <section aria-label={rt('root.staff.calls')} data-staff-strip style={{ padding: '4px 8px', fontFamily: 'monospace', color: v('text.ink'), borderBottom: `1px solid ${v('line.default')}` }}>
       <div>
         {rt('root.staff.calls')}: {rt('root.staff.offense')} <b data-caller="offense">{who('offense')}</b> · {rt('root.staff.defense')} <b data-caller="defense">{who('defense')}</b> · {rt('root.staff.special')} <b data-caller="special_teams">{who('special_teams')}</b> · {rt('root.staff.management')} <b data-caller="management">{who('management')}</b>
         {session.watchPace ? <span data-watch={session.watchPace}> · {rt(`root.staff.${session.watchPace}`)}</span> : null}
@@ -145,7 +149,7 @@ export interface PlayLogProps { readonly lines: readonly gameCalling.PlayLogLine
 /** Field region stand-in while the live field has no trajectory to draw (reference resolver): the last plays. */
 export function PlayLog({ lines }: PlayLogProps): ReactNode {
   return (
-    <section aria-label={rt('root.playLog')} data-play-log style={{ padding: 8, overflow: 'auto', height: '100%', fontFamily: 'monospace', color: v('text.primary') }}>
+    <section aria-label={rt('root.playLog')} data-play-log style={{ padding: 8, overflow: 'auto', height: '100%', fontFamily: 'monospace', color: v('text.ink') }}>
       {lines.length === 0 ? <p>{rt('root.noPlays')}</p> : (
         <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {lines.map((l) => <li key={l.playNumber} data-play={l.playNumber}>Q{l.period} {l.clock} {l.text}</li>)}

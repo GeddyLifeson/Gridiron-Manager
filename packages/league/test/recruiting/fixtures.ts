@@ -101,6 +101,9 @@ export class Facts implements ProgramFacts {
   }
   fire(teamId: number, day: number, newId: number): void { this.hc.set(teamId, [...(this.hc.get(teamId) ?? []), { from: day, id: newId }]); }
   lossStreak(teamId: number): number { return this.streak.get(teamId) ?? 0; }
+  /** One assistant per position group (staff k = 1 + group index), as a staff chart gives (fact F-recruiting-area-0002). */
+  positionCoachOf(teamId: number, position: PositionGroup): number | null { return this.positionCoaches ? teamId * 100 + 1 + POSITION_GROUPS.indexOf(position) : null; }
+  positionCoaches = true;
 }
 
 export function context(programs: readonly ProgramInfo[], seed = 7, rulesOn: (day: number) => RuleSet = rulesOnSwitch): { ctx: RecruitingContext; facts: Facts } {

@@ -13,6 +13,7 @@ export function duration(seconds: number): string {
   const s = Math.max(0, Math.round(seconds));
   const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60);
   if (h > 0) return `${h} h ${m} min`;
-  if (m > 0) return `${m} min`;
+  if (m >= 10) return `${m} min`;
+  if (m > 0) return `${m} min ${s % 60} s`;
   return `${s} s`;
 }

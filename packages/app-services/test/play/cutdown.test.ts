@@ -81,7 +81,7 @@ describe('health in a career', () => {
     // The medical.* rule keys come from the league files (facts/medical-rules.json). Still read from the
     // fallback table at college: the protocol (NCAA uses six stages, which league.medical has no form for
     // yet) and report days (no NCAA-wide football report exists; conferences set their own).
-    expect(medicalFallbacks(app)).toEqual({ pro: [], college: ['medical.concussion_protocol', 'medical.report_practice_days'] });
+    expect(medicalFallbacks(app)).toEqual({ pro: [], college: [] });
   });
 });
 

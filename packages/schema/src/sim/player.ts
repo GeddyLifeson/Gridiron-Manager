@@ -108,10 +108,29 @@ export const SimPlayer = z.object({
   ageYears: pub(z.number().min(0), 'count'),
   /** True attribute values on the internal skill scale, by AttributeId (J1.2.1). Missing ids fail validation in `simPlayerProblems`. */
   attributes: truth(z.record(z.string(), z.number().min(0).max(100)), 'iss'),
+  /**
+   * Habits, not skills, on the 0 to 100 scale (50 = middle), by tendency id. First id `ball_hold`: the passer's habit
+   * of holding the ball on a play. No ceiling and no development. Absent or a missing id reads 50.
+   */
+  tendencies: truth(z.record(z.string(), z.number().min(0).max(100)), 'iss').optional(),
   tests: truth(TrueTests),
   gameDay: truth(GameDayState),
 }).strict();
 export type SimPlayer = z.infer<typeof SimPlayer>;
+
+/**
+ * A sideline correction's effect on failures of one player for the rest of the game (S5.2.2 rules 2 and 3, as amended
+ * by MA-92, MA-95 and MA-96). `kind` names the failure as the truth record does: `lost_<contest>`, `mental_<cause>`,
+ * `tackle_<outcome>`, `foul_<foulId>`, or `*` for every failure of that player (a wrong correction left him hesitant).
+ * `factor` is an odds ratio on that failure: below 1 a right correction cut it, above 1 hesitancy raised it. Absent:
+ * the chance is the plain one. Truth only: it rides on `PlayInput.repeat`, never on a call or a decision (public
+ * contracts, P1.1.4).
+ */
+export const RepeatScale = z.object({
+  kind: truth(z.string()),
+  factor: truth(z.number().min(0).max(100), 'ratio'),
+}).strict();
+export type RepeatScale = z.infer<typeof RepeatScale>;
 
 /** A player placed in a play: who, in which role label (G1.1.2, G2.1.2). */
 export const FieldedPlayer = z.object({
@@ -133,7 +152,23 @@ export const SimTeam = z.object({
   teamDiscipline: truth(z.object({
     defCoverage: truth(z.number(), 'ratio'),
     postPlay: truth(z.number(), 'ratio'),
+    /** L3.4.1 pre-snap fouls by this team on offense (false start). Absent: 1. */
+    offPresnap: truth(z.number(), 'ratio').optional(),
+    /** L3.4.1 pre-snap fouls by this team on defense (offside, encroachment, neutral zone). Absent: 1. */
+    defPresnap: truth(z.number(), 'ratio').optional(),
   })),
+  /** Club injury-load multiplier on every J10.6.1 injury hazard (club practice load and medical culture, persistent year to year). 1 or absent is neutral. */
+  injuryLoad: truth(z.number().positive(), 'ratio').optional(),
+  /**
+   * I1.6.1 and I8.2.2: the head coach's talk as a z-shift on the team's focus (composure and communication, the
+   * channel J12.8.1 familiarity uses). Each talk starts at `z` at `fromGameMin` and falls linearly to 0 at
+   * `untilGameMin` (game minutes from kickoff). Absent: no talk effect (every AI team and every history game).
+   */
+  talkFocus: truth(z.array(z.object({
+    z: truth(z.number(), 'z'),
+    fromGameMin: truth(z.number().min(0), 'min'),
+    untilGameMin: truth(z.number().min(0), 'min'),
+  }).strict())).optional(),
 }).strict();
 export type SimTeam = z.infer<typeof SimTeam>;
 

@@ -8,8 +8,10 @@ import { Shell, type RouteTable, type ShellContext } from '../shell/Shell.tsx';
 import { DEFAULT_KEYMAP, type Binding } from '../shell/keymap.ts';
 import { buildRoutes } from '../routes.ts';
 import { CallSheet, GameConsole, type ConsoleViewModel } from '../screens/game-calling/GameConsole.tsx';
-import { RoleReportPanel, SeatPanel, type RoleReportPanelView, type SeatCommandOut, type SeatPanelView } from '../screens/seats/SeatPanel.tsx';
+import { RoleReportPanel, SeasonLinePanel, SeatPanel, type RoleReportPanelView, type SeatCommandOut, type SeatPanelView } from '../screens/seats/SeatPanel.tsx';
 import { gameCalling, type settings as appSettings } from '@gm/app-services';
+import { HalftimeScreen, PostgameScreen, PregameScreen } from '../screens/game-frame/GameFrame.tsx';
+import { frameSource, newFrame, type LiveFrame } from './frame.ts';
 import { homeFromSeason, recordText } from './today.ts';
 import { FinalPanel, PlayLog, StaffStrip, keyForIn, useLiveSession } from './ConsoleHost.tsx';
 import { rt } from './text.ts';
@@ -19,6 +21,7 @@ import { ct } from '../screens/game-calling/GameConsole.tsx';
 import { deskAdd, deskSearch, searchAsked } from './desk.ts';
 import { teamSources } from './sources/team.ts';
 import { settingsSources, shellDisplayOf } from './sources/settings.ts';
+import { fillWaitingScreens } from './waiting.ts';
 import type { CareerPort, GameSession, SeasonToday, WeekProgress } from './port.ts';
 import type { SoundStage } from '../audio/stage/index.ts';
 import type { AdvanceTarget } from '../screens/home/view.ts';
@@ -69,10 +72,10 @@ export function WeekProgressLine({ progress, label }: { progress: WeekProgress; 
   );
 }
 
-interface LiveConsoleProps { readonly port: CareerPort; readonly session: GameSession; readonly bindings: readonly Binding[]; readonly now?: (() => number) | undefined; readonly soundStage: SoundStage | null; onDone(): void }
+interface LiveConsoleProps { readonly port: CareerPort; readonly session: GameSession; readonly bindings: readonly Binding[]; readonly now?: (() => number) | undefined; readonly soundStage: SoundStage | null; onDone(): void; readonly frame?: LiveFrame | null; onFrame?(): void }
 
 /** The console route while a game is open: the live session drawn through the G-60 console. */
-function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveConsoleProps): ReactNode {
+function LiveConsole({ port, session, bindings, now, soundStage, onDone, frame = null, onFrame }: LiveConsoleProps): ReactNode {
   // The user's seat below head coach, if he has one (G-79): he works his panel; only the head coach moves units.
   const seat = useMemo(() => port.liveSeat?.(session) ?? null, [port, session]);
   useLiveSession(session, { bindings, keysActive: true, mayMoveUnits: seat === null, ...(now ? { now } : {}) });
@@ -84,6 +87,9 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
   else seen.current = session.driver.commands.length;
   const keyFor = useMemo(() => keyForIn(bindings), [bindings]);
   const names = useMemo(() => port.names(session), [port, session]);
+  // The frame stops the clock at halftime and opens the postgame after the final (I8.2, I10): the root redraws.
+  const framePhase = frame?.phase() ?? null;
+  useEffect(() => { if (framePhase === 'halftime' || framePhase === 'postgame') onFrame?.(); }, [framePhase]); // eslint-disable-line react-hooks/exhaustive-deps
   const view = gameCalling.consoleViewOfSession(session, { keyFor }) as unknown as ConsoleViewModel;
   // The newest play the resolver drew runs on the live field and goes to the sound stage once (I9.1, O2.3.4).
   const live = port.liveField(session);
@@ -109,8 +115,9 @@ function LiveConsole({ port, session, bindings, now, soundStage, onDone }: LiveC
   }) : undefined;
   return (
     <div data-live-console data-seat-role={seat?.role ?? 'head_coach'} data-step={session.final ? 'final' : session.driver.state.step} data-unit={session.driver.state.open?.unit ?? ''} style={{ height: '100%', position: 'relative' }}>
-      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} />}
+      {session.final ? <FinalPanel session={session} names={names} onDone={onDone} /> : <StaffStrip session={session} bindings={bindings} {...(names.staffName ? { staffName: names.staffName } : {})} />}
       {session.final && seat ? createElement(RoleReportPanel, { view: seat.report(session) as unknown as RoleReportPanelView }) : null}
+      {session.final && seat ? createElement(SeasonLinePanel, { view: (port.seatSeasonLine?.(session) ?? null) as unknown as RoleReportPanelView | null }) : null}
       {!session.final ? (
         <div data-desk-layer style={{ position: 'absolute', right: 8, top: 8, zIndex: 5, maxWidth: 440, maxHeight: '70%', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 4 }}>
           <button type="button" data-open-desk aria-expanded={desk} onClick={() => setDesk((d) => !d)}>{ct('console.playbook')}</button>
@@ -127,14 +134,27 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   const settingsSource = useMemo(() => (settings ? settingsSources(settings, { onApplied: bump }) : {}), [settings]);
   const settingValues = useMemo(() => settings?.all() ?? null, [settings, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const [session, setSession] = useState<GameSession | null>(null);
+  // The game-day frame of the open game (pregame, halftime, postgame): kickoff waits for it (G-62).
+  const frame = useMemo(() => (session ? newFrame(session, port) : null), [session, port]);
   // The week's other games while a worker pool plays them; null when nothing is running.
   const [progress, setProgress] = useState<WeekProgress | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   // What a running move is, when it is not the week's other games (the offseason).
   const [busy, setBusy] = useState<string | null>(null);
   const running = useRef(false);
+  // The last game coached on the console, kept after the console closes: its frame screens stay open read-only
+  // (the post-game report, the halftime sheet, the pre-game list) until the next game (G-62, I10).
+  const [lastGame, setLastGame] = useState<{ frame: LiveFrame; session: GameSession } | null>(null);
   // The shell is opened afresh on the office after a game, so it does not stay on the closed console.
   const [shellKey, nextShell] = useReducer((n: number) => n + 1, 0);
+  // O1.5.1: the side panel's Hide/Show choice is kept in the user's settings (navigation.layout) across restarts.
+  const layout = (settingValues?.['navigation.layout'] ?? {}) as Readonly<Record<string, unknown>>;
+  const sideHidden = layout['sidePanel'] === 'hidden';
+  const onSideHiddenChange = useCallback((hidden: boolean) => {
+    if (!settings) return;
+    const now = (settings.all()['navigation.layout'] ?? {}) as Readonly<Record<string, unknown>>;
+    void settings.set('navigation.layout', { ...now, sidePanel: hidden ? 'hidden' : 'shown' });
+  }, [settings]);
   const today = useMemo(() => port.today(), [port, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const gameDay = session !== null || (today.nextGame !== null && today.nextGame.daysToGame === 0);
 
@@ -166,8 +186,10 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   const done = useCallback(() => {
     const s = session;
     if (!s) return;
+    frame?.close();
+    if (frame && s.final) { port.keepFrame?.(s, frame.record()); setLastGame({ frame, session: s }); }
     move((p) => port.finishGame(s, p), () => { setSession(null); nextShell(); });
-  }, [port, session, move]);
+  }, [port, session, frame, move]);
   const delegate = useCallback(() => move((p) => port.delegateGame(p)), [port, move]);
   // The offseason hands the career a new port (the next season); the panel offers it once the season is over.
   const offseason = useMemo(() => (port.offseason ? () => { setBusy(rt('root.offseasonRunning')); move((p) => port.offseason!(p)); } : undefined), [port, move]);
@@ -179,21 +201,64 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
       ...settingsSource,
       ...port.sources?.(),
       ...port.routeSources?.(bump),
+      ...(frame && session ? { gameFrame: frameSource(frame, session, port, bump, done) } : {}),
       home: { view: () => homeFromSeason(port.today(), 0, port.week?.() ?? null), dispatch: (i) => { if (i.kind === 'advance') step(i.target); } },
     });
+    // Before kickoff and at halftime the frame takes the console's place, so the game clock does not run (the
+    // live loop runs only while the console is mounted); after the final the postgame sits above the final panel.
+    const fsrc = frame && session ? frameSource(frame, session, port, bump, done) : null;
+    const consoleOrFrame = (navigate?: (path: string) => void): ReactNode => {
+      const live = createElement(LiveConsole, { port, session: session!, bindings, now, soundStage, onDone: done, frame, onFrame: bump });
+      if (!frame || !fsrc) return live;
+      const phase = frame.phase();
+      const ex = fsrc.extras();
+      if (phase === 'pregame') return <div data-frame-console="pregame">{createElement(PregameScreen, { view: fsrc.pregame(), send: fsrc.send, readOnly: false, extras: ex })}</div>;
+      if (phase === 'halftime') return <div data-frame-console="halftime">{createElement(HalftimeScreen, { view: fsrc.halftime(), send: fsrc.send, readOnly: false, extras: ex })}</div>;
+      if (phase === 'postgame') return <div data-frame-console="postgame">{createElement(PostgameScreen, { view: fsrc.postgame(), send: fsrc.send, readOnly: false, extras: ex, ...(navigate ? { navigate } : {}), done })}{live}</div>;
+      return live;
+    };
     t['game.console'] = {
-      render: () => (
+      render: (p) => (
         <>
           {status}
-          {session ? createElement(LiveConsole, { port, session, bindings, now, soundStage, onDone: done }) : createElement(GameConsole, { view: null })}
+          {session ? consoleOrFrame(p.navigate) : createElement(GameConsole, { view: null })}
         </>
       ),
     };
     // Today shows the week's other games while they play (unbuilt-work item 15).
     const todayRoute = t['office.today'];
-    if (todayRoute) t['office.today'] = { render: (p) => <>{status}{todayRoute.render(p)}</> };
+    // The offseason window (audit item 7): before the first step of the new league year, the draft room and free
+    // agency take the user's lists; the step runs the world's moves with them.
+    const window = port.seatWorld?.()?.year?.offseasonOpen === true;
+    if (todayRoute) {
+      t['office.today'] = {
+        render: (p) => (
+          <>
+            {status}
+            {window ? (
+              <section data-offseason-window aria-label={rt('root.window.draft')} className="gm-line">
+                <p>{rt('root.window')}</p>
+                <button type="button" data-go-draft onClick={() => p.navigate('/team/draft')}>{rt('root.window.draft')}</button>{' '}
+                <button type="button" data-go-free-agency onClick={() => p.navigate('/team/free-agency')}>{rt('root.window.fa')}</button>
+                {' '}<button type="button" data-go-draft-circuit onClick={() => p.navigate('/team/draft-circuit')}>{rt('root.window.circuit')}</button>
+              </section>
+            ) : null}
+            {todayRoute.render(p)}
+          </>
+        ),
+      };
+    }
+    if (!session && lastGame) {
+      const last = frameSource(lastGame.frame, lastGame.session, port, bump);
+      const ex = last.extras();
+      const head = (key: string) => <p className="gm-line" data-last-game={key}>{rt('root.lastGame')}</p>;
+      t['game.pregame'] = { render: () => <div data-frame-last="pregame">{head('pregame')}{createElement(PregameScreen, { view: last.pregame(), send: () => undefined, readOnly: true, extras: ex })}</div> };
+      t['game.halftime'] = { render: () => <div data-frame-last="halftime">{head('halftime')}{createElement(HalftimeScreen, { view: last.halftime(), readOnly: true, extras: ex })}</div> };
+      t['game.postgame'] = { render: (p) => <div data-frame-last="postgame">{head('postgame')}{createElement(PostgameScreen, { view: last.postgame(), readOnly: true, extras: ex, navigate: p.navigate })}</div> };
+    }
+    fillWaitingScreens(t, { today, gameOpen: session !== null, certified: settingValues?.['gameplay.certified'] === true });
     return t;
-  }, [port, session, bindings, now, soundStage, step, done, version, status, settingsSource]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [port, session, frame, bindings, now, soundStage, step, done, version, status, settingsSource, lastGame]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const context: ShellContext = {
     teamName: today.teamName, record: recordText(today.record), phaseLabel: today.stageLabel,
@@ -201,7 +266,7 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
   };
   return (
     <Shell
-      key={shellKey} routes={routes} context={context} initialPath="/office/today" onAdvance={advance} soundStage={soundStage}
+      key={shellKey} routes={routes} sideHidden={sideHidden} onSideHiddenChange={onSideHiddenChange} context={context} initialPath="/office/today" onAdvance={advance} soundStage={soundStage}
       display={settingValues ? shellDisplayOf(settingValues) : { theme: 'classic' }} {...(settingValues ? { audioSettings: settingValues } : {})}
       // The console takes the whole width on game day (O2.1.1 fixed layout); the season panel returns after the game.
       sidePanel={gameDay ? undefined : <SeasonPanel today={today} canDelegate={today.nextGame !== null && progress === null} onDelegate={delegate} onOffseason={progress === null ? offseason : undefined} />}

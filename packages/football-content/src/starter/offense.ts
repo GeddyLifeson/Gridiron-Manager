@@ -156,15 +156,20 @@ function bootFlood(): PlayDef {
   return {
     id: 'movement_boot_flood', name: 'Boot Right, Flood', kind: 'movement_pass', personnel: '11', formationId: F, shotgun: false, runDirection: null, intent: 'complement', drawnTo: 'right',
     slots: [
-      ...OL.map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'right' }, concept: 'bootFlood', technique: { runBlock: 'zoneStep' }, rules: [clause('Sell the zone run then protect the quarterback\'s edge', test('timeGt', { s: 0.5 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
+      ...OL.map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'left' }, concept: 'bootFlood', technique: { runBlock: 'zoneStep' }, rules: [clause('Sell the zone run then protect the quarterback\'s edge', test('timeGt', { s: 0.5 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
       slot(F, 'Y', { behavior: 'passSet', params: { type: 'edge', side: 'right', job: 'blockBackside' }, concept: 'bootFlood', rules: [clause('Keep in to block the end', not(test('ballThrown')), [act('block', { target: 'nearestRusher', type: 'kickOut' })])] }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', fake: true }, path: [through(-3, 3), through(0, 8)], concept: 'bootFlood' }),
-      slot(F, 'Q', { behavior: 'quarterback', params: { action: 'boot', side: 'right', roll: 'full', read: 'highToLow' }, concept: 'bootFlood', load: 2, keys: ['role:Z', 'role:H', 'role:R'], gaze: 'key' }),
+      // The boot goes away from the run fake (the line and back sell wide zone left, the quarterback boots right).
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', fake: true, side: 'left' }, path: [through(-3, -3), through(0, -8)], concept: 'bootFlood' }),
+      slot(F, 'Q', { behavior: 'quarterback', params: { action: 'boot', side: 'right', roll: 'full', read: 'highToLow' }, concept: 'bootFlood', load: 2, keys: ['role:Z', 'role:X', 'role:H'], gaze: 'key' }),
       slot(F, 'Z', { behavior: 'route', path: [through(10, 16), cut(15, 22)], concept: 'bootFlood', keys: ['qb'], gaze: 'quarterback' }),
-      slot(F, 'H', { behavior: 'route', path: [through(5, -7.5), cut(12, 6), settle(12, 12)], concept: 'bootFlood', keys: ['qb'], gaze: 'quarterback' }),
-      slot(F, 'X', { behavior: 'route', path: [through(8, -17), cut(18, -10), through(18, -3)], concept: 'bootFlood', keys: ['qb'], gaze: 'quarterback' }),
+      // F7.2.1 usual pattern: the flat from across the formation (the slot slides under the line), the crosser at 10 to
+      // 14 yd coming with the quarterback (the back-side receiver), the corner to the boot side. The drawn play had no
+      // flat (the crosser settled at 12 and the back-side man ran an 18 yd dig): with the low route missing the booting
+      // quarterback had nobody short when the end came and was sacked on 18% of boots (inside-runs.md Part 14).
+      slot(F, 'H', { behavior: 'route', path: [through(1, -3), through(2, 6), settle(3, 13)], concept: 'bootFlood', keys: ['qb'], gaze: 'quarterback', params: { route: 'slideFlat' } }),
+      slot(F, 'X', { behavior: 'route', path: [through(8, -17), cut(12, -8), through(13, 2), through(13, 10)], concept: 'bootFlood', keys: ['qb'], gaze: 'quarterback', params: { route: 'crosser' } }),
     ],
-    coachingPoints: ['The tight end stays in to block the backside end so the quarterback has an edge.', 'Flood puts a deep, an intermediate and a flat route on one side; read from deep to shallow on a clean look.', 'Back side: a crosser as the alert.'],
+    coachingPoints: ['The tight end stays in to block the backside end so the quarterback has an edge.', 'Flood puts a deep, an intermediate and a flat route on one side; read from deep to shallow on a clean look.', 'The slot slides under the line to the flat; the back-side receiver is the crosser coming with the quarterback.'],
     basis: [
       { claim: 'Boot has a blocker on the quarterback\'s edge; the partner run is usually wide zone', status: 'Verified', sources: ['syed-shanahan', 'evely-boot', 'johnson-naked', 'haddad-sprintout'] },
       { claim: 'Flood off boot: high, middle and low to one side plus a back-side crosser', status: 'Verified', sources: ['syed-shanahan', 'evely-boot', 'coiner-boot'] },
@@ -242,7 +247,7 @@ function draw(): PlayDef {
       ...OL.map(passSet),
       slot(F, 'Y', { behavior: 'passSet', params: { type: 'tight' }, concept: 'draw' }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'fakeDrop', drop: 'threeStepFromGun', exchange: 'delayedHandoff' }, concept: 'draw', load: 1.5 }),
-      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'draw', delay: 'late', read: 'nose' }, path: [through(-3, 1), through(0, 1), cut(6, 0)], concept: 'draw', load: 1.5, keys: ['nearestDefender'], gaze: 'key' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'draw', delay: 'late', read: 'nose', delayS: DRAW_HOLD_S }, path: [through(-4.3, 1.4), through(-5.3, 0.6), through(-2, 0.8), through(0, 1), cut(6, 0)], concept: 'draw', load: 1.5, keys: ['nearestDefender'], gaze: 'key' }),
       ...(['X', 'H', 'Z'] as const).map((r) => slot(F, r, { behavior: 'route', path: [through(8, r === 'X' ? -17 : r === 'Z' ? 17 : -7.5), through(15, r === 'X' ? -17 : r === 'Z' ? 17 : -7.5)], concept: 'draw', rules: [clause('Block downfield when the back has the ball', test('ballCarrierDeclared'), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
     ],
     coachingPoints: ['Linemen show pass set and invite the rush, then wash rushers the way they run.', 'The back delays, takes the ball late and reads the block on the nose or centre.', 'Best in long yardage; weak to interior twists and the blitz.'],
@@ -253,6 +258,9 @@ function draw(): PlayDef {
     ],
   };
 }
+
+/** The draw back sets as a protector this long before he comes across for the ball (F4 draw: he delays and takes it late). Design value (Assumption): sources give the delay but no time. */
+const DRAW_HOLD_S = 1.0;
 
 // ---- 9. qb_run: zone read, quarterback keep ------------------------------------------------------
 function zoneRead(): PlayDef {

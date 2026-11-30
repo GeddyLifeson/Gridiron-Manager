@@ -28,12 +28,16 @@ import { dAtan2, dCos, dSqrt, PI } from '../dmath.ts';
 import { kinParams, type KinParams } from '../kinematics/index.ts';
 import { contactNumbers, type ContactNumbers } from '../kinematics/momentum.ts';
 import type { PlayStage } from '../tick/index.ts';
+import { repeatChance, repeatChanceAny, repeatTouches } from '../tick/repeat.ts';
+
+/** The fouls one conduct draw can become, for a player's corrections (S5.2.2). */
+const CONDUCT_KINDS = ['foul_unsportsmanlike', 'foul_taunting', 'foul_striking'] as const;
 import { READING, opposingElevenZ } from '../tick/opposition.ts';
 import {
   CONTACT_FORMS, LIVE_FOULS, OPTIONAL_RULE_KEYS, foulsInjuriesParams, type FoulsInjuriesParams, type LiveFoulId,
 } from './params.ts';
 import {
-  MECHANISMS, REGION_TABLE, avoidIllegalBlockChance, conductChance, concussionDetectChance, contactFormChance,
+  MECHANISMS, REGION_TABLE, ageRegionTable, avoidIllegalBlockChance, conductChance, concussionDetectChance, contactFormChance,
   coverageHoldChance, handsToFaceChance, holdingChance, injuryChance, interferenceChance, kickCatchInterferenceChance,
   kickerContactChance, lateHitChance, pickChance, pickRegion, pushOffChance, severityOf, teamMultiplier, zOf,
   type Mechanism,
@@ -66,6 +70,8 @@ export interface FoulsInjuriesOptions {
   readonly blockItCall?: ((side: 0 | 1) => boolean) | null;
   /** D10 load beyond tolerance for a player, 0 when unknown. */
   readonly loadExcess?: ((playerId: number) => number) | null;
+  /** Club injury-load multiplier for a side (SimTeam.injuryLoad), 1 = neutral. */
+  readonly clubLoad?: ((side: 0 | 1) => number) | null;
   /** J12 surface factor for the play (J10.6.1 `a7` starts at 0). */
   readonly surface?: ((world: TickWorld) => number) | null;
   /** L8.2.5: true when a coach ordered this act (rule-breaking by instruction). */
@@ -223,7 +229,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
   const hazard = (w: TickWorld, foulId: LiveFoulId, s: number, chance: number, howBad: number, t: number, timing: 'live' | 'dead_ball' = 'live'): boolean => {
     if (!ex!.on[foulId]) return false;
     const st = foulStream(w, s, foulId);
-    if (!st.chance(chance)) return false;
+    if (!st.chance(repeatChance(w.slots[s]!, `foul_${foulId}`, chance))) return false;
     commit(w, foulId, s, t, severityOf(howBad, st.uniform(), p!), timing);
     return true;
   };
@@ -250,6 +256,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
       chances[i] = injuryChance(m, {
         energy, fatigue: w.players.fatigueNow[s]!, loadExcess: options.loadExcess?.(pl.playerId) ?? 0, priorSameRegion: prior || m === 'overuse',
         playingHurt: hurt.length > 0, zDurability: z(w, s, 'durability'), surface: options.surface?.(w) ?? 0, ageYears: pl.ageYears, group: groupOf(w, s, q),
+        club: options.clubLoad?.(w.slots[s]!.side as 0 | 1) ?? 1,
       }, q);
       total += chances[i]!;
     }
@@ -260,7 +267,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     }
     let acc = 0, m: Mechanism = mechs[0]!;
     for (let i = 0; i < mechs.length; i++) { acc += chances[i]!; if (u < acc) { m = mechs[i]!; break; } }
-    const region = m === 'overuse' ? hurt[0]!.region : pickRegion(REGION_TABLE[m], st.uniform());
+    const region = m === 'overuse' ? hurt[0]!.region : pickRegion(ageRegionTable(REGION_TABLE[m], pl.ageYears, q), st.uniform());
     const seed = st.uniform(), finishes = seed < q['injury.finishSeed'];
     injured[s] = 1;
     w.emit({ type: 'injury', t: roundSimS(t), playerId: pl.playerId, mechanism: m, region, severitySeed: seed, finishesPlay: finishes, headImpact: m === 'head_impact' });
@@ -490,7 +497,9 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     }
     if (illegal === null) return;
     const st = foulStream(w, o, illegal);
-    if (st.chance(avoidIllegalBlockChance(zt(w, o, 'foul_discipline'), zt(w, o, 'football_intelligence'), q))) {
+    // S5.2.2: a correction for this foul scales the chance he does not pull off (tick/repeat.ts).
+    const avoid = avoidIllegalBlockChance(zt(w, o, 'foul_discipline'), zt(w, o, 'football_intelligence'), q);
+    if (st.chance(repeatTouches(w.slots[o]!, `foul_${illegal}`) ? 1 - repeatChance(w.slots[o]!, `foul_${illegal}`, 1 - avoid) : avoid)) {
       // He pulls off: the block is missed (J10.2.2).
       const i = w.players.engagement[o]!;
       if (i >= 0) w.contests[i]!.advantage = -1;
@@ -604,7 +613,7 @@ export function createFoulsInjuries(options: FoulsInjuriesOptions = {}): FoulsIn
     const q = p!, tm = teamMultiplier(team(w, s).postPlay, q['team.postPlayMin'], q['team.postPlayMax']);
     const chance = conductChance(weight, zt(w, s, 'composure'), zt(w, s, 'foul_discipline'), retaliation, tm, q);
     const st = foulStream(w, s, 'conduct');
-    if (!st.chance(chance)) return;
+    if (!st.chance(repeatChanceAny(w.slots[s]!, CONDUCT_KINDS, chance))) return;
     const u = st.uniform();
     const id: LiveFoulId = u < q['conduct.shareTaunt'] ? 'taunting' : u < q['conduct.shareTaunt'] + q['conduct.shareStrike'] ? 'striking' : 'unsportsmanlike';
     if (!ex!.on[id]) return;

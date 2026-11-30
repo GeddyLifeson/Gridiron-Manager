@@ -54,6 +54,12 @@ export interface HotRule {
   readonly target: QbTarget;
   /** His pre-snap look expected pressure from that side (J5.4.1). */
   readonly expectedPreSnap: boolean;
+  /**
+   * The design leaves the end man on the line on this side free (a naked boot, the leak, the pop pass): -1 or 1, the
+   * sign of his side across the field. At the snap the rusher becomes whoever is the widest defender on the line
+   * there, since which slot that is depends on the front; `rusherSlot` is the fallback when nobody is.
+   */
+  readonly endSide?: number;
 }
 
 /** J7.7.1 mesh read on a zone read, option or run-pass option. */
@@ -85,6 +91,8 @@ export interface Handoff {
   readonly backSlot: number;
   /** Where he carries the ball to meet the back, play frame. Null: he gives it where he took the snap. */
   readonly meet: PlayPoint | null;
+  /** F4 the draw: he shows pass and does not give the ball before this many seconds after the snap. Absent: no wait. */
+  readonly notBeforeS?: number;
 }
 
 export const QB_PLAY_KINDS = ['pass', 'hailMary', 'mesh', 'handoff', 'spike', 'kneel', 'sneak'] as const;

@@ -1,0 +1,320 @@
+team,offseason,id,status,st_epa,st_epa_prev,wins,games
+Arizona Cardinals,2013->2014,,stayed,-0.1439,2.206,10,16
+Arizona Cardinals,2014->2015,,stayed,-0.2448,-0.1439,11,16
+Arizona Cardinals,2015->2016,,stayed,-1.8437,-0.2448,13,16
+Arizona Cardinals,2016->2017,,stayed,-1.7706,-1.8437,7,16
+Arizona Cardinals,2019->2020,,stayed,-0.1736,0.6559,5,16
+Arizona Cardinals,2020->2021,,stayed,1.5038,-0.1736,8,16
+Arizona Cardinals,2021->2022,,stayed,-0.8716,1.5038,11,17
+Arizona Cardinals,2023->2024,,stayed,0.9873,-1.0105,4,17
+Arizona Cardinals,2024->2025,,stayed,-0.2773,0.9873,8,17
+Atlanta Falcons,2012->2013,,stayed,0.2402,-1.0348,13,16
+Atlanta Falcons,2013->2014,,stayed,-1.3158,0.2402,4,16
+Atlanta Falcons,2015->2016,,stayed,-0.0254,1.0829,8,16
+Atlanta Falcons,2016->2017,,stayed,1.6998,-0.0254,11,16
+Atlanta Falcons,2017->2018,,stayed,-0.7707,1.6998,10,16
+Atlanta Falcons,2018->2019,S01,fired_not_retained,-0.58,-0.7707,7,16
+Atlanta Falcons,2019->2020,,stayed,0.0861,-0.58,7,16
+Atlanta Falcons,2021->2022,,stayed,-0.1756,0.0962,7,17
+Atlanta Falcons,2022->2023,,stayed,0.7061,-0.1756,7,17
+Atlanta Falcons,2024->2025,,stayed,-1.7565,-1.167,8,17
+Baltimore Ravens,2012->2013,,stayed,0.8368,-2.4855,10,16
+Baltimore Ravens,2013->2014,,stayed,2.134,0.8368,8,16
+Baltimore Ravens,2014->2015,,stayed,1.8178,2.134,10,16
+Baltimore Ravens,2015->2016,,stayed,1.8456,1.8178,5,16
+Baltimore Ravens,2016->2017,,stayed,2.8019,1.8456,8,16
+Baltimore Ravens,2017->2018,,stayed,2.1322,2.8019,9,16
+Baltimore Ravens,2018->2019,S02,retired,1.5903,2.1322,10,16
+Baltimore Ravens,2019->2020,,stayed,0.155,1.5903,14,16
+Baltimore Ravens,2020->2021,,stayed,3.2786,0.155,11,16
+Baltimore Ravens,2021->2022,,stayed,2.1788,3.2786,8,17
+Baltimore Ravens,2022->2023,,stayed,1.8248,2.1788,10,17
+Baltimore Ravens,2023->2024,,stayed,0.7949,1.8248,13,17
+Baltimore Ravens,2024->2025,,stayed,-1.2065,0.7949,12,17
+Buffalo Bills,2013->2014,,stayed,-2.6769,-0.2138,6,16
+Buffalo Bills,2015->2016,,stayed,0.9032,2.0729,8,16
+Buffalo Bills,2017->2018,,stayed,0.4388,-1.7577,9,16
+Buffalo Bills,2018->2019,S03,fired_not_retained,-1.614,0.4388,6,16
+Buffalo Bills,2019->2020,,stayed,0.8577,-1.614,10,16
+Buffalo Bills,2020->2021,,stayed,1.4967,0.8577,13,16
+Buffalo Bills,2021->2022,S04,lateral_move,0.169,1.4967,11,17
+Buffalo Bills,2022->2023,,stayed,2.2677,0.169,13,16
+Buffalo Bills,2023->2024,,stayed,-0.9768,2.2677,11,17
+Buffalo Bills,2024->2025,S05,fired_not_retained,-0.0491,-0.9768,13,17
+Carolina Panthers,2012->2013,S06,fired_in_season,-3.2251,-1.6757,7,16
+Carolina Panthers,2013->2014,,stayed,-0.2246,-3.2251,12,16
+Carolina Panthers,2014->2015,S07,stayed,-1.3127,-0.2246,7,16
+Carolina Panthers,2015->2016,,stayed,0.3148,-1.3127,15,16
+Carolina Panthers,2016->2017,S08,health_or_death,-0.4672,0.3148,6,16
+Carolina Panthers,2017->2018,S09,fired_not_retained,0.2756,-0.4672,11,16
+Carolina Panthers,2018->2019,,stayed,-0.8575,0.2756,7,16
+Carolina Panthers,2020->2021,,stayed,-0.1479,-1.1546,5,16
+Carolina Panthers,2021->2022,S10,fired_not_retained,-0.6303,-0.1479,5,17
+Carolina Panthers,2024->2025,,stayed,-0.9108,-0.3543,5,17
+Chicago Bears,2013->2014,,stayed,-0.7619,2.0407,8,16
+Chicago Bears,2015->2016,,stayed,-0.8375,-1.0337,6,16
+Chicago Bears,2016->2017,,stayed,-1.2171,-0.8375,3,16
+Chicago Bears,2018->2019,,stayed,-1.215,-0.95,12,16
+Chicago Bears,2019->2020,,stayed,-0.09,-1.215,8,16
+Chicago Bears,2020->2021,,stayed,1.2076,-0.09,8,16
+Chicago Bears,2022->2023,,stayed,0.282,0.0241,3,17
+Chicago Bears,2023->2024,,stayed,-0.0803,0.282,7,17
+Cincinnati Bengals,2012->2013,,stayed,1.477,0.5371,10,16
+Cincinnati Bengals,2013->2014,,stayed,-0.077,1.477,11,16
+Cincinnati Bengals,2014->2015,,stayed,1.4538,-0.077,10,16
+Cincinnati Bengals,2015->2016,,stayed,1.0025,1.4538,12,16
+Cincinnati Bengals,2016->2017,,stayed,-1.4726,1.0025,6,16
+Cincinnati Bengals,2017->2018,,stayed,-0.76,-1.4726,7,16
+Cincinnati Bengals,2019->2020,,stayed,0.5427,-0.5875,2,16
+Cincinnati Bengals,2020->2021,,stayed,-0.0721,0.5427,4,16
+Cincinnati Bengals,2021->2022,,stayed,1.0745,-0.0721,10,17
+Cincinnati Bengals,2022->2023,,stayed,-0.549,1.0745,12,16
+Cincinnati Bengals,2023->2024,,stayed,0.3265,-0.549,9,17
+Cincinnati Bengals,2024->2025,,stayed,-0.5017,0.3265,9,17
+Cleveland Browns,2014->2015,,stayed,-1.6597,-0.8374,7,16
+Cleveland Browns,2016->2017,,stayed,-0.6991,-0.4445,1,16
+Cleveland Browns,2017->2018,S11,lateral_move,-1.3204,-0.6991,0,16
+Cleveland Browns,2021->2022,,stayed,-1.3256,-0.5882,8,17
+Cleveland Browns,2022->2023,S12,fired_not_retained,-0.0176,-1.3256,7,17
+Cleveland Browns,2023->2024,,stayed,1.6148,-0.0176,11,17
+Cleveland Browns,2024->2025,,stayed,-0.5667,1.6148,3,17
+Dallas Cowboys,2012->2013,S13,lateral_move,-0.0172,0.1332,8,16
+Dallas Cowboys,2013->2014,,stayed,1.4607,-0.0172,8,16
+Dallas Cowboys,2014->2015,,stayed,0.6567,1.4607,12,16
+Dallas Cowboys,2015->2016,,stayed,0.4242,0.6567,4,16
+Dallas Cowboys,2016->2017,,stayed,1.5755,0.4242,13,16
+Dallas Cowboys,2017->2018,S14,lateral_move,2.2783,1.5755,9,16
+Dallas Cowboys,2018->2019,,stayed,-1.4432,2.2783,10,16
+Dallas Cowboys,2020->2021,,stayed,1.0799,-1.3348,6,16
+Dallas Cowboys,2021->2022,,stayed,0.7755,1.0799,12,17
+Dallas Cowboys,2022->2023,,stayed,0.4144,0.7755,12,17
+Dallas Cowboys,2023->2024,,stayed,1.0073,0.4144,12,17
+Denver Broncos,2012->2013,,stayed,-0.5223,0.6092,13,16
+Denver Broncos,2015->2016,,stayed,-0.4962,-0.4453,12,16
+Denver Broncos,2017->2018,S15,fired_not_retained,-2.885,-1.0638,5,16
+Denver Broncos,2019->2020,,stayed,0.2201,-0.7813,7,16
+Denver Broncos,2020->2021,,stayed,-0.7495,0.2201,5,16
+Denver Broncos,2023->2024,,stayed,-0.2411,-2.4912,8,17
+Denver Broncos,2024->2025,S16,fired_not_retained,1.081,-0.2411,10,17
+Detroit Lions,2012->2013,S17,fired_not_retained,-1.3853,-2.0053,4,16
+Detroit Lions,2014->2015,S18,promoted_elsewhere,-2.3765,-0.7187,11,16
+Detroit Lions,2015->2016,,stayed,0.0956,-2.3765,7,16
+Detroit Lions,2016->2017,,stayed,1.1087,0.0956,9,16
+Detroit Lions,2018->2019,S19,fired_in_season,1.0185,1.7756,6,16
+Detroit Lions,2019->2020,S20,fired_not_retained,1.295,1.0185,3,16
+Detroit Lions,2021->2022,,stayed,0.1253,1.4196,3,17
+Detroit Lions,2022->2023,,stayed,1.0095,0.1253,9,17
+Detroit Lions,2023->2024,,stayed,0.2013,1.0095,12,17
+Detroit Lions,2024->2025,,stayed,1.8296,0.2013,15,17
+Green Bay Packers,2012->2013,,stayed,-0.6229,0.17,11,16
+Green Bay Packers,2013->2014,,stayed,0.3357,-0.6229,8,16
+Green Bay Packers,2014->2015,S21,fired_not_retained,-1.3854,0.3357,12,16
+Green Bay Packers,2015->2016,,stayed,0.6116,-1.3854,10,16
+Green Bay Packers,2016->2017,,stayed,-1.5871,0.6116,10,16
+Green Bay Packers,2017->2018,,stayed,-0.0789,-1.5871,7,16
+Green Bay Packers,2019->2020,,stayed,-0.2757,-1.9778,13,16
+Green Bay Packers,2020->2021,S22,fired_not_retained,-0.8874,-0.2757,13,16
+Green Bay Packers,2021->2022,S23,fired_not_retained,-1.3385,-0.8874,13,17
+Green Bay Packers,2022->2023,,stayed,-0.1146,-1.3385,8,17
+Green Bay Packers,2023->2024,,stayed,-0.6364,-0.1146,9,17
+Green Bay Packers,2024->2025,,stayed,-0.131,-0.6364,11,17
+Houston Texans,2012->2013,,stayed,-2.2756,-0.6195,12,16
+Houston Texans,2014->2015,,stayed,-0.6231,-1.5047,9,16
+Houston Texans,2015->2016,S24,fired_not_retained,-0.4557,-0.6231,9,16
+Houston Texans,2016->2017,,stayed,-1.3783,-0.4557,9,16
+Houston Texans,2017->2018,S25,separation_unclear,-1.3846,-1.3783,4,16
+Houston Texans,2018->2019,,stayed,1.0765,-1.3846,11,16
+Houston Texans,2019->2020,S26,retired,0.1138,1.0765,10,16
+Houston Texans,2023->2024,,stayed,1.0154,1.3069,10,17
+Houston Texans,2024->2025,,stayed,-0.5315,1.0154,10,17
+Indianapolis Colts,2013->2014,,stayed,0.5773,0.228,11,16
+Indianapolis Colts,2014->2015,,stayed,2.9186,0.5773,11,16
+Indianapolis Colts,2015->2016,,stayed,0.552,2.9186,8,16
+Indianapolis Colts,2016->2017,,stayed,2.0233,0.552,8,16
+Indianapolis Colts,2018->2019,,stayed,0.2443,0.7036,10,16
+Indianapolis Colts,2019->2020,,stayed,-1.6049,0.2443,7,16
+Indianapolis Colts,2020->2021,,stayed,1.2441,-1.6049,11,16
+Indianapolis Colts,2021->2022,,stayed,1.6179,1.2441,9,17
+Indianapolis Colts,2023->2024,,stayed,-0.7732,0.4673,9,17
+Indianapolis Colts,2024->2025,,stayed,-0.5041,-0.7732,8,17
+Jacksonville Jaguars,2013->2014,,stayed,2.0964,0.5918,4,16
+Jacksonville Jaguars,2014->2015,,stayed,-1.0016,2.0964,3,16
+Jacksonville Jaguars,2015->2016,,stayed,0.5176,-1.0016,5,16
+Jacksonville Jaguars,2017->2018,,stayed,-1.4404,-1.7451,10,16
+Jacksonville Jaguars,2018->2019,,stayed,0.8769,-1.4404,5,16
+Jacksonville Jaguars,2019->2020,,stayed,0.7325,0.8769,6,16
+Jacksonville Jaguars,2022->2023,,stayed,-0.0288,-1.7043,9,17
+Jacksonville Jaguars,2023->2024,,stayed,0.3302,-0.0288,9,17
+Kansas City Chiefs,2013->2014,,stayed,3.7232,-0.4889,11,16
+Kansas City Chiefs,2014->2015,,stayed,1.1171,3.7232,9,16
+Kansas City Chiefs,2015->2016,,stayed,0.8164,1.1171,11,16
+Kansas City Chiefs,2016->2017,,stayed,2.567,0.8164,12,16
+Kansas City Chiefs,2017->2018,,stayed,2.161,2.567,10,16
+Kansas City Chiefs,2018->2019,,stayed,2.0403,2.161,12,16
+Kansas City Chiefs,2019->2020,,stayed,1.249,2.0403,12,16
+Kansas City Chiefs,2020->2021,,stayed,0.4425,1.249,14,16
+Kansas City Chiefs,2021->2022,,stayed,1.0707,0.4425,12,17
+Kansas City Chiefs,2022->2023,,stayed,-1.9959,1.0707,14,17
+Kansas City Chiefs,2023->2024,,stayed,0.5217,-1.9959,11,17
+Kansas City Chiefs,2024->2025,,stayed,0.6155,0.5217,15,17
+Las Vegas Raiders,2012->2013,S27,fired_not_retained,-1.1406,0.9236,,
+Las Vegas Raiders,2013->2014,,stayed,-0.9781,-1.1406,,
+Las Vegas Raiders,2015->2016,,stayed,0.7749,-0.9368,,
+Las Vegas Raiders,2016->2017,,stayed,1.8762,0.7749,,
+Las Vegas Raiders,2018->2019,,stayed,-0.0219,0.8179,,
+Las Vegas Raiders,2019->2020,,stayed,-1.5395,-0.0219,,
+Las Vegas Raiders,2020->2021,,stayed,1.4591,-1.5395,8,16
+Las Vegas Raiders,2022->2023,,stayed,1.7845,0.5937,6,17
+Los Angeles Chargers,2013->2014,,stayed,-0.3378,1.917,,
+Los Angeles Chargers,2014->2015,S28,fired_in_season,-1.5482,-0.3378,,
+Los Angeles Chargers,2015->2016,,stayed,-1.4619,-1.5482,,
+Los Angeles Chargers,2017->2018,,stayed,-2.2267,-2.4317,9,16
+Los Angeles Chargers,2018->2019,,stayed,-1.0082,-2.2267,12,16
+Los Angeles Chargers,2019->2020,S29,stayed,-0.7407,-1.0082,5,16
+Los Angeles Chargers,2021->2022,S30,fired_not_retained,-1.5181,-3.511,9,17
+Los Angeles Chargers,2022->2023,,stayed,-0.0038,-1.5181,10,17
+Los Angeles Chargers,2024->2025,,stayed,0.7021,1.1037,11,17
+Los Angeles Rams,2012->2013,,stayed,-1.4869,-1.2568,,
+Los Angeles Rams,2013->2014,,stayed,1.9482,-1.4869,,
+Los Angeles Rams,2014->2015,,stayed,0.9715,1.9482,,
+Los Angeles Rams,2015->2016,,stayed,0.7251,0.9715,,
+Los Angeles Rams,2017->2018,,stayed,3.1103,1.4415,11,16
+Los Angeles Rams,2018->2019,,stayed,0.6492,3.1103,13,16
+Los Angeles Rams,2019->2020,S31,lateral_move,-0.0001,0.6492,9,16
+Los Angeles Rams,2020->2021,S32,stayed,-2.8342,-0.0001,10,16
+Los Angeles Rams,2021->2022,,stayed,-0.376,-2.8342,12,17
+Los Angeles Rams,2022->2023,S33,separation_unclear,-0.5301,-0.376,5,17
+Los Angeles Rams,2023->2024,,stayed,-2.005,-0.5301,10,17
+Los Angeles Rams,2024->2025,S34,stayed,-0.3398,-2.005,10,17
+Miami Dolphins,2012->2013,,stayed,0.996,1.5645,7,16
+Miami Dolphins,2013->2014,,stayed,1.2208,0.996,8,16
+Miami Dolphins,2014->2015,,stayed,-0.4949,1.2208,8,16
+Miami Dolphins,2016->2017,,stayed,0.9888,0.8205,10,16
+Miami Dolphins,2017->2018,,stayed,0.9862,0.9888,6,16
+Miami Dolphins,2019->2020,,stayed,-0.4976,1.1138,5,16
+Miami Dolphins,2020->2021,,stayed,1.5803,-0.4976,10,16
+Miami Dolphins,2022->2023,,stayed,-0.803,-1.2176,9,17
+Miami Dolphins,2023->2024,,stayed,-0.3553,-0.803,11,17
+Miami Dolphins,2024->2025,S35,fired_not_retained,0.0422,-0.3553,8,17
+Minnesota Vikings,2012->2013,,stayed,2.117,-1.4859,10,16
+Minnesota Vikings,2014->2015,,stayed,0.7036,0.7248,7,16
+Minnesota Vikings,2015->2016,,stayed,0.6579,0.7036,11,16
+Minnesota Vikings,2017->2018,,stayed,-0.5201,-0.1819,13,16
+Minnesota Vikings,2018->2019,S36,lateral_move,-0.655,-0.5201,8,16
+Minnesota Vikings,2019->2020,,stayed,0.1525,-0.655,10,16
+Minnesota Vikings,2020->2021,S37,fired_not_retained,-3.0589,0.1525,7,16
+Minnesota Vikings,2022->2023,,stayed,-1.1433,-0.2746,13,17
+Minnesota Vikings,2023->2024,,stayed,-0.8049,-1.1433,7,17
+Minnesota Vikings,2024->2025,,stayed,0.1778,-0.8049,14,17
+New England Patriots,2012->2013,,stayed,0.1192,1.7394,12,16
+New England Patriots,2013->2014,,stayed,2.218,0.1192,12,16
+New England Patriots,2014->2015,S38,retired,3.003,2.218,12,16
+New England Patriots,2015->2016,,stayed,1.1217,3.003,12,16
+New England Patriots,2016->2017,,stayed,1.5698,1.1217,14,16
+New England Patriots,2017->2018,,stayed,3.0654,1.5698,13,16
+New England Patriots,2018->2019,,stayed,-0.3038,3.0654,11,16
+New England Patriots,2019->2020,S39,promoted_elsewhere,0.5142,-0.3038,12,16
+New England Patriots,2020->2021,,stayed,2.3097,0.5142,7,16
+New England Patriots,2021->2022,,stayed,1.8561,2.3097,10,17
+New England Patriots,2022->2023,,stayed,-0.3643,1.8561,8,17
+New Orleans Saints,2013->2014,,stayed,-1.3151,-0.1933,11,16
+New Orleans Saints,2014->2015,,stayed,-0.4462,-1.3151,7,16
+New Orleans Saints,2015->2016,,stayed,-0.6394,-0.4462,7,16
+New Orleans Saints,2016->2017,S40,separation_unclear,-1.2947,-0.6394,7,16
+New Orleans Saints,2017->2018,,stayed,0.6256,-1.2947,11,16
+New Orleans Saints,2018->2019,S41,fired_not_retained,2.4095,0.6256,13,16
+New Orleans Saints,2019->2020,,stayed,1.2671,2.4095,13,16
+New Orleans Saints,2020->2021,,stayed,0.8712,1.2671,12,16
+New Orleans Saints,2022->2023,,stayed,-0.9633,0.0184,7,17
+New Orleans Saints,2023->2024,,stayed,0.5994,-0.9633,9,17
+New York Giants,2012->2013,,stayed,1.1278,-1.0073,9,16
+New York Giants,2013->2014,,stayed,-1.1223,1.1278,7,16
+New York Giants,2014->2015,,stayed,-0.8725,-1.1223,6,16
+New York Giants,2016->2017,,stayed,-0.0383,0.5686,11,16
+New York Giants,2018->2019,,stayed,-0.3322,-2.646,5,16
+New York Giants,2020->2021,,stayed,0.1076,0.1645,6,16
+New York Giants,2022->2023,,stayed,-0.2611,-0.0303,9,17
+New York Giants,2023->2024,S42,fired_not_retained,-0.1492,-0.2611,6,17
+New York Giants,2024->2025,,stayed,0.4405,-0.1492,3,17
+New York Jets,2012->2013,S43,retired,-0.4263,-0.3829,6,16
+New York Jets,2013->2014,S44,lateral_move,0.3407,-0.4263,8,16
+New York Jets,2015->2016,S45,fired_not_retained,-2.0778,0.4182,10,16
+New York Jets,2016->2017,,stayed,-2.2529,-2.0778,5,16
+New York Jets,2017->2018,,stayed,-0.3554,-2.2529,5,16
+New York Jets,2019->2020,,stayed,0.4788,2.4019,7,16
+New York Jets,2021->2022,,stayed,-0.3655,-2.1566,4,17
+New York Jets,2022->2023,,stayed,0.4231,-0.3655,7,17
+New York Jets,2023->2024,,stayed,0.6656,0.4231,7,17
+Philadelphia Eagles,2013->2014,,stayed,-1.2571,-1.4307,10,16
+Philadelphia Eagles,2014->2015,,stayed,3.4336,-1.2571,10,16
+Philadelphia Eagles,2016->2017,,stayed,1.5628,0.1725,7,16
+Philadelphia Eagles,2017->2018,,stayed,1.066,1.5628,13,16
+Philadelphia Eagles,2018->2019,,stayed,-0.1899,1.066,9,16
+Philadelphia Eagles,2019->2020,,stayed,-0.8212,-0.1899,9,16
+Philadelphia Eagles,2021->2022,,stayed,0.4101,-0.8139,9,17
+Philadelphia Eagles,2022->2023,,stayed,-0.1224,0.4101,14,17
+Philadelphia Eagles,2023->2024,,stayed,0.8423,-0.1224,11,17
+Philadelphia Eagles,2024->2025,,stayed,-0.6574,0.8423,14,17
+Pittsburgh Steelers,2012->2013,S46,fired_not_retained,-0.4204,-0.2842,8,16
+Pittsburgh Steelers,2013->2014,,stayed,-0.4261,-0.4204,8,16
+Pittsburgh Steelers,2014->2015,,stayed,-1.0088,-0.4261,11,16
+Pittsburgh Steelers,2015->2016,,stayed,-0.6499,-1.0088,10,16
+Pittsburgh Steelers,2016->2017,,stayed,0.7039,-0.6499,11,16
+Pittsburgh Steelers,2017->2018,,stayed,-0.4036,0.7039,13,16
+Pittsburgh Steelers,2018->2019,,stayed,-1.0991,-0.4036,9,16
+Pittsburgh Steelers,2019->2020,,stayed,0.6997,-1.0991,8,16
+Pittsburgh Steelers,2020->2021,,stayed,-0.5004,0.6997,12,16
+Pittsburgh Steelers,2021->2022,,stayed,0.3006,-0.5004,9,17
+Pittsburgh Steelers,2022->2023,,stayed,-1.6013,0.3006,9,17
+Pittsburgh Steelers,2023->2024,,stayed,-0.3472,-1.6013,10,17
+Pittsburgh Steelers,2024->2025,,stayed,2.4995,-0.3472,10,17
+San Francisco 49ers,2012->2013,,stayed,-1.0753,3.4053,11,16
+San Francisco 49ers,2013->2014,,stayed,2.411,-1.0753,12,16
+San Francisco 49ers,2017->2018,,stayed,0.6147,-0.987,6,16
+San Francisco 49ers,2018->2019,,stayed,-0.0162,0.6147,4,16
+San Francisco 49ers,2019->2020,,stayed,-0.2927,-0.0162,13,16
+San Francisco 49ers,2020->2021,,stayed,-2.6251,-0.2927,6,16
+San Francisco 49ers,2021->2022,S47,lateral_move,-0.598,-2.6251,10,17
+San Francisco 49ers,2022->2023,,stayed,0.3061,-0.598,13,17
+San Francisco 49ers,2023->2024,,stayed,-0.3914,0.3061,12,17
+San Francisco 49ers,2024->2025,S48,fired_not_retained,-2.7613,-0.3914,6,17
+Seattle Seahawks,2012->2013,,stayed,1.6821,1.386,11,16
+Seattle Seahawks,2013->2014,,stayed,0.7619,1.6821,13,16
+Seattle Seahawks,2014->2015,,stayed,0.099,0.7619,12,16
+Seattle Seahawks,2015->2016,,stayed,0.391,0.099,10,16
+Seattle Seahawks,2016->2017,,stayed,0.9586,0.391,10,16
+Seattle Seahawks,2017->2018,,stayed,-0.4667,0.9586,9,16
+Seattle Seahawks,2018->2019,,stayed,0.1864,-0.4667,10,16
+Seattle Seahawks,2019->2020,S49,resigned,1.3487,0.1864,11,16
+Seattle Seahawks,2020->2021,,stayed,2.347,1.3487,12,16
+Seattle Seahawks,2021->2022,,stayed,1.2859,2.347,7,17
+Seattle Seahawks,2022->2023,,stayed,1.9748,1.2859,9,17
+Seattle Seahawks,2024->2025,,stayed,-0.6838,-0.0288,10,17
+Tampa Bay Buccaneers,2012->2013,S50,fired_not_retained,1.3296,0.9622,7,16
+Tampa Bay Buccaneers,2014->2015,,stayed,-0.1863,-0.3864,2,16
+Tampa Bay Buccaneers,2016->2017,,stayed,0.0454,-2.1591,9,16
+Tampa Bay Buccaneers,2017->2018,,stayed,-0.8814,0.0454,5,16
+Tampa Bay Buccaneers,2019->2020,,stayed,-1.9125,-1.3799,7,16
+Tampa Bay Buccaneers,2020->2021,,stayed,-0.2274,-1.9125,11,16
+Tampa Bay Buccaneers,2022->2023,,stayed,-1.849,-0.8898,8,17
+Tampa Bay Buccaneers,2023->2024,S51,retired,0.7817,-1.849,9,17
+Tampa Bay Buccaneers,2024->2025,,stayed,1.3941,0.7817,10,17
+Tennessee Titans,2012->2013,S52,fired_not_retained,-0.6855,1.6524,6,16
+Tennessee Titans,2014->2015,,stayed,-1.696,-1.8143,2,16
+Tennessee Titans,2016->2017,S53,fired_in_season,-0.1184,-1.0167,9,16
+Tennessee Titans,2018->2019,,stayed,0.0302,0.4339,9,16
+Tennessee Titans,2019->2020,,stayed,-0.6065,0.0302,9,16
+Tennessee Titans,2020->2021,,stayed,-0.4822,-0.6065,11,16
+Tennessee Titans,2021->2022,,stayed,0.446,-0.4822,12,17
+Tennessee Titans,2022->2023,S54,fired_in_season,0.0509,0.446,7,17
+Tennessee Titans,2024->2025,S55,fired_not_retained,-0.8425,-0.7501,3,17
+Washington Commanders,2012->2013,S56,lateral_move,-1.6628,-0.2684,10,16
+Washington Commanders,2014->2015,,stayed,-1.292,-3.9221,4,16
+Washington Commanders,2015->2016,,stayed,0.1787,-1.292,9,16
+Washington Commanders,2016->2017,,stayed,-0.4597,0.1787,8,16
+Washington Commanders,2017->2018,,stayed,-2.2056,-0.4597,7,16
+Washington Commanders,2018->2019,S57,lateral_move,0.9372,-2.2056,7,16
+Washington Commanders,2020->2021,,stayed,-1.8739,0.7367,7,16
+Washington Commanders,2021->2022,,stayed,-0.4127,-1.8739,7,17
+Washington Commanders,2022->2023,,stayed,-0.293,-0.4127,8,17
+Washington Commanders,2024->2025,,stayed,0.1837,-1.3296,12,17

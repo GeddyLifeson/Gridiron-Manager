@@ -7,7 +7,7 @@
 import { stream } from '@gm/engine-core';
 import { calendar, medical } from '@gm/league';
 import type { PersonRecord, RuleSet, WorldDate } from '@gm/schema';
-import { GAME_INJURIES_KEY, type GameInjury, type LiveWorld, type StepContext, type StepHandler, type WeekInjuries } from '../loop/types.ts';
+import { GAME_INJURIES_KEY, LATE_INJURIES_KEY, stashLateInjuries, type GameInjury, type LiveWorld, type StepContext, type StepHandler, type WeekInjuries } from '../loop/types.ts';
 import { PLAYER_INJURED } from './events.ts';
 import { param as loopParam } from '../loop/params.ts';
 import { param } from './params.ts';
@@ -42,6 +42,8 @@ export interface HealthState {
   readonly opened: number;
   /** Physician id to his clinical record (clearances, days out against need, early returns), sorted. Absent until one is credited. */
   readonly clinical?: readonly (readonly [number, medical.ClinicalRecord])[];
+  /** Season whose camp injuries were drawn (camp.ts). Absent until the first draw, so worlds without one hash as before. */
+  readonly campSeason?: number;
 }
 
 export function emptyHealth(): HealthState {
@@ -90,6 +92,11 @@ export function medicalRulesFrom(level: 'pro' | 'college', read: (key: string) =
     const v = read(k);
     if (v === undefined) { values[k] = fb[k]!; used.push(k); } else values[k] = v;
   }
+  // Report days: read only where a report is required (a level with rule `none` holds no such key).
+  if (values['medical.injury_report_rule'] !== 'none' && values['medical.report_practice_days'] === undefined) {
+    const days = read('medical.report_practice_days');
+    if (days !== undefined) values['medical.report_practice_days'] = days;
+  }
   // Injured reserve: held only where the league's rules hold the key (league.medical reads its absence as no list).
   const ir = read('roster.ir_min_games');
   if (ir !== undefined) values['roster.ir_min_games'] = ir;
@@ -118,22 +125,41 @@ export const FALLBACK_RULES: Readonly<Record<'pro' | 'college', Readonly<Record<
     'medical.injury_report_rule': 'weekly_practice_and_status', 'medical.report_practice_days': 3,
   },
   college: {
-    'medical.independent_authority': true, 'medical.concussion_protocol': 'league_five_step', 'medical.concussion_consultant_confirms': false,
-    'medical.injury_report_rule': 'none', 'medical.report_practice_days': 3,
+    'medical.independent_authority': true, 'medical.concussion_protocol': 'graduated_six_stage', 'medical.concussion_consultant_confirms': false,
+    'medical.injury_report_rule': 'none',
   },
 };
 
+/** Region to its severe catalogue row, for the long band of the seed (D11.2.1 rows; health param long.<region>). */
+const SEVERE_ROW: Readonly<Record<string, string>> = { knee: 'acl_tear', calf: 'achilles_rupture', foot: 'lisfranc' };
+
 /**
  * J10.6.1 region and severity seed to a D11 catalogue row and grade. The engine's regions are the
- * catalogue's report-level row ids; a region the catalogue lacks is `all_other`. With numeric grades the
- * seed takes its equal band (grade 1 lowest), the same banding `drawRecoveryDays` uses.
+ * catalogue's report-level row ids; a region the catalogue lacks is `all_other`. The top `long.<region>` band
+ * of the seed is a long injury: the region's severe row (top grade) where one exists, else the region row held
+ * out `recoveryDays` (long.minDays to long.maxDays). Below it, the seed is spread back over 0 to 1 and, with
+ * numeric grades, takes its equal band (grade 1 lowest), the same banding `drawRecoveryDays` uses.
  */
-export function diagnosisOf(cat: medical.Catalogue, region: string, severitySeed: number): { typeId: string; grade: number | null } {
+export function diagnosisOf(cat: medical.Catalogue, region: string, severitySeed: number): { typeId: string; grade: number | null; recoveryDays?: number } {
   const typeId = cat.has(region) ? region : 'all_other';
+  const long = medical.isConcussion(typeId) ? 0 : longShare(typeId);
+  let seed = severitySeed;
+  if (long > 0 && seed >= 1 - long) {
+    const into = (seed - (1 - long)) / long;
+    const severe = SEVERE_ROW[typeId];
+    if (severe && cat.has(severe)) { const g = medical.numericGrades(medical.row(cat, severe)); return { typeId: severe, grade: g.length ? g[g.length - 1]! : null }; }
+    const g = medical.numericGrades(medical.row(cat, typeId));
+    return { typeId, grade: g.length ? g[g.length - 1]! : null, recoveryDays: Math.round(param('long.minDays') + into * (param('long.maxDays') - param('long.minDays'))) };
+  }
+  if (long > 0) seed = seed / (1 - long);
   const grades = medical.numericGrades(medical.row(cat, typeId));
   if (grades.length === 0) return { typeId, grade: null };
-  const i = Math.min(grades.length - 1, Math.max(0, Math.floor(severitySeed * grades.length)));
+  const i = Math.min(grades.length - 1, Math.max(0, Math.floor(seed * grades.length)));
   return { typeId, grade: grades[i]! };
+}
+
+function longShare(typeId: string): number {
+  try { return param(`long.${typeId}`); } catch { return 0; }
 }
 
 /** Absolute day number of a world date (league calendar). */
@@ -159,7 +185,7 @@ export function clinicianOf(world: LiveWorld, teamId: number, role: medical.Clin
 }
 
 /** The team's medical people (D11.3, L4): its head athletic trainer and head team physician. Empty chairs read as the old middle staff. */
-function staff(world: LiveWorld, teamId: number): medical.MedicalStaff {
+export function staff(world: LiveWorld, teamId: number): medical.MedicalStaff {
   return medical.medicalStaffOf({ trainer: clinicianOf(world, teamId, 'head_athletic_trainer'), physician: clinicianOf(world, teamId, 'team_physician'), consultantIds: [] });
 }
 
@@ -170,7 +196,7 @@ function credit(records: Map<number, medical.ClinicalRecord>, physicianId: numbe
   records.set(physicianId, medical.recordClearance(r, c.clearedDay - c.occurredDay, c.truth.totalDays, c.earlyReturn));
 }
 
-function toughness(p: PersonRecord): number {
+export function toughness(p: PersonRecord): number {
   return Math.min(1, Math.max(0, (p.traitBlock.facets['toughness'] ?? 50) / 100));
 }
 
@@ -185,19 +211,26 @@ export function healthStep(b: HealthBinding): StepHandler {
 
     // This week's reports from the games step; the key is consumed so it never carries into another week.
     const thisWeek = world.results.filter((r) => r.seasonYear === world.date.seasonYear && r.week === world.week).length;
-    const rep = world.systemState.get(GAME_INJURIES_KEY) as WeekInjuries | undefined;
+    stashLateInjuries(world);
+    const week = (world.systemState.get(GAME_INJURIES_KEY) as WeekInjuries | undefined) ?? null;
     world.systemState.delete(GAME_INJURIES_KEY);
-    const week = rep && rep.seasonYear === world.date.seasonYear && rep.week === world.week ? rep : null;
     const reported = week?.reportedGames ?? 0;
+    // Reports that missed their own pass (late postseason games of a career's season session) open on the day after
+    // the last day this step advanced, before this week's, so the catch-up below heals them over the gap.
+    const late = (world.systemState.get(LATE_INJURIES_KEY) as readonly WeekInjuries[] | undefined) ?? [];
+    world.systemState.delete(LATE_INJURIES_KEY);
+    const lateDay = prev.lastDay === null ? today : prev.lastDay + 1;
 
     // Open a case for every reported injury (D11.1.1), in report order (game id, then the engine's order).
     let nextCaseId = prev.nextCaseId;
     let opened = 0, emitted = 0;
     const cases: medical.MedicalCase[] = prev.cases.filter((c) => world.people.has(c.personId) && world.status.get(c.personId) !== 'deceased');
-    for (const inj of week?.injuries ?? []) {
+    const reports = [...late.flatMap((r) => r.injuries.map((inj) => ({ inj, day: lateDay }))), ...(week?.injuries ?? []).map((inj) => ({ inj, day: today }))];
+    for (const { inj, day } of reports) {
       const person = world.people.get(inj.personId);
-      if (!person) throw new Error(`health: injury reported for unknown person ${inj.personId}`);
-      const c = openFrom(b, world, inj, nextCaseId++, today, person, history, streams);
+      // A late report's person may have left the world over the gap; nobody is left to treat.
+      if (!person) { if (day !== today) continue; throw new Error(`health: injury reported for unknown person ${inj.personId}`); }
+      const c = openFrom(b, world, inj, nextCaseId++, day, person, history, streams);
       if (!c) continue;
       cases.push(c);
       opened++;
@@ -230,8 +263,9 @@ export function healthStep(b: HealthBinding): StepHandler {
 
     const state: HealthState = {
       cases: open, history: [...history].sort((x, y) => x[0] - y[0]), lastDay: Math.max(through, prev.lastDay ?? through), nextCaseId,
-      unreportedGames: prev.unreportedGames + (thisWeek - reported), reportedGames: prev.reportedGames + reported, opened: prev.opened + opened,
+      unreportedGames: prev.unreportedGames + (thisWeek - reported), reportedGames: prev.reportedGames + reported + late.reduce((n, r) => n + r.reportedGames, 0), opened: prev.opened + opened,
       ...(records.size > 0 ? { clinical: [...records].sort((x, y) => x[0] - y[0]) } : {}),
+      ...(prev.campSeason !== undefined ? { campSeason: prev.campSeason } : {}),
     };
     world.systemState.set(HEALTH_KEY, state);
     return { opened, emitted, recovered, open: open.length, unreported: thisWeek - reported };
@@ -242,9 +276,10 @@ function openFrom(
   b: HealthBinding, world: LiveWorld, inj: GameInjury, caseId: number, today: number, person: PersonRecord,
   history: Map<number, InjuryHistory>, streams: medical.StreamFor,
 ): medical.MedicalCase | null {
-  const { typeId, grade } = diagnosisOf(b.catalogue, inj.region, inj.severitySeed);
+  const { typeId, grade, recoveryDays } = diagnosisOf(b.catalogue, inj.region, inj.severitySeed);
   const ev: medical.InjuryEvent = {
     injuryId: caseId, personId: inj.personId, teamId: inj.teamId, typeId, grade, day: today, mechanism: inj.mechanism,
+    ...(recoveryDays !== undefined ? { recoveryDays } : {}),
     // Playing through an injury off-screen is not modelled yet (no game-day hurt list in the world).
     fromPlayingThrough: false,
     hideable: !medical.isConcussion(typeId),

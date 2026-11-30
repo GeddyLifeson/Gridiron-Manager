@@ -11,6 +11,19 @@ import { registerOffline } from './offline.ts';
 import { DesktopPlatform, isDesktop } from './platform-desktop.ts';
 import { captureWebViewErrors } from '../../desktop/bridge/desktop-shell.ts';
 import { runGateConformance } from './gate-conformance.ts';
+import font500 from '../../../assets/fonts/barlow-condensed-latin-500-normal.woff2?url';
+import font600 from '../../../assets/fonts/barlow-condensed-latin-600-normal.woff2?url';
+import font700 from '../../../assets/fonts/barlow-condensed-latin-700-normal.woff2?url';
+
+/** The bundled display face (SIL OFL, assets/LICENSES.json): headings, labels and the scoreboard. Never fatal. */
+function loadFonts(): void {
+  if (typeof FontFace === 'undefined') return;
+  for (const [weight, url] of [['500', font500], ['600', font600], ['700', font700]] as const) {
+    const face = new FontFace('Barlow Condensed', `url(${url}) format('woff2')`, { weight, style: 'normal', display: 'swap' });
+    document.fonts.add(face);
+    void face.load().catch((e) => console.warn('font not loaded:', e));
+  }
+}
 
 declare global { interface Window { __GATE_RESULT__?: unknown } }
 
@@ -93,6 +106,7 @@ async function startSound(store: settings.SettingsStore | null): Promise<sound.S
 }
 
 async function main() {
+  loadFonts();
   if (!isDesktop()) void registerOffline();
   else captureWebViewErrors();
   const platform: Platform = isDesktop() ? new DesktopPlatform() : await BrowserPlatform.create();

@@ -11,12 +11,15 @@
 // - AI period leaders teach at the middle of the H3.5.1 range and evaluate at the middle of the skill range.
 // - A period the user leads teaches at the term his checks earn (practice-teaching.ts); the checks are summed
 //   by room into the world for his players' development year (D7.3.1).
+// - Every block's reps are credited per player and attribute (practice-reps.ts, D7.2.1) into the world's
+//   season ledger, which replaces the default in-season reps for those players' development year.
 // - A week the user does not plan is run on the staff's standard week (STAFF_WEEK), one practice a week.
 // - The pro CBA work-rule check needs the week's held activities, which the save does not keep yet, so only
 //   the countable-hours and coaching findings run here; the week screen keeps its own checker.
 import { stream } from '@gm/engine-core';
 import { practice as pr, week as wk } from '@gm/league';
 import { loop, recruiting as wrec, turnover } from '@gm/world';
+import { practiceCredits } from './practice-reps.ts';
 import { practiceTermOf, userPeriodChecks, type PeriodChecks } from './practice-teaching.ts';
 
 export type PracticeLevel = 'pro' | 'college';
@@ -44,6 +47,13 @@ export interface PracticeRecord {
   /** World person id to the live or thud reps taken (full-speed looks for D6). */
   readonly fullSpeed: Readonly<Record<string, number>>;
   readonly paddedUsed: boolean;
+  /** World day the block ran (absent in records from before the field). */
+  readonly dayIndex?: number;
+  /**
+   * World person id to reps taken with the first unit (depth index 0, H3.2.1) outside walkthrough periods: the
+   * "first-team reps" a chance-to-compete promise counts (L1.3.1). Absent in records from before the field.
+   */
+  readonly firstTeam?: Readonly<Record<string, number>>;
   /** The user's teaching checks in the periods he led (D7.3.1), absent when he led none with drills. */
   readonly teaching?: { readonly checks: number; readonly passed: number };
 }
@@ -200,6 +210,8 @@ export class PracticeDesk {
       made += c.checks; passed += c.passed;
       for (const [room, r] of Object.entries(c.rooms).sort((a, b) => (a[0] < b[0] ? -1 : 1))) turnover.recordUserTeaching(world, room, r.checks, r.passed);
     }
+    // D7.2.1: the block's reps as development credit, into the seat team's season ledger (development pass).
+    turnover.recordPracticeReps(world, teamId, practiceCredits(plan.practice, result, (id) => world.people.get(Number(id))?.playing?.position));
     const report = pr.writeReport(plan.practice, result, new Map(), () => 0.5, rng);
     const reps: Record<string, number> = {}, fullSpeed: Record<string, number> = {};
     for (const [id, l] of [...result.load.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
@@ -207,8 +219,16 @@ export class PracticeDesk {
       if (n > 0) reps[id] = n;
       if (l.liveReps + l.thudReps > 0) fullSpeed[id] = l.liveReps + l.thudReps;
     }
+    const firstTeam: Record<string, number> = {};
+    const tempoOf = new Map(plan.practice.periods.map((per) => [per.number, per] as const));
+    for (const a of result.assignments) {
+      const per = tempoOf.get(a.period);
+      if (a.slot.unit !== 'first' || !per || per.tempo === 'walk' || pr.periodType(per.type).kind === 'walkthrough') continue;
+      for (const t of a.takers) firstTeam[t.personId] = (firstTeam[t.personId] ?? 0) + 1;
+    }
+    const firstSorted = Object.fromEntries(Object.entries(firstTeam).sort((x, y) => (x[0] < y[0] ? -1 : 1)));
     if (result.paddedUsed) this.padded++;
-    const rec: PracticeRecord = { seasonYear: year, week, by, report, reps, fullSpeed, paddedUsed: result.paddedUsed, ...(made > 0 ? { teaching: { checks: made, passed } } : {}) };
+    const rec: PracticeRecord = { seasonYear: year, week, by, report, reps, fullSpeed, paddedUsed: result.paddedUsed, dayIndex: world.date.dayIndex, firstTeam: firstSorted, ...(made > 0 ? { teaching: { checks: made, passed } } : {}) };
     this.records.push(rec);
     return rec;
   }

@@ -109,4 +109,22 @@ export interface FreeAgencyView {
   readonly market: readonly MarketRow[];
   readonly own: readonly OwnRow[];
   readonly tagsUsed: number;
+  /** OS-03, Art. 9 s.3: other clubs' offer sheets on the user's tendered players, to match or let go. */
+  readonly sheets?: readonly SheetRow[];
+}
+
+/** An offer sheet another club signed with one of the user's tendered restricted players (OS-03). */
+export interface SheetRow {
+  readonly personId: number;
+  readonly name: string;
+  readonly newClubName: string;
+  readonly years: number;
+  readonly apyCents: number;
+  readonly guaranteedYears: number;
+  readonly tenderCents: number;
+  /** The round of the new club's pick the user's club takes if it lets him go; null: no pick (C8.1.1 rule 4). */
+  readonly compRound: number | null;
+  readonly matched: boolean | null;
+  /** Whether matching fits under the cap now (Art. 13 s.2). */
+  readonly canMatch: boolean;
 }

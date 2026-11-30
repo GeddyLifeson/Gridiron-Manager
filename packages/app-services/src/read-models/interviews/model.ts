@@ -94,6 +94,19 @@ export interface SitInput {
   readonly state: SitState;
   /** Set once the search has run. */
   readonly outcome: 'offered' | 'not_offered' | null;
+  /** Head chairs: the staff plan form (E2.4.3 staff segment). */
+  readonly staffPlan?: StaffPlanView;
+}
+
+/**
+ * The staff plan form of a head chair interview (E2.4.3): the chairs a new head coach brings colleagues to,
+ * highest first, each with the coach he named for it, and the colleagues he can name. Names fill chairs in
+ * order; the panel finds out a name who would not truly come.
+ */
+export interface StaffPlanView {
+  readonly chairs: readonly { readonly seatId: number; readonly title: string; readonly namedId: number | null; readonly named: string | null }[];
+  readonly choices: readonly { readonly personId: number; readonly name: string; readonly where: string; /** Tie 0 to 100 from seasons on the same staff. */ readonly tie: number }[];
+  readonly editable: boolean;
 }
 
 export interface SitView {
@@ -105,6 +118,7 @@ export interface SitView {
   /** Answered or declined, out of the slate. */
   readonly done: number;
   readonly canSubmit: boolean;
+  readonly staffPlan?: StaffPlanView;
 }
 
 export function buildSitView(x: SitInput): SitView {
@@ -124,6 +138,7 @@ export function buildSitView(x: SitInput): SitView {
     stage,
     done,
     canSubmit: stage === 'open' && done === qs.length,
+    ...(x.staffPlan ? { staffPlan: x.staffPlan } : {}),
   };
 }
 

@@ -20,8 +20,22 @@ export interface ContractsBinding {
   readonly marketTime?: (seasonYear: number) => number;
 }
 
+// One RuleSet per binding and level, so the cap module's per-rule-set caches (the minimum salary bands) hit:
+// the front office asks for it on every signing it weighs. A binding's readers are fixed once built.
+const RULE_SETS = new WeakMap<ContractsBinding, Map<Level, RuleSet>>();
+
 /** A RuleSet over the binding's reader for one level, with its key names, for the league cap module. */
 export function ruleSetFor(b: ContractsBinding, level: Level): RuleSet {
+  let byLevel = RULE_SETS.get(b);
+  if (!byLevel) RULE_SETS.set(b, (byLevel = new Map()));
+  const hit = byLevel.get(level);
+  if (hit) return hit;
+  const made = makeRuleSet(b, level);
+  byLevel.set(level, made);
+  return made;
+}
+
+function makeRuleSet(b: ContractsBinding, level: Level): RuleSet {
   const num = (k: string): number => {
     const v = b.rule(level, k);
     if (v === undefined) throw new Error(`league ${level} holds no rule ${k}`);

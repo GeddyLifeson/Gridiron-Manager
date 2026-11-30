@@ -2,20 +2,24 @@
 // possible play calling position at the lowest possible level", "whoever hired me for whatever position ... is doing
 // it because I match not just because the game needs someone to start").
 //
-// Reading taken (coordinator decision card, recommended option): the first job is a chair that calls plays
-// (`JobRecord.callsPlays`) at the lowest rung any such chair has, at the lowest level the world holds, low-resource
-// programs first. Those chairs open at career start (their holders move on to the coach pool, as at any offseason)
+// Reading taken (coordinator decision card, recommended option), then moved one rung down on the sources
+// (2026-11-29, F-first-hire-0005): a brand-new coach is almost never hired straight into a coordinator chair, so the
+// first job is a position coach's chair under a coordinator who calls plays, at the lowest level the world holds,
+// low-resource programs first. Calling plays comes with the coordinator chair, the way real coaches get there. Those chairs open at career start (their holders move on to the coach pool, as at any offseason)
 // and are held for him (`userJobsOf().held`). He applies, sits the panel's interview with his own answers, and the
 // same fit search every AI candidate meets decides (coaches.ts userJobsPass, career/interviews runSearch). Only an
 // offer he accepts seats him. The panel can pick someone else; the chairs it fills from the pool are real hires.
 //
 // "Lowest level" is read from the world's own structure, never a level word (P1.1.2): competitions ranked by their
 // teams' mean prestige, lowest first (the second college division sits below the first in every world that has it).
+import { positions } from '@gm/career';
+import { stream } from '@gm/engine-core';
 import type { JobRecord } from '@gm/schema';
 import { COACH_POOL } from '../generation/placement.ts';
+import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import type { LiveWorld } from '../loop/types.ts';
-import { USER_HOLD_PASSES, USER_JOBS_KEY, coachState, userJobsOf, type HeldChair } from './coaches.ts';
+import { STREAM_COACHES, USER_HOLD_PASSES, USER_JOBS_KEY, coachState, startHeadState, userJobsOf, type HeldChair } from './coaches.ts';
 import { userTies } from './user-ties.ts';
 
 /** The last finished season of the world's record (the year before the current one when none is kept). */
@@ -24,6 +28,12 @@ function lastSeasonOf(world: LiveWorld): number {
 }
 
 const HEAD = 'pos:head_coach';
+/**
+ * The first job's kind: a position coach under a play-calling coordinator. Sourced (facts/first-hire.json
+ * F-first-hire-0005): Division III coordinators are rarely first-time coaches (1 of 43 sampled hires, 2.3%); nearly
+ * half are position coaches promoted on the same staff, most of the rest position coaches or coordinators elsewhere.
+ */
+export const FIRST_JOB_KIND = 'position_coach';
 const BANDS = ['low', 'middle', 'top'] as const;
 
 /** Chairs offered to a new coach: at least this many, widening band then level until reached (Assumption: design value). */
@@ -42,12 +52,12 @@ export function competitionsLowestFirst(world: LiveWorld): number[] {
 }
 
 /**
- * The chairs a new coach can be hired into: play-calling chairs (not the head chair) at the lowest rung found in the
+ * The chairs a new coach can be hired into: position coaches under a play-calling coordinator, at the lowest rung found in the
  * lowest competition; first those on a staff where someone he played for or worked with sits (strongest tie first),
  * then low-band teams first. Widens to the next band, then the next competition up, until at least
  * `min` chairs (or every play-calling chair at that rung) are found.
  */
-export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): JobRecord[] {
+export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS, exclude: ReadonlySet<number> = new Set()): JobRecord[] {
   const out: JobRecord[] = [];
   const ties = userTies(world, lastSeasonOf(world));
   const reachBy = new Map<number, number>();
@@ -63,10 +73,14 @@ export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): Jo
   for (const compId of competitionsLowestFirst(world)) {
     const comp = world.competitions.find((c) => c.id === compId)!;
     const teamIds = new Set(comp.teamIds.filter((id) => isActive(world, id)));
-    const callers = [...world.jobs.values()].filter((j) => teamIds.has(j.teamId) && j.callsPlays && j.positionId !== HEAD);
-    if (callers.length === 0) continue;
-    const rung = Math.min(...callers.map((j) => j.rung));
-    const atRung = callers.filter((j) => j.rung === rung);
+    // One rung below the play caller on the real path: a position coach on a side whose coordinator calls plays.
+    const callSides = new Set<string>();
+    for (const j of world.jobs.values()) if (teamIds.has(j.teamId) && j.callsPlays && j.positionId !== HEAD) callSides.add(`${j.teamId}:${j.side}`);
+    const entry = [...world.jobs.values()].filter((j) => teamIds.has(j.teamId) && j.positionId !== HEAD && !exclude.has(j.id)
+      && callSides.has(`${j.teamId}:${j.side}`) && positions.CATALOGUE.position(j.positionId).cascadeKind === FIRST_JOB_KIND);
+    if (entry.length === 0) continue;
+    const rung = Math.min(...entry.map((j) => j.rung));
+    const atRung = entry.filter((j) => j.rung === rung);
     const bandOf = (teamId: number): number => BANDS.indexOf(world.teams.find((t) => t.id === teamId)!.resourceBand);
     // Who he knows first (facts/first-hire.json): chairs on a staff where someone he played for or worked with sits.
     const known = atRung.filter((j) => reach(j.teamId) > 0).sort((a, b) => reach(b.teamId) - reach(a.teamId) || bandOf(a.teamId) - bandOf(b.teamId) || a.teamId - b.teamId || a.id - b.id);
@@ -82,15 +96,16 @@ export function firstJobChairs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): Jo
 /**
  * Opens his first-job chairs and holds them for him: each holder moves on to the coach pool (his last rung noted,
  * as when any coach leaves a chair), and the chair waits for the user's application. Call once, after the user is
- * placed in the world and before the first pass. Returns the held chairs.
+ * placed in the world and before the first pass. Returns the held chairs. When a hunt has run dry (every panel said
+ * no), call it again with the chairs he already tried in `exclude`: the next chairs up the list open for him.
  */
-export function openFirstJobs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): HeldChair[] {
+export function openFirstJobs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS, exclude: ReadonlySet<number> = new Set()): HeldChair[] {
   const user = world.userPersonId;
   if (user === null) throw new Error('openFirstJobs: the world has no user');
   if ([...world.jobs.values()].some((j) => j.holderPersonId === user)) throw new Error('openFirstJobs: the user already holds a job');
   const st = coachState(world);
   const s = userJobsOf(world);
-  const chairs = firstJobChairs(world, min);
+  const chairs = firstJobChairs(world, min, exclude);
   const pool = world.pools.get(COACH_POOL) ?? [];
   for (const j of chairs) {
     const out = j.holderPersonId;
@@ -99,11 +114,53 @@ export function openFirstJobs(world: LiveWorld, min = FIRST_JOB_MIN_CHAIRS): Hel
     // A coach who held other chairs keeps them; one left with none goes to the pool like any coach between jobs.
     if ([...world.jobs.values()].some((x) => x.holderPersonId === out)) continue;
     if (!pool.includes(out)) pool.push(out);
-    st.careers.set(out, { lastRung: j.rung, side: j.side === 'defense' ? 'defense' : 'offense', outSince: world.date.seasonYear });
+    st.careers.set(out, { lastRung: j.rung, side: j.side === 'defense' ? 'defense' : 'offense', outSince: world.date.seasonYear, leftTeam: j.teamId });
   }
   world.pools.set(COACH_POOL, pool);
   const held: HeldChair[] = chairs.map((j) => ({ seatId: j.id, teamId: j.teamId, untilTick: s.tick + FIRST_JOB_HOLD_PASSES }));
   const keep = s.held.filter((h) => !held.some((x) => x.seatId === h.seatId));
   world.systemState.set(USER_JOBS_KEY, { tick: s.tick, held: [...keep, ...held].sort((a, b) => a.seatId - b.seatId), applications: s.applications });
   return held;
+}
+
+/** A chair his creation named (E1.6.2 free choice): the head chair, or the coordinator chair of his side. */
+export type NamedChair = { readonly kind: 'head_coach' } | { readonly kind: 'coordinator'; readonly side: 'offense' | 'defense' | 'special_teams' };
+
+/** The job row of a named chair on a team: the head chair, or his side's play-calling chair below head (else its highest rung). */
+export function namedChairOf(world: LiveWorld, teamId: number, chair: NamedChair): JobRecord | null {
+  const rows = [...world.jobs.values()].filter((j) => j.teamId === teamId).sort((a, b) => a.id - b.id);
+  if (chair.kind === 'head_coach') return rows.find((j) => j.positionId === HEAD) ?? null;
+  const side = rows.filter((j) => j.positionId !== HEAD && j.side === chair.side);
+  if (side.length === 0) return null;
+  const top = Math.max(...side.map((j) => j.rung));
+  return side.find((j) => j.callsPlays) ?? side.find((j) => j.rung === top)!;
+}
+
+/**
+ * Seats the user in the chair his creation choices named (E1.6.2: a coordinator or head coach start at a chosen
+ * team). The sitting holder leaves for the coach pool like any coach between jobs (E1.6.2 edge case: the displaced
+ * head coach goes to the market). His contract length is drawn the way every staff hire's is (contract.staffMaxYears).
+ * Call once, after the user is placed and before the first pass. Returns the chair and who left it.
+ */
+export function seatNamedFirstJob(world: LiveWorld, teamId: number, chair: NamedChair): { seatId: number; displacedPersonId: number | null } {
+  const user = world.userPersonId;
+  if (user === null) throw new Error('seatNamedFirstJob: the world has no user');
+  if ([...world.jobs.values()].some((j) => j.holderPersonId === user)) throw new Error('seatNamedFirstJob: the user already holds a job');
+  const j = namedChairOf(world, teamId, chair);
+  if (!j) throw new Error(`seatNamedFirstJob: team ${teamId} has no ${chair.kind} chair`);
+  const out = j.holderPersonId;
+  const season = world.date.seasonYear;
+  world.jobs.set(j.id, { ...j, holderPersonId: user, holderSince: world.date, vacantSince: null, holding: 'permanent' });
+  const st = coachState(world);
+  if (out !== null && ![...world.jobs.values()].some((x) => x.holderPersonId === out)) {
+    const pool = world.pools.get(COACH_POOL) ?? [];
+    if (!pool.includes(out)) pool.push(out);
+    world.pools.set(COACH_POOL, pool);
+    world.staffContractEndYear.delete(out);
+    st.careers.set(out, { lastRung: j.rung, side: j.side === 'defense' ? 'defense' : 'offense', outSince: season });
+  }
+  world.staffContractEndYear.set(user, season - 1 + stream(world.seed, STREAM_COACHES, ['years', j.id, user, season]).int(1, genParam('contract.staffMaxYears')));
+  if (j.positionId === HEAD) startHeadState(world, teamId, user);
+  st.careers.set(user, { lastRung: j.rung, side: j.positionId === HEAD ? 'head_coach' : j.side === 'defense' ? 'defense' : j.side === 'special_teams' ? 'special_teams' : 'offense', outSince: null });
+  return { seatId: j.id, displacedPersonId: out };
 }

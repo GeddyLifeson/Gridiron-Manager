@@ -46,7 +46,7 @@ function leak(): PlayDef {
   const F = UC12;
   return mk('movement_leak', 'Leak (Boot Left Off Wide Zone Right)', 'movement_pass', F, false, '12', null, 'complement', [
     ...OL.map((role) => slot(F, role, { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'right' }, concept: 'leakLeft', technique: { runBlock: 'zoneStep' }, gaze: 'key', rules: [clause('Sell the wide zone right, then block the man on me', test('timeGt', { s: 0.5 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
-    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'boot', side: 'left', roll: 'full', read: 'highToLow' }, concept: 'leakLeft', load: 2, keys: ['role:H', 'role:X', 'role:Z'], gaze: 'key' }),
+    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'boot', side: 'left', roll: 'full', read: 'highToLow', protection: 'none' }, concept: 'leakLeft', load: 2, keys: ['role:H', 'role:X', 'role:Z'], gaze: 'key' }),
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'wideZone', fake: true }, path: [through(-3, 3), through(0, 8)], concept: 'leakLeft' }),
     slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'wideZoneFake', side: 'right' }, concept: 'leakLeft', rules: [blockMan('Sell the zone and block the end', 'reach')] }),
     slot(F, 'H', route('leakLeft', [through(-0.5, -4), through(1, -6), settle(3, -12)], { params: { route: 'leak', sell: 'blockDown' }, rules: [clause('Sell the back-side block, then slip out across the flow', test('timeGt', { s: 0.6 }), [act('runPath')])] })),
@@ -65,7 +65,7 @@ function popPass(): PlayDef {
   const set = (role: OLRole): Slot => slot(F, role, { behavior: 'runBlock', params: { scheme: 'insideZoneFake', side: 'right' }, concept: 'popPass', technique: { runBlock: 'zoneStep' }, gaze: 'key', rules: [blockMan('Block the man on me as in inside zone'), comboClimb(role)] });
   return mk('pa_pop_pass', 'Pop Pass', 'play_action', F, false, '11', null, 'complement', [
     ...OL.map(set),
-    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'playAction', drop: 'quickPop', read: 'seamBehindLinebacker' }, concept: 'popPass', load: 1.5, keys: ['role:Y'], gaze: 'key' }),
+    slot(F, 'Q', { behavior: 'quarterback', params: { action: 'playAction', drop: 'quickPop', read: 'seamBehindLinebacker' }, concept: 'popPass', load: 1.5, keys: ['role:Y', 'role:H', 'role:Z'], gaze: 'key' }), // seam, then the check and the hitch underneath (no single-read pop)
     slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'insideZone', fake: true }, path: [through(-2, 1.5), through(1, 2.5)], concept: 'popPass' }),
     slot(F, 'Y', route('popPass', [through(7, 3), through(11, 3)], { params: { route: 'seam' } })),
     slot(F, 'X', route('popPass', [through(12, -17), through(25, -17)], { params: { route: 'go' } })),
@@ -147,7 +147,7 @@ function powerRead(): PlayDef {
   const F = G2;
   return mk('qb_power_read', 'Power Read Right', 'qb_run', F, true, '11', 'right', 'constraint', [
     slot(F, 'LT', { behavior: 'runBlock', params: { scheme: 'power', job: 'hinge' }, concept: 'powerReadRight', rules: [blockMan('Hinge: protect the back side')] }),
-    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerReadRight', load: 1.5, rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
+    slot(F, 'LG', { behavior: 'pull', params: { scheme: 'power', type: 'wrap' }, concept: 'powerReadRight', load: 1.5, path: [through(-0.8, 0), through(-0.3, 3.5)], rules: [clause('Pull and wrap to the play-side linebacker', test('timeGt', { s: 0.1 }), [act('pull', { type: 'wrap' })])] }),
     slot(F, 'C', { behavior: 'runBlock', params: { scheme: 'power', job: 'blockBack' }, concept: 'powerReadRight', rules: [blockMan('Block back on the man to the pulling side')] }),
     slot(F, 'RG', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown' }, concept: 'powerReadRight', rules: [blockMan('Block down with my tackle', 'combo')] }),
     slot(F, 'RT', { behavior: 'runBlock', params: { scheme: 'power', job: 'doubleDown', leave: 'playSideEnd' }, concept: 'powerReadRight', rules: [blockMan('Block down; the play-side end is left unblocked for the quarterback to read', 'down')] }),
