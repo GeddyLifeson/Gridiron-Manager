@@ -344,6 +344,11 @@ export function reviewOf(d: Draft, coachRows = 12): DraftReview {
 
 // ---------- the coach, confirmed against the world (E1.7.1 checks 5 and 8 read the world) ----------
 
+/** The teams the team picker offers: those with a season he can play (world turnover seatableTeam). */
+export function seatableCreationTeams(w: loop.LiveWorld, careerStartYear: number): career.coach.CreationWorld['teams'] {
+  return creationWorld(w, careerStartYear).teams.filter((t) => turnover.seatableTeam(w, t.id));
+}
+
 /** E1.6.2 and E1.2.2 read the generated world: teams by level, head coach stints, staff seasons, vacancies. */
 export function creationWorld(w: loop.LiveWorld, careerStartYear: number): career.coach.CreationWorld {
   // All active teams: the written past (mentors, head seasons) reads this list, so it must not change for saves rebuilt from their recipe. The seat is filtered separately (`entrySeatTeamId`, the picker).

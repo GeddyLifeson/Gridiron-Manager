@@ -15,7 +15,7 @@ import { describe, it, expect } from 'vitest';
 import * as career from '@gm/career';
 import { loop, season as seasons, turnover } from '@gm/world';
 import { CareerYear, contentKeyOfWorldTeam } from '../../src/play/index.ts';
-import { creationWorld, entrySeatTeamId, runDraft, startCareer, worldLogInput, type Draft } from '../../src/newgame/index.ts';
+import { seatableCreationTeams, entrySeatTeamId, runDraft, startCareer, worldLogInput, type Draft } from '../../src/newgame/index.ts';
 
 const ROOT = resolvePath(import.meta.dirname, '../../../..');
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -63,7 +63,7 @@ describe('new career on a standard world: the first season starts', () => {
       // The standard world has teams no season builder plays (the lower subdivision this bug came from).
       expect(w0.teams.some((t) => loop.isActive(w0, t.id, 2026) && !canSeat(w0, keys, t.id))).toBe(true);
       // The new-game team list (team picker, entry seat draw): every team on it has a season.
-      const offered = creationWorld(w0, 2026).teams;
+      const offered = seatableCreationTeams(w0, 2026);
       expect(offered.filter((t) => !canSeat(w0, keys, t.id)).map((t) => t.id)).toEqual([]);
       expect(new Set(offered.map((t) => t.level))).toEqual(new Set(LEVELS));
       // The drawn entry seat, over many coach seeds, at both levels.
