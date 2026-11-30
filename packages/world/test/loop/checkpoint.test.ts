@@ -24,8 +24,11 @@ describe('checkpoint and resume', () => {
       // The first machine is gone; a new one builds the same world and restores into it.
       const cp = deserialize(saved!) as loop.WorldCheckpoint;
       expect(cp.extra).toEqual({ done: k });
-      const resumed = loop.restoreCheckpoint(miniWorld({ historySeasons: N }), cp, SEED);
+      // k 3 and 7 restore with `consume` (the run tool's mode for big checkpoints): same world, and cp is emptied.
+      const consume = k !== 1;
+      const resumed = loop.restoreCheckpoint(miniWorld({ historySeasons: N }), cp, SEED, { consume });
       expect(loop.worldHash(resumed)).toBe(cp.worldHash);
+      if (consume) { expect(Object.keys(cp.fields)).toEqual([]); expect(cp.logRows.length).toBe(0); }
       loop.runHistory(resumed, testSystems(), { seasons: N, schedule: testSchedule, alreadyDone: k });
       expect(loop.worldHash(resumed)).toBe(loop.worldHash(unbroken));
       // worldHash leaves out some fields (hall, seasons, staff seasons, results, team spans), so compare every field too.
