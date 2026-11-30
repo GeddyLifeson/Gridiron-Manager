@@ -16,8 +16,11 @@ function host(chairs: number, ok = true): interviewRoom.HiringHost & { acts: unk
 
 describe('hiring screen source (people.hiring over his staged searches)', () => {
   it('mounts only while a search is open', () => {
-    expect(interviewSources({ hire: host(0) })).toEqual({});
+    expect(interviewSources({ hire: host(0) }).interviews?.hire).toBeUndefined();
     expect(interviewSources({ hire: host(1) }).interviews?.hire?.view()).toBe(view);
+  });
+  it('coach.interview always has a source; with no interview to sit its view is empty, not the placeholder', () => {
+    expect(interviewSources({}).interviews?.sit?.view()).toBeNull();
   });
   it('passes his acts to the host and redraws only when one lands', () => {
     let redraws = 0;

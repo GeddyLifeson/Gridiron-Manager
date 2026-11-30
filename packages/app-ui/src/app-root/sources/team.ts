@@ -24,10 +24,11 @@ import type { UiCard, UiCoachCard, UiLockerRoom, UiOwner, UiOwnerOffice, UiRoste
 import type { CareerPort, SeatWorld } from '../port.ts';
 import { reviewSources, type ReviewSources } from './review.ts';
 import { practiceSourceFor, recruitingHostFor, rosterMovesHostFor } from './team-moves.ts';
+import { staffWorkSource } from './staff-work.ts';
 import { draftCircuitHostFor, draftRoomHostFor, freeAgencyHostFor } from './offseason.ts';
 import { peopleToolSources, type PeopleToolSources } from './people-tools.ts';
 
-export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency'> & ReviewSources & Partial<PeopleToolSources>;
+export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency' | 'staffWork'> & ReviewSources & Partial<PeopleToolSources>;
 
 /** The seat's observed world, built once per seat world (the world moves only between seasons). */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
@@ -193,10 +194,13 @@ export function teamSources(port: CareerPort, onChange?: () => void): TeamSource
     const draftRoom = seat ? draftRoomHostFor(seat, onChange) : null;
     const draftCircuit = seat ? draftCircuitHostFor(seat, onChange) : null;
     const freeAgency = seat ? freeAgencyHostFor(seat, onChange) : null;
+    // The staff work week (S3.1.1): the user's duty list and film desk forms, read from the career year every call.
+    const year = seat?.year ?? null;
+    const staffWork = year ? staffWorkSource(() => year.staffWorkContext(), onChange) : null;
     s = seat ? {
       people: peopleHostFor(seat, onChange), peopleWork: peopleWorkHostFor(seat, onChange), ...(capHost ? { cap: capHost } : {}), ...(cutdown ? { cutdown } : {}), ...(depthHost ? { depthChart: depthHost } : {}),
       ...(movesHost ? { rosterMoves: movesHost } : {}), ...(practice ? { practice } : {}), ...(recruiting ? { recruiting } : {}),
-      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...reviewSources(seat), ...peopleToolSources(seat, onChange),
+      ...(draftRoom ? { draftRoom } : {}), ...(draftCircuit ? { draftCircuit } : {}), ...(freeAgency ? { freeAgency } : {}), ...(staffWork ? { staffWork } : {}), ...reviewSources(seat), ...peopleToolSources(seat, onChange),
     } : {};
     made.set(port, s);
   }

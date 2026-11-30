@@ -129,7 +129,8 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
   let filmTap: presentationLive.LiveTap | null = null;
   const step = (target: AdvanceTarget) => {
     const l = openLoop();
-    if (!l) return;
+    // A finished week is waiting on its game (a delegated game still running in the pool): nothing to step.
+    if (!l || l.isFinished) return;
     const r = l.step(MODE_OF[target]);
     // No inbox answers the week's items yet (E7): the clock takes the staff default where it stopped for one.
     if (r.stop === 'decision' && r.item) l.choose(r.item.id, r.item.defaultChoice);
@@ -148,7 +149,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     return {
       dayIndex: Math.max(0, now.day - year0),
       blocks: (day?.blocks ?? []).filter((b) => b.type !== 'game' && b.start.day === now.day)
-        .map((b) => ({ blockId: b.id, label: label(b.type), startMinute: b.start.minute, minutes: b.minutes, mine: mine(b), done: done.has(b.id) })),
+        .map((b) => ({ blockId: b.id, label: label(b.type), startMinute: b.start.minute, minutes: b.minutes, mine: mine(b), done: done.has(b.id), leader: String(b.leader) })),
       minutesLeftThisWeek: all.filter((b) => mine(b) && !done.has(b.id)).reduce((n, b) => n + b.minutes, 0),
       runsWithout: all.filter((b) => preview.has(b.id)).map((b) => ({ blockId: b.id, label: label(b.type), dayIndex: Math.max(0, b.start.day - year0) })),
     };
@@ -196,7 +197,7 @@ export function careerPortFromSeason(sp: play.SeasonPlay, host: SeasonPortHost):
     advanceToGameDay: (onProgress) => {
       const toGameDay = () => {
         const l = openLoop();
-        if (l && !l.atGameDay) l.toGameDay();
+        if (l && !l.isFinished && !l.atGameDay) l.toGameDay();
         gameDay = sp.nextSeatGame() !== null;
       };
       if (!host.pool || loop) { toGameDay(); return; }
