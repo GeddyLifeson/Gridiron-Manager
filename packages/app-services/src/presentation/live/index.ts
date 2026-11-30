@@ -12,6 +12,7 @@ import type { Environment, GameEvent, PlayInput, PlayRecord, PlayResult, Resolve
 import { publicEvents, playIdOf, scrubTrajectory, type FilmEvent, type FilmSource, type FilmSourceSlot } from '../../read-models/film/index.ts';
 import type { PlayByPlayRow } from '@gm/schema';
 import { presentationFeed, type PresentationExtras } from '../feed/adapter.ts';
+import { callPositions } from './positions.ts';
 import type { FeedSide, PresentationFeed } from '../feed/types.ts';
 
 /** Players per side in a unit, slots 0 to 10 snapping, 11 to 21 opposing (J1.2.2). */
@@ -55,9 +56,12 @@ export function liveSlots(record: PlayRecord, teams: readonly [SimTeam, SimTeam]
   const snapSide = record.situation.offense as 0 | 1;
   const other = (1 - snapSide) as 0 | 1;
   const jersey = (side: 0 | 1, id: number): number => teams[side].players.find((p) => p.playerId === id)?.jersey ?? 0;
+  const position = (side: 0 | 1) => (id: number): string | undefined => teams[side].players.find((p) => p.playerId === id)?.position;
+  // Each man's job on the snap (positions.ts): LT, Mike, gunner, jammer ... rather than the unit name the call carries.
+  const snapRoles = callPositions(record.calls.snapping, position(snapSide)), oppRoles = callPositions(record.calls.opposing, position(other));
   const out: FilmSourceSlot[] = [];
-  record.calls.snapping.players.forEach((p, i) => out.push({ slot: i, side: snapSide, personId: p.playerId, jersey: jersey(snapSide, p.playerId), role: p.role }));
-  record.calls.opposing.players.forEach((p, i) => out.push({ slot: PER_SIDE + i, side: other, personId: p.playerId, jersey: jersey(other, p.playerId), role: p.role }));
+  record.calls.snapping.players.forEach((p, i) => out.push({ slot: i, side: snapSide, personId: p.playerId, jersey: jersey(snapSide, p.playerId), role: snapRoles[i]! }));
+  record.calls.opposing.players.forEach((p, i) => out.push({ slot: PER_SIDE + i, side: other, personId: p.playerId, jersey: jersey(other, p.playerId), role: oppRoles[i]! }));
   return out;
 }
 
