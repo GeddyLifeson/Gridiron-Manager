@@ -13,6 +13,8 @@ import {
 
 type TextOf = (key: string) => string;
 const idText: TextOf = (k) => k;
+/** A delegation task's name: the host's words when it has them, else this screen's (never the raw task id). */
+const taskName = (id: string, text: TextOf): string => { const t = text(id); return t && t !== id ? t : wt(`dg.task.${id}`); };
 const box = { border: `1px solid ${v('line.default')}`, background: v('surface.panel'), padding: '8px', margin: '8px 0' };
 const h = (x: number): string => (Number.isInteger(x) ? String(x) : x.toFixed(2).replace(/0$/, ''));
 
@@ -61,7 +63,7 @@ export function DelegationScreen({ view, text = idText, preview, onIntent }: Del
         <tbody>
           {shown.rows.map((r) => (
             <tr key={r.taskId} data-task={r.taskId} data-autonomy={r.autonomy}>
-              <th scope="row"><TermText text={text(r.taskId)} /></th>
+              <th scope="row"><TermText text={taskName(r.taskId, text)} /></th>
               <td>
                 {r.blockedKey ? <span data-blocked>{wt(r.blockedKey)}</span> : (
                   <select aria-label={wt('dg.col.owner')} disabled={readOnly} value={r.holderId === null ? '' : String(r.holderId)}

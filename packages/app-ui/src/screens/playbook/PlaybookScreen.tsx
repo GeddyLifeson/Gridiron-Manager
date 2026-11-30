@@ -101,7 +101,7 @@ function Row({ r, view, readOnly, selected, open, onSelect, onOpen, onIntent, in
   return (
     <tr data-play={r.id} data-status={r.status} data-over={r.overLimit ? 'true' : undefined} aria-current={open ? 'true' : undefined} {...drag}>
       <td><input type="checkbox" aria-label={pt('pb.select', { call: r.call })} checked={selected} onChange={(e) => onSelect(e.target.checked)} /></td>
-      <th scope="row"><button type="button" className="pb-open" title={pt('pb.detail.open', { call: r.call })} onClick={onOpen}>{r.call}</button>{r.tags.length ? <span className="gm-line"> {r.tags.join(' ')}</span> : null}</th>
+      <th scope="row"><button type="button" className="pb-open" title={pt('pb.detail.open', { call: r.call })} onClick={onOpen}>{r.call}</button>{r.tags.length ? <span className="gm-line"> {r.tags.map((t) => t.replace(/_/g, ' ')).join(', ')}</span> : null}</th>
       <td>{r.family}</td>
       <td>{r.personnel}</td>
       <td>{r.formation}</td>
@@ -148,7 +148,7 @@ function Detail({ r, view, readOnly, onIntent, onClose }: { r: UiRow; view: Play
       <h2>{r.call}</h2>
       <dl>
         {field('family', r.family)}{field('section', r.section)}{field('personnel', r.personnel)}{field('formation', r.formation)}
-        {field('concept', r.concept)}{field('protection', r.protection || pt('pb.none'))}{field('tags', r.tags.length ? r.tags.join(', ') : pt('pb.none'))}
+        {field('concept', r.concept)}{field('protection', r.protection || pt('pb.none'))}{field('tags', r.tags.length ? r.tags.map((t) => t.replace(/_/g, ' ')).join(', ') : pt('pb.none'))}
         {field('role', pt(`pb.role.${r.role}`))}{field('status', pt(`pb.status.${r.status}`))}
         {field('readiness', r.readinessEstimate === null ? pt('pb.noEstimate') : `${Math.round(r.readinessEstimate * 100)}%`)}
         {field('called', r.lastCalledWeek === null ? String(r.called) : pt('pb.detail.calledWeek', { called: r.called, week: r.lastCalledWeek }))}

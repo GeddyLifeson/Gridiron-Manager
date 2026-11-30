@@ -25,7 +25,9 @@ export interface PlaybookInput {
   readonly folders?: pb.Folders;
 }
 
-const word = (words: pb.WordList, id: string | undefined): string => (id ? words.entries.get(id)?.word ?? id : '');
+/** A part's word: the book's called word, else the part's descriptive name, else its id in plain words (never the raw id). */
+const word = (inp: PlaybookInput, id: string | undefined): string =>
+  (id ? inp.words.entries.get(id)?.word ?? inp.book.parts.get(id)?.words.descriptive ?? id.replace(/^[a-z]+\./, '').replace(/[._]+/g, ' ') : '');
 
 const ACTIONS: readonly pb.PlaybookAction[] = ['view', 'draft_play', 'edit_group_coaching_points', 'edit_side_playbook', 'build_plan_and_sheet', 'approve', 'draw_scout_cards'];
 
@@ -54,9 +56,9 @@ function rowOf(inp: PlaybookInput, play: pb.PlayEntry): PlaybookRow {
   const rec = inp.records?.(play.id);
   return {
     id: play.id, call: r.text, family: pb.familyKey(play), section: play.section.join('/'),
-    personnel: word(inp.words, play.parts.personnel), formation: word(inp.words, play.parts.formation ?? play.parts.front),
-    concept: word(inp.words, play.parts.concept ?? play.parts.run ?? play.parts.coverage ?? play.parts.scheme),
-    protection: word(inp.words, play.parts.protection ?? play.parts.pressure), tags: play.tags.map((t) => word(inp.words, t)),
+    personnel: word(inp, play.parts.personnel), formation: word(inp, play.parts.formation ?? play.parts.front),
+    concept: word(inp, play.parts.concept ?? play.parts.run ?? play.parts.coverage ?? play.parts.scheme),
+    protection: word(inp, play.parts.protection ?? play.parts.pressure), tags: play.tags.map((t) => word(inp, t)),
     status: play.status, role: play.role, readinessEstimate: u?.readinessEstimate ?? null, called: u?.called ?? 0, lastCalledWeek: u?.lastCalledWeek ?? null,
     avgResult: rec && rec.sample > 0 ? rec.avgResult : null, sample: rec?.sample ?? 0,
     lengthS: Math.round(w.lengthS * 100) / 100, words: w.words, overLimit: w.overSeconds || w.overWords, latestStartS: w.latestStartS === null ? null : Math.round(w.latestStartS * 10) / 10,
@@ -89,7 +91,7 @@ function optionsOf(inp: PlaybookInput): PlaybookView['options'] {
   const pick = (slots: readonly pb.CallSlot[]): PlaybookOption[] => {
     const ids = new Set<string>();
     for (const p of inp.book.plays.values()) if (p.book === inp.side && p.status !== 'retired') for (const k of slots) { const id = p.parts[k]; if (id) ids.add(id); }
-    return [...ids].map((id) => ({ id, word: word(inp.words, id) })).sort((a, b) => (a.word < b.word ? -1 : a.word > b.word ? 1 : 0));
+    return [...ids].map((id) => ({ id, word: word(inp, id) })).sort((a, b) => (a.word < b.word ? -1 : a.word > b.word ? 1 : 0));
   };
   return { formation: pick(['formation']), concept: pick(['concept', 'run', 'coverage']), personnel: pick(['personnel']) };
 }

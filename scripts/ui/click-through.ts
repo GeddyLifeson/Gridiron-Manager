@@ -38,7 +38,7 @@ const PAST = Number(opt('past', '0'));
  * Raw ids and text keys in what the player reads (Marlon 2026-11-30: "awards.line.record", "college_top", "title won").
  * A dotted key of three or more parts, a snake_case id, or an unfilled {slot}. Code blocks, inputs and URLs are left out.
  */
-const RAW_KEY = /\b[a-z][a-z0-9]*(?:\.[a-z][a-z0-9_]*){2,}\b|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\{[a-zA-Z_]+\}/g;
+const RAW_KEY = /\b[a-z][a-z0-9]*(?:\.[a-z][a-z0-9_]*)+\b|\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b|\{[a-zA-Z_]+\}/g;
 const rawHits: { start: string; where: string; hits: string[] }[] = [];
 async function rawScan(p: Page, start: string, where: string): Promise<string[]> {
   const text = await p.evaluate(() => {
@@ -47,7 +47,9 @@ async function rawScan(p: Page, start: string, where: string): Promise<string[]>
     clone.querySelectorAll('code, pre, input, textarea, script, style, [data-raw-ok]').forEach((e) => e.remove());
     return clone.innerText;
   }).catch(() => '');
-  const hits = [...new Set((text.replace(/https?:\/\/\S+/g, '').match(RAW_KEY) ?? []))].slice(0, 20);
+  const clean = text.replace(/https?:\/\/\S+/g, '');
+  // Each hit with a little of the line around it, so the screen part that shows it can be found.
+  const hits = [...new Set([...clean.matchAll(RAW_KEY)].map((m) => `${m[0]} [${clean.slice(Math.max(0, m.index! - 30), m.index! + m[0].length + 20).replace(/\s+/g, ' ')}]`))].slice(0, 20);
   if (hits.length) rawHits.push({ start, where, hits });
   return hits;
 }
@@ -118,6 +120,8 @@ async function newCareer(p: Page, start: string, errors: string[]): Promise<Flow
   }
   await p.click("text=Next: the world's past");
   await p.selectOption('main select', { label: 'Small' });
+  // The length choices load from the worker; the custom length is clamped to them, so wait for them first.
+  await p.waitForSelector('main input[name=ng-length]', { timeout: 60_000 });
   if (PAST > 0) { await p.fill('[data-testid=ng-seasons]', String(PAST)); await sleep(300); } else await p.check('text=No past: start in 2026');
   await p.click('text=Play the past');
   await settle(p);
