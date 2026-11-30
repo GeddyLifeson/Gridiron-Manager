@@ -1,6 +1,6 @@
 # Gridiron Manager: notes for Claude sessions
 
-Shared rules live in the project's master file (`/mnt/project-files/masterclaude.md`, a copy of Marlon's master CLAUDE.md). Read it first. Key rules for this repo:
+Shared rules: read `/mnt/project-files/masterclaude-short.md` (Essentials and thread rules). The full `/mnt/project-files/masterclaude.md` is only for modpack, novels, Panscriptum or PC-tool work. Key rules for this repo:
 
 - Triple-verify every fact, number and rule (three independent sources, or the official primary text plus a cross-check). Anything short of that is flagged: the fact register computes and prints the status.
 - No GitHub Actions. No keys, tokens or personal email in files, commits or requests.
