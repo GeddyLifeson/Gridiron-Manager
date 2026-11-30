@@ -56,6 +56,11 @@ export const PlayingBlock = z.object({
   conditioning: truth(z.number().min(0).max(100), 'iss'),
   /** Long-term load carried between games (D10.1.1). */
   freshnessLongTerm: truth(z.number().min(0).max(1), 'ratio'),
+  /**
+   * Habits, not skills, on the 0 to 100 scale (50 = middle), by tendency id. First id `ball_hold`: the passer's habit
+   * of holding the ball on a play. No ceiling and no development. Absent or a missing id reads 50.
+   */
+  tendencies: truth(z.record(z.string(), z.number().min(0).max(100)), 'iss').optional(),
   eligibility: pub(EligibilityCounters),
 }).strict();
 export type PlayingBlock = z.infer<typeof PlayingBlock>;
