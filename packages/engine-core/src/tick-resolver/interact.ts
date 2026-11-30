@@ -88,7 +88,8 @@ export interface Interact {
    * The play's bound protection (F5, J5.4.2), or null for none. Call after `setPlay`. With one, a pass blocker in it
    * takes only the man, the gap or the scan list the binding gave him until he is let go to look for work
    * (J6.2.3), and a rusher nobody has runs free unless a blocker with no work reaches him late (J6.2.4).
-   * `passer` answers the slot of the passer in the pocket, or -1: unblocked pressures are noted against him.
+   * `passer` answers the slot of the passer in the pocket, or -1: unblocked pressures are noted against him, and a run
+   * blocker who takes a man while the passer holds the ball (play action) takes him in pass protection.
    */
   setProtection(binding: ProtectionBinding | null, passer: (() => number) | null): void;
   /** The football-lang block target of an offensive slot under the bound protection (`Ctx.blockTarget`). */
@@ -421,7 +422,13 @@ export function createInteract(): Interact {
       beaten[b * SLOT_COUNT + best] = 2;
     }
     if (existing >= 0) { w.contests[existing]!.helperSlots.push(b); pl.engagement[b] = existing; return; }
-    const type: ContestType = pass ? 'passBlock' : 'runBlock';
+    // F7.1 play action: the line shows run (low hats, see key-evidence) but it is a pass play, and a lineman may not
+    // drive his man downfield while the ball is behind the line (B5 ineligible downfield). So a block a lineman on
+    // run blocks takes while the passer still holds the ball on a pass play is pass protection: no run leverage, no displacement,
+    // the pass-rush contest. Before this a defender who won a fake run block ran free at the quarterback (PA sacks 31%).
+    const qb = passer === null ? -1 : passer();
+    const protecting = !pass && b < SLOTS_PER_TEAM && pl.eligible[b] !== 1 && qb >= 0 && pl.hasBall[qb] === 1 && depthOf(w, qb) <= 0;
+    const type: ContestType = pass || protecting ? 'passBlock' : 'runBlock';
     const idB = w.slots[b]!.playerId, idD = w.slots[best]!.playerId, sit = w.situation;
     const first = everEngaged[best] === 0;
     everEngaged[best] = 1;

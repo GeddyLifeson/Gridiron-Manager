@@ -321,7 +321,9 @@ export function createTickResolver(options: TickResolverOptions): TickResolver {
       // F5, J5.4.2: the called protection as the identifier set it. Each blocker in it blocks his own man, gap or
       // scan list, and football-lang aims him there; a blocker outside it (or any play with none) takes the nearest.
       const bound = thePlan.protection.binding;
-      interact.setProtection(bound, bound === null ? null : () => services.protectedPasser());
+      // F7.1 play action: on a pass play the passer is known to the blocks even with no bound protection (interact.ts).
+      const passPlay = s0.qb?.kind === 'pass' || s0.qb?.kind === 'hailMary';
+      interact.setProtection(bound, bound !== null || passPlay ? () => services.protectedPasser() : null);
       if (bound !== null) {
         world.emit({ type: 'detail', t: thePlan.firstTick * TICK_S, code: thePlan.protection.recognized && !thePlan.protection.dropped ? 'presnap.protection_set' : 'presnap.protection_misset', playerIds: [slots[thePlan.protection.identifierSlot]!.playerId], spot: null, value: thePlan.protection.free.length });
         const n = thePlan.protection.rushers;
