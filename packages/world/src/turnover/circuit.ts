@@ -51,7 +51,7 @@ export interface CircuitCalendar {
 export function circuitCalendar(world: LiveWorld, season: number, prospects: readonly number[]): CircuitCalendar {
   const want = new Set(prospects);
   const by = new Map<number, number[]>();
-  for (const [teamId, ids] of world.rosters) for (const id of ids) if (want.has(id)) by.set(teamId, [...(by.get(teamId) ?? []), id]);
+  for (const [teamId, ids] of world.rosters) for (const id of ids) if (want.has(id)) { const a = by.get(teamId); if (a) a.push(id); else by.set(teamId, [id]); }
   const days = [...by.keys()].sort((a, b) => a - b).map((school) => ({ school, daysOut: proDayOf(world, season, school), prospects: [...by.get(school)!].sort((a, b) => a - b) }));
   return { days };
 }

@@ -41,6 +41,13 @@ export interface FlowOptions {
    * `PlayInput.repeat`. A true value from the host's seat; never part of a call or a decision. Absent: none.
    */
   readonly repeat?: () => Readonly<Record<string, readonly Contract.RepeatScale[]>> | null;
+  /**
+   * False leaves each play record's `stateHash` empty (''): a game whose records are only counted and thrown
+   * away (the played past's games, which keep score and play counts) need not hash the state after every
+   * play, about a third of such a game's time (profile 2026-11-30). Nothing in the game reads the hash, so
+   * the game is the same snap for snap. Default true.
+   */
+  readonly hashPlays?: boolean;
 }
 
 interface Answer { readonly decision: Decision; readonly missed: boolean }
@@ -427,7 +434,7 @@ function buildRecord(
   };
   // The hash is of the state this record leads to, from the state as it stands now (the choices around the play are in it).
   const resolved = resolvePlay(r.deps, r.state, draft);
-  const record: Contract.PlayRecord = { ...draft, stateHash: stateHash(resolved.state) };
+  const record: Contract.PlayRecord = r.options.hashPlays === false ? draft : { ...draft, stateHash: stateHash(resolved.state) };
   keepResolvedPlay(r.deps, r.state, record, resolved.state);
   return { record, overtimeStep: resolved.overtimeStep };
 }

@@ -1,7 +1,8 @@
 // One draft of the past, bound like the master data run (packages/world/test/loop/tools/master-history.ts):
 // the real game for every game, the changing-league schedule, team founding and folding, lost clubs,
-// leaving and death, the Hall of Fame, the yearly cohorts, development, coach turnover and roster moves. Steps whose
-// owning system is not built yet stay unbound and are listed on the review screen; nothing is faked.
+// leaving and death, the Hall of Fame, the yearly cohorts, development, coach turnover and roster moves, plus the
+// living world and recruiting a career runs. Steps whose owning system is not built yet stay unbound and are
+// listed on the review screen; nothing is faked.
 // Today's rules for the whole span (Marlon 2026-11-26: "the rules have always been the rules").
 import { compliance, contracts, generation, health, loop, news, people, portal, recruiting, records, season, turnover } from '@gm/world';
 import { calendar, medical } from '@gm/league';
@@ -32,6 +33,10 @@ export interface BindingOptions {
   readonly games?: loop.GamePort;
   readonly onSeason?: loop.HistoryPlan['onSeason'];
   readonly content?: AppWorldContent;
+  /** The week's games as one batch (a worker pool, parallel.ts); when given it plays the games instead of `games`. */
+  readonly gamesBatch?: loop.GameBatchPort;
+  /** The season point's development years as one batch (a worker pool, parallel.ts). */
+  readonly developBatch?: turnover.TurnoverBinding['developBatch'];
 }
 
 /** Parts for `loop.draftHistory`: a fresh world from the setup and every built system bound to it. */
@@ -45,13 +50,24 @@ export function bindDraft(setupOf: (seedHex: string) => generation.SetupRecord, 
       setup, content, names, hometown: app.hometown, seedStep, ...worldLogInput(),
       foundingCurves: generation.defaultFoundingCurves(), lostClubs: { fraction: 1 },
     });
-    const { systems, schedule } = bindSystems(world, { games, content: app, unboundReason: 'new game history: owning system not built yet' });
+    // Every world system runs in the played past, as in a career (Marlon 2026-11-30: none left out): the
+    // living world (health, statistics, notability, labels, memory, ties, needs, culture, compliance, news,
+    // the transfer portal and off-ladder staff). Off-screen recruiting (T4) stays a career-only step for now:
+    // it more than doubles each history season (measured 2026-11-30, about 2.6x on the small world).
+    const { systems, schedule } = bindSystems(world, {
+      games, content: app, livingWorld: true,
+      ...(opts.gamesBatch ? { gamesBatch: opts.gamesBatch } : {}), ...(opts.developBatch ? { developBatch: opts.developBatch } : {}),
+      unboundReason: 'new game history: owning system not built yet' });
     return { world, systems, plan: { seasons: setup.historySeasons, schedule, ...(opts.onSeason ? { onSeason: opts.onSeason } : {}) } };
   };
 }
 
 export interface SystemsOptions {
   readonly games: loop.GamePort;
+  /** The week's games as one batch (a worker pool); plays the games instead of `games` when given. */
+  readonly gamesBatch?: loop.GameBatchPort;
+  /** Development years as one batch (a worker pool); the same blocks as in place (turnover/development.ts). */
+  readonly developBatch?: turnover.TurnoverBinding['developBatch'];
   readonly content?: AppWorldContent;
   /**
    * Off-screen recruiting (T4) in the `moves` slot, wired as world/recruiting README says. Off for the
@@ -127,7 +143,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   // The contracts binding: the front office reads costs, dead money and the going rate through it (C6.4.1).
   const cb: contracts.ContractsBinding = { rule, keys: (lvl) => app.leagueKeys[lvl as Level], rulesYear: app.rulesYear };
   const gmPolicy = turnover.gmPolicy({ contracts: cb, ...(opts.rosterUser ? { user: opts.rosterUser } : {}), ...(opts.keepProbe ? { probe: opts.keepProbe } : {}) });
-  const binding: turnover.TurnoverBinding = { content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}), ...(opts.relationship ? { relationship: opts.relationship } : {}) };
+  const binding: turnover.TurnoverBinding = { ...(opts.developBatch ? { developBatch: opts.developBatch } : {}), content, rule, policy: opts.cutdownUser ? withUserCutdown(gmPolicy, opts.cutdownUser) : gmPolicy, ...(opts.workRecord ? { workRecord: opts.workRecord } : {}), ...(opts.relationship ? { relationship: opts.relationship } : {}) };
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), stateOfLocation: stateOfLocation(content), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
@@ -161,7 +177,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const systems = loop.systemsFrom({
     lifecycle: loop.lifecycleStep({ content, names, hometown: app.hometown, built: world }),
     // Camp injuries before each season's first games, in a living world whose health step is bound (world/health camp.ts).
-    games: loop.gamesStep(schedule, games, opts.livingWorld ? { beforeGames: health.campDraw(healthBinding(app)) } : {}),
+    games: loop.gamesStepBatch(schedule, opts.gamesBatch ?? loop.batchOf(games), opts.livingWorld ? { beforeGames: health.campDraw(healthBinding(app)) } : {}),
     leaving: loop.leavingStep(),
     compaction: loop.slimStep(),
     hall: loop.hallStep({ halls: loop.defaultHalls({ pro: 'pro', college: 'college' }, lookup.pro('standings.tie_win_value') ?? 0.5) }),

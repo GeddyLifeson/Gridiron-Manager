@@ -38,6 +38,12 @@ const WAIT = 0, MESH = 1, DROP = 2, POCKET = 3, RELEASE = 4, EXTEND = 5, RUN = 6
 export const PRESSURE_LEVELS = ['none', 'felt', 'imminent'] as const;
 export type PressureLevel = (typeof PRESSURE_LEVELS)[number];
 const NONE = 0, FELT = 1, IMMINENT = 2;
+/** How far off the ball and how wide a defender may stand and still be the end man on the line (yd). Structural, F2 line of scrimmage plus a stand-up edge rusher. */
+const END_MAN_DEPTH_YD = 2;
+const END_MAN_WIDTH_YD = 9;
+/** Past the end of a drawn roll he keeps on this far along its last leg, and stops this far inside the sideline (yd). Design values (Assumption). */
+const ROLL_ON_YD = 4;
+const ROLL_SIDELINE_YD = 3;
 /** Ticks a perceived rusher may go unseen before the passer reads him by feel instead (about one reaction time). Structural. */
 const STALE_FEEL_TICKS = 4;
 
@@ -247,7 +253,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
   // Per-play state.
   let phase = WAIT, level = NONE, everHad = false, gotBallT = 0, tSet = 0, launchPx = 0, launchPy = 0, setPx: number | null = null, setPy: number | null = null;
   let idx = 0, look = 0, passes = 0, visitStart = 0, waitStart = 0, evaluating = false, blockUntil = 0, restarted = false, firstPass = true;
-  let eyesDown = false, hotSeen = false, hotDone = false, falseDrawn = false, falseDone = false, freeSeen = false, knowsRule = true, deepestRead = -1;
+  let eyesDown = false, hotSeen = false, hotDone = false, hotSlot = -1, falseDrawn = false, falseDone = false, freeSeen = false, knowsRule = true, deepestRead = -1;
   let threat = -1, threatTtc = Infinity, threatPx = 0, threatPy = 0, respondedTo = -1, respondedAt = 0, answers = 0, pressureNear = false, inFace = false, takeSack = false, dodge = false;
   let response: PressureResponse | null = null, extendSide = 0, everOutside = false, scrambleDraw = 0, keyDraw = 0;
   let releaseAt = 0, relTarget: QbTarget | null = null, relKind: ThrowRecord['kind'] = 'pass', relRead = -1, relHot = false, relAnticipated = false, relUnset = false, relMoving = false;
@@ -270,6 +276,22 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
   const playX = (w: TickWorld, slot: number): number => (w.players.posX[slot]! - w.frame.originX) * w.frame.attackDir;
   const playY = (w: TickWorld, slot: number): number => (w.players.posY[slot]! - w.frame.originY) * w.frame.attackDir;
 
+  /**
+   * The end man on the line on one side (sign of his side across the field): the widest defender within
+   * `END_MAN_DEPTH_YD` of the ball on that side, as he sees him at the snap. `fallback` when there is none.
+   */
+  function endManOnLine(v: PerceivedView, side: number, fallback: number): number {
+    let best = fallback, wide = 0;
+    for (let d = SLOTS_PER_TEAM; d < SLOT_COUNT; d++) {
+      const e = v.entity(d);
+      if (e === null) continue;
+      const x = e.px, y = e.py * side;
+      if (x > END_MAN_DEPTH_YD || y <= wide || y > END_MAN_WIDTH_YD) continue;
+      best = d; wide = y;
+    }
+    return best;
+  }
+
   function setPlay(play: QbPlay | null): void {
     if (play) { const problems = qbPlayProblems(play); if (problems.length > 0) throw new Error(`quarterback play cannot run: ${problems.join('; ')}`); }
     next = play;
@@ -282,7 +304,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     cur = next;
     phase = WAIT; level = NONE; everHad = false; setPx = null; setPy = null; ticksTracked = 0;
     idx = 0; look = -1; passes = 0; evaluating = false; blockUntil = 0; restarted = false; firstPass = true; eyesDown = false;
-    hotDone = false; falseDone = false; threat = -1; respondedTo = -1; respondedAt = 0; answers = 0; takeSack = false; dodge = false; response = null; extendSide = 0; everOutside = false;
+    hotDone = false; hotSlot = -1; falseDone = false; threat = -1; respondedTo = -1; respondedAt = 0; answers = 0; takeSack = false; dodge = false; response = null; extendSide = 0; everOutside = false;
     scrambleDraw = 0; keyDraw = 0; relTarget = null; underPressureNow = false; carrierOwns = false; stumbleUntil = 0;
     meshSum = 0; meshN = 0; meshDecided = false; meshLate = false; pitchDone = false;
     throwRecord = null; sack = null; kneel = null; ran = null; hazard = null; mesh = null; handoff = null;
@@ -1207,7 +1229,8 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
 
     // J7.3.3 hot: the declared unblocked rusher comes and he saw it, so the ball is out at once.
     if (play.hot && !hotDone && hotSeen) {
-      const e = v.entity(play.hot.rusherSlot);
+      if (hotSlot < 0) hotSlot = play.hot.endSide === undefined ? play.hot.rusherSlot : endManOnLine(v, play.hot.endSide, play.hot.rusherSlot);
+      const e = v.entity(hotSlot);
       if (e !== null && e.px < p['hot.comePx'] && e.velPx < -p['hot.comeYps']) {
         hotDone = true;
         judgeTarget(v, play.hot.target, ctx!, 0, false, estAlt);
@@ -1238,7 +1261,19 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     } else if (phase === EXTEND) {
       const edge = extendSide > 0 ? leftPy : rightPy;
       const path = play.movement ? play.movement.path : null;
-      if (path && path.length > 0 && !dodge) { const end = path[path.length - 1]!; move(w, end.px, end.py, 'run', 1, 'arrive'); }
+      if (path && path.length > 0 && !dodge) {
+        // F7.2.1 rules 3 to 5: a boot is thrown on the run, and with nobody open and the edge clear he runs. Past the
+        // end of the drawn roll he keeps rolling the way it went, short of the sideline, instead of standing there:
+        // standing at the end of the roll the back-side end ran him down from behind before his second read (boot
+        // flood sacks 10.7%, three in four blindside at 3.3 to 3.5 s; inside-runs.md Part 16).
+        const end = path[path.length - 1]!, from = path.length > 1 ? path[path.length - 2]! : { px: setPx ?? end.px, py: setPy ?? end.py };
+        const dx = end.px - from.px, dy = end.py - from.py, len = hyp(dx, dy);
+        const south = (0 - w.frame.originY) * w.frame.attackDir, north = (w.geometry.widthYd - w.frame.originY) * w.frame.attackDir;
+        const lo = Math.min(south, north) + ROLL_SIDELINE_YD, hi = Math.max(south, north) - ROLL_SIDELINE_YD;
+        const past = len > 0 && hyp(v.self.px - end.px, v.self.py - end.py) <= ROLL_ON_YD;
+        const gx = past ? end.px + dx / len * ROLL_ON_YD : end.px, gy = past ? clip(end.py + dy / len * ROLL_ON_YD, lo, hi) : end.py;
+        move(w, gx, gy, 'run', 1, 'arrive');
+      }
       else move(w, -p['extend.depthYd'], edge + extendSide * p['extend.driftYd'], 'run', 1, 'arrive');
       if (play.kind === 'hailMary') hailMaryStep(w, v, t); else readStep(w, v, t);
     }

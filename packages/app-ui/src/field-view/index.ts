@@ -13,4 +13,5 @@ export { blockText, blockWidth, blockCellCount, fillBlockText, BLOCK_CHARS, GLYP
 export { mergeNotes, layoutNotes, noteLabel, type FieldNote, type MergedNote, type PlacedNote } from './fieldText.ts';
 export { buildParticles, particleCount, wetTint, falls, PRECIP_KINDS, type FieldWeather, type PrecipKind, type CosmeticDraw, type WeatherParticles } from './weather.ts';
 export { PARAMS, param } from './params.ts';
+export { drawFigure, drawOfficialFigure, uniformFor, kitsFor, strideDistances, distanceAt, type FigurePose, type FigureSpec, type Uniform } from './figures.ts';
 export { FieldView, type FieldViewProps } from './FieldView.tsx';

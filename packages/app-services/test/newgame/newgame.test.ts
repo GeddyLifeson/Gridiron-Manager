@@ -94,7 +94,8 @@ describe('a draft of the past, rerun, and the start', { timeout: 300_000 }, () =
     expect(a.seedHex).toBe(CHOICE.seedHex);
     expect(a.seasons.map((s) => s.seasonYear)).toEqual([2025, 2024]);
     expect(a.teams.length).toBeGreaterThan(0);
-    expect(a.unbound.map((u) => u.step)).not.toContain('games');
+    // Every world system runs in the played past (Marlon 2026-11-30): none is left out of it.
+    expect(a.unbound).toEqual([]);
 
     // Rerun: a new seed derived from the first, a different past.
     const b = await client.run(CHOICE, 1, () => {});

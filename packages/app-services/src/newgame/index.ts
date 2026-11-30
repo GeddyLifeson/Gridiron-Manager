@@ -14,3 +14,4 @@ export {
   type CoachOptions, type HandlerOptions, type Request, type Message, type StartReply, type WorkerLike, type StartOutcome, type StartedWorld, type NewGameClient,
 } from './client.ts';
 export { WORLD_EVENT_TYPES, worldLogInput } from './event-types.ts';
+export { startPastPool, serveHelper, canPool, createPastRunner, type PastPool, type PastJob, type PastResult, type HelperWorker } from './parallel.ts';

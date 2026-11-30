@@ -19,6 +19,8 @@
   "shell.sidePanel.hide": "Hide panel",
   "shell.sidePanel.show": "Show side panel",
   "shell.record": "Record {record}",
+  "shell.recordLabel": "Record",
+  "shell.brand": "Gridiron Manager",
   "shell.hoursLeft": "{hours} hours left",
   "shell.saveState": "Save: {state}",
   "shell.simActivity": "Simulation: {activity}",

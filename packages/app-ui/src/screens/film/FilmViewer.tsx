@@ -13,7 +13,7 @@ import { FilmTransport, ReelCursor, FILM_SPEEDS } from './transport.ts';
 import { VIEW_FRAMING, ViewMemory, type FilmView } from './views.ts';
 import { buildOverlays, drawOverlays, LEGEND, OVERLAY_KEYS, OVERLAY_LAYERS, type OverlayLayer, type OverlayRole } from './overlays.ts';
 import { toFilmPlay } from './wire.ts';
-import type { FilmPlayDataLike, FilmScreenSource, OverlayLineLike } from './types.ts';
+import type { FilmPlayDataLike, FilmScreenSource, OverlayLineLike, SideLike } from './types.ts';
 import { FreezeHolds, TitleCardTimer, Telestrator, titleCard, spotlightCircle, drawSpotlight, screenToField, drawCommand, eraseCommand, stockFor, TAPE_FROM_SEASON, lookActive, filmFrame, frameCounter, drawFrameCounter, drawPlainCard, type FilmLookPort, type DisplayDraw } from './presentation/index.ts';
 
 export interface FilmViewerProps {
@@ -35,6 +35,8 @@ export interface FilmViewerProps {
   readonly reducedMotion?: boolean;
   /** The "plain film" switch: no grain or vignette. */
   readonly plainFilm?: boolean;
+  /** Players as top-down ink figures or as the O6.3.1 marker shapes. Default ink, markers in high contrast. */
+  readonly figures?: 'ink' | 'markers';
   /** The film look. Default: PV-18's era look for the theme (`filmLookCanvas`); a caller may pass its own. */
   readonly look?: FilmLookPort;
   /** PV-01 cosmetic factory, bound to the save; grain draws from `cosmetic.display` only. */
@@ -84,8 +86,8 @@ export function FilmViewer(props: FilmViewerProps) {
   const overlayColours = useMemo(() => resolveColours(theme, vision).overlay as Record<OverlayRole, string>, [theme, vision]);
   const colours = useMemo(() => resolveTeamColours(props.home, props.away, { colourBlindSafe: false, palette }), [props.home, props.away, palette]);
   const userSide = data.record.viewerSide ?? data.record.situation.offenseSide;
-  const renderer = useMemo(() => new FieldRenderer(play, geometry, { mode: 'film', ...VIEW_FRAMING[view], userSide, colours, palette }), [play, geometry, colours, palette, userSide]);
-  const transport = useMemo(() => new FilmTransport(renderer.frames, play.ticksPerSecond, play.events), [renderer, play]);
+  const renderer = useMemo(() => new FieldRenderer(play, geometry, { mode: 'film', ...VIEW_FRAMING[view], userSide, colours, palette, figures: props.figures ?? (theme === 'high-contrast' ? 'markers' : 'ink'), teams: { home: props.home, away: props.away } }), [play, geometry, colours, palette, userSide, props.figures, theme, props.home, props.away]);
+  const transport = useMemo(() => { const t = new FilmTransport(renderer.frames, play.ticksPerSecond, play.events); t.seek(t.openTick); return t; }, [renderer, play]);
   const stock = stockFor(props.season ?? TAPE_FROM_SEASON);
   const looks = lookActive({ reducedMotion: props.reducedMotion ?? false, highContrast: theme === 'high-contrast', plainFilm: props.plainFilm ?? false });
   const grain = useMemo(() => (props.cosmetic ? props.cosmetic({ gameId: data.record.gameId, playNumber: data.record.playNumber }).display : null), [props.cosmetic, data.record.gameId, data.record.playNumber]);
@@ -209,6 +211,7 @@ export function FilmViewer(props: FilmViewerProps) {
         {responsibility && <p data-bust>Bust: {jerseyOf(r, responsibility.personId)}, {responsibility.cause} ({responsibility.by === 'user' ? 'your call' : 'position coach'})</p>}
         {annotation.note && <p>Note: {annotation.note}</p>}
         {(annotation.tags.length > 0 || annotation.causeTags.length > 0) && <p>Tags: {[...annotation.causeTags, ...annotation.tags].join(', ')}</p>}
+        <OnField record={r} name={(id) => source.personName?.(id) ?? null} selected={selected} onPick={(slot) => setSelected(slot === selected ? null : slot)} />
         <label>Player <select value={selected ?? ''} onChange={(e) => setSelected(e.target.value === '' ? null : Number(e.target.value))}>
           <option value="">All paths</option>
           {r.slots.map((s) => <option key={s.slot} value={s.slot}>#{s.jersey} {s.role}</option>)}
@@ -228,6 +231,42 @@ export function FilmViewer(props: FilmViewerProps) {
           {OVERLAY_LAYERS.map((l) => <li key={l} style={{ opacity: layers.has(l) ? 1 : 0.5 }}>{LEGEND[l]}</li>)}
         </ul>
       </aside>
+    </div>
+  );
+}
+
+/**
+ * The 22 on the field for this play, by side: jersey number, name and position (Marlon, 2026-11-30). Public
+ * roster facts only (D1); a row picks that player for the path and assignment view, like the Player list.
+ */
+export function OnField({ record, name, selected, onPick }: { record: FilmPlayDataLike['record']; name: (personId: number) => string | null; selected: number | null; onPick: (slot: number) => void }) {
+  const offense = record.situation.offenseSide;
+  const kick = record.base.odk === 'K';
+  const sideLabel = (side: SideLike) => side === offense ? (kick ? 'Kicking side' : 'Offense') : (kick ? 'Receiving side' : 'Defense');
+  const bySide = [offense, (1 - offense) as SideLike].map((side) => ({
+    side, // Slot order is the unit's own order (line first, then backs; front, backers, secondary; on a punt the
+    // snapper and line, gunners, wings, protector and punter), so the list reads as the unit lines up.
+    rows: record.slots.filter((x) => x.side === side).slice().sort((a, b) => a.slot - b.slot),
+  }));
+  const cell = { padding: '1px 6px 1px 0' } as const;
+  return (
+    <div data-on-field aria-label="Players on the field" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '6px 0' }}>
+      {bySide.map(({ side, rows }) => (
+        <table key={side} style={{ borderCollapse: 'collapse', fontSize: '0.85em' }}>
+          <caption style={{ textAlign: 'left', fontWeight: 700 }}>{sideLabel(side)}{record.viewerSide === side ? ' (us)' : ''}</caption>
+          <thead><tr><th style={cell}>#</th><th style={cell}>Name</th><th style={cell}>Pos</th></tr></thead>
+          <tbody>
+            {rows.map((x) => (
+              <tr key={x.slot} data-on-field-row={x.slot} onClick={() => onPick(x.slot)} aria-selected={selected === x.slot}
+                style={{ cursor: 'pointer', background: selected === x.slot ? v('surface.raised') : undefined, color: selected === x.slot ? v('accent.default') : undefined }}>
+                <td style={{ ...cell, fontWeight: 700, textAlign: 'right' }}>{x.jersey}</td>
+                <td style={cell}>{name(x.personId) ?? '—'}</td>
+                <td style={cell}>{x.role}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ))}
     </div>
   );
 }

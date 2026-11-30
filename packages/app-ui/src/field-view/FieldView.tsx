@@ -32,6 +32,8 @@ export interface FieldViewProps {
   /** The venue's playing surface. The Classic theme paints period artificial turf or grass by it (plan 2.1). */
   readonly surface?: FieldSurface;
   readonly showPositionLetters?: boolean;
+  /** Players as top-down ink figures or as the O6.3.1 marker shapes. Default ink, markers in high contrast. */
+  readonly figures?: 'ink' | 'markers';
   /** Level of play: picks the pro or college field markings (Rule 1-2 of each book). Default pro. */
   readonly level?: 'pro' | 'college';
   /** Generated team names painted in the end zones, by the side defending each one. */
@@ -80,9 +82,10 @@ export function FieldView(props: FieldViewProps) {
     ...(props.weather ? { weather: props.weather } : {}), ...(props.cosmetic ? { cosmetic: props.cosmetic } : {}),
     ...(props.contacts ? { contacts: props.contacts } : {}), ...(props.kicks ? { kicks: props.kicks } : {}), ...(props.cueSwitches ? { cueSwitches: props.cueSwitches } : {}),
     speed: props.speed ?? 1,
+    figures: props.figures ?? (plain ? 'markers' : 'ink'), teams: { home: props.home, away: props.away },
   };
   const renderer = useMemo(() => new FieldRenderer(play, geometry, options),
-    [play, geometry, colours, palette, mode, userSide, props.showPositionLetters, props.level, props.endZones, props.notes, props.weather, props.cosmetic, props.contacts, props.kicks, props.cueSwitches, plain]);
+    [play, geometry, colours, palette, mode, userSide, props.showPositionLetters, props.level, props.endZones, props.notes, props.weather, props.cosmetic, props.contacts, props.kicks, props.cueSwitches, plain, props.figures, props.home, props.away]);
   const replays = useMemo(() => props.replays ?? new ReplayAllowance(), [props.replays]);
   const pbRef = useRef<Playback | null>(null);
 
