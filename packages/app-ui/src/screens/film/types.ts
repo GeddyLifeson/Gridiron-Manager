@@ -41,6 +41,8 @@ export interface FilmRecordWireLike {
   readonly situation: { readonly lineOfScrimmageX: number; readonly lineToGainX: number | null; readonly attackDir: 1 | -1; readonly offenseSide: SideLike };
   readonly base: BaseSetLike; readonly coaching: CoachingSetLike; readonly assignments: readonly OverlayLineLike[];
   readonly epa: number | null; readonly clockTenths: number; readonly offenseMargin: number;
+  /** The play-by-play line (players by jersey number); absent on older saved film. */
+  readonly line?: string;
 }
 
 export interface AnnotationLike {

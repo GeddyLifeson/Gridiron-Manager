@@ -10,6 +10,7 @@
 //    other clubs' film (N1.2.1).
 //  - The engine's truth record, the call value and the opponent's called ids never leave this file.
 import { stream, tick, type WorldSeed } from '@gm/engine-core';
+import { stats } from '@gm/engine-game';
 import { ep } from '@gm/models';
 import type { PlayTruth } from '@gm/schema';
 import { registerBridge } from '../../observer/index.ts';
@@ -246,5 +247,14 @@ export function filmRecord(src: FilmSource, opts: ChartOptions): FilmRecord {
     epa: src.row.epBefore !== null && src.row.epAfter !== null ? src.row.epAfter - src.row.epBefore : null,
     clockTenths: src.row.clockTenths,
     offenseMargin: src.row.scoreOffense - src.row.scoreDefense,
+    ...playLine(src),
   };
+}
+
+/** The play-by-play line, each player by his jersey number (public roster fact); none when it can't be written. */
+function playLine(src: FilmSource): { line?: string } {
+  const jersey = new Map(src.slots.map((s) => [s.personId, s.jersey]));
+  try {
+    return { line: stats.renderPlayText(src.row, { playerName: (id) => (jersey.has(id) ? `#${jersey.get(id)}` : 'a player'), teamName: (side) => (side === 0 ? 'home' : 'visitors') }) };
+  } catch { return {}; }
 }

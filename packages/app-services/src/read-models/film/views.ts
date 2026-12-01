@@ -65,6 +65,8 @@ export interface FilmRecord {
   /** Game clock at the snap and the offense's score margin, for situation reels (two-minute, N1.2.2). */
   clockTenths: number;
   offenseMargin: number;
+  /** The play-by-play line, players by jersey number; absent on film saved before 2026-12-01. */
+  line?: string;
 }
 
 /** A trajectory on the wire: read models are plain data (P1.3.2), so the bytes travel as base64. */

@@ -116,6 +116,8 @@ export const FilmRecordS = z.object({
   /** Game clock at the snap and the offense's score margin, for situation reels (two-minute, N1.2.2). */
   clockTenths: pub(int(), 'tenths_s'),
   offenseMargin: pub(int(), 'points'),
+  /** The play-by-play line (J11.9.1 text), players by jersey number; absent on film saved before 2026-12-01. */
+  line: pub(z.string()).optional(),
 }).strict();
 export type FilmRecord = z.infer<typeof FilmRecordS>;
 export type OverlayLine = z.infer<typeof OverlayLineS>;

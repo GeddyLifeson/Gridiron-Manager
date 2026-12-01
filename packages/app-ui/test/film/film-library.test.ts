@@ -7,7 +7,7 @@ import { season as seasons } from '@gm/world';
 import { play, weekLoop } from '@gm/app-services';
 import { buildRoutes } from '../../src/routes.ts';
 import { filmSources, librarySource } from '../../src/app-root/sources/index.ts';
-import { LibraryList } from '../../src/screens/film/index.ts';
+import { FilmViewer, LibraryList } from '../../src/screens/film/index.ts';
 import type { ScreenProps } from '../../src/shell/index.ts';
 
 const STRIP = { primary: '#123456', alternate: '#abcdef' };
@@ -49,6 +49,16 @@ describe('league film library', () => {
     if ('book' in film) throw new Error('a tick game opens on film');
     expect(film.playIds.length).toBeGreaterThan(100);
     expect(film.source.play(film.playIds[0]!).record.gameId).toBe(3);
+    // Every play carries its play-by-play line; the kickoff reads as a kick, not "kickoff, 0 yd".
+    const lines = film.playIds.map((id) => film.source.play(id).record.line ?? '');
+    expect(lines.every((l) => l.length > 0)).toBe(true);
+    expect(lines[0]).toMatch(/kicks off/);
+    // The viewer has buttons for the previous and next play and a list of every play (2026-12-01).
+    const viewer = renderToStaticMarkup(createElement(FilmViewer, { source: film.source, playIds: film.playIds, geometry: film.geometry, home: STRIP, away: STRIP, room: 'league' }));
+    expect(viewer).toMatch(/data-film-next/);
+    expect(viewer).toMatch(/data-film-prev[^>]*disabled/);
+    expect(viewer.split('data-film-plays')[1]!.split('</select>')[0]!.match(/<option /g)?.length).toBe(film.playIds.length);
+    expect(viewer).not.toMatch(/\(us\)|our call/);
     await expect(lib.open(2026, 99)).rejects.toThrow(/no game 99/);
 
     // The route mounts only with a save's catalogue.
