@@ -112,6 +112,8 @@ export class ReelCursor {
   get position(): number { return this.index; }
   next(): boolean { if (this.index >= this.playIds.length - 1) return false; this.index++; return true; }
   previous(): boolean { if (this.index === 0) return false; this.index--; return true; }
+  /** Moves to the play at `index` of the reel (clamped); returns whether it moved. */
+  go(index: number): boolean { const i = clamp(Math.trunc(index), 0, this.playIds.length - 1); if (i === this.index) return false; this.index = i; return true; }
 }
 
 function clamp(v: number, lo: number, hi: number): number { return v < lo ? lo : v > hi ? hi : v; }

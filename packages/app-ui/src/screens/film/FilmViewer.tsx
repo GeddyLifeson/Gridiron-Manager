@@ -5,6 +5,8 @@
 // PV-12 adds: H a hold marker on this tick, S the spotlight on the chosen player, D the telestrator tool
 // (off, line, arrow, circle; draw with the pointer while stopped), E erase the last drawing, and a title
 // card before each clip (any key skips it). Grain and vignette come from PV-18 through `look`.
+// Buttons under the field do the same as the keys most people look for (2026-12-01, Marlon could not find how to
+// go to the next play): previous play, play or pause, next play, and a list of every play of the reel.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FieldRenderer, fieldPalette, resolveTeamColours, type FieldGeometryLike, type TeamColours } from '../../field-view/index.ts';
 import { resolveColours, v, type ThemeId, type ColourVisionId } from '../../tokens/index.ts';
@@ -96,6 +98,23 @@ export function FilmViewer(props: FilmViewerProps) {
   const textInk = useMemo(() => resolveColours(theme, vision).text as Record<string, string>, [theme, vision]);
   const cardNow = useMemo(() => titleCard(data.record, reel.position + 1, reel.playIds.length, data.breakdown?.call ?? null), [data, reel]);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  // The reel's plays for the play list: quarter, clock, down and the play (the current game's rows, one read).
+  const gameOfReel = data.record.gameId;
+  const playLabels = useMemo(() => {
+    const rows = new Map(source.list(JSON.stringify({ gameIds: [gameOfReel] })).rows.map((x) => [x.playId, x]));
+    return reel.playIds.map((id, i) => {
+      const x = rows.get(id);
+      if (!x) return `${i + 1}. Play ${i + 1}`;
+      const t = Math.floor(x.clockTenths / 10), b = x.base;
+      const what = b.down ? `${ordinal(b.down)} & ${b.distance ?? '?'}` : b.playType.replace(/_/g, ' ');
+      return `${i + 1}. Q${b.quarter} ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')} ${what}, ${b.result.replace(/_/g, ' ')}`;
+    });
+  }, [source, reel, gameOfReel]);
+  const league = room === 'league';
+  // The viewer takes the keyboard when it opens, so the arrows and Space work without a click first.
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
+  const goPlay = (move: () => boolean) => { if (move()) setPlayId(reel.current); };
 
   useEffect(() => { renderer.setView(VIEW_FRAMING[view].orientation, VIEW_FRAMING[view].zoom); }, [renderer, view]);
 
@@ -156,6 +175,9 @@ export function FilmViewer(props: FilmViewerProps) {
 
   const onKey = (e: React.KeyboardEvent) => {
     const k = e.key;
+    // Typing in the note or picking from a list keeps its own keys.
+    const tag = (e.target as HTMLElement).tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
     if (card.showing) { card.skip(); e.preventDefault(); redraw((t) => t + 1); return; }
     if (k === ' ') transport.toggle();
     else if (k === 'h' || k === 'H') { const added = holds.toggle(transport.tick); setStatus(added ? `Hold set at tick ${Math.round(transport.tick)}` : 'Hold removed'); }
@@ -182,7 +204,7 @@ export function FilmViewer(props: FilmViewerProps) {
   const span = Math.max(1, transport.last - transport.first);
   const own = r.viewerSide !== null;
   return (
-    <div className="film-viewer" tabIndex={0} onKeyDown={onKey} aria-label="Film viewer" style={{ display: 'flex', gap: 12, outline: 'none' }}>
+    <div className="film-viewer" ref={rootRef} tabIndex={0} onKeyDown={onKey} aria-label="Film viewer" style={{ display: 'flex', gap: 12, outline: 'none' }}>
       <div style={{ flex: 2 }}>
         <canvas ref={canvasRef} style={{ width, height, display: 'block', cursor: tele.tool ? 'crosshair' : 'default' }} data-testid="film-canvas" aria-label={`${VIEW_FRAMING[view].label} view`}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} />
@@ -199,19 +221,32 @@ export function FilmViewer(props: FilmViewerProps) {
         </div>
         <input type="range" aria-label="Scrub" min={transport.first} max={transport.last} step={1} value={Math.round(transport.tick)} style={{ width }}
           onChange={(e) => { transport.seek(Number(e.target.value)); renderer.reframe(transport.tick); redraw((t) => t + 1); }} />
-        <p className="gm-line">{VIEW_FRAMING[view].label} · speed {transport.speed}x{transport.loop ? ' · loop' : ''} · play {reel.position + 1} of {reel.playIds.length} · keys 1 to {FILM_SPEEDS.length} set speed{holds.frozenAt !== null ? ` · held at tick ${holds.frozenAt}` : ''}{spotlight && selected !== null ? ` · spotlight on #${r.slots.find((x) => x.slot === selected)?.jersey ?? '?'}` : ''}{tele.tool ? ` · drawing ${tele.tool}` : ''}</p>
+        <div data-film-controls style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', margin: '6px 0' }}>
+          <button type="button" data-film-prev disabled={reel.position === 0} onClick={() => goPlay(() => reel.previous())} title="Previous play (Up arrow)">Previous play</button>
+          <button type="button" data-film-play onClick={() => { transport.toggle(); redraw((t) => t + 1); }} title="Play or pause (Space)">{transport.playing ? 'Pause' : 'Play'}</button>
+          <button type="button" data-film-next disabled={reel.position >= reel.playIds.length - 1} onClick={() => goPlay(() => reel.next())} title="Next play (Down arrow)">Next play</button>
+          <label>Play <select data-film-plays value={reel.position} onChange={(e) => goPlay(() => reel.go(Number(e.target.value)))}>
+            {playLabels.map((l, i) => <option key={reel.playIds[i]} value={i}>{l}</option>)}
+          </select></label>
+        </div>
+        <p className="gm-line">{VIEW_FRAMING[view].label} · speed {transport.speed}x{transport.loop ? ' · loop' : ''} · play {reel.position + 1} of {reel.playIds.length} · Up and Down arrows change play, Space plays, Left and Right step · keys 1 to {FILM_SPEEDS.length} set speed{holds.frozenAt !== null ? ` · held at tick ${holds.frozenAt}` : ''}{spotlight && selected !== null ? ` · spotlight on #${r.slots.find((x) => x.slot === selected)?.jersey ?? '?'}` : ''}{tele.tool ? ` · drawing ${tele.tool}` : ''}</p>
       </div>
       <aside style={{ flex: 1, color: v('text.ink'), background: v('surface.panel'), padding: 8 }} aria-label="Play record">
         <h3>Q{b.quarter} {b.down ? `${b.down} and ${b.distance ?? '?'}` : b.playType} at the {Math.round(b.yardLine)}</h3>
-        <p>Result: {b.result.replace(/_/g, ' ')}, {b.gainLoss} yd{r.epa === null ? '' : `, EPA ${r.epa.toFixed(2)}`}</p>
-        <p>Formation {b.offFormation ?? 'unknown'}, personnel {r.coaching.values.personnel ?? 'not charted'}</p>
-        <p>Coverage {r.coaching.values.coverage ?? 'not charted'} ({sourceWord(r.coaching.sources.coverage)}), front {r.coaching.values.front ?? 'not charted'}</p>
+        {r.line && <p data-film-line>{r.line}</p>}
+        {b.odk === 'K'
+          ? (!r.line && <p>Result: {b.result.replace(/_/g, ' ')}</p>)
+          : <>
+            <p>Result: {b.result.replace(/_/g, ' ')}, {b.gainLoss} yd{r.epa === null ? '' : `, EPA ${r.epa.toFixed(2)}`}</p>
+            <p>Formation {b.offFormation ?? 'not charted'}, personnel {r.coaching.values.personnel ?? 'not charted'}</p>
+            <p>Coverage {r.coaching.values.coverage ?? 'not charted'} ({sourceWord(r.coaching.sources.coverage, league)}), front {r.coaching.values.front ?? 'not charted'}</p>
+          </>}
         {own && data.breakdown && data.breakdown.call && <p>Staff on the call: {data.breakdown.call}</p>}
         {data.breakdown && data.breakdown.outcome.visibleLuck.length > 0 && <p>Seen on film: {data.breakdown.outcome.visibleLuck.join(', ').replace(/_/g, ' ')}</p>}
         {responsibility && <p data-bust>Bust: {jerseyOf(r, responsibility.personId)}, {responsibility.cause} ({responsibility.by === 'user' ? 'your call' : 'position coach'})</p>}
         {annotation.note && <p>Note: {annotation.note}</p>}
         {(annotation.tags.length > 0 || annotation.causeTags.length > 0) && <p>Tags: {[...annotation.causeTags, ...annotation.tags].join(', ')}</p>}
-        <OnField record={r} name={(id) => source.personName?.(id) ?? null} selected={selected} onPick={(slot) => setSelected(slot === selected ? null : slot)} />
+        <OnField record={r} name={(id) => source.personName?.(id) ?? null} selected={selected} onPick={(slot) => setSelected(slot === selected ? null : slot)} league={league} />
         <label>Player <select value={selected ?? ''} onChange={(e) => setSelected(e.target.value === '' ? null : Number(e.target.value))}>
           <option value="">All paths</option>
           {r.slots.map((s) => <option key={s.slot} value={s.slot}>#{s.jersey} {s.role}</option>)}
@@ -239,7 +274,7 @@ export function FilmViewer(props: FilmViewerProps) {
  * The 22 on the field for this play, by side: jersey number, name and position (Marlon, 2026-11-30). Public
  * roster facts only (D1); a row picks that player for the path and assignment view, like the Player list.
  */
-export function OnField({ record, name, selected, onPick }: { record: FilmPlayDataLike['record']; name: (personId: number) => string | null; selected: number | null; onPick: (slot: number) => void }) {
+export function OnField({ record, name, selected, onPick, league = false }: { record: FilmPlayDataLike['record']; name: (personId: number) => string | null; selected: number | null; onPick: (slot: number) => void; readonly league?: boolean }) {
   const offense = record.situation.offenseSide;
   const kick = record.base.odk === 'K';
   const sideLabel = (side: SideLike) => side === offense ? (kick ? 'Kicking side' : 'Offense') : (kick ? 'Receiving side' : 'Defense');
@@ -253,7 +288,7 @@ export function OnField({ record, name, selected, onPick }: { record: FilmPlayDa
     <div data-on-field aria-label="Players on the field" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, margin: '6px 0' }}>
       {bySide.map(({ side, rows }) => (
         <table key={side} style={{ borderCollapse: 'collapse', fontSize: '0.85em' }}>
-          <caption style={{ textAlign: 'left', fontWeight: 700 }}>{sideLabel(side)}{record.viewerSide === side ? ' (us)' : ''}</caption>
+          <caption style={{ textAlign: 'left', fontWeight: 700 }}>{sideLabel(side)}{!league && record.viewerSide === side ? ' (us)' : ''}</caption>
           <thead><tr><th style={cell}>#</th><th style={cell}>Name</th><th style={cell}>Pos</th></tr></thead>
           <tbody>
             {rows.map((x) => (
@@ -271,8 +306,11 @@ export function OnField({ record, name, selected, onPick }: { record: FilmPlayDa
   );
 }
 
-function sourceWord(s: string | undefined): string {
-  return s === 'call' ? 'our call' : s === 'staff' ? 'staff chart' : s === 'user' ? 'your chart' : 'not charted';
+const ORDINALS = ['', '1st', '2nd', '3rd', '4th'];
+function ordinal(n: number): string { return ORDINALS[n] ?? `${n}th`; }
+/** Where a coaching field came from; on league film the "call" is the home club's, not the user's. */
+function sourceWord(s: string | undefined, league = false): string {
+  return s === 'call' ? (league ? 'from the call' : 'our call') : s === 'staff' ? 'staff chart' : s === 'user' ? 'your chart' : 'not charted';
 }
 function jerseyOf(r: FilmPlayDataLike['record'], personId: number | null): string {
   if (personId === null) return 'nobody (scheme)';
