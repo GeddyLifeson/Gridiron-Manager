@@ -9,7 +9,7 @@ export { encodePlain, decodePlain } from './plain.ts';
 export { PracticeDesk, practiceRules, assignContextOf, STAFF_WEEK, PRACTICE_SHAPES, type PracticePlan, type PlanCheck, type PracticeRecord, type PracticeDeskSave, type PracticeLevel } from './practice-desk.ts';
 export { ScoutingDesk, GAME_SNAPS, type ScoutingDeskSave, type ObservedPlayer } from './scouting-desk.ts';
 export { RecruitingDesk, type QueuedAct, type ActRecord, type RecruitingDeskSave, type AreaRequestRow, type AreaAnswerReason, type AreaTieKind } from './recruiting-desk.ts';
-export { writeCareerYear, readCareerYear, readLiveWorldMeta, LIVE_WORLD_TABLE, LIVE_WORLD_BLOB_TABLE, LIVE_WORLD_SAVE_VERSION, type LiveWorldMeta } from './career-save.ts';
+export { writeCareerYear, readCareerYear, readLiveWorldMeta, LIVE_WORLD_TABLE, LIVE_WORLD_BLOB_TABLE, LIVE_WORLD_SAVE_VERSION, type LiveWorldMeta, type ReadCareerYearCheck, type WriteCareerYearOptions } from './career-save.ts';
 export { writeFilm, readFilm, filmBytes, FILM_TABLE } from './film-save.ts';
 export {
   FilmCatalogue, encodePart, decodePart, replayGame, replayable, catalogueEntry, engineOf, memoryShelf, sqlShelf, shelfFor, playRecorder, drawnRecorder,

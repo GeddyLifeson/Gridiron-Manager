@@ -60,6 +60,21 @@ describe('the career save keeps the season', () => {
     expect(t.w + t.l + t.t).toBe(1);
   }, 300_000);
 
+  it('a calendar step saves when it moves the world to a new week, and a step inside the week does not', async () => {
+    const key = CONTENT.proLeague.league.clubs[0].id as string;
+    const writes: play.SeasonPlaySave[] = [];
+    const host = { consoleConfig: () => { throw new Error('no console in this test'); }, resolve: resolverFor(DEFAULT_KEYMAP.bindings), onSeasonChange: (s: play.SeasonPlaySave) => writes.push(s), pool: play.inlinePool() };
+    const fresh = JSON.parse(JSON.stringify(play.SeasonPlay.start(CONTENT, { ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seatTeamKey: key, resolver: 'reference' }).save())) as play.SeasonPlaySave;
+    const port = startCareerSeason(CONTENT, { level: 'pro', ruleSetId: 'pro_2026', seasonYear: 2026, seedHex: SEED, seat: { key }, restore: fresh }, host);
+    const r = port.advance!('end_of_day');
+    expect(r).toBeInstanceOf(Promise);
+    expect(writes).toHaveLength(0);
+    await r;
+    expect(writes).toHaveLength(1);
+    expect(port.advance!('end_of_day')).toBeUndefined();
+    expect(writes).toHaveLength(1);
+  }, 300_000);
+
   it('keeps the call sheet edits: a desk edit is handed to the host, and a loaded career opens with it', () => {
     const key = CONTENT.proLeague.league.clubs[0].id as string;
     const desks: CareerDeskSave[] = [];

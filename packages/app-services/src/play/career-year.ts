@@ -34,7 +34,7 @@ import type { WeekPool, WeekProgress, WorldGameJob } from './other-games.ts';
 import { roster } from '@gm/league';
 import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
-import { decodePlain, encodePlain } from './plain.ts';
+import { decodePlain, decodePlainInPlace, encodePlain } from './plain.ts';
 import { catalogueEntry, engineOf, type CatalogueGame } from './film-catalogue.ts';
 import { opponentTagsOf, runStaffWorkWeek, staffWorkState, type StaffWeekContext, type UserWeek } from './staff-work-desk.ts';
 import { PracticeDesk, practiceRules, type PracticeDeskSave, type PracticeRecord } from './practice-desk.ts';
@@ -388,10 +388,13 @@ export class CareerYear {
   /** The career's first year, on the world the new game built. */
   static start(o: CareerYearOptions): CareerYear { return new CareerYear(o, null); }
 
-  /** A saved career year. The world comes back with the same world hash it was saved with. */
-  static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave): CareerYear {
+  /**
+   * A saved career year. The world comes back with the same world hash it was saved with. `owned`: the save was just
+   * parsed and nothing else holds it, so its world's objects are reused instead of copied (a save being opened).
+   */
+  static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave, owned = false): CareerYear {
     if (save.version !== 1) throw new Error(`career year: save version ${String(save.version)} is not supported`);
-    const world = loop.unpackWorld(decodePlain(save.world) as loop.PackedWorld, worldLogInput());
+    const world = loop.unpackWorld((owned ? decodePlainInPlace : decodePlain)(save.world) as loop.PackedWorld, worldLogInput());
     const y = new CareerYear({ ...o, world, seatTeamId: save.seatTeamId }, SeasonPlay.restore(o.content, save.season));
     for (const id of save.injected) y.injected.add(id);
     const s = save.practice;
@@ -765,10 +768,12 @@ export class CareerYear {
   }
 
   view(): CareerYearView {
+    const world = this.world;
     return {
       seasonYear: this.world.date.seasonYear, worldWeek: this.world.week, worldWeeks: this.schedule.weeksInSeason(this.world),
       seasonStage: this.season.stage, seatTeamId: this.seatTeamId, seasons: this.world.seasons.length, people: this.world.people.size,
-      worldHash: loop.worldHash(this.world),
+      // Computed when read: hashing a big world takes seconds.
+      get worldHash() { return loop.worldHash(world); },
     };
   }
 

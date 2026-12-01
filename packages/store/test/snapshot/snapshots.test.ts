@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CHAIN_GENESIS, bytesHash, chainNext } from '@gm/engine-core';
 import { ParamFile } from '@gm/schema';
 import { CHAIN_DDL, chainAppend, readChain, verifyChainLinks } from '../../src/snapshot/chain.ts';
-import { RAW_CODEC, codecById, defaultCodec, deflateCodec } from '../../src/snapshot/codec.ts';
+import { RAW_CODEC, codecById, defaultCodec, deflateCodec, gzipCodec } from '../../src/snapshot/codec.ts';
 import { PARAMS, retentionFor } from '../../src/snapshot/params.ts';
 import { SNAPSHOT_DDL, SnapshotError, listSnapshots, pruneStatements, readSnapshot, snapshotInsert } from '../../src/snapshot/snapshots.ts';
 import { memoryDb } from '../save/helpers.ts';
@@ -24,6 +24,19 @@ describe('blob codecs', () => {
   it('reports damaged compressed bytes and unknown codecs', async () => {
     await expect(deflateCodec()!.decode(new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]))).rejects.toThrow(/does not decode/);
     expect(() => codecById('zstd')).toThrow(/unknown blob codec/);
+  });
+});
+
+describe('gzip codec', () => {
+  // Gzip carries a CRC of the bytes: a career save checks its world's parts by it instead of hashing the whole world.
+  it('round-trips bytes and refuses a part whose body was changed', async () => {
+    const gzip = gzipCodec()!;
+    const raw = new TextEncoder().encode(JSON.stringify(Array.from({ length: 2000 }, (_, i) => ({ id: i, name: 'Player', rating: 50.25 }))));
+    const packed = await gzip.encode(raw);
+    expect(await codecById('gzip').decode(packed)).toEqual(raw);
+    // One byte of the stored CRC flipped: the body still inflates, only the checksum catches it.
+    const bad = Uint8Array.from(packed); bad[bad.length - 5]! ^= 0xff;
+    await expect(gzip.decode(bad)).rejects.toThrow(/does not decode/);
   });
 });
 
