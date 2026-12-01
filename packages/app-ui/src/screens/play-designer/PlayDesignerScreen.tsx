@@ -2,7 +2,7 @@
 // the line to 25 past it with the hash selector; left: the parts in spoken order; right: the selected
 // player's properties; bottom: the validator. Tabs: Draw, Rules, Against, Test bench, Notes. The canvas
 // is a view of the play data and holds none of its own; every change is a command to the session.
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent, type MouseEvent as RMouseEvent } from 'react';
 import TEXT from './text.json';
 import { keyCommands } from './keys.ts';
 import {
@@ -50,7 +50,7 @@ function HoursStrip({ view, send, readOnly }: PlayDesignerProps) {
       {h.assistants.length > 0 && !readOnly && (
         <label> {pt('pd.hours.handTo')}{' '}
           <select value="" onChange={(e) => e.target.value && send({ type: 'delegate', assistantId: e.target.value })}>
-            <option value="" />
+            <option value="">{pt('pd.hours.handTo')}...</option>
             {h.assistants.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
           </select>
         </label>
@@ -77,7 +77,7 @@ function Toolbar({ view, send, readOnly }: PlayDesignerProps) {
       {e.versions.length > 0 && (
         <label> {pt('pd.versions')}{' '}
           <select value="" disabled={readOnly} onChange={(ev) => ev.target.value && send({ type: 'restore_version', n: Number(ev.target.value) })}>
-            <option value="" />
+            <option value="">{pt('pd.versions')}...</option>
             {e.versions.map((v) => <option key={v.n} value={v.n}>{pt('pd.restore', { n: v.n, label: v.label })}</option>)}
           </select>
         </label>
@@ -112,23 +112,40 @@ function PublishPanel({ view, send }: PlayDesignerProps) {
 
 function Parts({ view, send, readOnly }: PlayDesignerProps) {
   return (
-    <nav className="gm-panel" aria-label={pt('pd.parts')} data-part="parts">
+    <nav className="gm-panel gm-pd-parts" aria-label={pt('pd.parts')} data-part="parts">
+      <h3>{pt('pd.parts')}</h3>
       <ol>
         {view.parts.map((r) => (
           <li key={r.kind} data-part-kind={r.kind}>
-            <span className="gm-label">{pt(`pd.part.${r.kind}`)}</span>{' '}
-            <span>{r.value || pt('pd.part.none')}</span>
+            <span className="gm-label">{pt(`pd.part.${r.kind}`)}</span>{': '}
+            <span data-part-value>{r.value || pt('pd.part.none')}</span>
             {r.options.length > 0 && (
               <select aria-label={pt('pd.part.choose', { part: pt(`pd.part.${r.kind}`) })} value="" disabled={readOnly}
                 onChange={(e) => e.target.value && send({ type: 'choose_part', kind: r.kind, id: e.target.value })}>
-                <option value="" />
+                <option value="">{pt('pd.part.choose', { part: pt(`pd.part.${r.kind}`).toLowerCase() })}</option>
                 {r.options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
             )}
+            {r.kind === 'concept' && (
+              <PartName part="concept" value={r.value} send={send} readOnly={readOnly} />
+            )}
+            {r.kind === 'motion' && <small className="gm-pd-hint">{pt('pd.part.motion.how')}</small>}
+            {r.kind === 'concept' && <small className="gm-pd-hint">{pt('pd.part.concept.how')}</small>}
           </li>
         ))}
       </ol>
     </nav>
+  );
+}
+
+/** A part the user draws rather than picks: he names it here, the way the call says it. */
+function PartName({ part, value, send, readOnly }: { part: 'concept' | 'motion'; value: string; send: PlayDesignerProps['send']; readOnly?: boolean | undefined }) {
+  const [text, setText] = useState(value);
+  useEffect(() => { setText(value); }, [value]);
+  const commit = () => { if (text.trim() !== value) send({ type: 'name_part', part, text: text.trim() }); };
+  return (
+    <input aria-label={pt(`pd.part.${part}.name`)} placeholder={pt(`pd.part.${part}.name`)} value={text} disabled={readOnly}
+      onChange={(e) => setText(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
   );
 }
 
@@ -172,33 +189,81 @@ function toYards(svg: SVGSVGElement, clientX: number, clientY: number): Yd2 | nu
   return [-u.y, u.x];
 }
 
-function Canvas({ view, send, readOnly }: PlayDesignerProps) {
+/** What a press on the field does: move players, or draw a route, a block or a motion from the player pressed. */
+export type Pen = 'move' | 'route' | 'block' | 'motion';
+export const PENS: readonly Pen[] = ['move', 'route', 'block', 'motion'];
+const RUN_KINDS = new Set(['run', 'draw', 'qb_run', 'kneel']);
+/** The assignment a pen gives when the drawing is finished (null: keep his own, else a route). */
+export function penBehavior(pen: Pen, kind: string, lineman: boolean): string | null {
+  if (pen === 'block') return RUN_KINDS.has(kind) ? 'run_block' : 'pass_block';
+  if (pen === 'route') return lineman ? null : 'route';
+  return null;
+}
+
+function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen }) {
   const c = view.canvas;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<string | null>(null);
+  const [hover, setHover] = useState<Yd2 | null>(null);
+  const pressFrom = useRef<{ role: string; at: Yd2 } | null>(null);
   const [left, right] = c.lines.sidelines;
   const box = `${n1(left)} ${-c.pastYd} ${n1(right - left)} ${c.pastYd + c.behindYd}`;
   const yardLines: number[] = [];
   for (let d = -Math.floor(c.behindYd / 5) * 5; d <= c.pastYd; d += 5) yardLines.push(d);
-  const yards = (e: RPointerEvent) => (svgRef.current ? toYards(svgRef.current, e.clientX, e.clientY) : null);
+  const yards = (e: RPointerEvent | RMouseEvent) => (svgRef.current ? toYards(svgRef.current, e.clientX, e.clientY) : null);
+  const finish = () => send({ type: 'draw_end', behavior: c.drawing ? penBehavior(pen, view.rules.kind, !!c.markers.find((m) => m.role === c.drawing!.role)?.lineman) : null, free: false });
   const onDown = (e: RPointerEvent) => {
-    if (readOnly || !c.drawing) return;
+    if (readOnly || !c.drawing || e.button !== 0) return;
+    e.preventDefault();
+    // The second press of a double-click finishes the drawing; it is not another point.
+    if (e.detail >= 2) return;
     const at = yards(e);
     if (at) send({ type: 'draw_point', raw: at, kind: e.shiftKey ? 'settle' : 'cut' });
   };
   const onUp = (e: RPointerEvent) => {
-    if (!drag) return;
     const at = yards(e);
+    const from = pressFrom.current;
+    pressFrom.current = null;
+    // Pressed on a player in a drawing pen and let go away from him: that is the first leg (drag to draw).
+    if (from && at && Math.hypot(at[0] - from.at[0], at[1] - from.at[1]) > 1) send({ type: 'draw_point', raw: at, kind: 'cut' });
+    if (!drag) return;
     setDrag(null);
     if (at) send({ type: 'drag', role: drag, raw: at, free: e.altKey });
   };
+  const onMarkerDown = (e: RPointerEvent, role: string, at: Yd2) => {
+    if (readOnly || e.button !== 0) return;
+    e.preventDefault();
+    if (c.drawing) return; // a press on a player while drawing is a point there (handled by the field)
+    e.stopPropagation();
+    send({ type: 'select', role });
+    if (pen === 'move') { setDrag(role); return; }
+    send({ type: 'draw_begin', target: pen === 'motion' ? 'motion' : 'path' });
+    pressFrom.current = { role, at };
+  };
   const byRole = new Map(c.markers.map((m) => [m.role, m]));
+  // A route or block starts where the player stands at the snap: the end of his motion when he has one.
+  const startOf = (role: string) => { const m = byRole.get(role); return m ? m.snapAt ?? m.at : undefined; };
+  const drawFrom = c.drawing ? (c.drawing.points[c.drawing.points.length - 1] ?? startOf(c.drawing.role)) : undefined;
+  // Each motion starts where the one before it for the same player ended.
+  const motionFrom = new Map<string, Yd2>();
+  const motionPaths = c.motions.map((mo) => {
+    const from = motionFrom.get(mo.role) ?? byRole.get(mo.role)?.at;
+    if (mo.path.length > 0) motionFrom.set(mo.role, mo.path[mo.path.length - 1]!);
+    return { ...mo, from };
+  });
   return (
     <svg ref={svgRef} className="gm-field" viewBox={box} role="img" aria-label={pt('pd.canvas', { behind: c.behindYd, past: c.pastYd })}
-      onPointerDown={onDown} onPointerUp={onUp} data-part="canvas" preserveAspectRatio="xMidYMid meet">
+      onPointerDown={onDown} onPointerUp={onUp} onPointerMove={(e) => setHover(c.drawing || drag ? yards(e) : null)}
+      onPointerLeave={() => setHover(null)}
+      onDoubleClick={(e) => { if (c.drawing && !readOnly) { e.preventDefault(); finish(); } }}
+      onContextMenu={(e) => { if (c.drawing && !readOnly) { e.preventDefault(); finish(); } }}
+      data-part="canvas" data-pen={pen} data-drawing={c.drawing ? c.drawing.target : undefined} preserveAspectRatio="xMidYMid meet">
       <defs>
         <marker id="gm-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-          <path d="M0 0 L10 5 L0 10 z" />
+          <path d="M0 0 L10 5 L0 10 z" className="gm-arrow-head" />
+        </marker>
+        <marker id="gm-block-end" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M5 0 L5 10" className="gm-block-head" />
         </marker>
       </defs>
       <rect x={left} y={-c.pastYd} width={right - left} height={c.pastYd + c.behindYd} className="gm-field-grass" />
@@ -207,29 +272,43 @@ function Canvas({ view, send, readOnly }: PlayDesignerProps) {
       {c.lines.numbers?.map((x, i) => <line key={`n${i}`} x1={x} x2={x} y1={-c.pastYd} y2={c.behindYd} className="gm-field-numbers" strokeDasharray="0.2 2.8" />)}
       {c.look?.markers.map((m, i) => (
         <g key={`d${i}`} className="gm-look" data-look-marker>
-          <text x={sx(m.at)} y={sy(m.at)} textAnchor="middle" dominantBaseline="central" fontSize={1.1} fill="grey">{m.label}</text>
+          <text x={sx(m.at)} y={sy(m.at)} textAnchor="middle" dominantBaseline="central" fontSize={1.1}>{m.label}</text>
         </g>
       ))}
-      {c.motions.map((mo) => {
-        const from = byRole.get(mo.role)?.at;
-        return from ? <path key={`m${mo.index}`} d={pathD(from, mo.path)} className="gm-motion" fill="none" strokeDasharray="0.6 0.4" data-motion={mo.role} /> : null;
+      {motionPaths.map((mo) => {
+        const from = mo.from;
+        return from ? <path key={`m${mo.index}`} d={pathD(from, mo.path)} className="gm-motion" fill="none" strokeDasharray="0.6 0.4" markerEnd="url(#gm-arrow)" data-motion={mo.role} /> : null;
       })}
-      {c.markers.map((m) => (
-        <g key={m.role} data-marker={m.role} data-selected={m.selected} data-highlighted={m.highlighted}
-          onPointerDown={(e) => { if (!readOnly && !c.drawing) { e.stopPropagation(); setDrag(m.role); send({ type: 'select', role: m.role }); } }}
-          onContextMenu={(e) => { e.preventDefault(); send({ type: 'select', role: m.role }); send({ type: 'tab', tab: 'rules' }); }}>
-          <title>{pt('pd.canvas.marker', { letter: m.letter, role: m.role, readout: m.routeName ?? m.behavior })}</title>
-          {m.path.length > 0 && <path d={pathD(m.at, m.path)} fill="none" className="gm-route" markerEnd="url(#gm-arrow)" />}
-          {m.lineman
-            ? <rect x={sx(m.at) - 0.8} y={sy(m.at) - 0.8} width={1.6} height={1.6} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />
-            : <circle cx={sx(m.at)} cy={sy(m.at)} r={0.85} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />}
-          <text x={sx(m.at)} y={sy(m.at)} textAnchor="middle" dominantBaseline="central" fontSize={0.9}>{m.letter}</text>
+      {c.markers.map((m) => {
+        const block = m.behavior.includes('block');
+        return (
+          <g key={m.role} data-marker={m.role} data-selected={m.selected} data-highlighted={m.highlighted} className="gm-marker"
+            onPointerDown={(e) => onMarkerDown(e, m.role, m.at)}>
+            <title>{pt('pd.canvas.marker', { letter: m.letter, role: m.role, readout: m.routeName ?? m.behavior.replace(/_/g, ' ') })}</title>
+            {m.path.length > 0 && <path d={pathD(m.snapAt ?? m.at, m.path)} fill="none" className={block ? 'gm-block' : 'gm-route'} markerEnd={block ? 'url(#gm-block-end)' : 'url(#gm-arrow)'} />}
+            {m.lineman
+              ? <rect x={sx(m.at) - 0.6} y={sy(m.at) - 0.6} width={1.2} height={1.2} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />
+              : <circle cx={sx(m.at)} cy={sy(m.at)} r={0.85} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />}
+            <text x={sx(m.at)} y={sy(m.at)} textAnchor="middle" dominantBaseline="central" fontSize={m.letter.length > 1 ? 0.6 : 0.9} className="gm-player-letter">{m.letter}</text>
+          </g>
+        );
+      })}
+      {c.markers.filter((m) => m.snapAt).map((m) => (
+        // Where the motion leaves him: press here to draw his route off the motion.
+        <g key={`s${m.role}`} data-snap-marker={m.role} className="gm-marker gm-snap-spot"
+          onPointerDown={(e) => onMarkerDown(e, m.role, m.snapAt!)}>
+          <title>{pt('pd.canvas.snapSpot', { letter: m.letter })}</title>
+          <circle cx={sx(m.snapAt!)} cy={sy(m.snapAt!)} r={0.85} className={m.selected ? 'gm-player gm-ghost gm-selected' : 'gm-player gm-ghost'} />
+          <text x={sx(m.snapAt!)} y={sy(m.snapAt!)} textAnchor="middle" dominantBaseline="central" fontSize={m.letter.length > 1 ? 0.6 : 0.9} className="gm-player-letter">{m.letter}</text>
         </g>
       ))}
       {c.drawing && (() => {
-        const from = byRole.get(c.drawing.role)?.at;
+        const from = c.drawing.target === 'motion' ? (motionFrom.get(c.drawing.role) ?? byRole.get(c.drawing.role)?.at) : startOf(c.drawing.role);
         return from ? <path d={pathD(from, c.drawing.points)} fill="none" className="gm-route gm-drawing" data-drawing={c.drawing.target} /> : null;
       })()}
+      {c.drawing && drawFrom && hover && (
+        <line x1={sx(drawFrom)} y1={sy(drawFrom)} x2={sx(hover)} y2={sy(hover)} className="gm-rubber" strokeDasharray="0.4 0.3" />
+      )}
     </svg>
   );
 }
@@ -408,19 +487,76 @@ function useDebounced<T>(value: T, ms: number): T {
   return shown;
 }
 
+/** The pen picker and the how-to: what a press on the field does, and the steps of drawing a play. */
+function PenBar({ view, send, readOnly, pen, setPen }: PlayDesignerProps & { pen: Pen; setPen: (p: Pen) => void }) {
+  const d = view.canvas.drawing;
+  const sel = view.properties;
+  return (
+    <div className="gm-pd-penbar" data-part="pens">
+      <div role="radiogroup" aria-label={pt('pd.pen')} className="gm-inline">
+        <span className="gm-label">{pt('pd.pen')}</span>
+        {PENS.map((p) => (
+          <button key={p} type="button" role="radio" aria-checked={pen === p} aria-pressed={pen === p} data-pen={p} disabled={readOnly}
+            onClick={() => { if (d) send({ type: 'draw_cancel' }); setPen(p); }}>{pt(`pd.pen.${p}`)}</button>
+        ))}
+      </div>
+      {(() => {
+        // Every text this line can show sits in the same spot and only the live one is visible, so the line is always as
+        // tall as the longest and the field below never jumps when a drawing starts (a jump moves the next click).
+        const drawing = d ? pt('pd.pen.drawing', { target: pt(`pd.draw.target.${d.target}`), role: d.role, n: d.points.length }) : pt('pd.pen.drawing', { target: pt('pd.draw.target.motion'), role: 'WW', n: 99 });
+        const help = pen === 'move' ? pt('pd.pen.help.move') : sel ? pt('pd.pen.help.selected', { pen: pt(`pd.pen.${pen}`).toLowerCase(), role: sel.role }) : pt(`pd.pen.help.${pen}`);
+        const longest = PENS.map((q) => pt(`pd.pen.help.${q}`)).reduce((a, b) => (b.length > a.length ? b : a), '');
+        const live = d ? drawing : help;
+        return (
+          <p className="gm-pd-status" role="status" data-part="pen-help">
+            <span data-live>{live}</span>
+            {[drawing, help, longest].filter((t) => t !== live).map((t, i) => <span key={i} aria-hidden="true" className="gm-pd-status-spacer">{t}</span>)}
+          </p>
+        );
+      })()}
+      {(
+        // Always there (disabled when not drawing), so the field below never jumps when a drawing starts.
+        <div className="gm-inline" data-part="draw-actions">
+          <button type="button" data-action="finish" disabled={readOnly || !d || d.points.length === 0}
+            onClick={() => { if (!d) return; const m = view.canvas.markers.find((x) => x.role === d.role); send({ type: 'draw_end', behavior: penBehavior(pen, view.rules.kind, !!m?.lineman), free: false }); }}>{pt('pd.draw.finish')}</button>
+          <button type="button" data-action="cancel" disabled={!d} onClick={() => send({ type: 'draw_cancel' })}>{pt('pd.draw.cancel')}</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function HowTo() {
+  return (
+    <details className="gm-panel gm-pd-howto" data-part="howto" open>
+      <summary>{pt('pd.howto')}</summary>
+      <ol>{[1, 2, 3, 4, 5].map((n) => <li key={n}>{pt(`pd.howto.${n}`)}</li>)}</ol>
+    </details>
+  );
+}
+
 export function PlayDesignerScreen(props: PlayDesignerProps) {
   const { view, send, readOnly } = props;
   const messages = useDebounced(view.messages, view.debounceMs);
   const legRef = useRef('');
+  const [pen, setPen] = useState<Pen>('route');
   const onKeyDown = (e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean; target: EventTarget; preventDefault(): void }) => {
     if (readOnly) return;
     const tag = (e.target as { tagName?: string }).tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     const out = keyCommands({ key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, view.canvas.drawing !== null, legRef.current);
     legRef.current = out.legDigits;
-    if (out.commands.length) { e.preventDefault(); for (const c of out.commands) send(c); }
+    if (out.commands.length) {
+      e.preventDefault();
+      for (const c of out.commands) {
+        // Enter finishes with the pen's assignment (a block pen gives a block), as the Finish button does.
+        if (c.type === 'draw_end' && view.canvas.drawing) {
+          const m = view.canvas.markers.find((x) => x.role === view.canvas.drawing!.role);
+          send({ ...c, behavior: penBehavior(pen, view.rules.kind, !!m?.lineman) });
+        } else send(c);
+      }
+    }
   };
-  const d = view.canvas.drawing;
   let body: ReactNode;
   switch (view.tab) {
     case 'rules': body = <RulesTab {...props} />; break;
@@ -440,11 +576,12 @@ export function PlayDesignerScreen(props: PlayDesignerProps) {
       <Toolbar {...props} />
       {view.missingPositions.length > 0 && <p className="gm-warn" role="alert" data-part="missing">{pt('pd.missing', { list: view.missingPositions.join(', ') })}</p>}
       <PublishPanel {...props} />
+      {view.tab === 'draw' && !readOnly && <HowTo />}
       <div className="gm-designer-grid">
         <Parts {...props} />
         <div className="gm-designer-centre">
-          <Canvas {...props} />
-          {d && <p className="gm-line" role="status" data-part="drawing">{pt('pd.draw.drawing', { target: pt(`pd.draw.target.${d.target}`), role: d.role, leg: d.legYd === null ? pt('pd.draw.leg.default') : pt('pd.draw.leg.yd', { yd: d.legYd }) })}</p>}
+          {!readOnly && <PenBar {...props} pen={pen} setPen={setPen} />}
+          <Canvas {...props} pen={pen} />
           {body}
         </div>
         <Properties {...props} />

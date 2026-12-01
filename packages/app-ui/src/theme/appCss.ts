@@ -141,5 +141,52 @@ export const APP_CSS = `
   padding: 0 ${S(2)}; border-radius: 999px; border: ${HAIR} solid ${v('line.strong')}; color: ${v('text.muted')}; }
 :where(.gm-app) progress { height: ${S(2)}; }
 
+/* Play designer (O3.1): steps on the left, the field in the centre, the selected player on the right. The field is drawn
+   in the field tokens; players, routes and blocks in the team and overlay tokens, so it reads on every theme. */
+:where(.gm-app) .gm-designer-grid { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr) minmax(220px, 300px); gap: ${S(3)}; align-items: start; margin: ${S(2)} 0; }
+@media (max-width: 1100px) { :where(.gm-app) .gm-designer-grid { grid-template-columns: minmax(0, 1fr); } }
+:where(.gm-app) .gm-designer-centre { min-width: 0; }
+:where(.gm-app) .gm-pd-parts ol { padding-left: ${S(5)}; }
+:where(.gm-app) .gm-pd-parts li { margin: ${S(2)} 0; }
+:where(.gm-app) .gm-pd-parts select, :where(.gm-app) .gm-pd-parts input { display: block; width: 100%; margin-top: ${S(1)}; }
+:where(.gm-app) .gm-designer-grid > aside label:has(> input:not([type=checkbox])), :where(.gm-app) .gm-designer-grid > aside label:has(> select), :where(.gm-app) .gm-designer-grid > aside label:has(> textarea) { display: flex; flex-wrap: wrap; margin-right: 0; }
+:where(.gm-app) .gm-designer-grid > aside input:not([type=checkbox]), :where(.gm-app) .gm-designer-grid > aside textarea { flex: 1 1 120px; min-width: 0; width: 100%; box-sizing: border-box; }
+:where(.gm-app) .gm-pd-hint { display: block; margin-top: ${S(0.5)}; }
+:where(.gm-app) .gm-label { font-family: ${DISPLAY}; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: ${v('text.muted')}; }
+:where(.gm-app) .gm-pd-howto summary { cursor: pointer; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+:where(.gm-app) .gm-pd-penbar { display: flex; flex-wrap: wrap; gap: ${S(2)} ${S(4)}; align-items: center; margin-bottom: ${S(2)}; }
+:where(.gm-app) .gm-pd-status { flex: 1 1 320px; margin: 0; color: ${v('text.ink')}; min-height: 4.2em; display: grid; align-items: center; }
+:where(.gm-app) .gm-pd-status > span { grid-area: 1 / 1; }
+:where(.gm-app) .gm-pd-status-spacer { visibility: hidden; }
+:where(.gm-app) .gm-field { display: block; width: 100%; height: auto; max-height: 72vh; background: ${v('field.surround')}; border: ${HAIR} solid ${v('line.strong')};
+  border-radius: ${R}; user-select: none; -webkit-user-select: none; touch-action: none; cursor: crosshair; }
+:where(.gm-app) .gm-field[data-pen="move"]:not([data-drawing]) { cursor: default; }
+:where(.gm-app) .gm-field text { user-select: none; -webkit-user-select: none; pointer-events: none; }
+:where(.gm-app) .gm-field-grass { fill: ${v('field.turf')}; }
+:where(.gm-app) .gm-field-line { stroke: ${v('field.lines')}; stroke-width: 0.1; opacity: 0.55; }
+:where(.gm-app) .gm-field-los { stroke: ${v('field.scrimmage')}; stroke-width: 0.25; }
+:where(.gm-app) .gm-field-hash { stroke: ${v('field.lines')}; stroke-width: 0.2; opacity: 0.8; }
+:where(.gm-app) .gm-field-numbers { stroke: ${v('field.numbers')}; stroke-width: 0.2; opacity: 0.5; }
+:where(.gm-app) .gm-marker { cursor: pointer; }
+:where(.gm-app) .gm-field[data-pen="move"] .gm-marker { cursor: grab; }
+:where(.gm-app) .gm-player { fill: ${v('team.home')}; stroke: ${v('field.inkDark')}; stroke-width: 0.1; }
+:where(.gm-app) .gm-player.gm-highlight { fill: ${v('state.caution')}; }
+:where(.gm-app) .gm-player.gm-selected { fill: ${v('accent.default')}; stroke: ${v('field.inkLight')}; stroke-width: 0.2; }
+:where(.gm-app) .gm-player.gm-ghost { fill-opacity: 0.45; stroke-dasharray: 0.3 0.2; }
+:where(.gm-app) .gm-player-letter { fill: ${v('field.inkDark')}; font-weight: 700; font-family: var(--gm-font); }
+:where(.gm-app) .gm-route { stroke: ${v('overlay.route')}; stroke-width: 0.3; stroke-linejoin: round; stroke-linecap: round; }
+:where(.gm-app) .gm-block { stroke: ${v('overlay.protection')}; stroke-width: 0.35; stroke-linecap: round; }
+:where(.gm-app) .gm-motion { stroke: ${v('overlay.assignment')}; stroke-width: 0.25; }
+:where(.gm-app) .gm-route.gm-drawing { stroke: ${v('accent.default')}; stroke-width: 0.35; }
+:where(.gm-app) .gm-rubber { stroke: ${v('accent.default')}; stroke-width: 0.2; opacity: 0.8; pointer-events: none; }
+:where(.gm-app) .gm-arrow-head { fill: ${v('overlay.route')}; }
+:where(.gm-app) .gm-block-head { stroke: ${v('overlay.protection')}; stroke-width: 2; }
+:where(.gm-app) .gm-look text { fill: ${v('field.cue')}; opacity: 0.75; font-weight: 700; }
+
+:where(.gm-app) .gm-dd-body { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr) minmax(220px, 300px); gap: ${S(3)}; align-items: start; }
+@media (max-width: 1100px) { :where(.gm-app) .gm-dd-body { grid-template-columns: minmax(0, 1fr); } }
+:where(.gm-app) .gm-dd-canvas { display: block; width: 100%; height: auto; max-height: 72vh; user-select: none; -webkit-user-select: none; border: ${HAIR} solid ${v('line.strong')}; border-radius: ${R}; }
+:where(.gm-app) .gm-dd-canvas text { user-select: none; -webkit-user-select: none; }
+:where(.gm-app) .gm-dd-canvas [data-def] { cursor: pointer; }
 .gm-app[data-reduced-motion="true"] *, .gm-app[data-reduced-motion="true"] *::before { transition: none !important; animation: none !important; }
 `;

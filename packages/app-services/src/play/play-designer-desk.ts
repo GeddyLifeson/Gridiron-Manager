@@ -160,6 +160,7 @@ export class PlayDesignerDesk {
       fieldLines: lines,
       behaviors: (role) => (designer.isLineSlot(role) ? LINE_BEHAVIORS : BACK_BEHAVIORS),
       partOptions: (kind: PartKind, play: P): readonly PartOption<Edit>[] => this.partOptions(kind, play),
+      partValue: (kind: PartKind, play: P): string | null => this.partValue(kind, play),
       missingPositions: () => [],
       ...(this.o.benchSetup ? {
         benchDefenses: [...contentBook().defense.values()].map((x) => ({ id: x.id, label: x.name })),
@@ -196,6 +197,35 @@ export class PlayDesignerDesk {
         return DROP_STEPS.map((n) => ({ id: `drop${n}`, label: `${n}-step drop`, edit: { type: 'set_qb', qb: { ...play.qb, dropSteps: n } } }));
       default:
         return [];
+    }
+  }
+
+  /** A part in words: the book's word for a protection or tag (never its id), the QB's drop and read spelled out. */
+  private partValue(kind: PartKind, play: Draft): string | null {
+    const word = (id: string): string => {
+      for (const x of this.o.bookParts?.() ?? []) if (x.id === id) return x.words.descriptive;
+      // A part the book does not hold: its id without the type prefix, in words.
+      return id.replace(/^[a-z]+\./, '').replace(/[._]+/g, ' ');
+    };
+    const spoken = (t: string): string => t.replace(/_/g, ' ');
+    switch (kind) {
+      case 'formation': {
+        if (play.name.formation) return [play.name.formation, play.name.strength].filter(Boolean).join(' ');
+        const f = play.formation.id ? [...full.ALL_FORMATIONS].find((x) => x.id === play.formation.id) : undefined;
+        const name = f ? f.name : play.formation.id ? spoken(play.formation.id) : '';
+        return name ? `${name}, strength ${play.formation.strength}` : '';
+      }
+      case 'protection': return play.name.protection || (play.protection ? word(play.protection.id) : '');
+      case 'tags': {
+        const tags = play.name.tags.length ? play.name.tags : play.tagsAllowed.map(word);
+        return tags.join(', ');
+      }
+      case 'qb': {
+        const action = play.qb.action === 'drop' ? `${play.qb.dropSteps}-step drop` : spoken(play.qb.action);
+        return [action, play.qb.readType ? `${spoken(play.qb.readType)} read` : ''].filter(Boolean).join(', ');
+      }
+      case 'motion': return play.name.motion || play.presnap.map((x) => (x.kind === 'motion' ? `${x.role} motion` : 'shift')).join(', ');
+      default: return null;
     }
   }
 

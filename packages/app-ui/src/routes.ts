@@ -58,7 +58,7 @@ export interface RouteSources {
   readonly school?: { readonly load: Args<typeof schoolRoute>[0]; readonly openLesson?: Args<typeof schoolRoute>[2]; readonly answerKneel?: Args<typeof schoolRoute>[3] };
   /** G-60 console. The G-61 game management panel is drawn inside it through `sideline` (O2.1.2). */
   readonly gameCalling?: Args<typeof gameCallingRoutes>[0];
-  readonly defenseDesigner?: { readonly load: Args<typeof defenseDesignerRoute>[0]; readonly handTo?: Args<typeof defenseDesignerRoute>[1] };
+  readonly defenseDesigner?: { readonly load: Args<typeof defenseDesignerRoute>[0]; readonly handTo?: Args<typeof defenseDesignerRoute>[1]; readonly act?: Args<typeof defenseDesignerRoute>[2] };
   readonly playDesigner?: Args<typeof playDesignerRoute>[0];
   /** G-98 accessibility, input and playback settings (O5). */
   readonly settings?: { readonly host: Args<typeof settingsRoute>[0]; readonly extra?: Args<typeof settingsRoute>[1] };
@@ -148,7 +148,7 @@ export function buildRoutes(s: RouteSources): RouteTable {
     put(SCHOOL_SCREEN_IDS.drills, schoolRoute(s.school.load, 'drills', s.school.openLesson, s.school.answerKneel));
   }
   if (s.gameCalling) putAll(gameCallingRoutes(s.gameCalling));
-  if (s.defenseDesigner) put(DEFENSE_DESIGNER_SCREEN_ID, defenseDesignerRoute(s.defenseDesigner.load, s.defenseDesigner.handTo));
+  if (s.defenseDesigner) put(DEFENSE_DESIGNER_SCREEN_ID, defenseDesignerRoute(s.defenseDesigner.load, s.defenseDesigner.handTo, s.defenseDesigner.act));
   if (s.playDesigner) put(PLAY_DESIGNER_SCREEN_ID, playDesignerRoute(s.playDesigner));
   if (s.settings) put(SETTINGS_SCREEN_ID, settingsRoute(s.settings.host, s.settings.extra));
   if (s.playerDesigner) put(PLAYER_DESIGNER_SCREEN_ID, playerDesignerRoute(s.playerDesigner));

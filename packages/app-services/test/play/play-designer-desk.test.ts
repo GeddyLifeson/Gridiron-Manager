@@ -64,6 +64,55 @@ describe('play designer desk', () => {
     expect(d.play.qb.dropSteps).toBe(5);
   });
 
+  it('the steps read in words: book words for protection and tags, the formation name, the drop spelled out', () => {
+    const book = new FootballDesk({ teamId: 4, ruleSetId: 'pro_2026', level: 'pro' });
+    const d = new PlayDesignerDesk({ ruleSetId: 'pro_2026', calendarLabel: () => 'x', bookParts: () => book.playbook.parts.values() });
+    const part = (k: string) => d.view().parts.find((p) => p.kind === k)!;
+    expect(part('qb').value).toBe('3-step drop, progression read');
+    const protection = part('protection').options[0]!;
+    d.send({ type: 'choose_part', kind: 'protection', id: protection.id });
+    // The 2026-11-30 screenshot showed "protection.basedropback": the id, never the word.
+    expect(part('protection').value).toBe(protection.label);
+    expect(part('protection').value).not.toContain('.');
+    const tag = part('tags').options[0]!;
+    d.send({ type: 'choose_part', kind: 'tags', id: tag.id });
+    expect(part('tags').value).toBe(tag.label);
+    const formation = part('formation').options[0]!;
+    d.send({ type: 'choose_part', kind: 'formation', id: formation.id });
+    expect(part('formation').value).not.toContain('_');
+    expect(part('formation').value).toContain('strength');
+    d.send({ type: 'name_part', part: 'concept', text: 'Stick' });
+    expect(part('concept').value).toBe('Stick');
+    d.send({ type: 'undo' });
+    expect(part('concept').value).toBe('');
+  });
+
+  it('a route drawn after a motion starts where the motion ends (2026-12-01: "I can\'t draw a route off of motion")', () => {
+    const d = desk();
+    const m0 = d.view().canvas.markers.find((m) => !m.lineman && !m.onLine)!;
+    const [depth, lateral] = m0.at;
+    d.send({ type: 'select', role: m0.role });
+    d.send({ type: 'draw_begin', target: 'motion' });
+    d.send({ type: 'draw_point', raw: [depth, lateral - 8], kind: 'cut' });
+    d.send({ type: 'draw_end', behavior: null, free: false });
+    const moved = d.view().canvas.markers.find((m) => m.role === m0.role)!;
+    expect(moved.at).toEqual(m0.at);
+    expect(moved.snapAt).toBeDefined();
+    const end = moved.snapAt!;
+    expect(end[1]).not.toBe(lateral);
+    // Straight upfield from the end of the motion: a vertical leg there, not a diagonal from where he lined up.
+    d.send({ type: 'draw_begin', target: 'path' });
+    d.send({ type: 'draw_point', raw: [end[0] + 10, end[1] + 0.3], kind: 'cut' });
+    d.send({ type: 'draw_point', raw: [end[0] + 10, end[1] + 0.4], kind: 'cut' }); // the double-click on the last spot
+    d.send({ type: 'draw_end', behavior: 'route', free: false });
+    const after = d.view().canvas.markers.find((m) => m.role === m0.role)!;
+    expect(after.path.length).toBe(1);
+    expect(after.path[0]![1]).toBe(end[1]);
+    expect(after.path[0]![0]).toBeGreaterThan(end[0]);
+    // A player with no motion has no snap spot of his own: his route starts at his alignment.
+    expect(d.view().canvas.markers.filter((m) => m.role !== m0.role).every((m) => m.snapAt === undefined)).toBe(true);
+  });
+
   it('a published play goes into the playbook, and publishing it again replaces it', () => {
     const book = new FootballDesk({ teamId: 4, ruleSetId: 'pro_2026', level: 'pro' });
     const before = book.playbookView('offense', {}).rows.length;

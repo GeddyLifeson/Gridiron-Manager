@@ -57,6 +57,8 @@ export type DesignerCommand<E> =
   | { readonly type: 'dismiss'; readonly code: string; readonly role: string | null; readonly reason: string }
   | { readonly type: 'restore_warning'; readonly code: string; readonly role: string | null }
   | { readonly type: 'notes'; readonly text: string }
+  /** The words of the call for a part drawn rather than chosen (the concept's name, the motion's name). */
+  | { readonly type: 'name_part'; readonly part: 'concept' | 'motion'; readonly text: string }
   | { readonly type: 'publish'; readonly confirmIllegal: boolean }
   | { readonly type: 'cancel_publish' }
   | { readonly type: 'restore_version'; readonly n: number }
@@ -92,6 +94,21 @@ export function openSession<P extends PlayLike>(play: P, versions: readonly edit
 export const playOf = <P extends PlayLike>(s: DesignerState<P>): P => editor.valueOf(s.draft);
 
 const slotOf = (p: PlayLike, role: string | null) => (role === null ? undefined : p.slots.find((x) => x.role === role));
+
+/**
+ * Where a player stands at the snap: the end of his last motion or shift, else his alignment.
+ * A route or block is drawn from here, so a route chains off the motion the way real plays draw it.
+ */
+export function snapSpotOf(p: PlayLike, role: string): Yd2 | undefined {
+  const slot = p.slots.find((x) => x.role === role);
+  if (!slot) return undefined;
+  let at: Yd2 = slot.at;
+  for (const st of p.presnap) {
+    if (st.kind === 'shift') { const mv = st.moves.find((m) => m.role === role); if (mv) at = mv.to; }
+    else if (st.role === role && st.path.length > 0) at = st.path[st.path.length - 1]!.at;
+  }
+  return at;
+}
 const round1 = (x: number): number => Math.round(x * 10) / 10;
 
 /** Run one command. Pure: same state and command give the same step. */
@@ -154,6 +171,9 @@ export function send<P extends PlayLike, E extends { readonly type: string }>(
     }
     case 'draw_point': {
       if (!s.drawing) return same;
+      // A second click on the same spot (the clicks of a double-click that ends the drawing) is not a new cut.
+      const last = s.drawing.points[s.drawing.points.length - 1]?.at;
+      if (last && Math.hypot(cmd.raw[0] - last[0], cmd.raw[1] - last[1]) < 0.5) return same;
       return { state: { ...s, drawing: { ...s.drawing, points: [...s.drawing.points, { at: cmd.raw, kind: cmd.kind, landmark: null }] } }, effects: [] };
     }
     case 'draw_leg_length': {
@@ -162,7 +182,7 @@ export function send<P extends PlayLike, E extends { readonly type: string }>(
     }
     case 'draw_leg': {
       const d = s.drawing;
-      const from = d ? (d.points[d.points.length - 1]?.at ?? slotOf(play, d.role)?.at) : undefined;
+      const from = d ? (d.points[d.points.length - 1]?.at ?? snapSpotOf(play, d.role)) : undefined;
       if (!d || !from) return same;
       const dir = BREAKS[((cmd.dir % 8) + 8) % 8]!;
       const len = d.legYd ?? designerParam('designer.keys.legYd');
@@ -174,7 +194,7 @@ export function send<P extends PlayLike, E extends { readonly type: string }>(
       const d = s.drawing;
       const slot = d ? slotOf(play, d.role) : undefined;
       if (!d || !slot) return { state: { ...s, drawing: null }, effects: [] };
-      const path = cmd.free ? [...d.points] : ports.snapPath(slot.at, d.points);
+      const path = cmd.free ? [...d.points] : ports.snapPath(snapSpotOf(play, d.role) ?? slot.at, d.points);
       if (d.target === 'motion') {
         if (path.length === 0) return { state: { ...s, drawing: null }, effects: [] };
         const last = path[path.length - 1]!.at;
@@ -210,6 +230,7 @@ export function send<P extends PlayLike, E extends { readonly type: string }>(
     }
     case 'restore_warning': return edit({ type: 'restore_warning', code: cmd.code, role: cmd.role });
     case 'notes': return edit({ type: 'set_notes', notes: cmd.text });
+    case 'name_part': return edit({ type: 'set_name', name: { ...play.name, [cmd.part]: cmd.text } });
     case 'cancel_publish': return { state: { ...s, confirm: null }, effects: [] };
     case 'publish': {
       const messages = ports.validate(play);

@@ -69,5 +69,9 @@ export interface DefenseDesignerView {
   readonly findings: readonly FindingView[];
   readonly matchupNotes: readonly string[];
   readonly hours: HoursStripView | null;
+  /** The calls the board can open (a switcher), the defenders redrawn by hand on this call, and whether one can be undone. */
+  readonly calls?: readonly { readonly id: string; readonly name: string }[];
+  readonly redrawn?: readonly string[];
+  readonly canUndo?: boolean;
 }
 
