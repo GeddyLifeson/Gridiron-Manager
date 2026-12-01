@@ -245,7 +245,7 @@ function kickOutKeys(a: Assignment, D: readonly Assignment[]): { keys?: number[]
   if (dir === 0) return {};
   const out = D.map((d, i) => ({ i, px: d.preSnap.align.px, py: d.preSnap.align.py }))
     .filter((d) => (d.py - ep) * dir > 0)
-    .sort((x, y) => (x.px * x.px + (x.py - ep) ** 2) - (y.px * y.px + (y.py - ep) ** 2) || x.i - y.i)
+    .sort((x, y) => (x.px * x.px + (x.py - ep) * (x.py - ep)) - (y.px * y.px + (y.py - ep) * (y.py - ep)) || x.i - y.i)
     .slice(0, 2).map((d) => SLOTS_PER_TEAM + d.i);
   return out.length === 0 ? {} : { keys: out };
 }
