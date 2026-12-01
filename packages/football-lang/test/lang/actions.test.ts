@@ -226,7 +226,13 @@ describe('actions: movement', () => {
   it('pursue: a defender on his side of the line plays a ball behind it over the top, not through the line (F8.6.2 rule 4)', () => {
     // The back 5 yd deep and running across fast: the meeting point is behind the line, so he aims along it.
     const r = runAction(A('pursue', { angle: 'intercept' }), world({ self: [3, 0], carrier: 5, seen: { 5: [-5, 4, 0, 7] } }), D);
-    expect(target(r)[0]).toBe(-K.pursueLineYd);
+    expect(target(r)[0]).toBe(Math.max(-K.pursueLineYd, 3 - K.pursueOverTopDropYd));
+    // He runs flat above the blockers: no deeper toward the line than pursue.overTopDropYd from where he stands.
+    const top = runAction(A('pursue', { angle: 'intercept' }), world({ self: [4, -6], carrier: 5, seen: { 5: [-5, 4, 0, 7] } }), D);
+    expect(target(top)[0]).toBe(4 - K.pursueOverTopDropYd);
+    // At the line already, the line is the floor.
+    const low = runAction(A('pursue', { angle: 'intercept' }), world({ self: [0.2, 0], carrier: 5, seen: { 5: [-5, 4, 0, 7] } }), D);
+    expect(target(low)[0]).toBe(-K.pursueLineYd);
     expect(target(r)[1]).toBeGreaterThan(4);
     // In tackling range he goes at the man wherever he is.
     const close = runAction(A('pursue', { angle: 'intercept' }), world({ self: [-3, 4], carrier: 5, seen: { 5: [-5, 4, 0, 7] } }), D);
