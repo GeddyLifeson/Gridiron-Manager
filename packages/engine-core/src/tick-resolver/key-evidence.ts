@@ -28,7 +28,7 @@ const H_NONE = 0, H_LOW = 1, H_HIGH = 2, H_PULL_LEFT = 3, H_PULL_RIGHT = 4;
 
 export function createKeyEvidence(): KeyEvidence {
   const px = new Float64Array(RING * SLOTS_PER_TEAM), py = new Float64Array(RING * SLOTS_PER_TEAM);
-  const kind = new Int8Array(RING), carrier = new Int8Array(RING), tickAt = new Int32Array(RING);
+  const kind = new Int8Array(RING), carrier = new Int8Array(RING), tickAt = new Int32Array(RING), pitch = new Int8Array(RING);
   const px0 = new Float64Array(SLOTS_PER_TEAM), py0 = new Float64Array(SLOTS_PER_TEAM), cls = new Uint8Array(SLOTS_PER_TEAM);
   const hat = new Uint8Array(SLOTS_PER_TEAM), hatTick = new Int32Array(SLOTS_PER_TEAM);
   let behaviors: (string | null)[] = [];
@@ -42,7 +42,7 @@ export function createKeyEvidence(): KeyEvidence {
     for (let s = 0; s < SLOTS_PER_TEAM; s++) {
       px[base + s] = (pl.posX[s]! - f.originX) * f.attackDir; py[base + s] = (pl.posY[s]! - f.originY) * f.attackDir;
     }
-    kind[i] = BALL_STATES.indexOf(w.ball.kind); carrier[i] = w.ball.carrierSlot; tickAt[i] = w.tick;
+    kind[i] = BALL_STATES.indexOf(w.ball.kind); carrier[i] = w.ball.carrierSlot; tickAt[i] = w.tick; pitch[i] = 0;
     if (!started) {
       started = true; hat.fill(H_NONE); hatTick.fill(-1);
       const backDepth = tickResolverParams(w.params)['keyRead.backfieldDepthYd']!;
@@ -68,6 +68,20 @@ export function createKeyEvidence(): KeyEvidence {
       else if (dx >= step || blockType === 'runBlock') { hat[s] = H_LOW; hatTick[s] = w.tick; }
       else if (dx <= -step || blockType === 'passBlock') { hat[s] = H_HIGH; hatTick[s] = w.tick; }
     }
+    // A ball pitched backward to a back (a toss or an option pitch) is a run going that way, not a thrown pass: the
+    // back the ball is travelling to is the nearest receiver to where it is heading. Before this a toss read as pass for
+    // every defender until the back had it (corners read pass at 0.8 s, run at 1.3 s; perimeter runs part 2).
+    if (kind[i] === PASS_FLIGHT && w.ball.passForward === false) {
+      const lead = tickResolverParams(w.params)['keyRead.pitchLeadS']!;
+      const bx = (w.ball.x + w.ball.velX * lead - f.originX) * f.attackDir, by = (w.ball.y + w.ball.velY * lead - f.originY) * f.attackDir;
+      let best = -1, bestD = Infinity;
+      for (let s = 0; s < SLOTS_PER_TEAM; s++) {
+        if (cls[s] === C_LINE || cls[s] === C_QB || pl.eligible[s] !== 1) continue;
+        const ex = px[base + s]! - bx, ey = py[base + s]! - by, d = ex * ex + ey * ey;
+        if (d < bestD) { bestD = d; best = s; }
+      }
+      if (best >= 0 && cls[best] === C_BACK) { const vy = w.ball.velY * f.attackDir; pitch[i] = vy < 0 ? -1 : 1; }
+    }
     last = w.tick;
   };
 
@@ -78,7 +92,7 @@ export function createKeyEvidence(): KeyEvidence {
     if (tickAt[i] !== seen) return;
     const tS = seen * TICK_S, meshed = tS + 1e-9 >= q['keyRead.meshS']!;
     const k = kind[i]!, c = carrier[i]!;
-    const handed = k === HELD && c >= 0 && c < SLOTS_PER_TEAM && cls[c] !== C_QB && cls[c] !== C_LINE;
+    const pitched = pitch[i]!, handed = pitched !== 0 || (k === HELD && c >= 0 && c < SLOTS_PER_TEAM && cls[c] !== C_QB && cls[c] !== C_LINE);
     const qbHolds = k === HELD && c >= 0 && c < SLOTS_PER_TEAM && cls[c] === C_QB;
 
     // [0], [1]: the assigned key.
@@ -104,7 +118,8 @@ export function createKeyEvidence(): KeyEvidence {
     }
 
     // [2], [3]: backfield flow, the same for every defender.
-    if (k === PASS_FLIGHT) out[2] = q['keyRead.ballInAirEvidence']!;
+    if (pitched !== 0) { out[2] = q['keyRead.handoffEvidence']!; out[3] = pitched; }
+    else if (k === PASS_FLIGHT) out[2] = q['keyRead.ballInAirEvidence']!;
     else if (handed) { const cy = py[base + c]! - py0[c]!; out[2] = q['keyRead.handoffEvidence']!; out[3] = cy > 0 ? 1 : cy < 0 ? -1 : 0; }
     else if (qbHolds && meshed) out[2] = q['keyRead.qbDropEvidence']!;
     else if (qbHolds) {

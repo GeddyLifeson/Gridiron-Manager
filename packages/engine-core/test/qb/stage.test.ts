@@ -772,7 +772,7 @@ describe('determinism and what he may read', () => {
     const stage = readFileSync(join(dir, 'stage.ts'), 'utf8');
     const fns = stage.split(/\n  function /).slice(1).map((b) => ({ name: b.slice(0, b.indexOf('(')), body: b }));
     const truthReaders = fns.filter((f) => /playX\(w, (?!s\b)|playY\(w, (?!s\b)|pl\.(posX|posY|velX|velY)\[(?!s\])/.test(f.body)).map((f) => f.name).sort();
-    expect(truthReaders).toEqual(['batAtLine', 'doThrow', 'handoffStep', 'interactRun', 'meshStep', 'pitchStep', 'pocketMove', 'respond', 'sense']);
+    expect(truthReaders).toEqual(['batAtLine', 'doThrow', 'handoffStep', 'interactRun', 'launchPitch', 'meshStep', 'pocketMove', 'respond', 'sense']);
   });
   it('refuses a play it cannot run', () => {
     const q = qb.createQuarterback({ view: () => new FakeView(QB), contests: CONTESTS });

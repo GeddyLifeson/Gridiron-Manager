@@ -29,6 +29,8 @@ export const PARAMS: ParamFile = {
     p('fill.depthYd', 1, 0, 3, 'yd', 'J4.2.2'),
     p('fill.lateralYd', 2, 0, 5, 'yd', 'J4.2.2'),
     p('fill.releaseYd', 1, 0, 3, 'yd', 'J4.2.2'),
+    p('force.depthYd', 1, -2, 4, 'yd', 'F8.6.2'),
+    p('force.lateralYps', 4, 1, 10, 'yd_per_s', 'F8.6.2'),
     p('fit.penetrateYd', 1.5, 0, 4, 'yd', 'F8'),
     p('front.headUpYd', 0.175, 0.05, 0.4, 'yd', 'J5.2.2'),
     p('front.shadeYd', 0.525, 0.2, 0.9, 'yd', 'J5.2.2'),
@@ -112,7 +114,7 @@ export interface Consts {
   readonly hysteresisTicks: number; readonly passRadius: number; readonly extend: number; readonly arriveRadius: number;
   readonly verticalDepth: number; readonly flatDepth: number; readonly lateralSpeed: number; readonly blockSpeed: number; readonly releaseDecideS: number;
   readonly leverageMargin: number; readonly zoneHalfWidth: number; readonly zoneHalfDepth: number; readonly boxHalfWidth: number; readonly boxDepth: number;
-  readonly onLineDepth: number; readonly fitPenetrate: number; readonly fillDepthYd: number; readonly fillLateralYd: number; readonly fillReleaseYd: number; readonly headUp: number; readonly shade: number; readonly gap: number; readonly walkedUpDepth: number; readonly engageRange: number; readonly holdUpLead: number;
+  readonly onLineDepth: number; readonly fitPenetrate: number; readonly fillDepthYd: number; readonly fillLateralYd: number; readonly fillReleaseYd: number; readonly forceDepthYd: number; readonly forceLateralYps: number; readonly headUp: number; readonly shade: number; readonly gap: number; readonly walkedUpDepth: number; readonly engageRange: number; readonly holdUpLead: number;
   readonly moveSpeed: number; readonly deepDepth: number; readonly pocketHalfWidth: number; readonly scrambleSpeed: number; readonly ballArea: number; readonly eyesConeCos: number;
   readonly bunchWidth: number; readonly backfieldDepth: number; readonly trailOffset: number; readonly offLeadS: number; readonly offCushion: number; readonly deepZoneHalfWidth: number; readonly shoulderOffset: number; readonly containWidth: number;
   readonly rushTrackOffset: number; readonly spyDepth: number; readonly passSetDepth: number; readonly passSetPocketDepth: number; readonly passSetMirrorGap: number; readonly passSetKickStep: number; readonly comboHoldS: number; readonly chipHoldS: number;
@@ -126,7 +128,7 @@ export function constsOf(t: ParamTable): Consts {
     hysteresisTicks: n('decide.hysteresisTicks'), passRadius: n('path.passRadiusYd'), extend: n('path.extendYd'), arriveRadius: n('arrive.radiusYd'),
     verticalDepth: n('release.verticalDepthYd'), flatDepth: n('release.flatDepthYd'), lateralSpeed: n('release.lateralSpeedYps'), blockSpeed: n('release.blockSpeedYps'), releaseDecideS: n('release.decideS'),
     leverageMargin: n('leverage.marginYd'), zoneHalfWidth: n('zone.halfWidthYd'), zoneHalfDepth: n('zone.halfDepthYd'), boxHalfWidth: n('box.halfWidthYd'), boxDepth: n('box.depthYd'),
-    onLineDepth: n('front.onLineDepthYd'), fitPenetrate: n('fit.penetrateYd'), fillDepthYd: n('fill.depthYd'), fillLateralYd: n('fill.lateralYd'), fillReleaseYd: n('fill.releaseYd'), headUp: n('front.headUpYd'), shade: n('front.shadeYd'), gap: n('front.gapYd'), walkedUpDepth: n('front.walkedUpDepthYd'), engageRange: n('front.engageRangeYd'), holdUpLead: n('front.holdUpLeadYd'),
+    onLineDepth: n('front.onLineDepthYd'), fitPenetrate: n('fit.penetrateYd'), fillDepthYd: n('fill.depthYd'), fillLateralYd: n('fill.lateralYd'), fillReleaseYd: n('fill.releaseYd'), forceDepthYd: n('force.depthYd'), forceLateralYps: n('force.lateralYps'), headUp: n('front.headUpYd'), shade: n('front.shadeYd'), gap: n('front.gapYd'), walkedUpDepth: n('front.walkedUpDepthYd'), engageRange: n('front.engageRangeYd'), holdUpLead: n('front.holdUpLeadYd'),
     moveSpeed: n('read.moveSpeedYps'), deepDepth: n('safety.deepDepthYd'), pocketHalfWidth: n('pocket.halfWidthYd'), scrambleSpeed: n('qb.scrambleSpeedYps'), ballArea: n('ball.areaRadiusYd'), eyesConeCos: n('eyes.coneCos'),
     bunchWidth: n('bunch.widthYd'), backfieldDepth: n('backfield.depthYd'), trailOffset: n('trail.offsetYd'), offLeadS: n('trail.offLeadS'), offCushion: n('trail.offCushionYd'), deepZoneHalfWidth: n('deepZone.halfWidthYd'), shoulderOffset: n('shoulder.offsetYd'), containWidth: n('contain.widthYd'),
     rushTrackOffset: n('rush.trackOffsetYd'), spyDepth: n('spy.depthYd'), passSetDepth: n('passSet.depthYd'), passSetPocketDepth: n('passSet.pocketDepthYd'), passSetMirrorGap: n('passSet.mirrorGapYd'), passSetKickStep: n('passSet.kickStepYd'), comboHoldS: n('combo.holdS'), chipHoldS: n('chip.holdS'),
