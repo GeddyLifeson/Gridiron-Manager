@@ -30,20 +30,28 @@ import { peopleToolSources, type PeopleToolSources } from './people-tools.ts';
 
 export type TeamSources = Pick<RouteSources, 'people' | 'cap' | 'peopleWork' | 'cutdown' | 'depthChart' | 'rosterMoves' | 'practice' | 'recruiting' | 'draftRoom' | 'draftCircuit' | 'freeAgency' | 'staffWork'> & ReviewSources & Partial<PeopleToolSources>;
 
-/** The seat's observed world, built once per seat world (the world moves only between seasons). */
+/**
+ * The seat's observed world, built again only when the world moved: a pass ran, or a roster move rewrote the
+ * seat club's roster or anyone's roster lists (both are replaced, never changed in place, league-rosters.ts LR-01).
+ */
 function observedOnce(seat: SeatWorld): () => observer.ObservedWorld {
   let w: observer.ObservedWorld | null = null;
-  return () => (w ??= play.seatObservedWorld(seat.world, seat.teamId, seat.userPersonId));
+  let at: readonly unknown[] = [];
+  return () => {
+    const now = play.rosterMarks(seat.world, seat.teamId);
+    if (!w || now.some((x, i) => x !== at[i])) { w = play.seatObservedWorld(seat.world, seat.teamId, seat.userPersonId); at = now; }
+    return w;
+  };
 }
 
 /** The people host over the seat's observed world. Intents other than opening a screen have no command yet. */
 export function peopleHostFor(seat: SeatWorld, onChange?: () => void): PeopleHost {
   const world = observedOnce(seat);
-  const limits = play.rosterLimits(seat.leagueRules, seat.level);
   const club = seat.teamId;
   const coachId = seat.userPersonId;
   return {
-    roster: () => peopleModels.buildRosterTable(world(), club, { limits }) as UiRoster,
+    // The limits in force when read: the 90-man offseason roster until the cut, then the 53 and the practice squad (C5.1.1).
+    roster: () => peopleModels.buildRosterTable(world(), club, { limits: play.worldRosterLimits(seat.world, seat.leagueRules, seat.level) }) as UiRoster,
     card: (personId) => (personId > 0 ? (peopleModels.buildPlayerCard(world(), club, personId, {}, { coachId }) as unknown as UiCard | null) : null),
     staff: () => peopleModels.buildStaff(world(), club) as unknown as UiStaff,
     coach: (personId) => (personId > 0 ? (peopleModels.buildCoachCard(world(), club, personId) as unknown as UiCoachCard | null) : null),

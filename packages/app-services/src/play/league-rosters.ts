@@ -5,8 +5,11 @@
 // touched are written back to the world's rosters, so the world's games, development and the season point see it.
 //
 // Decisions (DECISIONS.md LR-01 to LR-04):
-// LR-01 The world keeps one roster list per team; every roster engine list of a club (active, reserve, practice
-//       squad) writes back into it. The world does not tell the lists apart yet.
+// LR-01 The world keeps each club's players and, beside them, the list each one sits on (world loop roster-lists:
+//       active, practice squad, a reserve list). A move writes the club's entries back with their lists; reading
+//       the world places every player on his list again, so a practice squad signing never counts against the
+//       53. A reserve player read back from the world starts his reserve stay at the club's current game (the
+//       year's own roster state, saved with the career, keeps the exact stay).
 // LR-02 Pension credited seasons read the world's credited seasons; games on an active list in the last accrued
 //       season are not counted by the world yet and read 0 (ASSUMPTION, A5.2.1).
 // LR-03 Injured: an open medical case in the world's health state (D11). Medically cleared: no case the staff know
@@ -18,7 +21,7 @@
 //       lists the clubs over (the cutdown is the user's or the AI front office's move, not this builder's).
 import { roster } from '@gm/league';
 import type { RuleSet } from '@gm/schema';
-import type { loop } from '@gm/world';
+import { loop } from '@gm/world';
 
 type LiveWorld = loop.LiveWorld;
 
@@ -112,25 +115,56 @@ export function leagueRostersFromWorld(world: LiveWorld, competitionId: number, 
   const facts = roster.applyEvent(state, { type: 'set_player_facts', facts: ids.map((id) => playerFactsOf(world, id)) }, r);
   if (!facts.ok) throw new Error(`league rosters: player facts refused: ${facts.message}`);
   state = facts.state;
-  // One pass over every club's players (the state is copied once, not once per player: a college league is ~14,000).
-  const signed = roster.signFreeAgentsInBulk(state, clubIds.map((clubId) => ({ clubId, personIds: world.rosters.get(clubId) ?? [] })), r);
+  // One pass over every club's players (the state is copied once, not once per player: a college league is ~14,000),
+  // each on his own list (LR-01). In the offseason no practice squad exists (C5.6.1): one still named there counts
+  // on the offseason roster.
+  const offseason = world.week === 0;
+  const signed = roster.signFreeAgentsInBulk(state, clubIds.map((clubId) => {
+    const lists: Record<string, roster.ListKey> = {};
+    for (const e of loop.rosterWithLists(world, clubId)) if (e.list !== loop.ACTIVE_LIST && !(offseason && e.list === roster.LIST.practiceSquad)) lists[String(e.personId)] = e.list as roster.ListKey;
+    return { clubId, personIds: world.rosters.get(clubId) ?? [], lists };
+  }), r);
   state = signed.state;
   const over: { clubId: number; rule: string; message: string }[] = signed.refused.map((x) => ({ clubId: x.clubId, rule: x.refusal.rule, message: x.refusal.message }));
-  if (world.week > 0 && over.length === 0) {
+  if (!offseason && over.length === 0) {
     const now = worldInstant(world);
     const deadline = roster.applyEvent(state, { type: 'roster_deadline', claimDeadline: { dayIndex: now.dayIndex, hour: now.hour + 1 } }, r);
-    if (deadline.ok) state = deadline.state;
-    else over.push({ clubId: 0, rule: deadline.rule, message: deadline.message });
+    if (deadline.ok) {
+      state = deadline.state;
+      // The claim deadline passes with no cutdown claims left (the world's cut is long done), so the practice
+      // squads open (C5.6.1 rule 4) and a squad signing can be filed.
+      const after = roster.applyEvent(state, { type: 'advance_time', to: { dayIndex: now.dayIndex, hour: now.hour + 1 } }, r);
+      if (after.ok) state = after.state;
+    } else over.push({ clubId: 0, rule: deadline.rule, message: deadline.message });
   }
   return { state, rules: r, unsourced, over };
 }
 
-/** Writes the clubs a move touched back into the world's rosters, in roster engine order (LR-01). */
+/** Writes the clubs a move touched back into the world's rosters with each player's list, in roster engine order (LR-01). */
 export function writeBackRosters(world: LiveWorld, state: roster.LeagueRosters, clubIds: readonly number[]): void {
   for (const id of clubIds) {
     const club = state.clubs.find((c) => c.clubId === id);
-    if (club) world.rosters.set(id, club.entries.map((e) => e.personId));
+    if (club) loop.setTeamRoster(world, id, club.entries.map((e) => ({ personId: e.personId, list: e.list })));
   }
+}
+
+/**
+ * Old saves (before the world kept lists): the career's saved roster state still holds each player's list. Where the
+ * world names no list for a club and the state's club holds exactly the world's players, its lists are written into
+ * the world. Returns the clubs it wrote.
+ */
+export function listsFromSavedState(world: LiveWorld, state: roster.LeagueRosters): number[] {
+  if (world.systemState.has(loop.ROSTER_LISTS_KEY)) return [];
+  const wrote: number[] = [];
+  for (const club of state.clubs) {
+    if (!club.entries.some((e) => e.list !== roster.LIST.active)) continue;
+    const ids = world.rosters.get(club.clubId) ?? [];
+    const same = ids.length === club.entries.length && club.entries.every((e) => ids.includes(e.personId));
+    if (!same) continue;
+    writeBackRosters(world, state, [club.clubId]);
+    wrote.push(club.clubId);
+  }
+  return wrote;
 }
 
 /** The clubs a transaction can change (its club, a trade partner). */

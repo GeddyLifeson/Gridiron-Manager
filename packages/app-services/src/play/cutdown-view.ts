@@ -10,7 +10,7 @@ import type { Authority } from '../read-models/draft-room/authority.ts';
 import type { CutdownDesk } from './cutdown-desk.ts';
 import type { CutdownOutcomeReason, CutdownRequest } from './cutdown.ts';
 import type { ScoutingDesk } from './scouting-desk.ts';
-import { rosterLimits, seatObservedWorld, WORLD_ROSTER_LIST } from './team-world.ts';
+import { activeListKey, rosterLimits, seatObservedWorld, WORLD_ROSTER_LIST } from './team-world.ts';
 
 /** The staff's view of one player: the mean of its attribute bands, or none when nobody has watched him. */
 export type CutdownGrade =
@@ -76,9 +76,11 @@ export function cutdownGrade(scouting: ScoutingDesk, personId: number): CutdownG
 
 export function cutdownView(seat: CutdownSeat, desk: CutdownDesk, scouting: ScoutingDesk): CutdownView {
   const w = seat.world;
+  // The cut takes the active list (the offseason roster before it) down to the season's limit (C5.1.1, C5.6.1).
   const limits = rosterLimits(seat.leagueRules, seat.level);
   const table = buildRosterTable(seatObservedWorld(w, seat.teamId, seat.userPersonId), seat.teamId, { limits });
-  const rows = table.rows.filter((r) => r.list === WORLD_ROSTER_LIST);
+  const key = activeListKey(w, seat.level);
+  const rows = table.rows.filter((r) => r.list === key);
   const filed = desk.filed && desk.filed.teamId === seat.teamId ? desk.filed.requests : [];
   const byId = new Map<number, CutdownRequest>(filed.map((r) => [r.personId, r]));
   const report = desk.report && desk.report.teamId === seat.teamId ? desk.report : null;
