@@ -50,10 +50,11 @@ export const LIVE_WORLD_CHUNK = 2000;
 type FieldKind = 'whole' | 'array' | '__map' | '__set';
 interface FieldEntry { readonly key: string; readonly kind: FieldKind; readonly chunks: number }
 
-/** Splits the plain-encoded world (play/plain.ts) into rows: one per small field, chunks of entries for big ones. */
-function worldRows(world: unknown): { manifest: FieldEntry[]; rows: { part: string; json: string }[] } {
+/** Splits the plain-encoded world (play/plain.ts) into rows: one per small field, chunks of entries for big ones. A row's
+ * JSON is built when the write reaches it, between compressions, so the screen keeps drawing and the text never all exists at once. */
+function worldRows(world: unknown): { manifest: FieldEntry[]; rows: { part: string; json: () => string }[] } {
   const manifest: FieldEntry[] = [];
-  const rows: { part: string; json: string }[] = [];
+  const rows: { part: string; json: () => string }[] = [];
   for (const [key, v] of Object.entries(world as Record<string, unknown>)) {
     let kind: FieldKind = 'whole';
     let items: unknown[] | null = null;
@@ -62,9 +63,9 @@ function worldRows(world: unknown): { manifest: FieldEntry[]; rows: { part: stri
       const ks = Object.keys(o);
       if (ks.length === 1 && (ks[0] === '__map' || ks[0] === '__set') && Array.isArray(o[ks[0]!])) { kind = ks[0] as FieldKind; items = o[ks[0]!] as unknown[]; }
     }
-    if (!items) { rows.push({ part: `world:${key}:0`, json: JSON.stringify(v) }); manifest.push({ key, kind, chunks: 1 }); continue; }
+    if (!items) { rows.push({ part: `world:${key}:0`, json: () => JSON.stringify(v) }); manifest.push({ key, kind, chunks: 1 }); continue; }
     let n = 0;
-    for (let i = 0; i < items.length || n === 0; i += LIVE_WORLD_CHUNK, n++) rows.push({ part: `world:${key}:${n}`, json: JSON.stringify(items.slice(i, i + LIVE_WORLD_CHUNK)) });
+    for (let i = 0; i < items.length || n === 0; i += LIVE_WORLD_CHUNK, n++) { const at = i, list = items; rows.push({ part: `world:${key}:${n}`, json: () => JSON.stringify(list.slice(at, at + LIVE_WORLD_CHUNK)) }); }
     manifest.push({ key, kind, chunks: n });
   }
   return { manifest, rows };
@@ -112,7 +113,7 @@ export async function writeCareerYear(driver: SqlDriver, y: CareerYear, codec: s
   ];
   const blobs: { part: string; rawLength: number; blob: Uint8Array }[] = [];
   for (const r of w.rows) {
-    const raw = snapshot.utf8(r.json);
+    const raw = snapshot.utf8(r.json());
     blobs.push({ part: r.part, rawLength: raw.length, blob: await codec.encode(raw) });
   }
   await driver.transaction([
