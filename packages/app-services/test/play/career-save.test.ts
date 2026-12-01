@@ -174,5 +174,18 @@ describe('live world in the save file', () => {
     const svc3 = await WorldService.load(p, 'q2');
     await expect(svc3.loadCareerYear({ content: CONTENT, games: doubleGames }, { worldCheck: false })).rejects.toThrow(/does not decode/);
     await svc3.close();
+
+    // An older save's parts carry no checksum (deflate-raw), so its open still checks the whole world.
+    const { gunzipSync, deflateRawSync } = await import('node:zlib');
+    const old = new SQL.Database(p.files.get('q'));
+    for (const [pt, b] of old.exec(`SELECT part, blob FROM ${LIVE_WORLD_BLOB_TABLE}`)[0]!.values as [string, Uint8Array][]) {
+      old.run(`UPDATE ${LIVE_WORLD_BLOB_TABLE} SET codec = 'deflate-raw', blob = ? WHERE part = ?`, [deflateRawSync(gunzipSync(b)), pt]);
+    }
+    const m = JSON.parse(String(old.exec(`SELECT json FROM ${LIVE_WORLD_TABLE} WHERE part = 'meta'`)[0]!.values[0]![0]));
+    old.run(`UPDATE ${LIVE_WORLD_TABLE} SET json = ? WHERE part = 'meta'`, [JSON.stringify({ ...m, worldHash: '0'.repeat(16) })]);
+    p.files.set('q3', old.export());
+    const svc4 = await WorldService.load(p, 'q3');
+    await expect(svc4.loadCareerYear({ content: CONTENT, games: doubleGames }, { worldCheck: false })).rejects.toThrow(/hashes/);
+    await svc4.close();
   }, 600_000);
 });
