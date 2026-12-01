@@ -376,8 +376,10 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // range, flows to his meeting point along his own side of the line (no deeper into the backfield than
       // pursue.lineYd), not through the blockers to a spot behind them. Before this the meeting point of a ball moving
       // across the field (a toss, a pitch in the air) was behind the line, and linebackers ran into the line's backs and
-      // stood there, 8 yd inside the ball when it reached the line (perimeter runs part 7).
-      if (!c.offense && e.px < 0 && px < -k.pursueLineYd && c.self.px > -k.pursueLineYd && dist(e.px, e.py, c.self.px, c.self.py) > k.pursueAttackYd) px = -k.pursueLineYd;
+      // stood there, 8 yd inside the ball when it reached the line (perimeter runs part 7). Aimed at the line itself, he still
+      // ran down into the blockers' backs and stood (0.2-1.5 yd/s at 1.5-2.5 s on a toss): he now drops no more than
+      // pursue.overTopDropYd toward the line from where he is, so he runs flat above the trash (part 8).
+      if (!c.offense && e.px < 0 && px < -k.pursueLineYd && c.self.px > -k.pursueLineYd && dist(e.px, e.py, c.self.px, c.self.py) > k.pursueAttackYd) px = Math.max(-k.pursueLineYd, c.self.px - k.pursueOverTopDropYd);
       if (angle === 'cutback') py -= sgn(e.velPy) * k.pursueCutback;
       else if (angle === 'insideOut') py -= sgn(py) * k.shoulderOffset;
       else if (angle === 'contain') py = c.side * Math.max(c.side * py + k.containWidth, c.side * c.startPy);
