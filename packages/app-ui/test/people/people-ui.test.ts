@@ -73,7 +73,7 @@ describe('roster, staff, coach card, locker room and owner screens (O4.2.1 to O4
       subtotals: [{ position: 'QB', count: 1, planned: 3 }], requests: [{ requestId: 1, moveKey: 'move.sign', personId: 9, state: 'refused', reasonKey: 'reason.cap' }],
     };
     const h = render(RosterScreen, { view: r, onIntent: noop });
-    expect(h).toContain('active: 54 of 53 (over the limit)');
+    expect(h).toContain('Active roster: 54 of 53 (over the limit)');
     expect(h).toContain('QB: 1 (plan 3)');
     expect(h).toContain('move.sign: refused · reason.cap');
   });

@@ -9,11 +9,14 @@ const opening: interviews.Opening = { seatId: SEAT, positionId: 'pos:position_co
 function stubWorld(stage: turnover.ApplicationStage, held = true): loop.LiveWorld {
   const slate = interviews.slate(opening, []).map((q) => q.id);
   const app: turnover.UserApplication = { seatId: SEAT, teamId: 2, season: 2027, stage, opening, panel: [8], slate, answers: {}, practical: {}, dueTick: 9 };
-  const state: turnover.UserJobsState = { tick: 1, held: held ? [{ seatId: SEAT, teamId: 2, untilTick: 4 }, { seatId: 41, teamId: 3, untilTick: 4 }] : [], applications: [app] };
+  const state: turnover.UserJobsState = { tick: 1, held: held ? [{ seatId: SEAT, teamId: 2, untilTick: 4 }, { seatId: 41, teamId: 3, untilTick: 4 }, { seatId: 42, teamId: 4, untilTick: 4 }] : [], applications: [app] };
   return {
     userPersonId: 1, date: { seasonYear: 2027, dayIndex: 10 },
-    people: new Map<number, unknown>([[8, { name: { first: 'Pat', last: 'Lead' } }]]), teams: [{ id: 2, identity: { name: 'Eastport' } }],
-    jobs: new Map([[SEAT, { id: SEAT, teamId: 2, rung: 3, catalogueId: 'none', positionId: 'pos:position_coach', holderPersonId: null }], [41, { id: 41, teamId: 3, rung: 3, catalogueId: 'none', positionId: 'pos:position_coach', holderPersonId: null }]]),
+    people: new Map<number, unknown>([[8, { name: { first: 'Pat', last: 'Lead' } }]]),
+    // Team 4 plays in a second pro competition with no season he can play, so its chair is never his (seatableTeam).
+    competitions: [{ id: 1, level: 'pro' }, { id: 2, level: 'pro' }],
+    teams: [{ id: 2, competitionId: 1, identity: { name: 'Eastport' } }, { id: 3, competitionId: 1, identity: { name: 'Westbay' } }, { id: 4, competitionId: 2, identity: { name: 'Lowfield' } }],
+    jobs: new Map([[SEAT, { id: SEAT, teamId: 2, rung: 3, catalogueId: 'none', positionId: 'pos:position_coach', holderPersonId: null }], [41, { id: 41, teamId: 3, rung: 3, catalogueId: 'none', positionId: 'pos:position_coach', holderPersonId: null }], [42, { id: 42, teamId: 4, rung: 3, catalogueId: 'none', positionId: 'pos:position_coach', holderPersonId: null }]]),
     systemState: new Map<string, unknown>([[turnover.USER_JOBS_KEY, state]]),
   } as unknown as loop.LiveWorld;
 }
@@ -44,6 +47,7 @@ describe('his job interview (coach.interview over the world application)', () =>
     expect(h.view()!.stage).toBe('offered');
     expect(h.apply(41)).toEqual({ ok: true });
     expect(h.apply(41).ok).toBe(false);
+    expect(h.apply(42)).toEqual({ ok: false, key: 'apply.not_open' });
     expect(h.answerOffer(true)).toEqual({ ok: true });
     expect(turnover.userJobsOf(w).applications.find((a) => a.seatId === SEAT)!.stage).toBe('accepted');
   });
