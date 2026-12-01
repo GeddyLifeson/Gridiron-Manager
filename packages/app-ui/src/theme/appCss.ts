@@ -155,7 +155,9 @@ export const APP_CSS = `
 :where(.gm-app) .gm-label { font-family: ${DISPLAY}; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: ${v('text.muted')}; }
 :where(.gm-app) .gm-pd-howto summary { cursor: pointer; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
 :where(.gm-app) .gm-pd-penbar { display: flex; flex-wrap: wrap; gap: ${S(2)} ${S(4)}; align-items: center; margin-bottom: ${S(2)}; }
-:where(.gm-app) .gm-pd-status { flex: 1 1 320px; margin: 0; color: ${v('text.ink')}; min-height: 4.2em; display: flex; align-items: center; }
+:where(.gm-app) .gm-pd-status { flex: 1 1 320px; margin: 0; color: ${v('text.ink')}; min-height: 4.2em; display: grid; align-items: center; }
+:where(.gm-app) .gm-pd-status > span { grid-area: 1 / 1; }
+:where(.gm-app) .gm-pd-status-spacer { visibility: hidden; }
 :where(.gm-app) .gm-field { display: block; width: 100%; height: auto; max-height: 72vh; background: ${v('field.surround')}; border: ${HAIR} solid ${v('line.strong')};
   border-radius: ${R}; user-select: none; -webkit-user-select: none; touch-action: none; cursor: crosshair; }
 :where(.gm-app) .gm-field[data-pen="move"]:not([data-drawing]) { cursor: default; }
@@ -170,6 +172,7 @@ export const APP_CSS = `
 :where(.gm-app) .gm-player { fill: ${v('team.home')}; stroke: ${v('field.inkDark')}; stroke-width: 0.1; }
 :where(.gm-app) .gm-player.gm-highlight { fill: ${v('state.caution')}; }
 :where(.gm-app) .gm-player.gm-selected { fill: ${v('accent.default')}; stroke: ${v('field.inkLight')}; stroke-width: 0.2; }
+:where(.gm-app) .gm-player.gm-ghost { fill-opacity: 0.45; stroke-dasharray: 0.3 0.2; }
 :where(.gm-app) .gm-player-letter { fill: ${v('field.inkDark')}; font-weight: 700; font-family: var(--gm-font); }
 :where(.gm-app) .gm-route { stroke: ${v('overlay.route')}; stroke-width: 0.3; stroke-linejoin: round; stroke-linecap: round; }
 :where(.gm-app) .gm-block { stroke: ${v('overlay.protection')}; stroke-width: 0.35; stroke-linecap: round; }

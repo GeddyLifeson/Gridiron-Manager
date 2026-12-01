@@ -87,6 +87,32 @@ describe('play designer desk', () => {
     expect(part('concept').value).toBe('');
   });
 
+  it('a route drawn after a motion starts where the motion ends (2026-12-01: "I can\'t draw a route off of motion")', () => {
+    const d = desk();
+    const m0 = d.view().canvas.markers.find((m) => !m.lineman && !m.onLine)!;
+    const [depth, lateral] = m0.at;
+    d.send({ type: 'select', role: m0.role });
+    d.send({ type: 'draw_begin', target: 'motion' });
+    d.send({ type: 'draw_point', raw: [depth, lateral - 8], kind: 'cut' });
+    d.send({ type: 'draw_end', behavior: null, free: false });
+    const moved = d.view().canvas.markers.find((m) => m.role === m0.role)!;
+    expect(moved.at).toEqual(m0.at);
+    expect(moved.snapAt).toBeDefined();
+    const end = moved.snapAt!;
+    expect(end[1]).not.toBe(lateral);
+    // Straight upfield from the end of the motion: a vertical leg there, not a diagonal from where he lined up.
+    d.send({ type: 'draw_begin', target: 'path' });
+    d.send({ type: 'draw_point', raw: [end[0] + 10, end[1] + 0.3], kind: 'cut' });
+    d.send({ type: 'draw_point', raw: [end[0] + 10, end[1] + 0.4], kind: 'cut' }); // the double-click on the last spot
+    d.send({ type: 'draw_end', behavior: 'route', free: false });
+    const after = d.view().canvas.markers.find((m) => m.role === m0.role)!;
+    expect(after.path.length).toBe(1);
+    expect(after.path[0]![1]).toBe(end[1]);
+    expect(after.path[0]![0]).toBeGreaterThan(end[0]);
+    // A player with no motion has no snap spot of his own: his route starts at his alignment.
+    expect(d.view().canvas.markers.filter((m) => m.role !== m0.role).every((m) => m.snapAt === undefined)).toBe(true);
+  });
+
   it('a published play goes into the playbook, and publishing it again replaces it', () => {
     const book = new FootballDesk({ teamId: 4, ruleSetId: 'pro_2026', level: 'pro' });
     const before = book.playbookView('offense', {}).rows.length;

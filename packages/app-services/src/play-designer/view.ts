@@ -2,7 +2,7 @@
 // alignments, readouts, route names and messages all come from the designer model through the ports.
 import * as editor from '../editor/index.ts';
 import { designerParam } from './params.ts';
-import { playOf, type DesignerState } from './session.ts';
+import { playOf, snapSpotOf, type DesignerState } from './session.ts';
 import {
   PART_ORDER, type BenchForm, type BenchReportLike, type DesignerPorts, type DesignerTab, type FieldLines, type HashSpot, type HoursStrip,
   type MessageLevel, type PartKind, type PlayLike, type Yd2,
@@ -12,6 +12,8 @@ export interface MarkerView {
   readonly role: string; readonly letter: string; readonly at: Yd2; readonly onLine: boolean;
   readonly selected: boolean; readonly highlighted: boolean; readonly lineman: boolean;
   readonly path: readonly Yd2[]; readonly behavior: string; readonly routeName: string | null;
+  /** Where he stands at the snap when a motion or shift moves him there; his route starts here. */
+  readonly snapAt?: Yd2;
 }
 export interface MessageView {
   readonly level: MessageLevel; readonly code: string; readonly roles: readonly string[]; readonly citation: string;
@@ -76,13 +78,18 @@ export function designerView<P extends PlayLike, E extends { readonly type: stri
   const messages = [...ports.validate(p)].map(toMsg).sort((a, b) => LEVEL_ORDER.indexOf(a.level) - LEVEL_ORDER.indexOf(b.level));
   const counts = { refused: 0, illegal: 0, unsound: 0, note: 0 } as Record<MessageLevel, number>;
   for (const m of messages) if (!m.dismissed) counts[m.level] += 1;
-  const markers: MarkerView[] = p.slots.map((x) => ({
+  const markers: MarkerView[] = p.slots.map((x) => {
+    const start = snapSpotOf(p, x.role) ?? x.at;
+    const moved = start[0] !== x.at[0] || start[1] !== x.at[1];
+    return {
     role: x.role, letter: x.letter, at: x.at, onLine: x.onLine,
     selected: x.role === s.selected, highlighted: s.highlighted.includes(x.role),
     lineman: ['LT', 'LG', 'C', 'RG', 'RT'].includes(x.role),
     path: x.assignment.path.map((q) => q.at), behavior: x.assignment.behavior,
-    routeName: x.assignment.path.length ? ports.recognizeRoute(x.at, x.assignment.path) : null,
-  }));
+    routeName: x.assignment.path.length ? ports.recognizeRoute(start, x.assignment.path) : null,
+    ...(moved ? { snapAt: start } : {}),
+    };
+  });
   const sel = p.slots.find((x) => x.role === s.selected);
   const look = s.look ? ports.looks.find((l) => l.id === s.look) ?? null : null;
   const hours = ports.hours();

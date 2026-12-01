@@ -241,7 +241,16 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
     pressFrom.current = { role, at };
   };
   const byRole = new Map(c.markers.map((m) => [m.role, m]));
-  const drawFrom = c.drawing ? (c.drawing.points[c.drawing.points.length - 1] ?? byRole.get(c.drawing.role)?.at) : undefined;
+  // A route or block starts where the player stands at the snap: the end of his motion when he has one.
+  const startOf = (role: string) => { const m = byRole.get(role); return m ? m.snapAt ?? m.at : undefined; };
+  const drawFrom = c.drawing ? (c.drawing.points[c.drawing.points.length - 1] ?? startOf(c.drawing.role)) : undefined;
+  // Each motion starts where the one before it for the same player ended.
+  const motionFrom = new Map<string, Yd2>();
+  const motionPaths = c.motions.map((mo) => {
+    const from = motionFrom.get(mo.role) ?? byRole.get(mo.role)?.at;
+    if (mo.path.length > 0) motionFrom.set(mo.role, mo.path[mo.path.length - 1]!);
+    return { ...mo, from };
+  });
   return (
     <svg ref={svgRef} className="gm-field" viewBox={box} role="img" aria-label={pt('pd.canvas', { behind: c.behindYd, past: c.pastYd })}
       onPointerDown={onDown} onPointerUp={onUp} onPointerMove={(e) => setHover(c.drawing || drag ? yards(e) : null)}
@@ -266,8 +275,8 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
           <text x={sx(m.at)} y={sy(m.at)} textAnchor="middle" dominantBaseline="central" fontSize={1.1}>{m.label}</text>
         </g>
       ))}
-      {c.motions.map((mo) => {
-        const from = byRole.get(mo.role)?.at;
+      {motionPaths.map((mo) => {
+        const from = mo.from;
         return from ? <path key={`m${mo.index}`} d={pathD(from, mo.path)} className="gm-motion" fill="none" strokeDasharray="0.6 0.4" markerEnd="url(#gm-arrow)" data-motion={mo.role} /> : null;
       })}
       {c.markers.map((m) => {
@@ -276,7 +285,7 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
           <g key={m.role} data-marker={m.role} data-selected={m.selected} data-highlighted={m.highlighted} className="gm-marker"
             onPointerDown={(e) => onMarkerDown(e, m.role, m.at)}>
             <title>{pt('pd.canvas.marker', { letter: m.letter, role: m.role, readout: m.routeName ?? m.behavior.replace(/_/g, ' ') })}</title>
-            {m.path.length > 0 && <path d={pathD(m.at, m.path)} fill="none" className={block ? 'gm-block' : 'gm-route'} markerEnd={block ? 'url(#gm-block-end)' : 'url(#gm-arrow)'} />}
+            {m.path.length > 0 && <path d={pathD(m.snapAt ?? m.at, m.path)} fill="none" className={block ? 'gm-block' : 'gm-route'} markerEnd={block ? 'url(#gm-block-end)' : 'url(#gm-arrow)'} />}
             {m.lineman
               ? <rect x={sx(m.at) - 0.6} y={sy(m.at) - 0.6} width={1.2} height={1.2} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />
               : <circle cx={sx(m.at)} cy={sy(m.at)} r={0.85} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />}
@@ -284,8 +293,17 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
           </g>
         );
       })}
+      {c.markers.filter((m) => m.snapAt).map((m) => (
+        // Where the motion leaves him: press here to draw his route off the motion.
+        <g key={`s${m.role}`} data-snap-marker={m.role} className="gm-marker gm-snap-spot"
+          onPointerDown={(e) => onMarkerDown(e, m.role, m.snapAt!)}>
+          <title>{pt('pd.canvas.snapSpot', { letter: m.letter })}</title>
+          <circle cx={sx(m.snapAt!)} cy={sy(m.snapAt!)} r={0.85} className={m.selected ? 'gm-player gm-ghost gm-selected' : 'gm-player gm-ghost'} />
+          <text x={sx(m.snapAt!)} y={sy(m.snapAt!)} textAnchor="middle" dominantBaseline="central" fontSize={m.letter.length > 1 ? 0.6 : 0.9} className="gm-player-letter">{m.letter}</text>
+        </g>
+      ))}
       {c.drawing && (() => {
-        const from = byRole.get(c.drawing.role)?.at;
+        const from = c.drawing.target === 'motion' ? (motionFrom.get(c.drawing.role) ?? byRole.get(c.drawing.role)?.at) : startOf(c.drawing.role);
         return from ? <path d={pathD(from, c.drawing.points)} fill="none" className="gm-route gm-drawing" data-drawing={c.drawing.target} /> : null;
       })()}
       {c.drawing && drawFrom && hover && (
@@ -482,11 +500,20 @@ function PenBar({ view, send, readOnly, pen, setPen }: PlayDesignerProps & { pen
             onClick={() => { if (d) send({ type: 'draw_cancel' }); setPen(p); }}>{pt(`pd.pen.${p}`)}</button>
         ))}
       </div>
-      <p className="gm-pd-status" role="status" data-part="pen-help">
-        {d
-          ? pt('pd.pen.drawing', { target: pt(`pd.draw.target.${d.target}`), role: d.role, n: d.points.length })
-          : pen === 'move' ? pt('pd.pen.help.move') : sel ? pt('pd.pen.help.selected', { pen: pt(`pd.pen.${pen}`).toLowerCase(), role: sel.role }) : pt(`pd.pen.help.${pen}`)}
-      </p>
+      {(() => {
+        // Every text this line can show sits in the same spot and only the live one is visible, so the line is always as
+        // tall as the longest and the field below never jumps when a drawing starts (a jump moves the next click).
+        const drawing = d ? pt('pd.pen.drawing', { target: pt(`pd.draw.target.${d.target}`), role: d.role, n: d.points.length }) : pt('pd.pen.drawing', { target: pt('pd.draw.target.motion'), role: 'WW', n: 99 });
+        const help = pen === 'move' ? pt('pd.pen.help.move') : sel ? pt('pd.pen.help.selected', { pen: pt(`pd.pen.${pen}`).toLowerCase(), role: sel.role }) : pt(`pd.pen.help.${pen}`);
+        const longest = PENS.map((q) => pt(`pd.pen.help.${q}`)).reduce((a, b) => (b.length > a.length ? b : a), '');
+        const live = d ? drawing : help;
+        return (
+          <p className="gm-pd-status" role="status" data-part="pen-help">
+            <span data-live>{live}</span>
+            {[drawing, help, longest].filter((t) => t !== live).map((t, i) => <span key={i} aria-hidden="true" className="gm-pd-status-spacer">{t}</span>)}
+          </p>
+        );
+      })()}
       {(
         // Always there (disabled when not drawing), so the field below never jumps when a drawing starts.
         <div className="gm-inline" data-part="draw-actions">

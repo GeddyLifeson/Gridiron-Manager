@@ -14,6 +14,8 @@ export interface MarkerView {
   readonly role: string; readonly letter: string; readonly at: Yd2; readonly onLine: boolean;
   readonly selected: boolean; readonly highlighted: boolean; readonly lineman: boolean;
   readonly path: readonly Yd2[]; readonly behavior: string; readonly routeName: string | null;
+  /** Where he stands at the snap when a motion or shift moves him there; his route starts here. */
+  readonly snapAt?: Yd2;
 }
 export interface MessageView {
   readonly level: MessageLevel; readonly code: string; readonly roles: readonly string[]; readonly citation: string;
