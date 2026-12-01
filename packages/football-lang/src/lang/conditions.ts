@@ -243,6 +243,11 @@ export const CONDITIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => C
     const kind = c.view.ballKind();
     if (kind === 'unknown') return U;
     if (kind !== 'passInFlight') return F;
+    // F4.6.1 / F8.6.2: a ball pitched back to a runner (a toss, an option pitch) is a run, not a throw to cover. Breaking
+    // on it sent the corner at the catch point and then straight at the back with no leverage: a quarter of the toss
+    // tackles corners tried came from it, at angle quality 0.44 and 69% made (perimeter runs part 5).
+    const thrown = c.view.ball();
+    if (thrown !== null && thrown.velPx < 0) return F;
     const lp = c.view.landingPoint?.();
     if (lp !== undefined && lp !== null) return tri(dist(lp.px, lp.py, c.self.px, c.self.py) <= c.k.ballArea);
     const b = c.view.ball();
