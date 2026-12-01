@@ -1012,7 +1012,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
    * speed (momentum conserved) and slide to a stop. A back caught from the side at speed falls well past the hit; one
    * met head-on, or stood up near the line, does not. Before, a side or angle tackle in the open field took only the
    * momentum the carrier had toward the tackler, so a back running 8 yd/s was stopped dead (middle gains too short;
-   * At the line (inside tackle.slideFromYd past it, the J6.6.2 pile zone) the bodies of both lines leave him nowhere to fall. Engine yards after contact 2.0 a carry against PFF's league 2.6 to 3.0, 2016 to 2020, and CBS's 3.0 in 2024).
+   * A crowded line is the J6.6.2 pile, resolved before this; a lone tackler anywhere leaves the pair their shared speed. Engine yards after contact 2.0 a carry against PFF's league 2.6 to 3.0, 2016 to 2020, and CBS's 3.0 in 2024).
    */
   function slideYd(w: TickWorld, c: number, s: number, headOn: boolean): number {
     const dirX = w.players.attackDir[c]!, mc = w.slots[c]!.player.weightLb, md = w.slots[s]!.player.weightLb;

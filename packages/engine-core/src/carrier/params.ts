@@ -193,8 +193,12 @@ const ROWS = [
   // How long the pair keeps that shared speed while the tackler wraps and brings him down, before they fall. Design value.
   ['tackle.wrapS', 0.6, 0, 1, 's', 'assumption', 'J2.6.1', EXPLOSIVE],
   // How far past the line of scrimmage a made tackle has to be before the slide counts. At 1 (the J6.6.2 pile zone) gains
-  // of 0 to 2 yd piled up and the median run fell to 2.2 (real 3); at 0 a back stopped behind the line still falls short.
-  ['tackle.slideFromYd', 0, 0, 3, 'yd', 'assumption', 'J6.6.2', EXPLOSIVE],
+  // of 0 to 2 yd piled up and the median run fell to 2.2 (real 3); at 0 a back met by one tackler a step behind the line
+  // while running downhill at 5.6 yd/s fell 0.3 yd, and runs ended at -1 and 0 yd far too often (part 34, 384 pro games:
+  // -1 yd 9.3%, 0 yd 11.3%, stuffed 26% against nflverse 2022-24 4.0-4.1%, 9.0%, 18.1-18.9%). At -5 the slide counts
+  // wherever one man makes the tackle: momentum decides (a penetrator coming at him leaves no forward speed), and a
+  // crowded line is the J6.6.2 pile, which has its own rule. Stuffed 19.1%, -1 yd 6.1%, yards after contact 2.81 (PFF 2.57-2.95).
+  ['tackle.slideFromYd', -5, -5, 3, 'yd', 'assumption', 'J6.6.2', EXPLOSIVE],
   ['tackle.lungeGapYd', 1.1, 0.6, 2.0, 'yd', 'assumption', 'J6.6.1', EXPLOSIVE],
   // J6.3.1 gap control, the shed: a run defender holding his gap in a block must get off it to tackle the carrier.
   // logit = beta0 + beta1 (his run-defense mix - the blocker's run-block mix, z) - betaA * block advantage. Before

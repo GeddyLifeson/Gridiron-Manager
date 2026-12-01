@@ -61,6 +61,7 @@ const ROWS: readonly ParamRow[] = [
   ['interact.onLineDepthYd', 1.5, 0.5, 2.5, 'yd', A, 'F5.2.2', 'a defender this near the line is a rusher to the protection until he backs off it'],
   ['interact.comingYps', 1, 0.3, 3, 'yd/s', A, 'F5.5.1', 'closing speed toward the line that reads as a rush'],
   ['interact.zoneSlackYd', 0.3, 0, 1, 'yd', A, 'F5.4.1', 'a slide blocker takes a rusher this far outside his gap'],
+  ['interact.exchangeYd', 1, 0.5, 3, 'yd', A, 'F5.8', 'a rusher this far across the field from the protector who has him, nearer a free protector, is passed to that protector (design value: about a gap)'],
   ['interact.freePressureYd', 2, 1, 3, 'yd', A, 'J6.2.4', 'a rusher no blocker touched who gets this near the passer is an unblocked pressure (the J6.2.5 pressure distance)'],
   // J2.1.3 planted cuts on drawn paths (route-cuts.ts).
   ['route.cutMatchYd', 4, 0.5, 8, 'yd', A, 'J2.1.3', 'a break point moved by a K1 depth or width error is still his break when his aim is this close to the drawn one'],

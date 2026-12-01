@@ -44,9 +44,11 @@ describe('a called protection on the tick engine', () => {
     expect(free(right)).toBeLessThanOrEqual(N * 0.05);
     expect(free(wrong)).toBeGreaterThan(free(right));
     // J6.2.4: the centre, set on a Mike who dropped, finds the blitzer he did not have, late; sometimes not at all.
-    expect(late(wrong)).toBeGreaterThan(late(right) + N * 0.3);
+    // Since the F5.8 exchange (part 34) a blitzer who runs across the face of a free protector, away from the man who
+    // had him, is passed to that protector on time: 32 of 60 snaps were late or free before it, 20 after.
+    expect(late(wrong)).toBeGreaterThan(late(right) + N * 0.2);
     // On the other snaps the ball is out before the blitzer reaches anyone.
-    expect(late(wrong) + free(wrong)).toBeGreaterThan(N * 0.4);
+    expect(late(wrong) + free(wrong)).toBeGreaterThan(N * 0.3);
   });
   it('a play that calls no protection notes none', () => {
     expect(none['protection.unblocked_pressure'] ?? 0).toBe(0);

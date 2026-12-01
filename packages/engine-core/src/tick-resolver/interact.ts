@@ -374,10 +374,22 @@ export function createInteract(): Interact {
     const pl = w.players, h = pl.headingRad[d]!;
     return dCos(h) * (pl.posX[b]! - pl.posX[d]!) + dSin(h) * (pl.posY[b]! - pl.posY[d]!) > 0;
   };
-  /** Some blocker of the protection has defender `d` as his man right now. */
-  const accountedFor = (w: TickWorld, d: number, q: TickResolverParams): boolean => {
+  /**
+   * Some blocker of the protection has defender `d` as his man right now, and `d` has not left him across the field.
+   * A man who has moved more than `interact.exchangeYd` across from his blocker, to the side of the blocker looking for
+   * work, is that blocker's to take (F5.8 exchange: the man blocker passes a rusher who crosses inside to the inside
+   * man). Before, an uncovered centre stood by while a shade nose crossed his face toward a play-action quarterback,
+   * because the guard who had the nose could not get there: PA deep cross sacks 13% at 0.9 s (part 34).
+   */
+  const accountedFor = (w: TickWorld, d: number, q: TickResolverParams, helper: number): boolean => {
     if (binding === null) return true;
-    for (let b = 0; b < binding.man.length; b++) if (binding.man[b] !== NOT_IN_PROTECTION && assigned(w, b, q) === d) return true;
+    const pl = w.players, dy = pl.posY[d]!, toHelper = dy - pl.posY[helper]!;
+    for (let b = 0; b < binding.man.length; b++) {
+      if (b === helper || binding.man[b] === NOT_IN_PROTECTION || assigned(w, b, q) !== d) continue;
+      const fromHis = dy - pl.posY[b]!;
+      const crossed = (fromHis < 0 ? -fromHis : fromHis) > q['interact.exchangeYd']! && (toHelper < 0 ? -toHelper : toHelper) < (fromHis < 0 ? -fromHis : fromHis);
+      if (!crossed) return true;
+    }
     return false;
   };
 
@@ -402,7 +414,7 @@ export function createInteract(): Interact {
     for (let d = 0; d < SLOT_COUNT; d++) {
       if (w.slots[d]!.side === side || pl.hasBall[d] === 1 || isDown(w, d) || w.tick < freeUntil[d]! || beaten[b * SLOT_COUNT + d] === 1) continue;
       const e = pl.engagement[d]!;
-      if (bound && d !== mine && (mine >= 0 || (e < 0 && (!work || accountedFor(w, d, q))))) continue;
+      if (bound && d !== mine && (mine >= 0 || (e < 0 && (!work || accountedFor(w, d, q, b))))) continue;
       // An opponent who is himself blocking someone, or who already has two men on him, is not picked up.
       if (e >= 0 && (pulling || w.contests[e]!.defenseSlot !== d || w.contests[e]!.helperSlots.length > 0)) continue;
       const g = gap(w, b, d);
