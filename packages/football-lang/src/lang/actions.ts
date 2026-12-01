@@ -118,6 +118,24 @@ function holdUp(c: Ctx, e: PerceivedEntity | null): boolean {
   return false;
 }
 
+/**
+ * F8.6.2 force: outside the tackles one defender keeps outside leverage on the ball and turns it in. A defender aligned
+ * outside the box on the side the runner has taken (the runner himself outside the box there, still behind the line)
+ * comes up to the line outside him instead of waiting at his own spot for the runner to reach the line: before this a
+ * corner waited 9 yd from a toss back as he turned up, and corners made 5 of 133 toss tackles (perimeter runs part 2).
+ * Gated on the runner's side and width (outside the box, or already moving that way faster than force.lateralYps, as a
+ * pitch does), so an inside run leaves wide defenders where they were (part 53). The ball stands in for the runner
+ * while a pitch is in the air.
+ */
+function force(c: Ctx, e: PerceivedEntity): boolean {
+  const k = c.k, s = sgn(c.startPy);
+  if (Math.abs(c.startPy) <= k.boxHalfWidth || e.px >= 0 || s * e.py <= 0 || (s * e.py <= k.boxHalfWidth && s * e.velPy < k.forceLateralYps)) return false;
+  // He aims outside where the runner will be, by the contain width, and never inside the runner himself.
+  const ahead = s * (e.py + e.velPy * k.pursueLeadS);
+  aim(c, k.forceDepthYd, s * (Math.max(ahead, s * e.py) + k.containWidth)); c.intent.arrival = 'breakdown'; c.intent.moveMode = 'sprint'; face(c, e.px, e.py);
+  return true;
+}
+
 function carrierOrBall(c: Ctx): PerceivedEntity | null {
   return seenCarrier(c) ?? c.view.ball();
 }
@@ -369,6 +387,7 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // bodies near him, not the runner) is still the carrier. Requiring the runner himself left a corner filling to the
       // line at his own wide spot all play: 0.7% of run tackles v real 9-12% (part 52).
       if (seen !== null && (seen.px >= -k.fillReleaseYd || dist(seen.px, seen.py, c.self.px, c.self.py) <= k.pursueAttackYd)) return chase(c, first);
+      { const e = seen ?? c.view.ball(); if (e !== null && force(c, e)) return false; }
       const ball = carrierOrBall(c), by = ball === null ? c.startPy : ball.py;
       let py = c.startPy + Math.max(-k.fillLateralYd, Math.min(k.fillLateralYd, by - c.startPy));
       // F8.6.1 rule 3: the rest of the fit matches the end's spill or box. On a spill the play-side scraper goes over the

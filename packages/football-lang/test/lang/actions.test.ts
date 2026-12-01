@@ -201,6 +201,20 @@ describe('actions: movement', () => {
     expect(near.intent.moveMode).toBe('sprint');
   });
 
+  it('fill: a wide defender forces an edge run on his side before the line, and leaves an inside run alone (F8.6.2)', () => {
+    const at = { preSnap: { align: { px: 6.5, py: 17, rule: null }, onLine: false, stance: 'two' as const, motion: [] } };
+    // A toss back outside the box on his side, still 5 yd deep: he comes up to the line outside where the back is going.
+    const edge = runAction(A('fill'), world({ self: [6.5, 17], carrier: 5, seen: { 5: [-5, 7, 0, 3] } }), D, at);
+    expect(target(edge)).toEqual([K.forceDepthYd, 7 + 3 * K.pursueLeadS + K.containWidth]);
+    expect(edge.intent.moveMode).toBe('sprint');
+    // An inside run (inside the box, drifting slowly): the ordinary fill, toward the ball by no more than fill.lateralYd.
+    const inside = runAction(act('fill'), world({ self: [6.5, 17], carrier: 5, seen: { 5: [-5, 2, 0, 1] } }), D, at);
+    expect(target(inside)).toEqual([K.fillDepthYd, 17 - K.fillLateralYd]);
+    // The same edge run to the far side: not his to force.
+    const away = runAction(act('fill'), world({ self: [6.5, 17], carrier: 5, seen: { 5: [-5, -7, 0, -3] } }), D, at);
+    expect(target(away)).toEqual([K.fillDepthYd, 17 - K.fillLateralYd]);
+  });
+
   it('spill and box: meet the lead blocker on the inside or the outside shoulder', () => {
     const w = world({ self: [2, 5], seen: { 6: [-1, 4, 5, 1] } });
     const s = runAction(A('spill'), w), b = runAction(A('box'), w);

@@ -20,6 +20,7 @@ const ROWS: readonly ParamRow[] = [
   ['keyRead.backPathEvidence', 0.8, 0.2, 2, 'evidence', 'bible', 'J3.2.2', 'J3.3.1 linebacker depth against play action'],
   ['keyRead.qbDropEvidence', -0.8, -2, -0.2, 'evidence', 'bible', 'J3.2.2', 'J3.2.2 time to read pass'],
   ['keyRead.handoffEvidence', 1.5, 0.5, 3, 'evidence', A, 'J3.2.2', 'a ball seen in a runner\'s hands settles the read'],
+  ['keyRead.pitchLeadS', 0.3, 0, 1, 's', A, 'J3.2.2', 'a pitch is read by the back it is heading to: where the ball will be this far ahead'],
   ['keyRead.ballInAirEvidence', -2, -4, -0.5, 'evidence', A, 'J3.2.2', 'a thrown ball settles the read'],
   ['keyRead.releaseEvidence', -0.8, -2, -0.2, 'evidence', A, 'J3.2.2', 'a receiver running his stem shows pass to the man keyed on him'],
   ['keyRead.releaseStemYd', 3, 1, 6, 'yd', A, 'J3.2.2', 'a receiver this far downfield has released into a route'],
