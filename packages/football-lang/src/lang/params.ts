@@ -83,8 +83,8 @@ export const PARAMS: ParamFile = {
     p('kick.clearanceYd', 10, 4, 20, 'yd', 'J4.1.3'),
     p('pull.kickScanYd', 5, 3, 7, 'yd', 'F4'),
     p('pull.blockedYd', 1.0, 0.5, 2, 'yd', 'F4'),
-    // Part 41 (2026-12-01): a kick-out puller with no one outside the last down block leads up through the hole on the
-    // nearest free defender off the line within this range (F4: "if no one shows, turn up and lead"). Design value.
+    // Part 43 (2026-12-01): a kick-out blocker with no end man within kickScan takes the next support player outside the
+    // last down block within this range of the edge (F4: outside linebacker, force or rolled-down safety). Design value.
     p('pull.leadScanYd', 8, 3, 12, 'yd', 'F4'),
     p('down.reachYd', 2.0, 1, 3, 'yd', 'F4'),
     // Part 37 (2026-12-01): spill and box against a pulling or lead blocker (F8.6.1, Verified). -1 spills (attacks the
