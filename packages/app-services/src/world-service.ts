@@ -12,7 +12,7 @@ import {
 } from '@gm/store';
 import type { Platform } from './platform.ts';
 import type { CareerYear, CareerYearOptions } from './play/career-year.ts';
-import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta, type ReadCareerYearCheck } from './play/career-save.ts';
+import { readCareerYear, readLiveWorldMeta, writeCareerYear, type LiveWorldMeta, type WriteCareerYearOptions, type ReadCareerYearCheck } from './play/career-save.ts';
 import { readFilm, writeFilm } from './play/film-save.ts';
 import { FilmCatalogue, copyShelf, dropShelfTable, hasShelfTable, shelfFor, sqlShelf, type CatalogueGame } from './play/film-catalogue.ts';
 import type { SeatFilmRoom } from './week-loop/film-room.ts';
@@ -268,8 +268,8 @@ export class WorldService {
   careerRecipeJson(): string | null { return recipeOf(this.save.header()); }
 
   /** Writes the career's live world (the career year) into this save and flushes the file (P5, X12.1). */
-  async saveCareerYear(y: CareerYear): Promise<LiveWorldMeta> {
-    const meta = await writeCareerYear(this.driver, y);
+  async saveCareerYear(y: CareerYear, o?: WriteCareerYearOptions): Promise<LiveWorldMeta> {
+    const meta = await writeCareerYear(this.driver, y, undefined, o);
     await this.platform.flushSave(this.saveName, this.driver);
     return meta;
   }

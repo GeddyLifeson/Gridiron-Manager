@@ -187,5 +187,22 @@ describe('live world in the save file', () => {
     const svc4 = await WorldService.load(p, 'q3');
     await expect(svc4.loadCareerYear({ content: CONTENT, games: doubleGames }, { worldCheck: false })).rejects.toThrow(/hashes/);
     await svc4.close();
+
+    // The app's save skips the whole-world hash (most of a big career's save time): the gzip parts carry the check,
+    // the world reopens the same even with the full check asked for, and without checksums it is refused.
+    const svc5 = await WorldService.load(p, 'q');
+    expect((await svc5.saveCareerYear(y, { worldHash: false })).worldHash).toBe('');
+    await svc5.close();
+    const svc6 = await WorldService.load(p, 'q');
+    expect((await svc6.loadCareerYear({ content: CONTENT, games: doubleGames }))!.view().worldHash).toBe(y.view().worldHash);
+    await svc6.close();
+    const noHash = new SQL.Database(p.files.get('q'));
+    for (const [pt, b] of noHash.exec(`SELECT part, blob FROM ${LIVE_WORLD_BLOB_TABLE}`)[0]!.values as [string, Uint8Array][]) {
+      noHash.run(`UPDATE ${LIVE_WORLD_BLOB_TABLE} SET codec = 'deflate-raw', blob = ? WHERE part = ?`, [deflateRawSync(gunzipSync(b)), pt]);
+    }
+    p.files.set('q4', noHash.export());
+    const svc7 = await WorldService.load(p, 'q4');
+    await expect(svc7.loadCareerYear({ content: CONTENT, games: doubleGames })).rejects.toThrow(/no world hash/);
+    await svc7.close();
   }, 600_000);
 });

@@ -30,7 +30,7 @@ export interface LiveWorldMeta {
   readonly seasonYear: number;
   readonly worldWeek: number;
   readonly seasons: number;
-  /** loop.worldHash of the world when it was written. */
+  /** loop.worldHash of the world when it was written; '' when written without it (its gzip parts carry the check). */
   readonly worldHash: string;
 }
 
@@ -91,14 +91,18 @@ async function worldOf(row: unknown, p: Parts): Promise<unknown> {
   return Array.isArray(row) ? worldFromRows(row as FieldEntry[], p) : row;
 }
 
+/** How a write records the world. worldHash false skips the whole-world hash (most of a big career's save time); the
+ * gzip parts' CRC and length still check the bytes on load. */
+export interface WriteCareerYearOptions { readonly worldHash?: boolean }
+
 /** Writes the career year into the save database, replacing the previous copy. Gzip by default: its CRC lets a load check the bytes. */
-export async function writeCareerYear(driver: SqlDriver, y: CareerYear, codec: snapshot.BlobCodec = snapshot.gzipCodec() ?? snapshot.defaultCodec()): Promise<LiveWorldMeta> {
+export async function writeCareerYear(driver: SqlDriver, y: CareerYear, codec: snapshot.BlobCodec = snapshot.gzipCodec() ?? snapshot.defaultCodec(), o: WriteCareerYearOptions = {}): Promise<LiveWorldMeta> {
   await driver.exec(DDL);
   await driver.exec(BLOB_DDL);
   const s = y.save();
   const v = y.view();
   const meta: LiveWorldMeta = {
-    version: LIVE_WORLD_SAVE_VERSION, seatTeamId: s.seatTeamId, seasonYear: v.seasonYear, worldWeek: v.worldWeek, seasons: v.seasons, worldHash: v.worldHash,
+    version: LIVE_WORLD_SAVE_VERSION, seatTeamId: s.seatTeamId, seasonYear: v.seasonYear, worldWeek: v.worldWeek, seasons: v.seasons, worldHash: o.worldHash === false && codec.id === 'gzip' ? '' : v.worldHash,
   };
   const w = worldRows(s.world);
   const rows = [
@@ -188,7 +192,8 @@ export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOption
     ...Object.fromEntries(OPTIONAL_PARTS.filter((d) => p.has(d)).map((d) => [d, JSON.parse(p.get(d)!)])),
   };
   const y = CareerYear.restore(o, save, true);
-  if (check.worldCheck === false && p.checked) return y;
+  if ((check.worldCheck === false || meta.worldHash === '') && p.checked) return y;
+  if (meta.worldHash === '') throw new Error('live world save: the save has no world hash and its parts carry no checksum');
   const hash = y.view().worldHash;
   if (hash !== meta.worldHash) throw new Error(`live world save: the restored world hashes ${hash}, the save says ${meta.worldHash}`);
   return y;

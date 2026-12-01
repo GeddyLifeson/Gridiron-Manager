@@ -768,10 +768,12 @@ export class CareerYear {
   }
 
   view(): CareerYearView {
+    const world = this.world;
     return {
       seasonYear: this.world.date.seasonYear, worldWeek: this.world.week, worldWeeks: this.schedule.weeksInSeason(this.world),
       seasonStage: this.season.stage, seatTeamId: this.seatTeamId, seasons: this.world.seasons.length, people: this.world.people.size,
-      worldHash: loop.worldHash(this.world),
+      // Computed when read: hashing a big world takes seconds.
+      get worldHash() { return loop.worldHash(world); },
     };
   }
 

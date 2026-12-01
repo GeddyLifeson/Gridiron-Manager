@@ -127,7 +127,7 @@ export function App({ platform, golden, soundStage = null, newGame, leagueConten
   const saveYear = (s: WorldService, y: play.CareerYear) => {
     if (yearQueued.current) return;
     yearQueued.current = true;
-    writes.current = writes.current.then(() => { yearQueued.current = false; return s.saveCareerYear(y); })
+    writes.current = writes.current.then(() => { yearQueued.current = false; return s.saveCareerYear(y, { worldHash: false }); })
       .then(() => setSaveError(''), (e: unknown) => setSaveError(`The career could not be saved: ${(e as Error).message}`));
     saveCatalogue(s, y);
   };
