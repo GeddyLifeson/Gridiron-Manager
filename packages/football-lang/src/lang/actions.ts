@@ -365,7 +365,10 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
     void a;
     return (c, first) => {
       const k = c.k, seen = seenCarrier(c);
-      if (seen !== null && seen.slot >= 0 && (seen.px >= -k.fillReleaseYd || dist(seen.px, seen.py, c.self.px, c.self.py) <= k.pursueAttackYd)) return chase(c, first);
+      // A carrier seen only through the ball in his hands (a wide defender whose attention set holds his receiver and the
+      // bodies near him, not the runner) is still the carrier. Requiring the runner himself left a corner filling to the
+      // line at his own wide spot all play: 0.7% of run tackles v real 9-12% (part 52).
+      if (seen !== null && (seen.px >= -k.fillReleaseYd || dist(seen.px, seen.py, c.self.px, c.self.py) <= k.pursueAttackYd)) return chase(c, first);
       const ball = carrierOrBall(c), by = ball === null ? c.startPy : ball.py;
       let py = c.startPy + Math.max(-k.fillLateralYd, Math.min(k.fillLateralYd, by - c.startPy));
       // F8.6.1 rule 3: the rest of the fit matches the end's spill or box. On a spill the play-side scraper goes over the
