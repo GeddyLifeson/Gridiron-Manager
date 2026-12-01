@@ -29,7 +29,7 @@
 // Storage. Each save has its own shelf (platform `filmShelf`, beside the save file, never inside the career save's
 // database, which the browser writes whole on every flush). A week's games go in part `<season>.w<week>`; when a
 // season ends its weeks are merged into part `<season>.season` with one player pool, and the week parts removed.
-import { ENGINE_VERSION, flow } from '@gm/engine-game';
+import { ENGINE_VERSION, flow, stats } from '@gm/engine-game';
 import { snapshot } from '@gm/store';
 import type { Environment, GameDeps, GameInput, PlayInput, PlayRecord, Resolver, SimTeam } from '@gm/schema';
 import { season as seasons } from '@gm/world';
@@ -360,6 +360,36 @@ function merge(have: readonly CatalogueGame[], add: readonly CatalogueGame[]): C
 
 /** Whether this build can rebuild the game's film: the engine that played it. */
 export function replayable(g: Pick<CatalogueGame, 'engine' | 'resolverId'>): boolean { return g.engine === engineOf(g.resolverId); }
+
+/**
+ * Whether the game's resolver drew the players' paths. The reference resolver (the played past's, PR 605) settles a
+ * play without moving anyone, so its games have no film to draw: they open as their play-by-play.
+ */
+export function drawsPaths(g: Pick<CatalogueGame, 'resolverId'>): boolean { return g.resolverId !== 'reference'; }
+
+/** One line of a replayed game's play-by-play. */
+export interface PlayBookLine { readonly playNumber: number; readonly period: number; readonly clock: string; readonly down: string; readonly ball: string; readonly text: string }
+
+const ORD = ['', '1st', '2nd', '3rd', '4th'];
+/**
+ * A replayed game's play-by-play (J11.9.1 text), every play in order. Players are named by position and number
+ * (a played-past game runs on placeholder rosters, whose players carry only a number); `teamName` takes the side, home 0.
+ */
+export function playBook(r: Pick<ReplayedGame, 'records' | 'input' | 'geometry' | 'params'>, teamName: (side: 0 | 1) => string): PlayBookLine[] {
+  const who = new Map<number, string>();
+  for (const t of r.input.teams) for (const pl of t.players) who.set(pl.playerId, /^[A-Z]{1,4}\d?$/.test(pl.position) ? `${pl.position} #${pl.jersey}` : `#${pl.jersey}`);
+  const names = { playerName: (id: number) => who.get(id) ?? `player ${id}`, teamName: (side: 0 | 1) => teamName(side) };
+  const deps = { geometry: r.geometry, params: r.params };
+  return r.records.map((rec, i) => {
+    const row = stats.playByPlay(rec, r.records[i + 1] ?? null, deps);
+    const sit = rec.situation;
+    const t = Math.floor(sit.clockTenths / 10);
+    const down = row.down ? `${ORD[row.down] ?? `${row.down}th`} & ${row.goalToGo ? 'Goal' : Math.max(1, Math.round(row.distanceYd ?? 0))}` : '';
+    let text: string;
+    try { text = stats.renderPlayText(row, names as never); } catch { text = row.resultType.replace(/_/g, ' '); }
+    return { playNumber: sit.playNumber, period: sit.period, clock: `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`, down, ball: teamName(row.offense as 0 | 1), text };
+  });
+}
 
 /** A replayed game: what the film room files (week-loop film-room `file`). */
 export interface ReplayedGame {

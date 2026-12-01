@@ -12,8 +12,8 @@ export { RecruitingDesk, type QueuedAct, type ActRecord, type RecruitingDeskSave
 export { writeCareerYear, readCareerYear, readLiveWorldMeta, LIVE_WORLD_TABLE, LIVE_WORLD_BLOB_TABLE, LIVE_WORLD_SAVE_VERSION, type LiveWorldMeta, type ReadCareerYearCheck, type WriteCareerYearOptions } from './career-save.ts';
 export { writeFilm, readFilm, filmBytes, FILM_TABLE } from './film-save.ts';
 export {
-  FilmCatalogue, encodePart, decodePart, replayGame, replayable, catalogueEntry, engineOf, memoryShelf, sqlShelf, shelfFor, playRecorder, drawnRecorder,
-  type CatalogueGame, type CatalogueRow, type FilmShelfPart, type ReplayedGame, type LeagueGame, type PlayTake, type SeatGameFilm,
+  FilmCatalogue, encodePart, decodePart, replayGame, replayable, drawsPaths, playBook, catalogueEntry, engineOf, memoryShelf, sqlShelf, shelfFor, playRecorder, drawnRecorder,
+  type CatalogueGame, type CatalogueRow, type FilmShelfPart, type ReplayedGame, type PlayBookLine, type LeagueGame, type PlayTake, type SeatGameFilm,
 } from './film-catalogue.ts';
 export { seatTeamFromDepth, engineUnits, slotOrder, simPlayerFromPerson, SLOTS, type SeatDepth, type SeatTeam, type EngineUnitMap } from './seat-depth.ts';
 // The generated world as the seat sees it, for the team screens (handoff item 2c).

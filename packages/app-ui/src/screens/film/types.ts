@@ -129,7 +129,18 @@ export interface LibraryRowLike {
   readonly replayable: boolean;
   /** The user's own team played it (his games are filed with what each snap took, not replayed whole). */
   readonly mine?: boolean;
+  /**
+   * False when the game was played on the fast history resolver, which settles each play without moving the
+   * players: there are no paths to draw, so the game opens as its play-by-play, not as film.
+   */
+  readonly drawn?: boolean;
 }
+
+/** One play of a game opened as its play-by-play (a game the history resolver played: no paths to draw). */
+export interface LibraryPlayLineLike { readonly playNumber: number; readonly period: number; readonly clock: string; readonly down: string; readonly ball: string; readonly text: string }
+
+/** A library game opened as its play-by-play. */
+export interface LibraryBookLike { readonly book: readonly LibraryPlayLineLike[] }
 
 /** A library game opened on film: its own film room's source and the plays in order. */
 export interface LibraryFilmLike {
@@ -142,6 +153,9 @@ export interface LibraryFilmLike {
 export interface FilmLibrarySource {
   seasons(): Promise<readonly number[]>;
   rows(season: number): Promise<readonly LibraryRowLike[]>;
-  /** Replays the game into film (a few seconds on the tick engine). Rejects when the replay does not match. */
-  open(season: number, gameId: number): Promise<LibraryFilmLike>;
+  /**
+   * Replays the game into film, or into its play-by-play when its resolver drew no paths. Rejects when the replay
+   * does not match. Opening the same game again returns the same promise (no second replay).
+   */
+  open(season: number, gameId: number): Promise<LibraryFilmLike | LibraryBookLike>;
 }

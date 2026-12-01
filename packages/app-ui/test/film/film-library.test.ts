@@ -16,12 +16,12 @@ const props = (view: Record<string, string> = {}): ScreenProps => ({
 });
 
 /** A history game (placeholder rosters) as the catalogue files it. */
-function historyEntry(gameId: number, week: number, teamIds: readonly [number, number]): play.CatalogueGame {
+function historyEntry(gameId: number, week: number, teamIds: readonly [number, number], resolver: seasons.RealResolver = seasons.DEFAULT_REAL_RESOLVER): play.CatalogueGame {
   const seedHex = '00000000c0ffee0' + gameId.toString(16);
-  const core = seasons.createRealGameCore('pro_2026', { resolver: seasons.DEFAULT_REAL_RESOLVER });
+  const core = seasons.createRealGameCore('pro_2026', { resolver });
   const res = core.simulate(seasons.historyGameInput(core, gameId, seedHex));
   const req = { game: { gameId, homeTeamId: teamIds[0], awayTeamId: teamIds[1] }, seasonYear: 2026, week, seedHex, ruleSetId: 'pro_2026' };
-  return play.catalogueEntry(req, { homePoints: res.final.score[0], awayPoints: res.final.score[1] }, seasons.DEFAULT_REAL_RESOLVER);
+  return play.catalogueEntry(req, { homePoints: res.final.score[0], awayPoints: res.final.score[1] }, resolver);
 }
 
 describe('league film library', () => {
@@ -46,6 +46,7 @@ describe('league film library', () => {
     expect(empty).toMatch(/No league film yet/);
 
     const film = await lib.open(2026, 3);
+    if ('book' in film) throw new Error('a tick game opens on film');
     expect(film.playIds.length).toBeGreaterThan(100);
     expect(film.source.play(film.playIds[0]!).record.gameId).toBe(3);
     await expect(lib.open(2026, 99)).rejects.toThrow(/no game 99/);
@@ -57,6 +58,27 @@ describe('league film library', () => {
     const routes = buildRoutes(filmSources(room, view, (id) => `Club ${id}`, undefined, lib));
     expect(renderToStaticMarkup(routes['film.library']!.render(props({ season: '2026', game: '3' })) as never)).toMatch(/Putting the game back on film/);
   }, 300_000);
+
+  it('opens a played-past game (reference resolver, no paths) at once as its play-by-play, once', async () => {
+    const cat = new play.FilmCatalogue(play.memoryShelf());
+    cat.add([historyEntry(7, 0, [17, 3], 'reference')]);
+    await cat.flush();
+    const lib = librarySource(cat, (id) => `Club ${id}`);
+    const [row] = await lib.rows(2026);
+    expect(row!.replayable).toBe(true);
+    expect(row!.drawn).toBe(false);
+    const list = renderToStaticMarkup(createElement(LibraryList, { seasons: [2026], season: 2026, rows: [row!], team: '', onTeam: () => undefined, onPick: () => undefined }));
+    expect(list).toMatch(/data-watch-game="7">Play-by-play</);
+    const t0 = performance.now();
+    const first = lib.open(2026, 7);
+    const opened = await first;
+    expect(performance.now() - t0).toBeLessThan(5000);
+    if (!('book' in opened)) throw new Error('a reference game opens as its play-by-play');
+    expect(opened.book.length).toBeGreaterThan(100);
+    expect(opened.book.every((l) => l.text.length > 0 && /^Club (17|3)$/.test(l.ball) && !/offense|defense/.test(l.text) && /^\d+:\d\d$/.test(l.clock))).toBe(true);
+    // A redraw rebuilds the source; the open is kept per catalogue, so it is the same promise, not a second replay.
+    expect(librarySource(cat, (id) => `Club ${id}`).open(2026, 7)).toBe(first);
+  }, 120_000);
 
   it("marks the user's own games in the list", () => {
     const rows = [{ gameId: 5, week: 1, home: 'Club 10', away: 'Club 20', score: [21, 17] as const, replayable: true, mine: true }, { gameId: 6, week: 1, home: 'Club 30', away: 'Club 40', score: [3, 0] as const, replayable: true }];

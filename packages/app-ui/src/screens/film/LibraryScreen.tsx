@@ -1,12 +1,12 @@
 // League film library (Marlon 2026-11-30: film of every game played in the save, league-wide, including the
 // chosen history). Lists the save's film catalogue a season at a time; opening a game replays it on this engine
 // into its own film room and plays it in the film viewer. A game played on an older engine keeps its score but
-// can't be rebuilt, and says so.
-import { useEffect, useState } from 'react';
+// can't be rebuilt, and says so. A game the history resolver played drew no paths: it opens as its play-by-play.
+import { useEffect, useRef, useState } from 'react';
 import { v } from '../../tokens/index.ts';
 import type { TeamColours } from '../../field-view/index.ts';
 import { FilmViewer } from './FilmViewer.tsx';
-import type { FilmLibrarySource, LibraryFilmLike, LibraryRowLike } from './types.ts';
+import type { FilmLibrarySource, LibraryBookLike, LibraryFilmLike, LibraryRowLike } from './types.ts';
 
 export interface LibraryScreenProps {
   readonly library: FilmLibrarySource;
@@ -19,7 +19,7 @@ export interface LibraryScreenProps {
   readonly away: TeamColours;
 }
 
-type Opened = { readonly key: string; readonly film?: LibraryFilmLike; readonly error?: string };
+type Opened = { readonly key: string; readonly film?: LibraryFilmLike | LibraryBookLike; readonly error?: string };
 
 export function LibraryScreen({ library, season, gameId, onPick, home, away }: LibraryScreenProps) {
   const [seasons, setSeasons] = useState<readonly number[] | null>(null);
@@ -36,17 +36,22 @@ export function LibraryScreen({ library, season, gameId, onPick, home, away }: L
     return () => { live = false; };
   }, [library, shown]);
   const key = shown !== null && gameId !== null ? `${shown}:${gameId}` : null;
+  // The open runs again whenever the source object changes (the career rebuilds it on redraws), and the source
+  // hands back the same promise for the same game, so a redraw mid-open never strands the loading line.
+  const openedRef = useRef<Opened | null>(null);
+  openedRef.current = opened;
   useEffect(() => {
-    if (key === null || shown === null || gameId === null || opened?.key === key) return;
+    if (key === null || shown === null || gameId === null) return;
+    const now = openedRef.current;
+    if (now?.key === key && (now.film || now.error)) return;
+    if (now?.key !== key) setOpened({ key });
     let live = true;
-    setOpened({ key });
     // Let the "replaying" line draw before the replay holds the thread.
     const t = setTimeout(() => {
       library.open(shown, gameId).then((film) => { if (live) setOpened({ key, film }); }, (e: unknown) => { if (live) setOpened({ key, error: (e as Error).message }); });
     }, 0);
     return () => { live = false; clearTimeout(t); };
-  }, [library, key, shown, gameId, opened?.key]);
-
+  }, [library, key, shown, gameId]);
 
   if (key !== null && shown !== null) {
     const row = rows?.rows.find((r) => r.gameId === gameId);
@@ -57,13 +62,32 @@ export function LibraryScreen({ library, season, gameId, onPick, home, away }: L
         <button type="button" data-library-back onClick={() => onPick(shown, null)}>Back to the {shown} games</button>
         {opened?.key === key && opened.error && <p role="alert" style={{ color: v('state.bad') }} data-library-error>This game could not be put back on film: {opened.error}</p>}
         {opened?.key === key && opened.film
-          ? <FilmViewer source={opened.film.source} playIds={opened.film.playIds} geometry={opened.film.geometry} home={home} away={away} room="league" season={shown} />
-          : !(opened?.key === key && opened.error) && <p role="status" data-library-loading>Putting the game back on film. This takes a few seconds.</p>}
+          ? ('book' in opened.film
+            ? <PlayBook book={opened.film.book} />
+            : <FilmViewer source={opened.film.source} playIds={opened.film.playIds} geometry={opened.film.geometry} home={home} away={away} room="league" season={shown} />)
+          : !(opened?.key === key && opened.error) && <p role="status" data-library-loading>{row && row.drawn === false ? 'Opening the play-by-play.' : 'Putting the game back on film.'}</p>}
       </section>
     );
   }
 
   return <LibraryList seasons={seasons} season={shown} rows={rows?.season === shown ? rows.rows : null} team={team} onTeam={setTeam} onPick={onPick} error={error} />;
+}
+
+/** A played-past game's play-by-play: the history resolver settles plays without moving the players, so no film. */
+export function PlayBook({ book }: { readonly book: LibraryBookLike['book'] }) {
+  return (
+    <div data-library-book>
+      <p className="gm-line">This game was played in the world's past on the fast history engine, which settles each play without moving the players, so there is no film to watch. Here is every play.</p>
+      <table data-library-plays>
+        <thead><tr><th>Qtr</th><th>Clock</th><th>Down</th><th>Ball</th><th>Play</th></tr></thead>
+        <tbody>
+          {book.map((l) => (
+            <tr key={l.playNumber}><td>{l.period > 4 ? 'OT' : l.period}</td><td>{l.clock}</td><td>{l.down}</td><td>{l.ball}</td><td>{l.text}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
 
 export interface LibraryListProps {
@@ -105,7 +129,7 @@ export function LibraryList({ seasons, season, rows, team, onTeam, onPick, error
               <tr key={r.gameId} data-library-game={r.gameId}>
                 <td>{r.week}</td><td>{r.away}</td><td>{r.home}</td><td>{r.score[1]}-{r.score[0]}{r.mine && <> <span data-library-mine>(your game)</span></>}</td>
                 <td>{r.replayable
-                  ? <button type="button" data-watch-game={r.gameId} onClick={() => onPick(season, r.gameId)}>Watch</button>
+                  ? <button type="button" data-watch-game={r.gameId} onClick={() => onPick(season, r.gameId)}>{r.drawn === false ? 'Play-by-play' : 'Watch'}</button>
                   : <span data-library-old title="Played on an older version of the game engine">Score only (older engine)</span>}</td>
               </tr>
             ))}
