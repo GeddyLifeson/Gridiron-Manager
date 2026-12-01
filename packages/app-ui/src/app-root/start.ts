@@ -158,6 +158,15 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // runs it when called (Marlon, 2026-11-26). Drawn during a game, it also goes straight on the console's "Drawn in
   // game" box, marked shaky (G5.4.1): never repped as a whole. The bench runs on the next seat game.
   sp.seatPlays = (id) => football.designedPlay(id);
+  // A defensive call published from the defense designer is played as drawn when called (Marlon, 2026-11-30); published
+  // during a game it goes straight on the defensive console's "Drawn in game" box, shaky like a play drawn in game.
+  sp.seatDefenses = (id) => football.designedDefense(id);
+  football.onDefensePublished = (id, v) => {
+    const session = sp.openSession;
+    if (!session || session.final) return;
+    const call = football.consoleEntry(id, `in_game/${id}@v${v}`, true, 'defense');
+    if (call) session.addCall('defense', call);
+  };
   // The coordinators call from the head coach's call sheets (the desk's): on the console when they hold a unit, and
   // in a game the staff play. A host's own console setup is for the console only.
   sp.seatConsole = (gameId) => football.consoleConfig(gameId, bindings);

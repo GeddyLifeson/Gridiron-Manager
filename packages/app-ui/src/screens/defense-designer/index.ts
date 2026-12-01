@@ -32,6 +32,8 @@ export interface DefenseDesignerActions {
   draw(p: ScreenProps, slot: string, draw: DefenseDraw): void;
   undo(p: ScreenProps): void;
   reset(p: ScreenProps): void;
+  /** Put the call as drawn in the playbook (absent: the board cannot publish). */
+  publish?(p: ScreenProps): void;
 }
 
 export function defenseDesignerRoute(load: (p: ScreenProps, q: DefenseDesignerQuery) => DefenseDesignerView, handTo?: (p: ScreenProps) => void, act?: DefenseDesignerActions): RouteEntry {
@@ -50,6 +52,7 @@ export function defenseDesignerRoute(load: (p: ScreenProps, q: DefenseDesignerQu
           onDraw: (slot: string, d: DefenseDraw) => act.draw(p, slot, d),
           onUndo: () => act.undo(p),
           onReset: () => act.reset(p),
+          ...(act.publish ? { onPublish: () => act.publish!(p) } : {}),
         } : {}),
       });
     },

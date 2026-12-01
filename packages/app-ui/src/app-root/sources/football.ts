@@ -133,6 +133,8 @@ export function footballSources(desk: Desk, o: FootballSourceOptions = {}): Foot
       draw: (p, slot, d) => { desk.drawDefender(p.location.view.call ?? null, p.location.view.look ?? null, slot, d); changed(); },
       undo: (p) => { desk.undoDefender(p.location.view.call ?? null); changed(); },
       reset: (p) => { desk.resetDefenders(p.location.view.call ?? null); changed(); },
+      // Into the book (G2): the call as drawn becomes callable on the defensive sheet and is played as drawn in games.
+      publish: (p) => { desk.publishDefense(p.location.view.call ?? null); changed(); },
     },
   };
 

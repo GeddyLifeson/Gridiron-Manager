@@ -72,7 +72,8 @@ export interface PlayTake {
   readonly repeat?: PlayInput['repeat'];
 }
 
-type DrawnPlay = NonNullable<ReturnType<NonNullable<seasons.StarterContentOptions['extraPlays']>>>;
+export type DrawnPlay = NonNullable<ReturnType<NonNullable<seasons.StarterContentOptions['extraPlays']>>>;
+export type DrawnDefense = NonNullable<ReturnType<NonNullable<seasons.StarterContentOptions['extraDefenses']>>>;
 
 /**
  * A seat play's record without what the resolver produced (`truth`, `deltas`: more than half a record's bytes), which
@@ -87,6 +88,8 @@ export interface SeatGameFilm {
   readonly takes: readonly (PlayTake | null)[];
   /** Plays the seat drew in the play designer that the game ran, by content id. */
   readonly drawn?: Readonly<Record<string, DrawnPlay>>;
+  /** Defensive calls the seat drew in the defense designer that the game ran, by content id. */
+  readonly drawnDefense?: Readonly<Record<string, DrawnDefense>>;
 }
 
 /** The catalogue's list row: everything but the teams and the film. */
@@ -96,7 +99,7 @@ export type CatalogueRow = Omit<CatalogueGame, 'teams' | 'league' | 'seat'> & { 
  * Keeps what the resolver takes at each snap of a seat game (the teams and the weather), for the catalogue's seat
  * entry. Wrap the game's resolver; `film(records)` pairs the takes with the game's records at the end.
  */
-export function playRecorder(inner: Resolver): { readonly resolver: Resolver; film(records: readonly PlayRecord[], drawn?: Readonly<Record<string, DrawnPlay>>): SeatGameFilm } {
+export function playRecorder(inner: Resolver): { readonly resolver: Resolver; film(records: readonly PlayRecord[], drawn?: Readonly<Record<string, DrawnPlay>>, drawnDefense?: Readonly<Record<string, DrawnDefense>>): SeatGameFilm } {
   const kept = new Map<number, PlayTake>();
   const resolver: Resolver = {
     id: inner.id, version: inner.version, mayProduceSavedResults: inner.mayProduceSavedResults,
@@ -107,14 +110,14 @@ export function playRecorder(inner: Resolver): { readonly resolver: Resolver; fi
   };
   return {
     resolver,
-    film: (records, drawn) => {
+    film: (records, drawn, drawnDefense) => {
       const takes = records.map((r) => kept.get(r.situation.playNumber) ?? null);
       const thin = records.map((r, i): ThinRecord | PlayRecord => {
         if (!takes[i]) return r;
         const { truth, deltas, ...rest } = r;
         return { ...rest, check: resultCheck(truth, deltas) };
       });
-      return { records: thin, takes, ...(drawn && Object.keys(drawn).length ? { drawn } : {}) };
+      return { records: thin, takes, ...(drawn && Object.keys(drawn).length ? { drawn } : {}), ...(drawnDefense && Object.keys(drawnDefense).length ? { drawnDefense } : {}) };
     },
   };
 }
@@ -127,9 +130,9 @@ function resultCheck(truth: PlayRecord['truth'], deltas: PlayRecord['deltas']): 
   return h.toString(16).padStart(8, '0');
 }
 
-/** A drawn-play lookup that keeps every play it hands out, for the seat entry's `drawn`. */
-export function drawnRecorder(lookup: seasons.StarterContentOptions['extraPlays'] | null): { readonly lookup: seasons.StarterContentOptions['extraPlays'] | undefined; readonly used: Record<string, DrawnPlay> } {
-  const used: Record<string, DrawnPlay> = {};
+/** A drawn-play (or drawn defensive call) lookup that keeps every one it hands out, for the seat entry's `drawn`. */
+export function drawnRecorder<T>(lookup: ((id: string) => T | undefined) | null | undefined): { readonly lookup: ((id: string) => T | undefined) | undefined; readonly used: Record<string, T> } {
+  const used: Record<string, T> = {};
   if (!lookup) return { lookup: undefined, used };
   return { lookup: (id) => { const p = lookup(id); if (p) used[id] = p; return p; }, used };
 }
@@ -169,7 +172,7 @@ interface StoredTeam { readonly rest: Omit<SimTeam, 'players'>; readonly players
 /** A take's side: `r` the team's own fields when they changed, `p` its players, 0 where the previous take's is the same. */
 interface StoredSide { readonly r?: Omit<SimTeam, 'players'>; readonly p: readonly (PlayerRef | 0)[] }
 interface StoredTake { readonly t: readonly [StoredSide, StoredSide]; readonly e?: Environment; readonly x?: PlayInput['repeat'] }
-interface StoredSeat { readonly records: SeatGameFilm['records']; readonly takes: readonly (StoredTake | null)[]; readonly drawn?: SeatGameFilm['drawn'] }
+interface StoredSeat { readonly records: SeatGameFilm['records']; readonly takes: readonly (StoredTake | null)[]; readonly drawn?: SeatGameFilm['drawn']; readonly drawnDefense?: SeatGameFilm['drawnDefense'] }
 interface StoredLeague { readonly fixture: seasons.Fixture; readonly books?: readonly [number | null, number | null] }
 interface StoredGame extends Omit<CatalogueGame, 'teams' | 'league' | 'seat'> {
   readonly teams?: readonly [StoredTeam, StoredTeam];
@@ -207,7 +210,7 @@ export function encodePart(games: readonly CatalogueGame[]): Uint8Array {
       prev = now; env = k.environment;
       return out;
     });
-    return { records: f.records, takes, ...(f.drawn ? { drawn: f.drawn } : {}) };
+    return { records: f.records, takes, ...(f.drawn ? { drawn: f.drawn } : {}), ...(f.drawnDefense ? { drawnDefense: f.drawnDefense } : {}) };
   };
   const stored: StoredGame[] = games.map((g) => {
     const { teams, league, seat: s, ...rest } = g;
@@ -245,7 +248,7 @@ export function decodePart(raw: Uint8Array): CatalogueGame[] {
       prev = now;
       return { teams: [team(now[0]), team(now[1])], environment: env, ...(k.x ? { repeat: k.x } : {}) };
     });
-    return { records: f.records, takes, ...(f.drawn ? { drawn: f.drawn } : {}) };
+    return { records: f.records, takes, ...(f.drawn ? { drawn: f.drawn } : {}), ...(f.drawnDefense ? { drawnDefense: f.drawnDefense } : {}) };
   };
   return part.games.map((g) => {
     const { teams, league, seat: s, ...rest } = g;
@@ -397,8 +400,8 @@ export function replayGame(g: CatalogueGame): ReplayedGame {
 
 /** The seat's game: each play resolved again from what it took at the snap, to draw its paths. */
 function replaySeat(g: CatalogueGame, f: SeatGameFilm, core: seasons.RealGameCore, input: GameInput): ReplayedGame {
-  const drawn = f.drawn;
-  const deps = core.deps(input, drawn ? { extraPlays: (id) => drawn[id] } : undefined);
+  const drawn = f.drawn, drawnDefense = f.drawnDefense;
+  const deps = core.deps(input, drawn || drawnDefense ? { ...(drawn ? { extraPlays: (id: string) => drawn[id] } : {}), ...(drawnDefense ? { extraDefenses: (id: string) => drawnDefense[id] } : {}) } : undefined);
   const tap = liveTap(deps.resolver);
   const records = f.records.map((rec, i): PlayRecord => {
     const k = f.takes[i];

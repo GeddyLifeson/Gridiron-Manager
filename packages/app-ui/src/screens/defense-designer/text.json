@@ -20,6 +20,12 @@
     "dd.howto.2": "Click a defender. His job is drawn from him: red arrow a rush, dashed line man coverage, pale line and box a zone drop.",
     "dd.howto.3": "Pick a pen (Draw rush, Draw zone drop, Draw man, Move defender), then click the gap, the spot, the receiver or his new alignment. You can also drag from the defender.",
     "dd.howto.4": "Your drawing is his job in this call against every formation. The checks and findings below update at once; Undo and Reset call take it back.",
+    "dd.howto.5": "Add to playbook puts the call as drawn in your book: put it on the defensive call sheet and it is played exactly as drawn in games. Change it later and press Update playbook.",
+    "dd.publish": "Add to playbook",
+    "dd.publish.again": "Update playbook",
+    "dd.published.none": "Not in the playbook yet",
+    "dd.published": "In the playbook (version {n})",
+    "dd.published.changed": "Changed since playbook version {n}",
 
     "dd.title": "Defensive call designer",
     "dd.call": "{name}",
