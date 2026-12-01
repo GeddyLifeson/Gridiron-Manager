@@ -131,13 +131,22 @@ export function startCareerSeason(content: LeagueContent, s: CareerSeasonStart, 
   // Every step that moves the season hands its save to the host (the career save writes it).
   // A pooled step returns a promise: save once it settles, and hand the promise on so the root keeps its progress
   // line up until then and clears it after (a dropped promise left "69 of 69" up for good and saved the week before).
+  const write = (): void => { onSeasonChange?.(sp.save()); deskSaved(); filmSaved(); };
   const saved = <A extends unknown[]>(f: (...a: A) => void | Promise<void>) => (...a: A): void | Promise<void> => {
-    const write = (): void => { onSeasonChange?.(sp.save()); deskSaved(); filmSaved(); };
     const r = f(...a);
     if (r instanceof Promise) return r.then(write);
     write();
   };
-  const port: CareerPort = onSeasonChange || onDeskChange || onFilmChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame) } : base0;
+  // A calendar step saves when it opened a new week (the world ran up to it); a step inside the open week only moves
+  // the seat's clock, so it does not pay for a full career write each time.
+  const weekly = <A extends unknown[]>(f: (...a: A) => void | Promise<void>) => (...a: A): void | Promise<void> => {
+    if (base0.week?.()) return f(...a);
+    const opened = (): void => { if (base0.week?.()) write(); };
+    const r = f(...a);
+    if (r instanceof Promise) return r.then(opened);
+    opened();
+  };
+  const port: CareerPort = onSeasonChange || onDeskChange || onFilmChange ? { ...base0, advanceToGameDay: saved(base0.advanceToGameDay), finishGame: saved(base0.finishGame), delegateGame: saved(base0.delegateGame), ...(base0.advance ? { advance: weekly(base0.advance) } : {}) } : base0;
   // Screens that edit hub state (the football desk) ask the root to redraw through the port's subscription.
   const redraws = new Set<() => void>();
   // The desk goes to the host only when the coach's football work changed: a desk edit, or in the designer a
