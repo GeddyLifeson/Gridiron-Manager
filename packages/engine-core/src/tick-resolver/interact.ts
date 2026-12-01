@@ -37,6 +37,7 @@ const RUSHERS = new Set([code('passRush'), code('blitz')]);
 const PULL = code('pull');
 const CARRIER = code('ballCarrier'), QB = code('quarterback');
 const RUN_BLOCKERS = new Set([code('runBlock'), PULL, code('returnBlock'), code('kickReturnBlock')]);
+const RUN_BLOCK = code('runBlock');
 const COVERING = new Set([code('kickCoverage'), code('gunner')]);
 
 // D3 grades behind each side of a block (J6.2.1, J6.3.1 inputs). Equal weights until the technique matrix exists.
@@ -393,6 +394,9 @@ export function createInteract(): Interact {
     return false;
   };
 
+  /** F4 gap schemes: the play has a puller, so the line blocks down and back, away from the hole. */
+  const gapScheme = (w: TickWorld): boolean => { for (let s = 0; s < SLOTS_PER_TEAM; s++) if (w.players.behavior[s] === PULL) return true; return false; };
+
   const tryOpen = (w: TickWorld, b: number, q: TickResolverParams): void => {
     const pl = w.players, beh = pl.behavior[b]!, pass = PASS_BLOCKERS.has(beh);
     if (!pass && !RUN_BLOCKERS.has(beh)) return;
@@ -410,6 +414,9 @@ export function createInteract(): Interact {
     // once he is let go to look for work, late (J6.2.3, J6.2.4).
     const mine = pass && b < SLOTS_PER_TEAM ? assigned(w, b, q) : NOT_IN_PROTECTION;
     const bound = mine !== NOT_IN_PROTECTION, work = bound && mine === -1 && lookingForWork(w);
+    // F4 gap schemes (part 39): on a play with a puller the line blocks down, away from the hole, and a man on the hole
+    // side of a down blocker is the kick-out's or the wrap's, not his, even when they touch at the snap.
+    const holeSide = beh === RUN_BLOCK && b < SLOTS_PER_TEAM && holeAt !== null && holeAt !== 0 && gapScheme(w) ? (holeAt > 0 ? 1 : -1) : 0, sideYd = q['interact.downBlockHoleSideYd']!;
     let best = -1, bestGap = Math.max(reach, pass ? reach : coverReach);
     for (let d = 0; d < SLOT_COUNT; d++) {
       if (w.slots[d]!.side === side || pl.hasBall[d] === 1 || isDown(w, d) || w.tick < freeUntil[d]! || beaten[b * SLOT_COUNT + d] === 1) continue;
@@ -417,6 +424,7 @@ export function createInteract(): Interact {
       if (bound && d !== mine && (mine >= 0 || (e < 0 && (!work || accountedFor(w, d, q, b))))) continue;
       // An opponent who is himself blocking someone, or who already has two men on him, is not picked up.
       if (e >= 0 && (pulling || w.contests[e]!.defenseSlot !== d || w.contests[e]!.helperSlots.length > 0)) continue;
+      if (holeSide !== 0 && (pl.posY[d]! - pl.posY[b]!) * w.frame.attackDir * holeSide > sideYd) continue;
       const g = gap(w, b, d);
       if (g > bestGap || g > (!pass && COVERING.has(pl.behavior[d]!) && facing(w, d, b) ? coverReach : reach)) continue;
       // Pass protection (J6.2.1): the rusher belongs to the free protector nearest him, so two men do not

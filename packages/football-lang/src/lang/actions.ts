@@ -359,7 +359,12 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       const k = c.k, seen = seenCarrier(c);
       if (seen !== null && seen.slot >= 0 && (seen.px >= -k.fillReleaseYd || dist(seen.px, seen.py, c.self.px, c.self.py) <= k.pursueAttackYd)) return chase(c, first);
       const ball = carrierOrBall(c), by = ball === null ? c.startPy : ball.py;
-      const py = c.startPy + Math.max(-k.fillLateralYd, Math.min(k.fillLateralYd, by - c.startPy));
+      let py = c.startPy + Math.max(-k.fillLateralYd, Math.min(k.fillLateralYd, by - c.startPy));
+      // F8.6.1 rule 3: the rest of the fit matches the end's spill or box. On a spill the play-side scraper goes over the
+      // top of the end man to the bounce (he owns the ball spilled outside the kick-out); on a box he stays inside the end
+      // and the ball is turned back to him. Before this no one scraped outside, so a spilled run bounced free (part 38).
+      const sc = scrapeSpot(c);
+      if (sc !== null) py = k.vsPullerShoulder < 0 ? sc.end + sc.side * k.gap : sc.side * Math.min(sc.side * py, sc.side * sc.end - k.gap);
       aim(c, k.fillDepthYd, py); c.intent.arrival = 'breakdown'; faceBall(c);
       return false;
     };
@@ -758,6 +763,27 @@ function pullerAt(c: Ctx): PerceivedEntity | null {
     const d = dist(e.px, e.py, me.px, me.py);
     return d <= k.scanRange && ((me.px - e.px) * e.velPx + (me.py - e.py) * e.velPy) > 0;
   });
+}
+
+/**
+ * F8.6.1 rule 3: when a puller crosses the backfield (an opponent behind the line moving across at `pullerLateral` or
+ * faster), the play side is his direction and the end man is the outermost defender on the line on that side, inside
+ * the box. The scraper is the off-the-ball defender on that side nearest the end: only he answers the end's technique,
+ * so the inside fits stay where they are. Null when no puller shows or this player is not the scraper.
+ */
+function scrapeSpot(c: Ctx): { side: 1 | -1; end: number } | null {
+  const k = c.k, me = c.self;
+  const carrier = c.view.believedCarrierSlot();
+  const p = nearestOf(c, c.oppStart, (e) => e.slot !== carrier && e.px <= 0 && Math.abs(e.velPy) >= k.pullerLateral && Math.abs(e.py) <= k.boxHalfWidth);
+  if (p === null) return null;
+  const side = sgn(p.velPy);
+  let end = NaN;
+  eachOf(c, c.ownStart, (e) => { if (e.px <= k.onLineDepth && e.py * side > 0 && Math.abs(e.py) <= k.boxHalfWidth && !(e.py * side <= end * side)) end = e.py; });
+  if (end !== end || me.px <= k.onLineDepth || me.py * side < -k.gap) return null;
+  const mine = Math.abs(me.py - end) + Math.abs(me.px);
+  let closer = false;
+  eachOf(c, c.ownStart, (e) => { if (e.px > k.onLineDepth && e.px <= k.boxDepth && e.py * side >= -k.gap && Math.abs(e.py - end) + Math.abs(e.px) < mine) closer = true; });
+  return closer ? null : { side, end };
 }
 
 /** Spill and box (J6: the defender's technique against a lead or pulling block). `shoulder` is -1 inside, +1 outside. */
