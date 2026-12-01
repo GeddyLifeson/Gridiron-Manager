@@ -215,6 +215,24 @@ describe('actions: movement', () => {
     expect(target(away)).toEqual([K.fillDepthYd, 17 - K.fillLateralYd]);
   });
 
+  it('fill: a box defender scrapes inside-out with a run going outside before it reaches the line (F8.6.2 rule 4)', () => {
+    const at = { preSnap: { align: { px: 4.5, py: 2, rule: null }, onLine: false, stance: 'two' as const, motion: [] } };
+    // A toss back 5 yd deep and 7 yd wide, running across at 3 yd/s: the linebacker aims scrape.insideYd inside where the
+    // back will be in scrape.leadS, not within fill.lateralYd of his own spot.
+    const edge = runAction(A('fill'), world({ self: [4.5, 2], carrier: 5, seen: { 5: [-5, 7, 0, 3] } }), D, at);
+    expect(target(edge)).toEqual([K.fillDepthYd, 7 + 3 * K.scrapeLeadS - K.scrapeInsideYd]);
+  });
+
+  it('pursue: a defender on his side of the line plays a ball behind it over the top, not through the line (F8.6.2 rule 4)', () => {
+    // The back 5 yd deep and running across fast: the meeting point is behind the line, so he aims along it.
+    const r = runAction(A('pursue', { angle: 'intercept' }), world({ self: [3, 0], carrier: 5, seen: { 5: [-5, 4, 0, 7] } }), D);
+    expect(target(r)[0]).toBe(-K.pursueLineYd);
+    expect(target(r)[1]).toBeGreaterThan(4);
+    // In tackling range he goes at the man wherever he is.
+    const close = runAction(A('pursue', { angle: 'intercept' }), world({ self: [-3, 4], carrier: 5, seen: { 5: [-5, 4, 0, 7] } }), D);
+    expect(target(close)[0]).toBeLessThan(-K.pursueLineYd);
+  });
+
   it('spill and box: meet the lead blocker on the inside or the outside shoulder', () => {
     const w = world({ self: [2, 5], seen: { 6: [-1, 4, 5, 1] } });
     const s = runAction(A('spill'), w), b = runAction(A('box'), w);

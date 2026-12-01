@@ -407,9 +407,10 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       { const e = seen ?? c.view.ball(); if (e !== null && force(c, e)) return false; }
       const ball = carrierOrBall(c), by = ball === null ? c.startPy : ball.py;
       let py = c.startPy + Math.max(-k.fillLateralYd, Math.min(k.fillLateralYd, by - c.startPy));
-      // F8.6.2 rule 4 on a run going outside: a box defender flows with the ball, inside-out, to a point inside where it
+      // F8.6.2 rule 4 on a run going outside: a box defender (aligned inside the wide receivers, within twice the box
+      // half-width; a wide corner on the far side stays home) flows with the ball, inside-out, to a point inside where it
       // will be (scrape.insideYd), not within fill.lateralYd of his own spot.
-      if (ball !== null && outside(c, ball)) { const s = sgn(ball.py); py = s * Math.max(s * py, Math.max(s * ball.py, s * (ball.py + ball.velPy * k.scrapeLeadS)) - k.scrapeInsideYd); }
+      if (ball !== null && Math.abs(c.startPy) <= 2 * k.boxHalfWidth && outside(c, ball)) { const s = sgn(ball.py); py = s * Math.max(s * py, Math.max(s * ball.py, s * (ball.py + ball.velPy * k.scrapeLeadS)) - k.scrapeInsideYd); }
       // F8.6.1 rule 3: the rest of the fit matches the end's spill or box. On a spill the play-side scraper goes over the
       // top of the end man to the bounce (he owns the ball spilled outside the kick-out); on a box he stays inside the end
       // and the ball is turned back to him. Before this no one scraped outside, so a spilled run bounced free (part 38).
