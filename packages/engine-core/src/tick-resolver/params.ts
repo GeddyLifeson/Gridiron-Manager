@@ -62,6 +62,12 @@ const ROWS: readonly ParamRow[] = [
   ['interact.comingYps', 1, 0.3, 3, 'yd/s', A, 'F5.5.1', 'closing speed toward the line that reads as a rush'],
   ['interact.zoneSlackYd', 0.3, 0, 1, 'yd', A, 'F5.4.1', 'a slide blocker takes a rusher this far outside his gap'],
   ['interact.exchangeYd', 1, 0.5, 3, 'yd', A, 'F5.8', 'a rusher this far across the field from the protector who has him, nearer a free protector, is passed to that protector (design value: about a gap)'],
+  // Part 39 (F4 gap schemes): on a play with a puller the line blocks down and back, away from the hole; a down blocker
+  // takes by contact no man this far or more to the hole side of him (that man is the kick-out's). Before this the
+  // play-side tackle on power and counter was locked on the 5-technique end by touch at the snap tick (90% of plays),
+  // though his down block aimed inside, and the kick-out had no end to kick. Applied to every run blocker by step side
+  // it broke zone blocking (all runs 4.45 -> 3.09 ypc), so it is held to plays with a puller.
+  ['interact.downBlockHoleSideYd', 0.175, 0, 1, 'yd', A, 'J5.2.2', 'on a play with a puller a run blocker takes by contact no man more than this far to the hole side of him (the head-up width)'],
   ['interact.freePressureYd', 2, 1, 3, 'yd', A, 'J6.2.4', 'a rusher no blocker touched who gets this near the passer is an unblocked pressure (the J6.2.5 pressure distance)'],
   // J2.1.3 planted cuts on drawn paths (route-cuts.ts).
   ['route.cutMatchYd', 4, 0.5, 8, 'yd', A, 'J2.1.3', 'a break point moved by a K1 depth or width error is still his break when his aim is this close to the drawn one'],
