@@ -557,11 +557,29 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
           eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
           if (held) return;
           const d = dist(e.px, e.py, 0, edge);
-          if (d < bd) { bd = d; tgt = e; }
+          if (d <= k.kickScan && d < bd) { bd = d; tgt = e; }
         });
         if (tgt !== null) {
           const t = tgt as NonNullable<typeof near>;
           aim(c, t.px, t.py - along * k.shoulderOffset); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, t.px, t.py);
+          return false;
+        }
+        // No one outside the last down block (the end is in the tight end's down block, the corner wide): he turns up
+        // through the hole and leads on the nearest free defender off the line (a scraping linebacker who has come down to
+        // 2 yd included), meeting him where he is going the way
+        // a climber does. Before this he ran his path to the tight end's spot and the linebacker scraped past inside him.
+        let lb: typeof near = null, bl = Infinity;
+        eachOf(c, c.oppStart, (e) => {
+          if (e.px <= k.onLineDepth) return;
+          let held = false;
+          eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
+          if (held) return;
+          const d = dist(e.px, e.py, c.self.px, c.self.py);
+          if (d <= k.leadScan && d < bl) { bl = d; lb = e; }
+        });
+        if (lb !== null) {
+          const e = lb as NonNullable<typeof near>, t = Math.min(bl / k.climbClosingYps, k.pursueMaxLeadS);
+          aim(c, e.px + e.velPx * t, e.py + e.velPy * t); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, e.px, e.py);
           return false;
         }
       }

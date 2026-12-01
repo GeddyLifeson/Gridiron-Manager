@@ -83,6 +83,9 @@ export const PARAMS: ParamFile = {
     p('kick.clearanceYd', 10, 4, 20, 'yd', 'J4.1.3'),
     p('pull.kickScanYd', 5, 3, 7, 'yd', 'F4'),
     p('pull.blockedYd', 1.0, 0.5, 2, 'yd', 'F4'),
+    // Part 41 (2026-12-01): a kick-out puller with no one outside the last down block leads up through the hole on the
+    // nearest free defender off the line within this range (F4: "if no one shows, turn up and lead"). Design value.
+    p('pull.leadScanYd', 8, 3, 12, 'yd', 'F4'),
     p('down.reachYd', 2.0, 1, 3, 'yd', 'F4'),
     // Part 37 (2026-12-01): spill and box against a pulling or lead blocker (F8.6.1, Verified). -1 spills (attacks the
     // blocker's inside half, outside arm free, the ball bounces outside), +1 boxes (keeps the outside arm free, turns the
@@ -111,7 +114,7 @@ export interface Consts {
   readonly moveSpeed: number; readonly deepDepth: number; readonly pocketHalfWidth: number; readonly scrambleSpeed: number; readonly ballArea: number; readonly eyesConeCos: number;
   readonly bunchWidth: number; readonly backfieldDepth: number; readonly trailOffset: number; readonly offLeadS: number; readonly offCushion: number; readonly deepZoneHalfWidth: number; readonly shoulderOffset: number; readonly containWidth: number;
   readonly rushTrackOffset: number; readonly spyDepth: number; readonly passSetDepth: number; readonly passSetPocketDepth: number; readonly passSetMirrorGap: number; readonly passSetKickStep: number; readonly comboHoldS: number; readonly chipHoldS: number;
-  readonly scanRange: number; readonly climbMinDepth: number; readonly alignLatchS: number; readonly climbClosingYps: number; readonly comboCommitYd: number; readonly climbBreakdownYd: number; readonly comboCommitSpeed: number; readonly pursueLeadS: number; readonly pursueMaxLeadS: number; readonly pursueAnticipateS: number; readonly pursueAttackYd: number; readonly pursueCutback: number; readonly kickClearance: number; readonly kickScan: number; readonly blockedYd: number; readonly downReach: number;
+  readonly scanRange: number; readonly climbMinDepth: number; readonly alignLatchS: number; readonly climbClosingYps: number; readonly comboCommitYd: number; readonly climbBreakdownYd: number; readonly comboCommitSpeed: number; readonly pursueLeadS: number; readonly pursueMaxLeadS: number; readonly pursueAnticipateS: number; readonly pursueAttackYd: number; readonly pursueCutback: number; readonly kickClearance: number; readonly kickScan: number; readonly leadScan: number; readonly blockedYd: number; readonly downReach: number;
   readonly vsPullerShoulder: number; readonly pullerLateral: number; readonly secureEffort: number; readonly meshApproachEffort: number; readonly sidelineRun: number; readonly sidelineRoom: number;
 }
 
@@ -125,7 +128,7 @@ export function constsOf(t: ParamTable): Consts {
     moveSpeed: n('read.moveSpeedYps'), deepDepth: n('safety.deepDepthYd'), pocketHalfWidth: n('pocket.halfWidthYd'), scrambleSpeed: n('qb.scrambleSpeedYps'), ballArea: n('ball.areaRadiusYd'), eyesConeCos: n('eyes.coneCos'),
     bunchWidth: n('bunch.widthYd'), backfieldDepth: n('backfield.depthYd'), trailOffset: n('trail.offsetYd'), offLeadS: n('trail.offLeadS'), offCushion: n('trail.offCushionYd'), deepZoneHalfWidth: n('deepZone.halfWidthYd'), shoulderOffset: n('shoulder.offsetYd'), containWidth: n('contain.widthYd'),
     rushTrackOffset: n('rush.trackOffsetYd'), spyDepth: n('spy.depthYd'), passSetDepth: n('passSet.depthYd'), passSetPocketDepth: n('passSet.pocketDepthYd'), passSetMirrorGap: n('passSet.mirrorGapYd'), passSetKickStep: n('passSet.kickStepYd'), comboHoldS: n('combo.holdS'), chipHoldS: n('chip.holdS'),
-    scanRange: n('scan.rangeYd'), climbMinDepth: n('climb.minDepthYd'), alignLatchS: n('align.latchS'), climbClosingYps: n('climb.closingYps'), comboCommitYd: n('combo.commitYd'), climbBreakdownYd: n('climb.breakdownYd'), comboCommitSpeed: n('combo.commitSpeedYps'), pursueLeadS: n('pursue.leadS'), pursueMaxLeadS: n('pursue.maxLeadS'), pursueAnticipateS: n('pursue.anticipateS'), pursueAttackYd: n('pursue.attackYd'), pursueCutback: n('pursue.cutbackYd'), kickClearance: n('kick.clearanceYd'), kickScan: n('pull.kickScanYd'), blockedYd: n('pull.blockedYd'), downReach: n('down.reachYd'),
+    scanRange: n('scan.rangeYd'), climbMinDepth: n('climb.minDepthYd'), alignLatchS: n('align.latchS'), climbClosingYps: n('climb.closingYps'), comboCommitYd: n('combo.commitYd'), climbBreakdownYd: n('climb.breakdownYd'), comboCommitSpeed: n('combo.commitSpeedYps'), pursueLeadS: n('pursue.leadS'), pursueMaxLeadS: n('pursue.maxLeadS'), pursueAnticipateS: n('pursue.anticipateS'), pursueAttackYd: n('pursue.attackYd'), pursueCutback: n('pursue.cutbackYd'), kickClearance: n('kick.clearanceYd'), kickScan: n('pull.kickScanYd'), leadScan: n('pull.leadScanYd'), blockedYd: n('pull.blockedYd'), downReach: n('down.reachYd'),
     vsPullerShoulder: n('fit.vsPullerShoulder'), pullerLateral: n('fit.pullerLateralYps'), secureEffort: n('secure.effort'), meshApproachEffort: n('mesh.approachEffort'), sidelineRun: n('sideline.runYd'), sidelineRoom: n('route.sidelineRoomYd'),
   };
 }
