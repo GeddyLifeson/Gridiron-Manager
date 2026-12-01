@@ -29,6 +29,8 @@ export class PlayerView implements PerceivedView {
   readonly bounds = { lo: 0, hi: 0 };
   /** The opponent he is locked up with in a block (the blocker's man, or the defender's blocker), or -1. */
   lockedSlot = -1;
+  /** His own top speed (J2.1.1), yd/s: a pursuer plans no faster than he can run. */
+  topSpeedYps = 0;
 
   constructor(selfSlot: Slot) {
     this.selfSlot = selfSlot;
@@ -46,6 +48,7 @@ export class PlayerView implements PerceivedView {
   landingPoint(): { readonly px: number; readonly py: number } | null { return this.landOn ? this.land : null; }
   sidelines(): { readonly lo: number; readonly hi: number } { return this.bounds; }
   lockedWith(): Slot | -1 { return this.lockedSlot; }
+  ownTopSpeedYps(): number { return this.topSpeedYps; }
   receiverNumber(slot: Slot): number { return slot >= 0 && slot < SLOT_COUNT ? this.receiverNumbers[slot]! : 0; }
 
   setSide(sign: number): void { this.read.side = SIDES[sign > 0 ? 1 : sign < 0 ? 2 : 0]!; }
