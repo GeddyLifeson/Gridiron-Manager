@@ -28,13 +28,19 @@ const ROWS: readonly ParamRow[] = [
   ['keyRead.pullStepYd', 1.5, 0.5, 3, 'yd', A, 'J3.2.2', 'a lineman this far down the line is pulling'],
   ['keyRead.backStepYd', 1.0, 0.3, 3, 'yd', A, 'J3.2.2', 'a back this far downhill before the mesh shows a run path'],
   ['keyRead.backfieldDepthYd', 2, 1, 5, 'yd', A, 'J3.2.2', 'an eligible man at least this deep at the snap is a back'],
-  ['keyRead.meshS', 1.0, 0.5, 2, 's', A, 'J3.2.2', 'a quarterback who still has the ball this long after the snap is dropping'],
+  // Part 33: 1.0 -> 1.26, the real mean handoff time after the snap (NFL public 2017 tracking game KC at NE, 44 back runs:
+  // 1.26 s; gun 1.04, under centre 1.34-1.40; 1 of 3). At 1.0 s defenders read pass before a play-action fake had reached
+  // the mesh, and play action gained less than a dropback (real 7.29 v 5.79 yd a dropback, nflverse 2022-24).
+  ['keyRead.meshS', 1.26, 0.5, 2, 's', A, 'J3.2.2', 'a quarterback who still has the ball this long after the snap is dropping'],
   // J6 engagements as bodies (Interact stage).
   ['interact.contactGapYd', 0.25, 0, 1, 'yd', A, 'J6.1.2', 'a block starts when the body circles are this close'],
   ['interact.coverContactGapYd', 0.75, 0, 1.5, 'yd', A, 'J6.1.2', 'on a kickoff, a block on a man covering the kick starts when the body circles are this close (arm\'s reach from the set-up zone)'],
   ['runLev.zPerSide', 0.5, 0, 1.5, 'z', A, 'J6.3.1', 'run block leverage at contact (who has the play-side shoulder): a blocker fully between his man and the runner\'s track gets this much z, one fully on the far side loses it (a down block has angle, a reach on a wide shade is hard)'],
-  ['runZone.wideZ', -1, -1, 1, 'z', A, 'J6.3.1', 'z added to a wide-zone blocker\'s run block (negative: the defender wins more, ends set the edge and tackles penetrate); zone only'],
-  ['runZone.insideZ', -0.6, -1, 1, 'z', A, 'J6.3.1', 'z added to an inside- or split-zone blocker\'s run block; zone only'],
+  // Part 33: retuned after the wide-zone back's press aim moved from the guard's leg to the drawn hole at the tight end's
+  // outside leg (the content's aim). 128 pro games: wide zone 2.3 -> ~4.4 ypc (PFF 2016 3.84, PFF 2020-22 3.78, Fantasy
+  // Points 2021-24 4.26; conflict, 1 of 3 each), inside zone ~4.3 (PFF 2020-22 3.90, PFF 2016 4.09; 2 of 3).
+  ['runZone.wideZ', -1.8, -3, 1, 'z', A, 'J6.3.1', 'z added to a wide-zone blocker\'s run block (negative: the defender wins more, ends set the edge and tackles penetrate); zone only'],
+  ['runZone.insideZ', -0.9, -3, 1, 'z', A, 'J6.3.1', 'z added to an inside- or split-zone blocker\'s run block; zone only'],
   ['runZone.lineScale', 0.4, 0, 1, 'share', A, 'J6.3.1', 'share of the zone z kept when the defender is still at the line (depth under runZone.lineYd); 1 = same as off the line'],
   ['runZone.lineYd', 1.6, 0, 5, 'yd', A, 'J6.3.1', 'depth past the line of scrimmage under which a blocked defender counts as a line defender for runZone.lineScale'],
   ['runLev.leadS', 0.5, 0, 1.5, 's', A, 'J6.3.1', 'the runner\'s track is where he will be this far ahead'],

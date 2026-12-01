@@ -636,7 +636,9 @@ function carrierOf(O: readonly Assignment[], dir: 'left' | 'right' | 'middle'): 
   if (slot < 0) return null;
   const gy = O[3]!.preSnap.align.py;
   const back = O[slot]!.behavior;
-  const hole = back.params['aim'] === 'drawnHole' ? pathCrossing(back.path, AIM_PX) : null;
+  // The wide zone's aiming point is the tight end's outside leg (F4), drawn as the back's path: pressing the guard's leg
+  // instead took him inside at the snap into the men the reach blocks had not reached (part 33: 2.3 ypc, 33% stuffed).
+  const hole = back.params['aim'] === 'drawnHole' || back.params['aim'] === 'outsideLegOfTightEnd' ? pathCrossing(back.path, AIM_PX) : null;
   const aimPy = dir === 'middle' ? 0 : hole ?? gy + (gy < 0 ? -GUARD_LEG_YD : GUARD_LEG_YD);
   return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId } };
 }
