@@ -720,7 +720,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
           if (e !== null && e.px * goalDir(w, c) < 0 && hyp(e.px - px(w, c), e.py - py(w, c)) < q['read.penetrationYd']) penetration = true;
         }
         if (penetration || w.tick >= pressUntil) doRead(w, c, view, penetration);
-        else { writeIntent(w, c, d.aimPx, d.aimPy); return; }
+        else { writeIntent(w, c, d.aimPx, d.aimPy); w.intents[c]!.effort *= q['read.pressEffort']; return; }
       }
       // The assignment's current target is his track (J8.2.1): when his rules wrote a fresh one this tick (the path's next
       // point, a cut toward the hole), the designed lane follows it rather than the point he stood at when he took the

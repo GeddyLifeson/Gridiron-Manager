@@ -65,6 +65,9 @@ function followPath(c: Ctx): boolean {
     c.pathIndex++;
   }
   c.intent.moveMode = 'sprint';
+  // F4 the mesh: the back runs his track to the quarterback under control (lang.mesh.approachEffort), and opens up once
+  // he has the ball. Flat out he took the handoff 0.4 s early and 1.6 yd shallow against real tracking.
+  if (c.behavior === 'ballCarrier' && c.view.believedCarrierSlot() !== c.slot) c.intent.effort = k.meshApproachEffort;
   if (c.pathIndex < n) {
     const w = path[c.pathIndex]!;
     aim(c, w.px, w.py);
