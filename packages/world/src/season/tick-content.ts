@@ -228,6 +228,28 @@ const LINEMEN: ReadonlySet<string> = new Set(['LT', 'LG', 'C', 'RG', 'RT']);
  * spot. Without keys the perception system gives him no primary key, so he reads no run-pass evidence and is
  * slow to the handoff: every defender also tracks the ball (provisional, J3.1.2 names no default).
  */
+/**
+ * A kick-out blocker's keys (F4 power and counter, part 43): he identifies his man before the snap, the end man on the
+ * line outside the last down block, and the next support player outside him (an outside linebacker, a force player or a
+ * rolled-down safety) for when the end is in the tight end's down block. Gumm (X&O Labs): "Kick out the play side end man
+ * on line of scrimmage (EMLOS) ... If the EMLOS crosses the offensive tackle's face, work up field and block the outside
+ * linebacker"; Bowen (Bleacher Report 2014): the fullback kicks out "the primary support". Without keys his attention set
+ * held only the nearest bodies (the line he runs behind) and he first saw the linebacker 6 yd away at 1.0 s.
+ * What he then knows of them still arrives through perception, late and with its error. Two keys: design value.
+ */
+function kickOutKeys(a: Assignment, D: readonly Assignment[]): { keys?: number[] } {
+  if (a.behavior.type !== 'pull' || a.behavior.params['type'] !== 'kick') return {};
+  const path = a.behavior.path, ep = a.behavior.params['edgePy'];
+  if (path.length === 0 || typeof ep !== 'number') return {};
+  const dir = Math.sign(path[path.length - 1]!.py - a.preSnap.align.py);
+  if (dir === 0) return {};
+  const out = D.map((d, i) => ({ i, px: d.preSnap.align.px, py: d.preSnap.align.py }))
+    .filter((d) => (d.py - ep) * dir > 0)
+    .sort((x, y) => (x.px * x.px + (x.py - ep) ** 2) - (y.px * y.px + (y.py - ep) ** 2) || x.i - y.i)
+    .slice(0, 2).map((d) => SLOTS_PER_TEAM + d.i);
+  return out.length === 0 ? {} : { keys: out };
+}
+
 function defenderKeys(a: Assignment, O: readonly Assignment[], qbSlot: number): number[] {
   const rec = O.map((x, i) => ({ i, py: x.preSnap.align.py, px: x.preSnap.align.px, eligible: !LINEMEN.has(x.role) && i !== qbSlot }));
   const receiver = (n: number, sign: number): number => {
@@ -880,7 +902,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       // (the quarterback plug does that), not before: looking back all route long costs them speed.
       const perception: PlaySetup['perception'] = Array.from({ length: SLOT_COUNT }, (_, w) => {
         if (s.unit !== 'offense') return {};
-        if (w < SLOTS_PER_TEAM) return {};
+        if (w < SLOTS_PER_TEAM) return kickOutKeys(O[w]!, D);
         const a = D[w - SLOTS_PER_TEAM]!;
         return { readsKeys: true, boxDefender: w < SLOTS_PER_TEAM + 7, keys: defenderKeys(a, O, qbSlot), ...(ZONE_EYES.has(a.behavior.type) ? { gaze: 'ball' as const } : a.behavior.type === 'manCover' ? { gaze: 'key' as const } : {}) };
       });

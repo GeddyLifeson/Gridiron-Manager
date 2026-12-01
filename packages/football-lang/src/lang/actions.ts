@@ -531,10 +531,10 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       return false;
     };
   },
-  pull: (a) => {
-    const type = str(a, 'type');
+  pull: (a, env) => {
+    const type = str(a, 'type'), m = env.alloc(1);
     return (c, first) => {
-      if (first) c.technique['runBlock'] = type === 'kick' ? 'kickOut' : 'lead';
+      if (first) { c.technique['runBlock'] = type === 'kick' ? 'kickOut' : 'lead'; c.mem[m] = -1; }
       const k = c.k;
       const near = nearestOf(c, c.oppStart, (e) => type === 'kick' || e.px > k.onLineDepth);
       // A kick-out puller runs his whole path to the end man before he picks him: the down linemen he passes
@@ -550,6 +550,16 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // the man nearest his path's end in the C gap, found them all blocked and stalled on an engaged man.
       if (type === 'kick' && n > 0 && c.pathIndex >= 1) {
         const end = c.path[n - 1]!, ep = c.a.behavior.params['edgePy'], edge = typeof ep === 'number' ? ep : end.py;
+        // Once he has his man he stays on him (F4: "if the end squeezes, log him and the puller goes around"): inside-out
+        // while the man is outside the last down block, on his outside shoulder (a log) once he has squeezed inside it.
+        // Before this he dropped a scraping outside linebacker the moment he crossed the edge and ran past him.
+        const heldBy = (e: PerceivedEntity): boolean => { let h = false; eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) h = true; }); return h; };
+        const mine = c.mem[m]! >= 0 ? c.view.entity(c.mem[m]!) : null;
+        if (mine !== null && !heldBy(mine)) {
+          const outside = (mine.py - edge) * along >= -k.headUp;
+          aim(c, mine.px, mine.py + (outside ? -along : along) * k.shoulderOffset); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, mine.px, mine.py);
+          return false;
+        }
         let tgt: typeof near = null, bd = Infinity;
         eachOf(c, c.oppStart, (e) => {
           if (e.px > k.kickScan || (e.py - edge) * along < -k.headUp) return;
@@ -561,25 +571,29 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
         });
         if (tgt !== null) {
           const t = tgt as NonNullable<typeof near>;
+          c.mem[m] = t.slot;
           aim(c, t.px, t.py - along * k.shoulderOffset); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, t.px, t.py);
           return false;
         }
-        // No one outside the last down block (the end is in the tight end's down block, the corner wide): he turns up
-        // through the hole and leads on the nearest free defender off the line (a scraping linebacker who has come down to
-        // 2 yd included), meeting him where he is going the way
-        // a climber does. Before this he ran his path to the tight end's spot and the linebacker scraped past inside him.
-        let lb: typeof near = null, bl = Infinity;
+        // No end man within reach (the end is in the tight end's down block or crossed the tackle's face): he keeps going
+        // outside off the down blocks and takes the next support player outside them, an outside linebacker, a force
+        // player or a rolled-down safety, inside-out (F4 part 43: "if the EMLOS crosses the tackle's face, work up field
+        // and block the outside linebacker"; the kick-out takes the primary support). The playside inside linebacker is
+        // the wrapping guard's man. Part 41 sent him inside onto that linebacker, which doubled the guard's man and left
+        // the force player free.
+        let sp: typeof near = null, bs = Infinity;
         eachOf(c, c.oppStart, (e) => {
-          if (e.px <= k.onLineDepth) return;
+          if (e.px > k.leadScan || (e.py - edge) * along < -k.headUp) return;
           let held = false;
           eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
           if (held) return;
-          const d = dist(e.px, e.py, c.self.px, c.self.py);
-          if (d <= k.leadScan && d < bl) { bl = d; lb = e; }
+          const d = dist(e.px, e.py, 0, edge);
+          if (d <= k.leadScan && d < bs) { bs = d; sp = e; }
         });
-        if (lb !== null) {
-          const e = lb as NonNullable<typeof near>, t = Math.min(bl / k.climbClosingYps, k.pursueMaxLeadS);
-          aim(c, e.px + e.velPx * t, e.py + e.velPy * t); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, e.px, e.py);
+        if (sp !== null) {
+          const e = sp as NonNullable<typeof near>, t = Math.min(dist(e.px, e.py, c.self.px, c.self.py) / k.climbClosingYps, k.pursueMaxLeadS);
+          c.mem[m] = e.slot;
+          aim(c, e.px + e.velPx * t, e.py + e.velPy * t - along * k.shoulderOffset); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, e.px, e.py);
           return false;
         }
       }
