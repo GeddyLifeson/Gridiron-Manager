@@ -240,7 +240,7 @@ export function createInteract(): Interact {
     // The players' own difference is scaled by the contest's rating response; help is a fact of numbers, not of skill, and is not.
     let dz = (pass ? lib.passRush.skillGain() : lib.runBlock.skillGain()) * (zEff(w, o, pass ? PASS_BLOCK_ATTRS : RUN_BLOCK_ATTRS) - zEff(w, d, pass ? PASS_RUSH_ATTRS : RUN_DEFENSE_ATTRS));
     if (!pass) dz += lib.runBlock.skillGain() * runLeverage(w, o, d, q);
-    if (!pass && zoneOf !== null) { const zk = zoneOf(o); if (zk !== 0) { const onLine = (pl.posX[d]! - w.frame.originX) * pl.attackDir[o]! < q['runZone.lineYd']!; dz += (zk === 1 ? q['runZone.wideZ']! : q['runZone.insideZ']!) * (onLine ? q['runZone.lineScale']! : 1); } }
+    if (!pass && zoneOf !== null) { const zk = duoOf !== null && duoOf(o) ? 3 : zoneOf(o); if (zk !== 0) { const onLine = (pl.posX[d]! - w.frame.originX) * pl.attackDir[o]! < q['runZone.lineYd']!; dz += (zk === 1 ? q['runZone.wideZ']! : zk === 3 ? q['runZone.duoZ']! : q['runZone.insideZ']!) * (onLine ? q['runZone.lineScale']! : 1); } }
     if (c.helperSlots.length > 0) dz += pass ? lib.passRush.helpZ('double', (w.tick - c.startedTick) * TICK_S) : lib.runBlock.comboZ();
     // Exactly one normal per open contest per tick, whatever happens next.
     const before = c.advantage, ep = paramsOf(i, c);
