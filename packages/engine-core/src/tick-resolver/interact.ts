@@ -112,6 +112,9 @@ export function createInteract(): Interact {
   let duoOf: ((slot: number) => boolean) | null = null, zoneOf: ((slot: number) => number) | null = null;
   // The designed run's hole across the field (play frame), or null: run-block leverage before the hand-off.
   let holeAt: number | null = null;
+  // J6.3.4: the front's movement this play, -1 or +1 across the field (play frame), or 0 for none; drawn at the snap.
+  let lineMove = 0;
+  const snapDepth = new Float64Array(SLOT_COUNT);
   // Per defender: 1 once an unblocked pressure was noted for him this play.
   const freeNoted = new Uint8Array(SLOT_COUNT);
   /** `beaten[blocker * SLOT_COUNT + coverMan]`: this blocker's hold-up of this cover man is over for the play. */
@@ -443,7 +446,7 @@ export function createInteract(): Interact {
     const late = bound && RUSHERS.has(pl.behavior[best]!) && !binding!.expected.includes(best);
     const index = w.contests.length;
     w.contests.push({
-      type, offenseSlot: b, defenseSlot: best, advantage: late ? contests!.passRush.startAdvantage('lateRecognition') : first && startAdvantage !== null ? startAdvantage(b, best) : 0, startedTick: w.tick, helperSlots: [],
+      type, offenseSlot: b, defenseSlot: best, advantage: late ? contests!.passRush.startAdvantage('lateRecognition') : (first && startAdvantage !== null ? startAdvantage(b, best) : 0) + (first && type === 'runBlock' ? movementA(best) : 0), startedTick: w.tick, helperSlots: [],
       stream: w.streams('contest', [sit.gameId, sit.playNumber, idB < idD ? idB : idD, idB < idD ? idD : idB, type]),
     });
     const py = (pl.posY[best]! - w.frame.originY) * w.frame.attackDir;
@@ -466,6 +469,17 @@ export function createInteract(): Interact {
     }
   };
 
+  /**
+   * J6.3.4 rules 2 and 3: a down lineman moving with the play's flow meets his blocker late and outside the aiming point
+   * (start A -0.4); one moving against it runs himself out of his gap (+0.3 for the blocker). The flow is the side of
+   * the designed hole; a hole straight at the ball has none.
+   */
+  const movementA = (d: number): number => {
+    if (lineMove === 0 || holeAt === null || holeAt === 0 || d < SLOTS_PER_TEAM) return 0;
+    if (snapDepth[d]! > contests!.runBlock.movementLineDepthYd()) return 0;
+    return contests!.runBlock.movementStart(lineMove * holeAt > 0 ? 'withFlow' : 'againstFlow');
+  };
+
   const stage: PlayStage = {
     name: 'interact',
     begin(w: TickWorld): void {
@@ -476,7 +490,16 @@ export function createInteract(): Interact {
     run(w: TickWorld): void {
       if (w.tick < 0 || w.deadAtTick !== null || contests === null) return;
       const q = p ?? (p = tickResolverParams(w.params));
-      if (w.tick === 0) for (let s = 0; s < SLOT_COUNT; s++) snapY[s] = w.players.posY[s]!;
+      if (w.tick === 0) {
+        for (let s = 0; s < SLOT_COUNT; s++) { snapY[s] = w.players.posY[s]!; snapDepth[s] = depthOf(w, s); }
+        // J6.3.4: its own keyed draws, taken on every designed run, so no other stream moves.
+        lineMove = 0;
+        if (holeAt !== null) {
+          const st = w.streams('contest', [w.situation.gameId, w.situation.playNumber, 'lineMovement']);
+          const u1 = st.uniform(), u2 = st.uniform();
+          if (u1 < contests.runBlock.movementShare()) lineMove = u2 < 0.5 ? -1 : 1;
+        }
+      }
       const n = w.contests.length;
       for (let i = 0; i < n; i++) if (open[i]) step(w, i, q);
       for (let b = 0; b < SLOT_COUNT; b++) tryOpen(w, b, q);
