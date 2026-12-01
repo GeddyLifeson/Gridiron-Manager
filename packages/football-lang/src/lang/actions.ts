@@ -6,6 +6,7 @@
 import { SLOTS_PER_TEAM, TICK_S, type PerceivedEntity } from '@gm/schema';
 import { aim, dist, eachOf, face, faceBall, nearestOf, seenCarrier, speed, type ActivePoint, type Ctx, type Sel } from './runtime.ts';
 import type { Args, CompileEnv } from './conditions.ts';
+const NO_MEET = -1e9;
 import { isBehavior } from './vocabulary.ts';
 
 /** Runs one tick of the action. `first` is true on the tick the rule fired. Returns true when the action is complete. */
@@ -327,10 +328,17 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       const k = c.k;
       let lead = 0;
       if (angle !== 'direct') {
-        const rx = e.px - c.self.px, ry = e.py - c.self.py, vs = Math.max(speed(c.self), speed(e), k.blockSpeed);
+        // He plans no faster than he can run (J2.1.1 top speed): a man slower than the carrier who planned at the
+        // carrier's pace took a meeting point he could never reach. With no meeting point at his own top speed he takes
+        // the deepest angle he plans for, to cut the man off downfield. An older view without his top speed plans as before.
+        const top = c.view.ownTopSpeedYps ? c.view.ownTopSpeedYps() : 0;
+        const rx = e.px - c.self.px, ry = e.py - c.self.py;
+        const vs0 = Math.max(speed(c.self), speed(e), k.blockSpeed), vs = top > 0 && top < vs0 ? top : vs0;
         const qa = e.velPx * e.velPx + e.velPy * e.velPy - vs * vs, qb = 2 * (rx * e.velPx + ry * e.velPy), qc = rx * rx + ry * ry;
         if (qa < -1e-9) { const disc = qb * qb - 4 * qa * qc; lead = disc >= 0 ? (-qb - Math.sqrt(disc)) / (2 * qa) : 0; }
-        else if (qb < -1e-9) lead = -qc / qb;
+        else if (qb < -1e-9) { lead = -qc / qb; if (qa > 1e-9) { const disc = qb * qb - 4 * qa * qc; lead = disc >= 0 ? (-qb - Math.sqrt(disc)) / (2 * qa) : NO_MEET; } }
+        else lead = vs < vs0 ? NO_MEET : 0;
+        if (lead === NO_MEET) lead = k.pursueMaxLeadS;
         lead = lead > 0 ? Math.min(lead, k.pursueMaxLeadS) : 0;
       }
       const px = e.px + e.velPx * lead;

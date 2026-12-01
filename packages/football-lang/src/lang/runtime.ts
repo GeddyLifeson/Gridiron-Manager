@@ -25,6 +25,8 @@ export interface PerceivedViewExt extends PerceivedView {
   sidelines?(): { readonly lo: number; readonly hi: number };
   /** The opponent he is locked up with in a block, or -1. */
   lockedWith?(): Slot | -1;
+  /** His own top speed (J2.1.1), yd/s. */
+  ownTopSpeedYps?(): number;
   /** A fact he has perceived by sight or signal: `fairCatchSignal`, `kickTouchedByReceivers`, `kickRolling`, `kickDeadByRule`. */
   fact?(name: string): boolean;
 }

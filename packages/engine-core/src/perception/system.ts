@@ -247,6 +247,7 @@ export function createPerception(options: PerceptionOptions = {}): Perception {
       v.carrier = carrier; v.heardCalls.length = 0; v.ballKindCode = BALL_STATES.indexOf(w.ball.kind);
       v.tSinceSnapS = roundSimS(w.tick * TICK_S);
       v.landOn = false; v.lockedSlot = -1;
+      v.topSpeedYps = info.movement.vMaxYps;
       { const south = (0 - w.frame.originY) * w.frame.attackDir, north = (w.geometry.widthYd - w.frame.originY) * w.frame.attackDir;
         v.bounds.lo = south < north ? south : north; v.bounds.hi = south < north ? north : south; }
       for (let e = 0; e < SLOT_COUNT; e++) {
