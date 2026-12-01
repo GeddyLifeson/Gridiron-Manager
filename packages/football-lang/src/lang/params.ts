@@ -99,7 +99,9 @@ export const PARAMS: ParamFile = {
     // Big Data Bowl public game KC at NE, 44 back runs): handoff 1.26 s after the snap, 4.4 yd deep, back at 4.4 yd/s;
     // the sim back sprinting took it at 0.87 s, 2.8 yd deep, 6.4 yd/s. Share of top speed is a calibration value
     // (1 of 3: one tracked game; NGS time to the line 2.69-2.80 s every season 2016-2026 is the outer check).
-    p('mesh.approachEffort', 0.7, 0.4, 1, 'ratio', 'F4'),
+    // Part 45: 0.7 -> 0.55 with carrier read.pressEffort 0.5. Time to the line from the snap 1.95 -> 2.19 s (real 2.69-2.80
+    // NGS 2016-26, 2.6 one tracking game; 2 of 3), handoff 0.95 -> 1.01 s (real 1.26, 1 of 3). Still short: see inside-runs.md.
+    p('mesh.approachEffort', 0.55, 0.4, 1, 'ratio', 'F4'),
     p('sideline.runYd', 30, 10, 60, 'yd', 'J4.1.3'),
     p('route.sidelineRoomYd', 2, 0.5, 5, 'yd', 'J4.1.3'),
   ],

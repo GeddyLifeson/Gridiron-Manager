@@ -39,8 +39,11 @@ const ROWS: readonly ParamRow[] = [
   // Part 33: retuned after the wide-zone back's press aim moved from the guard's leg to the drawn hole at the tight end's
   // outside leg (the content's aim). 128 pro games: wide zone 2.3 -> ~4.4 ypc (PFF 2016 3.84, PFF 2020-22 3.78, Fantasy
   // Points 2021-24 4.26; conflict, 1 of 3 each), inside zone ~4.3 (PFF 2020-22 3.90, PFF 2016 4.09; 2 of 3).
-  ['runZone.wideZ', -1.8, -3, 1, 'z', A, 'J6.3.1', 'z added to a wide-zone blocker\'s run block (negative: the defender wins more, ends set the edge and tackles penetrate); zone only'],
-  ['runZone.insideZ', -0.9, -3, 1, 'z', A, 'J6.3.1', 'z added to an inside- or split-zone blocker\'s run block; zone only'],
+  // Part 45: halved (-1.8 -> -0.9, -0.9 -> -0.45). Both were tuned against a back who reached the line ~0.7 s early and a
+  // blocked defender who could run his blocker into the backfield (contest runBlock.gLosing). With the back slowed and
+  // that fixed, the old values made wide zone 2.0 ypc with 48% stuffed. 96 pro games: wide zone 4.45, inside zone 4.35.
+  ['runZone.wideZ', -0.9, -3, 1, 'z', A, 'J6.3.1', 'z added to a wide-zone blocker\'s run block (negative: the defender wins more, ends set the edge and tackles penetrate); zone only'],
+  ['runZone.insideZ', -0.45, -3, 1, 'z', A, 'J6.3.1', 'z added to an inside- or split-zone blocker\'s run block; zone only'],
   ['runZone.lineScale', 0.4, 0, 1, 'share', A, 'J6.3.1', 'share of the zone z kept when the defender is still at the line (depth under runZone.lineYd); 1 = same as off the line'],
   ['runZone.lineYd', 1.6, 0, 5, 'yd', A, 'J6.3.1', 'depth past the line of scrimmage under which a blocked defender counts as a line defender for runZone.lineScale'],
   ['runLev.leadS', 0.5, 0, 1.5, 's', A, 'J6.3.1', 'the runner\'s track is where he will be this far ahead'],
