@@ -289,6 +289,44 @@ function defenderKeys(a: Assignment, O: readonly Assignment[], qbSlot: number): 
   return out;
 }
 
+/**
+ * F8.2.1 rule 3 and F8.2.2 (Under: Sam on the line over the tight end, Verified, run-schemes-and-fronts.md RS-I, RS-AJ,
+ * RS-AK): the front's tight-end adjustment. The calls are drawn against gun doubles with the tight end flexed out as
+ * #2, so the front had nobody on the line outside an attached tight end: the end stood in his 5 technique inside him,
+ * the Sam at 4.5 yd, and on 96% of crack tosses nobody was on the line outside the Y (part 9 probe), so the toss was
+ * blocked clean every time (stuffs 1-4% against a real ~22%, 2 of 3). When the offense shows a tight end attached
+ * (an eligible on the line within one split outside his tackle) and no defender is on the line outside him, the Sam
+ * walks up on the line in a 9 technique, the tight end's outside shoulder (F8.1.1, Verified; the Sam's shade "directly
+ * over or shaded slightly outside" (RS-AK) and "at the LOS on the outside shoulder of the TE" (RS-AJ, Johnson 4-3):
+ * 2 of 3). He is marked `edge`: the force player to his side (football-lang force()). Only a Sam in the box
+ * on the tight end's side walks up; a nickel or dime call has no Sam and keeps its picture (no source read for the
+ * nickel's answer). His assignment, keys and rules stay those of the call. Shade 0.5 yd (F8.1.1 rule 2, Assumption).
+ */
+const TE_ATTACH_YD = 2, NINE_SHADE_YD = 0.5, WALKED_UP_PX = 1, ON_LINE_PX = 1.5;
+function setToTightEnd(D: readonly Assignment[], O: readonly Assignment[], qbSlot: number): Assignment[] {
+  const out = [...D];
+  const tackle = (role: string): number | null => { const t = O.find((x) => x.role === role); return t === undefined ? null : t.preSnap.align.py; };
+  for (const tPy of [tackle('LT'), tackle('RT')]) {
+    if (tPy === null || tPy === 0) continue;
+    const s = Math.sign(tPy);
+    let te: number | null = null;
+    O.forEach((x, i) => {
+      if (LINEMEN.has(x.role) || i === qbSlot || !x.preSnap.onLine) return;
+      const d = (x.preSnap.align.py - tPy) * s;
+      if (d > 0 && d <= TE_ATTACH_YD && (te === null || d < (te - tPy) * s)) te = x.preSnap.align.py;
+    });
+    if (te === null) continue;
+    const tePy: number = te;
+    if (out.some((a) => a.preSnap.align.px <= ON_LINE_PX && (a.preSnap.align.py - tePy) * s > 0)) continue;
+    const k = out.findIndex((a) => a.role === 'SAM');
+    if (k < 0) continue;
+    const sam = out[k]!;
+    if (Math.sign(sam.preSnap.align.py) !== s || sam.preSnap.align.px > BOX_DEPTH_YD || Math.abs(sam.preSnap.align.py) > BOX_HALF_WIDTH_YD) continue;
+    out[k] = { ...sam, behavior: { ...sam.behavior, params: { ...sam.behavior.params, edge: true } }, preSnap: { ...sam.preSnap, align: { ...sam.preSnap.align, px: WALKED_UP_PX, py: tePy + s * NINE_SHADE_YD }, onLine: true } };
+  }
+  return out;
+}
+
 interface OffensePlay { readonly def: starter.PlayDef; readonly O: Assignment[]; readonly protection: presnapModule.ProtectionCall | null }
 
 const PLAY_FOR_KIND: Readonly<Record<string, string>> = {
@@ -880,7 +918,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
           // The other side read the down as a kick (the chart predicts the kick from its side) and sent its
           // return or block unit out against an offensive play: those eleven play the snap as they stand.
           D = o.returnKind === 'punt_return' || o.returnKind === 'punt_block' ? returnUnitsOf('punt', input) : returnUnitsOf('field_goal', input);
-        } else D = defenseOf(o.coverageFamily, o.callContentId, left);
+        } else D = setToTightEnd(defenseOf(o.coverageFamily, o.callContentId, left), O, O.findIndex((x) => x.behavior.type === 'quarterback'));
         if (o.unit === 'defense' && MAN_FAMILIES.has(o.coverageFamily)) {
           coverage = 'man';
           D.forEach((a, i) => {

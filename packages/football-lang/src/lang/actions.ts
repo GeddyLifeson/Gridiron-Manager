@@ -129,10 +129,17 @@ function holdUp(c: Ctx, e: PerceivedEntity | null): boolean {
  */
 function force(c: Ctx, e: PerceivedEntity): boolean {
   const k = c.k, s = sgn(c.startPy);
-  if (Math.abs(c.startPy) <= k.boxHalfWidth || e.px >= 0 || s * e.py <= 0 || (s * e.py <= k.boxHalfWidth && s * e.velPy < k.forceLateralYps)) return false;
+  // The end man on the line walked up outside a tight end (the front's tight-end adjustment, `edge`) is the force
+  // player to his side though he stands inside the box: nobody else is on the line outside the down block.
+  // He keeps outside leverage from the snap (never steps inside his own spot) and attacks at the runner's depth, no
+  // deeper than 3 yd (design value): read on the run like any filler, he first stepped inside toward the mesh and then
+  // turned back out, and reached the toss 5 yd inside the back at the line (perimeter runs part 10).
+  const edge = c.a.behavior.params['edge'] === true;
+  if (edge) { if (e.px >= 0 || s * e.py <= 0) return false; }
+  else if (Math.abs(c.startPy) <= k.boxHalfWidth || e.px >= 0 || s * e.py <= 0 || (s * e.py <= k.boxHalfWidth && s * e.velPy < k.forceLateralYps)) return false;
   // He aims outside where the runner will be, by the contain width, and never inside the runner himself.
   const ahead = s * (e.py + e.velPy * k.pursueLeadS);
-  aim(c, k.forceDepthYd, s * (Math.max(ahead, s * e.py) + k.containWidth)); c.intent.arrival = 'breakdown'; c.intent.moveMode = 'sprint'; face(c, e.px, e.py);
+  aim(c, edge ? Math.min(k.forceDepthYd, Math.max(e.px, -3)) : k.forceDepthYd, s * Math.max(Math.max(ahead, s * e.py) + k.containWidth, edge ? s * c.startPy : -Infinity)); c.intent.arrival = 'breakdown'; c.intent.moveMode = 'sprint'; face(c, e.px, e.py);
   return true;
 }
 
