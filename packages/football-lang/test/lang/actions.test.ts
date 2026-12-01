@@ -172,6 +172,24 @@ describe('actions: movement', () => {
     expect(target(runAction(act('fit', { gap: 'A' }), world({ self: [4, 1], seen: line }), D, at(4)))[0]).toBe(0);
   });
 
+  it('fit: spills or boxes a puller coming at him from inside (F8.6.1), and plays a base block as his gap', () => {
+    // An end lined up on the left; a guard pulling across the backfield toward him, and a tackle stepping at him.
+    const puller = { 3: [-1.5, 1, 0.5, 5] as [number, number, number, number] };
+    const base = { 4: [0, 3, 1, 0.3] as [number, number, number, number] };
+    const fit = (vsPuller: string | undefined, seen: Record<number, [number, number, number, number]>) =>
+      runAction(act('fit', { gap: 'C', side: 'mine', shoulder: 'inside', ...(vsPuller === undefined ? {} : { vsPuller }) }), world({ self: [1, 4], seen }), D);
+    // Spill: the blocker's inside half, outside arm free; box: his outside half. The default is the defense's setting.
+    expect(target(fit('spill', puller))).toEqual([-1.5, 1 - K.shoulderOffset]);
+    expect(fit('spill', puller).technique['blockDefeat']).toBe('spill');
+    expect(target(fit('box', puller))).toEqual([-1.5, 1 + K.shoulderOffset]);
+    expect(fit('box', puller).technique['blockDefeat']).toBe('box');
+    expect(target(fit(undefined, puller))).toEqual([-1.5, 1 + K.vsPullerShoulder * K.shoulderOffset]);
+    // Set to neither, or facing a base block from in front, he plays his gap as before.
+    expect(target(fit('none', puller))[0]).toBe(-K.fitPenetrate);
+    expect(target(fit('spill', base))[0]).toBe(-K.fitPenetrate);
+    expect(fit('spill', base).technique['blockDefeat']).toBeUndefined();
+  });
+
   it('fill: comes downhill toward the ball on a run read, then plays the runner at the line', () => {
     const at = { preSnap: { align: { px: 4.5, py: 3, rule: null }, onLine: false, stance: 'two' as const, motion: [] } };
     // The runner is still deep in the backfield: he goes to the line, toward the ball but no more than fill.lateralYd.

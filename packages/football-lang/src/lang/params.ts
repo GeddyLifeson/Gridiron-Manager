@@ -84,6 +84,13 @@ export const PARAMS: ParamFile = {
     p('pull.kickScanYd', 5, 3, 7, 'yd', 'F4'),
     p('pull.blockedYd', 1.0, 0.5, 2, 'yd', 'F4'),
     p('down.reachYd', 2.0, 1, 3, 'yd', 'F4'),
+    // Part 37 (2026-12-01): spill and box against a pulling or lead blocker (F8.6.1, Verified). -1 spills (attacks the
+    // blocker's inside half, outside arm free, the ball bounces outside), +1 boxes (keeps the outside arm free, turns the
+    // ball inside), 0 plays him as any block. The default stands in for the call's setting when the call states none:
+    // spill, as the designer's puller answer for the play-side end (one puller strong side, both sides on two).
+    p('fit.vsPullerShoulder', -1, -1, 1, 'side', 'F8.6.1'),
+    // A blocker counts as a puller when he comes at the man from inside, in the backfield, this fast across the field.
+    p('fit.pullerLateralYps', 2.5, 1, 5, 'yd_per_s', 'F8.6.1'),
     p('secure.effort', 0.85, 0.5, 1, 'ratio', 'J4.1.3'),
     // Part 32 (2026-12-01): a back on his track to the mesh runs under control, not flat out. Real 2017 tracking (NFL
     // Big Data Bowl public game KC at NE, 44 back runs): handoff 1.26 s after the snap, 4.4 yd deep, back at 4.4 yd/s;
@@ -105,7 +112,7 @@ export interface Consts {
   readonly bunchWidth: number; readonly backfieldDepth: number; readonly trailOffset: number; readonly offLeadS: number; readonly offCushion: number; readonly deepZoneHalfWidth: number; readonly shoulderOffset: number; readonly containWidth: number;
   readonly rushTrackOffset: number; readonly spyDepth: number; readonly passSetDepth: number; readonly passSetPocketDepth: number; readonly passSetMirrorGap: number; readonly passSetKickStep: number; readonly comboHoldS: number; readonly chipHoldS: number;
   readonly scanRange: number; readonly climbMinDepth: number; readonly alignLatchS: number; readonly climbClosingYps: number; readonly comboCommitYd: number; readonly climbBreakdownYd: number; readonly comboCommitSpeed: number; readonly pursueLeadS: number; readonly pursueMaxLeadS: number; readonly pursueAnticipateS: number; readonly pursueAttackYd: number; readonly pursueCutback: number; readonly kickClearance: number; readonly kickScan: number; readonly blockedYd: number; readonly downReach: number;
-  readonly secureEffort: number; readonly meshApproachEffort: number; readonly sidelineRun: number; readonly sidelineRoom: number;
+  readonly vsPullerShoulder: number; readonly pullerLateral: number; readonly secureEffort: number; readonly meshApproachEffort: number; readonly sidelineRun: number; readonly sidelineRoom: number;
 }
 
 export function constsOf(t: ParamTable): Consts {
@@ -119,6 +126,6 @@ export function constsOf(t: ParamTable): Consts {
     bunchWidth: n('bunch.widthYd'), backfieldDepth: n('backfield.depthYd'), trailOffset: n('trail.offsetYd'), offLeadS: n('trail.offLeadS'), offCushion: n('trail.offCushionYd'), deepZoneHalfWidth: n('deepZone.halfWidthYd'), shoulderOffset: n('shoulder.offsetYd'), containWidth: n('contain.widthYd'),
     rushTrackOffset: n('rush.trackOffsetYd'), spyDepth: n('spy.depthYd'), passSetDepth: n('passSet.depthYd'), passSetPocketDepth: n('passSet.pocketDepthYd'), passSetMirrorGap: n('passSet.mirrorGapYd'), passSetKickStep: n('passSet.kickStepYd'), comboHoldS: n('combo.holdS'), chipHoldS: n('chip.holdS'),
     scanRange: n('scan.rangeYd'), climbMinDepth: n('climb.minDepthYd'), alignLatchS: n('align.latchS'), climbClosingYps: n('climb.closingYps'), comboCommitYd: n('combo.commitYd'), climbBreakdownYd: n('climb.breakdownYd'), comboCommitSpeed: n('combo.commitSpeedYps'), pursueLeadS: n('pursue.leadS'), pursueMaxLeadS: n('pursue.maxLeadS'), pursueAnticipateS: n('pursue.anticipateS'), pursueAttackYd: n('pursue.attackYd'), pursueCutback: n('pursue.cutbackYd'), kickClearance: n('kick.clearanceYd'), kickScan: n('pull.kickScanYd'), blockedYd: n('pull.blockedYd'), downReach: n('down.reachYd'),
-    secureEffort: n('secure.effort'), meshApproachEffort: n('mesh.approachEffort'), sidelineRun: n('sideline.runYd'), sidelineRoom: n('route.sidelineRoomYd'),
+    vsPullerShoulder: n('fit.vsPullerShoulder'), pullerLateral: n('fit.pullerLateralYps'), secureEffort: n('secure.effort'), meshApproachEffort: n('mesh.approachEffort'), sidelineRun: n('sideline.runYd'), sidelineRoom: n('route.sidelineRoomYd'),
   };
 }
