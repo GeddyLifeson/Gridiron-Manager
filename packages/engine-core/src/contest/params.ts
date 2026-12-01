@@ -124,7 +124,12 @@ export const PARAMS: ParamFile = {
       // J6.3.1 says one-gap technique has higher sigma and two-gap lower, without sizes.
       // Part 13: 1.15 -> 1.5 (one-gap sigma 0.60) with carrier shed.beta0 -0.5, once runBlock.sigma went back to 0.40. Every
       // front the game draws plays one-gap. Pro 64 games: 4.57 ypc, stuff 19% (whole yards), 10+ 9.2%, 20+ 2.4%.
-      ['runBlock.sigmaOneGapMult', 1.5, 1.0, 1.5, 'ratio', 'a'],
+      // Part 48 (2026-12-01): 1.5 -> 1.3. Linemen who had cleanly beaten a run block made 41% of the first hits behind
+      // the line; 75% of those wins came from the walk at an even start (median 1.3 s after contact), not from slants
+      // (movement.*). Parts 44-46 had since fixed the back's timing and the engaged defender's press, which 1.5 was
+      // covering for. Pro 96 games x2 and college 48: stuff 25 -> 20%, 26 -> 20%, 24 -> 19% (real 17-20%, nflverse);
+      // ypc 3.96 -> 4.20; yards before contact 1.04 -> 1.33 (PFF ~1.7, 1 of 3). Calibration value.
+      ['runBlock.sigmaOneGapMult', 1.3, 1.0, 1.5, 'ratio', 'a'],
       ['runBlock.sigmaTwoGapMult', 0.85, 0.5, 1.0, 'ratio', 'a'],
       ['runBlock.twoGapShedDelayS', 0.2, 0, 0.5, 's', 'a'],
       // J6.1.2: g falls from 1 at A = -1 to a floor at A = +1, "shape per contest". J6.3.1 gives no shape.
