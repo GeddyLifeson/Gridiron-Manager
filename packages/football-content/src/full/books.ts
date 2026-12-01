@@ -62,6 +62,7 @@ const WEIGHTS: Basis = { claim: 'Weights inside a menu follow the play intent (b
 const PRO_ZONE: Basis = { claim: 'Pro book: wide zone is a base run with boot, keeper and play action off the same first steps', status: 'Verified', sources: ['ringer-shanahan', 'sumer-shanahan', 'yahoo-outsidezone'] };
 const PRO_GAP: Basis = { claim: 'Pro book: power, counter and wham as complements to the zone runs', status: '1 of 3', sources: ['sumer-shanahan'] };
 const COLLEGE_AIR_RAID: Basis = { claim: 'College book: the Air Raid core concepts (mesh, shallow cross, Y-cross, four verticals, stick, screens) are in the pass menus', status: 'Verified', sources: ['qfb-airraid', 'ringer-airraid', 'rivals-airraid'] };
+const TOSS_SHARE: Basis = { claim: 'Toss weight sets pitched runs to about 8% of called runs: PFF charting has a pitch on 7.8% of 6,040 NFL designed runs (Big Data Bowl 2025 release, 2022 weeks 1-9; ypc 4.97, 77% scored as end runs, 17% out of bounds). College uses the NFL share until a college source is found', status: '1 of 3', sources: [] };
 const LEVEL_SHARES: Basis = { claim: 'Which families each level leans on (pro zone and play action, college spread, zone read and RPO) and how heavily: family shares by level are not researched', status: 'Assumption', sources: [] };
 
 // Pressure entries shared by both books. Their weights are set so the game's rusher mix on pass plays lands on the
@@ -76,7 +77,7 @@ export const PRO_BOOK: StarterBook = {
   name: 'Pro starter book',
   offense: {
     run: [p('run_inside_zone_right'), p('run_wide_zone_right'), p('run_duo_right'), p('run_power_right'), p('run_counter_right'), p('run_split_zone_right'),
-      p('run_pin_pull_right'), p('run_wham_right'), p('run_dart_right'), p('run_iso_right', 'shortYardage', 3), p('run_goal_line_power', 'goalLine', 3)],
+      p('run_pin_pull_right'), p('run_wham_right'), p('run_dart_right'), p('run_crack_toss_right', undefined, 2), p('run_iso_right', 'shortYardage', 3), p('run_goal_line_power', 'goalLine', 3)],
     quick_pass: [p('quick_stick'), p('pass_slant_flat'), p('pass_snag'), p('pass_smash'), p('pass_mesh'), p('quick_spacing', undefined, 2), p('quick_bunch_trail'), p('quick_empty_stick')],
     dropback_pass: [p('dropback_four_verticals', undefined, 2), p('pass_curl_flat'), p('pass_shallow_cross'), p('pass_y_cross', undefined, 2), p('pass_levels'), p('pass_sail'), p('pass_dagger'), p('pass_yankee'), p('pass_post_wheel'), p('pass_mills')],
     play_action: [p('play_action_deep_cross', undefined, 3), p('pa_pop_pass'), p('movement_boot_flood'), p('movement_naked_boot'), p('movement_leak')],
@@ -95,7 +96,7 @@ export const PRO_BOOK: StarterBook = {
     two_man: [d('def_two_man_under')],
     cover0: [d('def_cover0_six_man'), d('def_short_yardage_bear', 3, 'shortYardage'), d('def_goal_line_65', 3, 'goalLine')],
   },
-  basis: [WEIGHTS, PRO_ZONE, PRO_GAP, LEVEL_SHARES],
+  basis: [WEIGHTS, PRO_ZONE, PRO_GAP, TOSS_SHARE, LEVEL_SHARES],
 };
 
 /** College starter book: gun-first spread with zone read, RPO and the Air Raid core in the pass game. */
@@ -104,7 +105,7 @@ export const COLLEGE_BOOK: StarterBook = {
   name: 'College starter book',
   offense: {
     run: [p('run_inside_zone_right'), p('run_split_zone_right', undefined, 3), p('run_power_right'), p('run_counter_right'), p('run_duo_right', undefined, 2),
-      p('run_wide_zone_right', undefined, 2), p('run_buck_sweep_right', undefined, 1), p('run_trap_right', undefined, 1), p('run_iso_right', 'shortYardage', 3), p('run_goal_line_power', 'goalLine', 3)],
+      p('run_wide_zone_right', undefined, 2), p('run_buck_sweep_right', undefined, 1), p('run_crack_toss_right', undefined, 1.5), p('run_trap_right', undefined, 1), p('run_iso_right', 'shortYardage', 3), p('run_goal_line_power', 'goalLine', 3)],
     quick_pass: [p('quick_stick'), p('pass_mesh'), p('pass_snag'), p('quick_spacing'), p('pass_slant_flat'), p('pass_smash'), p('quick_bunch_trail'), p('quick_empty_stick')],
     dropback_pass: [p('dropback_four_verticals', undefined, 3), p('pass_shallow_cross'), p('pass_y_cross', undefined, 3), p('pass_curl_flat'), p('pass_levels', undefined, 1), p('pass_sail'), p('pass_dagger'), p('pass_post_wheel'), p('pass_mills')],
     play_action: [p('play_action_deep_cross', undefined, 3), p('pa_pop_pass'), p('movement_boot_flood'), p('movement_naked_boot')],
@@ -123,7 +124,7 @@ export const COLLEGE_BOOK: StarterBook = {
     two_man: [d('def_two_man_under')],
     cover0: [d('def_cover0_six_man'), d('def_short_yardage_bear', 3, 'shortYardage'), d('def_goal_line_65', 3, 'goalLine')],
   },
-  basis: [WEIGHTS, COLLEGE_AIR_RAID, LEVEL_SHARES],
+  basis: [WEIGHTS, COLLEGE_AIR_RAID, TOSS_SHARE, LEVEL_SHARES],
 };
 
 export const STARTER_BOOKS: readonly StarterBook[] = [PRO_BOOK, COLLEGE_BOOK];

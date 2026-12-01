@@ -333,6 +333,7 @@ const ROWS = [
   ['mesh.lateS', 0.15, 0, 0.4, 's', 'assumption', 'J7.7.1', 'J6.7 fumbled exchange rate'],
   // A designed handoff the back never arrives for: after this long with the ball he keeps it and runs.
   ['handoff.giveUpS', 1.5, 0.8, 3, 's', 'assumption', 'J7.7.1', 'J6.7 fumbled exchange rate'],
+  ['handoff.tossAfterS', 0.35, 0.2, 0.6, 's', 'assumption', 'F4.6.1', 'toss: pitch after the reverse pivot, as the back reaches the play-side guard (Forbes 2023)'],
   // J7.7.1 edge case: the ball on the ground at the exchange. No measured rate in project research.
   ['mesh.fumbleBeta0', -6.0, -9, -3, 'logit', 'assumption', 'J7.7.1', 'J6.7 fumbled exchange rate'],
   ['mesh.fumblePerZ', 0.5, 0, 1.5, 'logit/z', 'assumption', 'J7.7.1', 'J6.7 fumbled exchange rate'],

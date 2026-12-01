@@ -599,6 +599,10 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
   switch (action) {
     case 'kneel': return { ...base, kind: 'kneel', reads: [], eligible: [], pocket };
     case 'spike': return { ...base, kind: 'spike', reads: [], eligible: [], pocket };
+    case 'toss': {
+      // F4.6.1 toss: reverse pivot and pitch to the back moving wide (QB params `action: 'toss'`).
+      return { ...base, kind: 'handoff', reads: [], eligible, handoff: { backSlot, meet: null, toss: true }, pocket };
+    }
     case 'handoff': case 'rpo': case 'fakeDrop': {
       // F4 the mesh point: the first spot on the back's drawn path behind the line that the quarterback can get to
       // before the back does. The first drawn point alone was wrong for deep backs: on power and pin and pull it

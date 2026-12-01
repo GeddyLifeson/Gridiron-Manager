@@ -1027,6 +1027,17 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
   function handoffStep(w: TickWorld, v: PerceivedView, t: number): void {
     const p = P!, bp = BP!, play = cur!, h = play.handoff!, s = play.qbSlot, pl = w.players;
     lookAtSlot(w, h.backSlot);
+    if (h.toss === true) {
+      // F4.6.1 toss: a reverse pivot and a pitch to the back moving wide; no meeting point and no hand-to-hand exchange.
+      stay(w, v);
+      if (t - gotBallT < p['handoff.tossAfterS']) return;
+      handoff = { tick: w.tick, given: true, fumbled: false };
+      detail(w, 'qb.handoff.toss');
+      note(w, 'toss', h.backSlot);
+      launchPitch(w, v, t, h.backSlot, true);
+      phase = OVER;
+      return;
+    }
     if (h.meet !== null) move(w, h.meet.px, h.meet.py, 'run', 1, 'arrive'); else stay(w, v);
     const early = h.notBeforeS !== undefined && t < h.notBeforeS;
     if (early || handGap(w, s, h.backSlot) > bp['exchange.handoffRangeYd']!) {
@@ -1054,6 +1065,27 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     phase = OVER;
   }
 
+  /** A pitch (backward toss) from the quarterback to `toSlot`; `lead` aims where the man will be when it arrives. */
+  function launchPitch(w: TickWorld, v: PerceivedView, t: number, toSlot: number, lead: boolean): void {
+    const p = P!, bp = BP!, s = cur!.qbSlot;
+    const pl = w.players, fx = pl.posX[s]!, fy = pl.posY[s]!, speed = p['mesh.pitchSpeedYps'];
+    let tx = pl.posX[toSlot]!, ty = pl.posY[toSlot]!, d = hyp(tx - fx, ty - fy), time = d > 0 ? d / speed : TICK_S;
+    // F4.6.1 toss: the ball is pitched ahead of a back already running wide, to where he will be when it arrives.
+    if (lead) for (let k = 0; k < 2; k++) { tx = pl.posX[toSlot]! + pl.velX[toSlot]! * time; ty = pl.posY[toSlot]! + pl.velY[toSlot]! * time; d = hyp(tx - fx, ty - fy); time = d > 0 ? d / speed : TICK_S; }
+    const h = bp['snap.handHeightYd']!;
+    const forward = (tx - fx) * w.frame.attackDir > 0;
+    launchPass(w, s, { x: fx, y: fy, h, vx: d > 0 ? ((tx - fx) / d) * speed : 0, vy: d > 0 ? ((ty - fy) / d) * speed : 0, vh: (GRAVITY_YPS2 * time) / 2 }, forward, bp);
+    w.emit({
+      type: 'pass_release', t: roundSimS(t), marginYd: null, marginS: null, visibility: 'open', passerId: w.slots[s]!.playerId, targetId: w.slots[toSlot]!.playerId, forward,
+      releaseSpot: { x: roundYd(fx), y: roundYd(fy) }, aimSpot: { x: roundYd(tx), y: roundYd(ty) }, landingSpot: { x: roundYd(tx), y: roundYd(ty) },
+      airYd: roundYd((tx - w.frame.originX) * w.frame.attackDir), throwaway: false, spike: false, underPressure: underPressureNow, passerOutsidePocket: everOutside, ballBeyondLine: v.self.px > 0,
+    });
+    throwRecord = {
+      tick: w.tick, timeS: t, targetSlot: toSlot, kind: 'pitch', forward, aimX: tx, aimY: ty, landingX: tx, landingY: ty, missYd: 0, heightErrorYd: 0, errorSdYd: 0,
+      trajectory: 'firm', flightS: time, inRange: true, platform: { ...platformNow(false, false) }, readIndex: -1, hot: false, pHat: 0, iHat: 0, value: 0, threshold: 0, battedBySlot: -1,
+    };
+  }
+
   /** Option pitch after a keep: the pitch key commits to him and the ball goes to the pitch man, backward. */
   function pitchStep(w: TickWorld, v: PerceivedView, t: number): void {
     const p = P!, bp = BP!, play = cur!, pitch = play.mesh?.pitch, s = play.qbSlot;
@@ -1066,20 +1098,7 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     pitchDone = true;
     // A misread here keeps the ball: the draw only matters when the key is slow-playing him.
     if (closing < p['mesh.ambiguousYps'] && uBegin[U_PITCH]! >= meshReadChance(zMeshRead, issToZ(w.slots[pitch.keySlot]!.player.attributes['assignment_discipline']!), p, w.math)) return;
-    const pl = w.players, fx = pl.posX[s]!, fy = pl.posY[s]!, tx = pl.posX[pitch.toSlot]!, ty = pl.posY[pitch.toSlot]!;
-    const d = hyp(tx - fx, ty - fy), speed = p['mesh.pitchSpeedYps'], time = d > 0 ? d / speed : TICK_S;
-    const h = bp['snap.handHeightYd']!;
-    const forward = (tx - fx) * w.frame.attackDir > 0;
-    launchPass(w, s, { x: fx, y: fy, h, vx: d > 0 ? ((tx - fx) / d) * speed : 0, vy: d > 0 ? ((ty - fy) / d) * speed : 0, vh: (GRAVITY_YPS2 * time) / 2 }, forward, bp);
-    w.emit({
-      type: 'pass_release', t: roundSimS(t), marginYd: null, marginS: null, visibility: 'open', passerId: w.slots[s]!.playerId, targetId: w.slots[pitch.toSlot]!.playerId, forward,
-      releaseSpot: { x: roundYd(fx), y: roundYd(fy) }, aimSpot: { x: roundYd(tx), y: roundYd(ty) }, landingSpot: { x: roundYd(tx), y: roundYd(ty) },
-      airYd: roundYd((tx - w.frame.originX) * w.frame.attackDir), throwaway: false, spike: false, underPressure: underPressureNow, passerOutsidePocket: everOutside, ballBeyondLine: v.self.px > 0,
-    });
-    throwRecord = {
-      tick: w.tick, timeS: t, targetSlot: pitch.toSlot, kind: 'pitch', forward, aimX: tx, aimY: ty, landingX: tx, landingY: ty, missYd: 0, heightErrorYd: 0, errorSdYd: 0,
-      trajectory: 'firm', flightS: time, inRange: true, platform: { ...platformNow(false, false) }, readIndex: -1, hot: false, pHat: 0, iHat: 0, value: 0, threshold: 0, battedBySlot: -1,
-    };
+    launchPitch(w, v, t, pitch.toSlot, false);
     phase = OVER;
   }
 
