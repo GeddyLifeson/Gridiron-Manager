@@ -93,6 +93,8 @@ export interface Handoff {
   readonly meet: PlayPoint | null;
   /** F4 the draw: he shows pass and does not give the ball before this many seconds after the snap. Absent: no wait. */
   readonly notBeforeS?: number;
+  /** F4.6.1 toss: he pitches the ball to the back moving wide instead of handing it to him. */
+  readonly toss?: boolean;
 }
 
 export const QB_PLAY_KINDS = ['pass', 'hailMary', 'mesh', 'handoff', 'spike', 'kneel', 'sneak'] as const;

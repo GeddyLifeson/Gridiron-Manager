@@ -237,4 +237,41 @@ function dart(): PlayDef {
   };
 }
 
-export const FULL_RUNS: readonly PlayDef[] = [wideZone(), splitZone(), duo(), power(), counter(), iso(), buckSweep(), dart()];
+// ---- Crack toss (F4.6.1) ------------------------------------------------------------------------
+function crackToss(): PlayDef {
+  const F = 'uc_singleback_11';
+  const c = 'crackTossRight';
+  const line = (role: 'LT' | 'LG' | 'C' | 'RG'): Slot => slot(F, role, {
+    behavior: 'runBlock', params: { scheme: 'wideZone', side: 'right' }, concept: c, load: 1, technique: { runBlock: 'zoneStep' }, gaze: 'key',
+    rules: role === 'LT'
+      ? [blockMan('Backside: cut off the man on me or the first defender inside', 'cutOff'), clause('No one on me: cut off', not(test('defenderOn', { where: 'me' })), [act('cutOff', { target: 'nearestDefender' })])]
+      : [clause('Covered (a man on me or in my play-side gap): reach him', test('defenderOn', { where: 'playSide' }), [act('block', { target: 'nearestDefender', type: 'reach' })]), comboClimb(role)],
+  });
+  return {
+    id: 'run_crack_toss_right', name: 'Crack Toss Right', kind: 'run', personnel: '11', formationId: F, shotgun: false, runDirection: 'right', intent: 'complement', drawnTo: 'right',
+    slots: [
+      ...(['LT', 'LG', 'C', 'RG'] as const).map(line),
+      slot(F, 'RT', { behavior: 'pull', params: { scheme: 'crackToss', type: 'lead', order: 1 }, path: [through(-1, 3), through(-1, 8), through(2, 11)], concept: c, load: 1.5,
+        rules: [clause('Pull and lead around the crack for the force player', test('timeGt', { s: 0.1 }), [act('pull', { type: 'lead' })])] }),
+      slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'crackToss', side: 'right', job: 'reach' }, concept: c, rules: [clause('Reach the end man on the line', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'reach' })])] }),
+      slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'crackToss', job: 'crack' }, path: [through(1, 12)], concept: c, load: 1.5,
+        rules: [clause('Crack: come inside and block the first defender inside me (the outside linebacker or the safety coming down)', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'down' })])], gaze: 'key' }),
+      slot(F, 'Q', { behavior: 'quarterback', params: { action: 'toss', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
+      slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'toss', aim: 'drawnHole', follow: 'tacklePuller', cuts: 1 }, path: [through(-6.3, 3), through(-5, 7.5), cut(1, 10)], concept: c, load: 1.5,
+        rules: [clause('Flat to the edge, catch the toss, read the pulling tackle\'s block: outside it if he logs, up inside if he kicks', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),
+      ...(['X', 'H'] as const).map((r) => slot(F, r, { behavior: 'runBlock', params: { scheme: 'stalk' }, concept: c, rules: [clause('Stalk the nearest defender', test('cushion', { target: 'nearestDefender', lt: 8 }), [act('block', { target: 'nearestDefender', type: 'base' })])] })),
+    ],
+    coachingPoints: ['The quarterback reverse-pivots and pitches; the back takes a flat path to the edge.', 'The outside receiver cracks inside, the tight end reaches the end man, the play-side tackle pulls around for the force player.', 'The rest of the line blocks wide zone.'],
+    basis: [
+      { claim: 'Toss: the quarterback reverse-pivots and pitches the ball outside to the back', status: 'Verified', sources: ['nguyen-cracktoss', 'forbes-toss', 'atp-cracktoss'] },
+      { claim: 'Crack toss: a receiver cracks inside on the end man or the defender coming down; the play-side tackle pulls and leads on the force player', status: 'Verified', sources: ['nguyen-cracktoss', 'atp-cracktoss', 'forbes-toss'] },
+      { claim: 'The rest of the line blocks outside (wide) zone or reaches', status: '2 of 3', sources: ['atp-cracktoss', 'forbes-toss'] },
+      { claim: 'The back takes a flat angle to the edge and reads the lead block', status: '1 of 3', sources: ['forbes-toss'] },
+      { claim: 'Called against defenses that squeeze inside to stop the inside run, often on third and short or in shotgun', status: '2 of 3', sources: ['nguyen-cracktoss', 'atp-cracktoss'] },
+      { claim: 'The pitch time (0.35 s) and the back\'s drawn path (6 yd deep, catch about 3 yd outside the tackle) are design values', status: 'Assumption', sources: [] },
+      ZONE_RULE, SCHEME_FIT, DESIGN_VALUES,
+    ],
+  };
+}
+
+export const FULL_RUNS: readonly PlayDef[] = [wideZone(), splitZone(), duo(), power(), counter(), iso(), buckSweep(), dart(), crackToss()];
