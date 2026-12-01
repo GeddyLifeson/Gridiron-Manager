@@ -13,6 +13,8 @@ export {
 } from './types.ts';
 export { createWorld, steppedSeed, worldLogOptions, type CreateWorldInput } from './world.ts';
 export { packWorld, unpackWorld, type PackedWorld } from './transfer.ts';
+export { PeopleTable } from './people-table.ts';
+export { playingColumns, packedPlayingFrom, isPackedPlaying } from './packed-playing.ts';
 export {
   unbound, unboundSteps, systemsFrom, runWeek, openCamp, closeCamp, runSidePass, runSeasonPoint, SeasonNotOverError, runSeason, summarizeSeason, recordStaffSeason, gamesStep, gamesStepBatch, batchOf, type GamesHooks, compactionStep, worldHash,
   type PassOptions,

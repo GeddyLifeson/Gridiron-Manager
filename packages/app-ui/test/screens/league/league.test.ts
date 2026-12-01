@@ -208,6 +208,11 @@ describe('transactions and news (C10.1, C10.7)', () => {
     expect(all).toContain('data-event="1"');
     keyboardOnly(out); noLeakedIds(out);
   });
+  it('a long wire opens with its first screenful drawn; the rest fill in after the first paint (none left out)', () => {
+    const many = Array.from({ length: 400 }, (_, i) => tx(1000 + i, {}));
+    const out = html(createElement(TransactionsScreen, { view: { ...transactions, lines: many }, filter: 'all', onFilter: noop, onOpen: noop }));
+    expect(out.match(/data-event="/g)!.length).toBe(150);
+  });
   it('an empty filter offers Everything', () => {
     const out = html(createElement(TransactionsScreen, { view: { ...transactions, lines: [tx(9, {})] }, filter: 'mine', onFilter: noop, onOpen: noop }));
     expect(out).toContain(lgt('wire.empty_filter'));
