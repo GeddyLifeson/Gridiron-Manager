@@ -2,6 +2,7 @@
 // passes. The same code runs live play and the history run (X10.3.1 rule 3): only `source` differs.
 // Determinism (J13): every stream is keyed from the world seed by step, season and week; every step's
 // id, date, event ids and digest are folded into one chained hash, so order is part of state.
+import { newLeagueYearLists } from './roster-lists.ts';
 import { deriveSeed, seedToHex, stream } from '@gm/engine-core';
 import { history } from '@gm/league';
 import type { WorldTier } from '@gm/schema';
@@ -155,6 +156,8 @@ export function runSeasonPoint(world: LiveWorld, systems: WorldSystems, opts: Pa
   world.results = [];
   world.week = 0;
   world.date = { seasonYear: world.date.seasonYear + 1, dayIndex: 0 };
+  // The new league year (C5.1.1): practice squads and injury lists go back to the offseason roster (RL-02).
+  newLeagueYearLists(world);
   return summary;
 }
 

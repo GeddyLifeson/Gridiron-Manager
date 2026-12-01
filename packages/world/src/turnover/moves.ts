@@ -15,6 +15,7 @@ import { contractsOf, lastYear } from '../contracts/state.ts';
 import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import { RELEASED } from '../loop/events.ts';
+import { activeRoster } from '../loop/roster-lists.ts';
 import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms, type TenderedRfa, type OfferSheetBid, type UserOfferSheet } from './binding.ts';
@@ -278,7 +279,8 @@ function cutdown(c: Cycle, teamId: number): number[] {
   // he cuts them (the user cutdown orders). The rest of the roster is cut to the places left.
   const u = c.b.policy?.userBoards?.(c.world);
   const held = new Set(u && u.teamId === teamId ? [...(u.keep ?? []), ...(u.agreements ?? [])].map((k) => k.personId) : []);
-  const all = c.world.rosters.get(teamId) ?? [];
+  // The cut counts the active list (C5.1.1): practice squad and reserve players are not on it (RL-01).
+  const all = activeRoster(c.world, teamId);
   const protectedIds = all.filter((id) => held.has(id));
   const spec = { ...base, rosterLimit: Math.max(0, base.rosterLimit - protectedIds.length) };
   const targets: Record<string, number> = { ...targets0 };

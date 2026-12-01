@@ -3,14 +3,36 @@
 // an ObservedWorld and never the world itself (G-27, K9.1.1). Only tables the live world holds today are
 // laid out; a table with no live store yet (contracts, injuries, depth charts, staff views) is empty, and
 // the screens show "not evaluated" or nothing for it, never a guess.
-import type { loop } from '@gm/world';
+import { loop, turnover } from '@gm/world';
 import type { JobRecord } from '@gm/schema';
 import { ASSUMED_DEFAULT_SEAT_POLICY, ObservedWorld, tablesOf, type Observer } from '../observer/index.ts';
 
 type LiveWorld = loop.LiveWorld;
 
-/** The roster list every world player sits on until the roster engine (G-15) keeps lists in the world. */
+/** The active list's key (C5.1.1): every world player the roster lists store names on no other list (world loop roster-lists). */
 export const WORLD_ROSTER_LIST = 'active';
+/** The active list as the offseason shows it: from the start of the league year to the cutdown it is the 90-man offseason roster (C5.1.1). */
+export const OFFSEASON_ROSTER_LIST = 'offseason';
+
+/**
+ * Whether the pro offseason roster limit is in force: from the new league year (March 11 in 2026, F-league-0042)
+ * to the roster cutdown (August 30 in 2026, F-league-0092) the limit is 90 (`roster.offseason_limit`,
+ * F-league-0070), then the 53 and the practice squad. The world stands in that span at week 0, before its moves
+ * step runs the market, the draft and the cut (the roster engine reads the same phase, league-rosters.ts LR-04).
+ */
+export function offseasonRosterPhase(w: Pick<LiveWorld, 'week'>, level: 'pro' | 'college'): boolean {
+  return level === 'pro' && w.week === 0;
+}
+
+/** The key the active list carries on the roster screens: `offseason` in the pro offseason, else `active`. */
+export function activeListKey(w: Pick<LiveWorld, 'week'>, level: 'pro' | 'college'): string {
+  return offseasonRosterPhase(w, level) ? OFFSEASON_ROSTER_LIST : WORLD_ROSTER_LIST;
+}
+
+/** Whether a team plays at the pro level; a team in no competition (a test world, a folded club) is not. */
+function proTeam(w: LiveWorld, teamId: number): boolean {
+  try { return turnover.levelOfTeam(w, teamId) === 'pro'; } catch { return false; }
+}
 
 /**
  * The live world's tables as save rows. Rows are the world's own objects; nothing is copied or changed.
@@ -20,8 +42,12 @@ export const WORLD_ROSTER_LIST = 'active';
 export function liveWorldTables(w: LiveWorld, people?: ReadonlySet<number>): Record<string, readonly unknown[]> {
   const since = { seasonYear: w.date.seasonYear, dayIndex: w.date.dayIndex };
   const rosterSlots: unknown[] = [];
-  for (const [teamId, ids] of [...w.rosters].sort((a, b) => a[0] - b[0])) {
-    for (const personId of ids) rosterSlots.push({ teamId, personId, list: WORLD_ROSTER_LIST, jersey: null, gameDayStatus: 'not_applicable', since });
+  for (const teamId of [...w.rosters.keys()].sort((a, b) => a - b)) {
+    // Each player on his own list (LR-01); the active list reads as the offseason roster in the pro offseason.
+    const active = activeListKey(w, proTeam(w, teamId) ? 'pro' : 'college');
+    for (const e of loop.rosterWithLists(w, teamId)) {
+      rosterSlots.push({ teamId, personId: e.personId, list: e.list === loop.ACTIVE_LIST ? active : e.list, jersey: null, gameDayStatus: 'not_applicable', since });
+    }
   }
   return {
     world: [{ calendar: since, userPersonId: w.userPersonId }],
@@ -67,15 +93,31 @@ interface RuleRow { readonly key: string; readonly value: unknown; readonly fact
 
 /**
  * Roster list limits from the league rules file the season was built from (C5.1.1, T5): pro, the 53-man
- * active/inactive list (`roster.active_inactive_limit`) and the practice squad (`roster.practice_squad_size`);
- * college, the roster limit (`league.roster_limit`). A key missing from the file leaves that list unlimited.
+ * active/inactive list (`roster.active_inactive_limit`) and the practice squad (`roster.practice_squad_size`),
+ * or in the offseason (`offseason` true, see offseasonRosterPhase) the 90-man offseason roster
+ * (`roster.offseason_limit`) and no practice squad (it forms after the cutdown, C5.6.1); college, the roster
+ * limit (`league.roster_limit`). A key missing from the file leaves that list unlimited.
  */
-export function rosterLimits(leagueRules: { readonly values?: readonly RuleRow[] } | undefined, level: 'pro' | 'college'): Record<string, number | null> {
+export function rosterLimits(leagueRules: { readonly values?: readonly RuleRow[] } | undefined, level: 'pro' | 'college', offseason = false): Record<string, number | null> {
   const num = (key: string): number | null => {
     const v = leagueRules?.values?.find((r) => r.key === key)?.value;
     return typeof v === 'number' ? v : null;
   };
+  if (level === 'pro' && offseason) return { [OFFSEASON_ROSTER_LIST]: num('roster.offseason_limit') };
   return level === 'pro'
     ? { [WORLD_ROSTER_LIST]: num('roster.active_inactive_limit'), practice_squad: num('roster.practice_squad_size') }
     : { [WORLD_ROSTER_LIST]: num('league.roster_limit') };
+}
+
+/** The roster list limits in force for the seat's world now (the offseason roster at pro week 0, else the season's lists). */
+export function worldRosterLimits(w: Pick<LiveWorld, 'week'>, leagueRules: { readonly values?: readonly RuleRow[] } | undefined, level: 'pro' | 'college'): Record<string, number | null> {
+  return rosterLimits(leagueRules, level, offseasonRosterPhase(w, level));
+}
+
+/**
+ * What changes when a club's roster screen must be read again: the world's passes and week, the club's roster
+ * array and the roster lists store (a move replaces both, never edits them in place, LR-01). Compare by identity.
+ */
+export function rosterMarks(w: LiveWorld, teamId: number): readonly unknown[] {
+  return [w.passes, w.week, w.rosters?.get(teamId), w.systemState?.get(loop.ROSTER_LISTS_KEY)];
 }

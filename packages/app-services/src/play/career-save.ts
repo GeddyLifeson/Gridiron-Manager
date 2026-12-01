@@ -193,9 +193,12 @@ export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOption
     ...Object.fromEntries(OPTIONAL_PARTS.filter((d) => p.has(d)).map((d) => [d, JSON.parse(p.get(d)!)])),
   };
   const y = CareerYear.restore(o, save, true);
-  if ((check.worldCheck === false || meta.worldHash === '') && p.checked) return y;
-  if (meta.worldHash === '') throw new Error('live world save: the save has no world hash and its parts carry no checksum');
-  const hash = y.view().worldHash;
-  if (hash !== meta.worldHash) throw new Error(`live world save: the restored world hashes ${hash}, the save says ${meta.worldHash}`);
+  if (!((check.worldCheck === false || meta.worldHash === '') && p.checked)) {
+    if (meta.worldHash === '') throw new Error('live world save: the save has no world hash and its parts carry no checksum');
+    const hash = y.view().worldHash;
+    if (hash !== meta.worldHash) throw new Error(`live world save: the restored world hashes ${hash}, the save says ${meta.worldHash}`);
+  }
+  // Older saves: their roster lists come back from the saved roster state, after the check (league-rosters.ts LR-01).
+  y.adoptSavedRosterLists();
   return y;
 }

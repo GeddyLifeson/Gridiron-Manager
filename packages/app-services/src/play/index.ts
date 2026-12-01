@@ -29,7 +29,7 @@ export {
   type SeatHealthView, type SeatHealthRow, type SeatPressureKind, type SeatPressureOutcome, type SeatSurgery, type SeatSurgeryOutcome, type SurgeryAsk,
 } from './team-health.ts';
 export { seatChart, seatDepthInput, seatDepthView, editSeatDepth, seatDepthOf, DEPTH_CHART_KEY, type SeatDepthOptions } from './team-depth.ts';
-export { liveWorldTables, seatObserver, seatObservedWorld, teamCircle, rosterLimits, WORLD_ROSTER_LIST } from './team-world.ts';
+export { liveWorldTables, seatObserver, seatObservedWorld, teamCircle, rosterLimits, worldRosterLimits, offseasonRosterPhase, activeListKey, rosterMarks, WORLD_ROSTER_LIST, OFFSEASON_ROSTER_LIST } from './team-world.ts';
 export { FootballDesk, bookContent, installUnits, normalPracticeDays, type FootballDeskOptions, type FootballDeskSave, type DeskResult, type DeskSide, type InstallMode } from './football-desk.ts';
 export { PlayDesignerDesk, type PlayDesignerDeskOptions, type PublishedPlay, type PlayDesignerSave } from './play-designer-desk.ts';
 export { DECISION_LOG_KEY, decisionLogOf, appendGameLog, gameLogOf, type DecisionLogStore, type StoredGameLog } from './decision-store.ts';

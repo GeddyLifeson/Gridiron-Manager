@@ -62,11 +62,12 @@ describe('the seat team in the generated world (item 2c)', () => {
     expect(Object.keys(obs.teamScopes)).toEqual([String(teamId)]);
     expect(obs.teamScopes[String(teamId)]).toContain('team');
 
-    const view = people.buildRosterTable(play.seatObservedWorld(w, teamId, s.coachId), teamId, { limits: play.rosterLimits(proLeagueRules, 'pro') });
+    const view = people.buildRosterTable(play.seatObservedWorld(w, teamId, s.coachId), teamId, { limits: play.worldRosterLimits(w, proLeagueRules, 'pro') });
     expect(view.rows.map((r) => r.personId).sort((a, b) => a - b)).toEqual([...roster].sort((a, b) => a - b));
     // Generated people have names and positions; nobody shows as a bare id.
     expect(view.rows.every((r) => !r.name.startsWith('#') && r.position !== '')).toBe(true);
-    expect(view.limits[0]).toEqual({ list: play.WORLD_ROSTER_LIST, limit: 53, count: roster.length, over: roster.length > 53 });
+    // The career starts in the offseason (week 0): the 90-man offseason roster is the limit in force (C5.1.1).
+    expect(view.limits[0]).toEqual({ list: play.OFFSEASON_ROSTER_LIST, limit: 90, count: roster.length, over: roster.length > 90 });
   });
 
   it('opens a player card with no true rating in it (MA-48)', () => {

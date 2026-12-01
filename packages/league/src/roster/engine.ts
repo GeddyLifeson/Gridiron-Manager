@@ -497,12 +497,12 @@ export function applyTransaction(state: LeagueRosters, tx: Transaction, rules: R
  * college league holds about 14,000 players, and the one-at-a-time build froze the roster moves screen for
  * minutes). A club stops at its first refused signing, as the one-at-a-time build did; the rest still sign.
  */
-export function signFreeAgentsInBulk(state: LeagueRosters, signings: readonly { readonly clubId: number; readonly personIds: readonly number[] }[], rules: RosterRules): { state: LeagueRosters; refused: { clubId: number; refusal: Refusal }[] } {
+export function signFreeAgentsInBulk(state: LeagueRosters, signings: readonly { readonly clubId: number; readonly personIds: readonly number[]; readonly lists?: Readonly<Record<string, ListKey>> }[], rules: RosterRules): { state: LeagueRosters; refused: { clubId: number; refusal: Refusal }[] } {
   const d = structuredClone(state) as Draft;
   const refused: { clubId: number; refusal: Refusal }[] = [];
   // Every player already on a club or on waivers; a signing adds to it (C5.7.1: only a free agent can be signed).
   const taken = new Set<number>([...d.clubs.flatMap((c) => c.entries.map((e) => e.personId)), ...d.waivers.map((w) => w.personId)]);
-  for (const { clubId, personIds } of signings) {
+  for (const { clubId, personIds, lists } of signings) {
     for (const personId of personIds) {
       const ctx = new Ctx(d, rules);
       const club = ctx.club(clubId);
@@ -513,8 +513,12 @@ export function signFreeAgentsInBulk(state: LeagueRosters, signings: readonly { 
       }
       ctx.touch(club);
       const seq = d.wireSeq;
-      club.entries.push(newEntry(personId, LIST.active, d.now.dayIndex));
-      ctx.post('signed', club.clubId, personId, { list: LIST.active });
+      // A list given for the player (a club's saved roster read back) places him there; otherwise the active list.
+      const list = lists?.[String(personId)] ?? LIST.active;
+      const entry = newEntry(personId, list, d.now.dayIndex);
+      if (list !== LIST.active && list !== LIST.practiceSquad) entry.reserve = { placedAtGame: club.gamesPlayed, seasonEnding: false, designatedAtCutdown: false, windowOpenedDay: null, suspensionGames: 0 };
+      club.entries.push(entry);
+      ctx.post('signed', club.clubId, personId, { list });
       const lim = ctx.limits(null);
       if (lim) { club.entries.pop(); d.wireSeq = seq; refused.push({ clubId, refusal: lim }); break; }
       taken.add(personId);

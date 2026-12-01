@@ -32,7 +32,7 @@ import type { AppWorldContent } from '../newgame/content.ts';
 import { SeasonPlay, contentKeyOfWorldTeam, type SeasonPlaySave } from './season-session.ts';
 import type { WeekPool, WeekProgress, WorldGameJob } from './other-games.ts';
 import { roster } from '@gm/league';
-import { clubsOf, leagueRostersFromWorld, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
+import { clubsOf, leagueRostersFromWorld, listsFromSavedState, rosterRulesSourced, writeBackRosters, type WorldRosters } from './league-rosters.ts';
 import { ruleSetOf } from './team-cap.ts';
 import { decodePlain, decodePlainInPlace, encodePlain } from './plain.ts';
 import { catalogueEntry, engineOf, type CatalogueGame } from './film-catalogue.ts';
@@ -481,11 +481,21 @@ export class CareerYear {
    * league year, then kept and saved; the roster moves screen reads it and files moves through `fileRosterMove`.
    */
   leagueRosters(): WorldRosters {
+    this.adoptSavedRosterLists();
     const rs = this.rosterRuleSet();
     if (this.rosterState && this.rosterState.seasonYear === this.world.date.seasonYear) return { state: this.rosterState, ...rosterRulesSourced(rs), over: [] };
     const built = leagueRostersFromWorld(this.world, this.seatCompetitionId, rs);
     this.rosterState = built.state;
     return built;
+  }
+
+  /**
+   * A save written before the world kept roster lists (LR-01) holds every practice squad and reserve player on the
+   * world's one list; the year's saved roster state still knows each one's list. Writes those lists into the world
+   * once. Run after the load's world hash check (it changes the world), and before any roster screen reads it.
+   */
+  adoptSavedRosterLists(): void {
+    if (this.rosterState && this.rosterState.seasonYear === this.world.date.seasonYear) listsFromSavedState(this.world, this.rosterState);
   }
 
   /**

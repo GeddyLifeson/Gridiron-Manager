@@ -7,6 +7,7 @@
 import type { PersonRecord, SimPlayer, SimTeam, Side } from '@gm/schema';
 import { ATTRIBUTE_IDS } from '@gm/schema';
 import type { LiveWorld } from '../../loop/types.ts';
+import { activeRoster } from '../../loop/roster-lists.ts';
 import { fillUnit, unitPlans, type Candidate } from './lineup.ts';
 import { clubLoadOf } from '../../health/club-load.ts';
 
@@ -66,7 +67,8 @@ export interface WorldTeamOptions {
 /** A club's dressed game-day team for side `side`, or null when it has fewer playing people than one unit needs. */
 export function worldTeam(world: LiveWorld, teamId: number, side: Side, o: WorldTeamOptions): SimTeam | null {
   const season = world.date.seasonYear;
-  const roster = world.rosters.get(teamId) ?? [];
+  // The active list only: practice squad and reserve players do not dress (C5.1.1, RL-01).
+  const roster = activeRoster(world, teamId);
   const people: PersonRecord[] = [];
   for (const id of roster) {
     const p = world.people.get(id);
