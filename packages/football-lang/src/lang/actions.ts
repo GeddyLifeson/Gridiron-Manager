@@ -366,6 +366,8 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
   },
   fit: (a, env) => {
     const gap = str(a, 'gap'), side = str(a, 'side'), shoulder = str(a, 'shoulder') === 'outside' ? 1 : -1;
+    // F8.6.1 the call's spill or box setting against a puller; absent, the defense's default (`fit.vsPullerShoulder`).
+    const vs = str(a, 'vsPuller');
     const line = new Float64Array(SLOTS_PER_TEAM);
     const chase = ACTIONS.pursue!({ angle: 'intercept' }, env);
     return (c, first) => {
@@ -375,6 +377,17 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // this a fitted lineman stood in his gap all play, so linemen made almost no tackles on runs wide of them.
       const seen = seenCarrier(c);
       if (seen !== null && seen.slot >= 0 && c.view.believedCarrierSlot() === seen.slot && (seen.px >= -k.fillReleaseYd || dist(seen.px, seen.py, c.self.px, c.self.py) <= k.pursueAttackYd)) return chase(c, first);
+      // F8.6.1 a puller or lead blocker coming at him: he spills (wrong-arms) or boxes him by the call. Before this he
+      // played a kick-out like any block and was logged out of the hole, so counter got through it clean (part 36).
+      const tech = vs === 'spill' ? -1 : vs === 'box' ? 1 : vs === 'none' ? 0 : k.vsPullerShoulder;
+      if (tech !== 0) {
+        const b = pullerAt(c);
+        if (b !== null) {
+          c.technique['blockDefeat'] = tech < 0 ? 'spill' : 'box';
+          aim(c, b.px, b.py + c.side * tech * k.shoulderOffset); c.intent.arrival = 'through'; face(c, b.px, b.py);
+          return false;
+        }
+      }
       // The offensive line as he sees it: players near the line of scrimmage, the centre nearest the ball.
       let centre = 0, centreD = Infinity, n = 0;
       eachOf(c, 0, (e) => {
@@ -727,6 +740,20 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
   takeMan: (a, env) => { const target = env.sel(str(a, 'target')); return (c, first) => { if (first) c.man = target; return true; }; },
   stop: () => (c) => { hold(c); c.intent.effort = 0; c.intent.moveMode = 'stance'; return false; },
 };
+
+/**
+ * F8.6.1 the puller or lead blocker coming at him: an opponent in the backfield, inside him, crossing toward his side at
+ * `pullerLateral` or faster and closing on him, within scan range. A base or down block comes from in front or outside,
+ * so it is not one. Null when none.
+ */
+function pullerAt(c: Ctx): PerceivedEntity | null {
+  const k = c.k, me = c.self;
+  return nearestOf(c, c.oppStart, (e) => {
+    if (e.px > 0 || (e.py - me.py) * c.side >= 0 || e.velPy * c.side < k.pullerLateral) return false;
+    const d = dist(e.px, e.py, me.px, me.py);
+    return d <= k.scanRange && ((me.px - e.px) * e.velPx + (me.py - e.py) * e.velPy) > 0;
+  });
+}
 
 /** Spill and box (J6: the defender's technique against a lead or pulling block). `shoulder` is -1 inside, +1 outside. */
 function meetBlocker(c: Ctx, shoulder: 1 | -1, name: string): boolean {
