@@ -169,6 +169,8 @@ const systems = loop.systemsFrom({
   development: timed('development', turnover.developmentStep(binding)),
   // Coach moves run before the roster cycle (C4), as the live world binds them (PR 231).
   moves: timed('moves', turnover.movesStep(binding, turnover.rosterMovesStep(binding))),
+  // The camp stop (loop/preseason.ts): clubs carry up to 90 through camp, then cut to 53 before week 0.
+  camp: timed('camp', turnover.rosterCampStep(binding)),
   // The living-world steps, bound as a career binds them (app-services newgame/binding.ts bindSystems).
   statistics: timed('statistics', records.statisticsStep({ schedule })),
   notability: timed('notability', records.notabilityStep()),

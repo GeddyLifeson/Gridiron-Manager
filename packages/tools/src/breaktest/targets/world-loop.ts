@@ -79,7 +79,7 @@ export class WorldLoopTarget implements BreakTarget {
         scale: () => ({ topCollegeTeams: col, draftedCount: pro * (lookup.pro(turnover.RULE_KEY.draftRounds) ?? 0), openEntryChairs: 0, retiredWouldBeCoaches: 0 }),
         names, positionMix: content.levels.pro.rosterMix, homeRegion: () => 'region', kinds: ['recruit_class', 'college_walk_on', 'pro_entry_pool'],
       }),
-      development: turnover.developmentStep(binding), moves: turnover.movesStep(binding, turnover.rosterMovesStep(binding)),
+      development: turnover.developmentStep(binding), moves: turnover.movesStep(binding, turnover.rosterMovesStep(binding)), camp: turnover.rosterCampStep(binding),
     }, 'break test: not bound');
     this.checker = new longRun.InvariantChecker();
     this.pending = [];

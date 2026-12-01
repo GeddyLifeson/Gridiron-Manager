@@ -8,6 +8,7 @@ import { cap as capRules, market } from '@gm/league';
 import type { ContractRecord, RuleSet } from '@gm/schema';
 import type { LiveWorld, StepContext, StepDigest, StepHandler } from '../loop/types.ts';
 import { isActive } from '../loop/lifecycle.ts';
+import { campStage, preseasonOf, setPreseason } from '../loop/preseason.ts';
 import { cashBudget, chargeClub, clubMoneyOf, capFromRules, type CapCents } from '../money/club.ts';
 import { ageIn, gradeContext, levelOfTeam, rosteredSet, type GradeContext, type Level, type RuleRead } from '../turnover/binding.ts';
 import { PLAYER_DRAFTED, PLAYER_SIGNED, PLAYER_TERMS } from '../turnover/events.ts';
@@ -488,7 +489,15 @@ export function contractsStep(b: ContractsBinding, inner: StepHandler): StepHand
         return ctx.emit(e);
       },
     };
+    // The camp stop (loop/preseason.ts): the offseason pass's signings wait for the cut; the camp pass, bound
+    // through this wrapper too, takes them back and opens the year's contracts after it, as one cycle did before.
+    const stashed = campStage(ctx.world) === 'camp' ? preseasonOf(ctx.world)?.signings : undefined;
+    for (const [id, sg] of stashed ?? []) if (!signings.has(id)) signings.set(id, sg as Signing);
     const d = inner(spy);
+    if (campStage(ctx.world) === 'offseason') {
+      setPreseason(ctx.world, { signings: [...signings].sort((x, y) => x[0] - y[0]) });
+      return d;
+    }
     const run = runContractYear(ctx.world, b, signings);
     if (run.already) return d;
     return {

@@ -26,7 +26,17 @@ export type WeeklyStep = (typeof WEEKLY_ORDER)[number];
 /** Season-point passes (X12.1.1). X12.1.3's exits run first, because exits come before cohorts on one date (X11.1.1). */
 export const SEASON_POINT_ORDER = ['leaving', 'hall', 'cohorts', 'development', 'culture', 'compaction'] as const;
 export type SeasonStep = (typeof SEASON_POINT_ORDER)[number];
-export type StepId = WeeklyStep | SeasonStep;
+/**
+ * M6, C4.4.4 camp stop (loop/preseason.ts): at week 0 of every season after the first, the offseason pass
+ * (`OFFSEASON_ORDER`: clubs founded or folded, then the K7 moves with free agency, the draft and undrafted
+ * signings to the 90-man offseason limit, F-league-0070) runs before the season's games, the clubs carry up to 90
+ * through camp and the preseason, and the camp pass (`CAMP_ORDER`: the cut to 53 at the deadline, F-league-0092,
+ * and the street market after it) closes camp before the week's games.
+ */
+export const OFFSEASON_ORDER = ['lifecycle', 'moves'] as const;
+export const CAMP_ORDER = ['camp'] as const;
+export type CampStep = (typeof CAMP_ORDER)[number];
+export type StepId = WeeklyStep | SeasonStep | CampStep;
 
 export const STEP_OWNER: Readonly<Record<StepId, string>> = {
   lifecycle: 'Teams founded and folded in the past (Marlon 2026-11-26; loop/lifecycle.ts)',
@@ -35,6 +45,7 @@ export const STEP_OWNER: Readonly<Record<StepId, string>> = {
   compliance: 'L8.2.5 detection, false accusations and due cases (league.compliance.complianceWeek; world/compliance). After moves so a week\'s acts can be found that week; before labels and news so its public events are labelled and routed',
   labels: 'X2.2.2 labels touched by new events', news: 'X12.2.1 news routing', cohorts: 'X11 cohorts', development: 'D7, D8 development and aging',
   culture: 'X9 culture',
+  camp: 'M6.4 the cutdown to the roster limit at the end of camp and the street market after it (turnover rosterCampStep, inside contractsStep)',
   hall: 'C9.3.1, E5.6.3 Hall of Fame elections (loop/hall.ts over league awards runElection; player honours wait on the statistics step)', leaving: 'X12.1.3 inactive and deceased', compaction: 'X2.4.1 compaction',
 };
 
