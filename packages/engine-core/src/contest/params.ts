@@ -150,6 +150,13 @@ export const PARAMS: ParamFile = {
     ...group('defensive line movement', 'J6.3.4', RUN, [
       ['movement.withFlowStart', -0.4, -0.8, 0, 'A', 'b'],
       ['movement.againstFlowStart', 0.3, 0, 0.6, 'A', 'b'],
+      // Part 31 (2026-12-01): J6.3.4 was unwired, so no defender ever beat a run block at the snap and tackles for loss
+      // stopped at the line (2+ yard losses 1.5% of runs, nflverse 2024 5.3%). Share of run snaps on which the front
+      // slants or angles one way, the way picked before the snap without knowing the play's direction. Assumption:
+      // no measured movement rate found (R37); fitted to the nflverse loss distribution. Down linemen only (aligned
+      // within lineDepthYd of the ball).
+      ['movement.runShare', 0.3, 0, 1, 'share of run snaps', 'a'],
+      ['movement.lineDepthYd', 1.6, 0.5, 3, 'yd', 'a'],
     ]),
 
     // J6.4.1 release against press

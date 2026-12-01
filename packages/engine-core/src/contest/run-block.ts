@@ -41,6 +41,9 @@ export interface RunBlockContests {
   comboShouldClimb(advantage: number, linebackerCommitted: boolean): boolean;
   /** Starting A after a slant or angle at the snap (J6.3.4 rules 2 and 3). */
   movementStart(direction: 'withFlow' | 'againstFlow'): number;
+  /** J6.3.4: share of run snaps with line movement, and how deep a defender may stand and still be a down lineman in it. */
+  movementShare(): number;
+  movementLineDepthYd(): number;
   spaceBlockProbability(input: SpaceBlockInputs): number;
   /** Exactly two uniforms. */
   resolveSpaceBlock(input: SpaceBlockInputs, stream: RandomStream): SpaceBlockResult;
@@ -57,6 +60,7 @@ export function createRunBlock(n: ContestNum, math: DeterministicMath): RunBlock
   const madeStart = n('space.madeStart'), b0 = n('space.beta0'), b1 = n('space.beta1');
   const gAngle = n('space.angle'), gClosing = n('space.closing'), gCut = n('space.cut'), cutQuick = n('space.cutQuickWinShare');
   const withFlow = n('movement.withFlowStart'), againstFlow = n('movement.againstFlowStart');
+  const moveShare = n('movement.runShare'), moveDepth = n('movement.lineDepthYd');
 
   const spaceBlockProbability = (i: SpaceBlockInputs): number => clampProbability(math.logistic(
     b0 + b1 * i.dz + gAngle * i.angleQuality + gClosing * i.closingSpeedExcess + (i.cut ? gCut : 0),
@@ -74,6 +78,8 @@ export function createRunBlock(n: ContestNum, math: DeterministicMath): RunBlock
     comboZ: () => comboZ,
     comboShouldClimb: (advantage, linebackerCommitted) => linebackerCommitted || advantage > climbA,
     movementStart: (direction) => (direction === 'withFlow' ? withFlow : againstFlow),
+    movementShare: () => moveShare,
+    movementLineDepthYd: () => moveDepth,
     spaceBlockProbability,
     resolveSpaceBlock(input, stream) {
       const u1 = stream.uniform(), u2 = stream.uniform();
