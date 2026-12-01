@@ -83,6 +83,13 @@ const ROWS = [
   // measured that any wait got him tackled in the hole (0.6 s: power 4.12 -> 3.02 ypc; holding short: stuff 42%),
   // because the kick-out man is late to the end. Kept for when the pull timing is fixed. Assumption.
   ['read.gapWaitS', 0, 0, 1.5, 's', 'assumption', 'J8.2.1', READ],
+  // J8.2.1 step 2 and F4 ("a press distance he must hold the track", "slow to the hole and fast through it"): on inside
+  // zone tracks the press is a distance. He presses under control until he is this close behind the line, for at most
+  // pressMaxS from the handoff, on tracks aimed within pressInsideYd of the ball. Part 46: backs crossed the line at
+  // 6.4 yd/s and 1.18 s after the handoff (real 4.8 yd/s, 1.3-1.4 s, 2017 tracking, one game: 1 of 3). Calibration values.
+  ['read.pressDepthYd', 0.5, 0, 99, 'yd', 'assumption', 'J8.2.1', READ],
+  ['read.pressMaxS', 1.5, 0.3, 3, 's', 'assumption', 'J8.2.1', READ],
+  ['read.pressInsideYd', 2.5, 0, 10, 'yd', 'assumption', 'J8.2.1', READ],
   // ...and reads it once the block has been on this long, when the end's leverage on it shows. Assumption.
   ['read.gapSettleS', 0.3, 0, 1, 's', 'assumption', 'J8.2.1', READ],
   ['read.pressPerZ', 0.1, 0, 0.3, 'ratio/z', 'bible', 'J8.2.1', READ],
