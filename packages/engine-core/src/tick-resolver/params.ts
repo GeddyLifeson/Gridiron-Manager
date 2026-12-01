@@ -62,6 +62,8 @@ const ROWS: readonly ParamRow[] = [
   ['interact.puntWhiffPastRate', 0.7, 0, 1, 'share', A, 'J9.4.3', 'chance a punt-shield protector misses a rusher who has already slipped past another protector (a man in space at full speed); fitted to punt blocks against 1-2 rushers (PFF puntRushers, NFL Big Data Bowl 2022)'],
   ['interact.shedFreeS', 0.6, 0.1, 2, 's', A, 'J6.1.2', 'no blocker can pick him up again this soon after a shed'],
   ['interact.coverHoldS', 1.5, 0.2, 3, 's', A, 'J6.1.2', 'a block on a man covering a kick holds him up this long at an even contest (a hold-up, not a sustained block)'],
+  ['interact.pastYd', 0.5, 0, 3, 'yd', A, 'J6.1.2', 'the carrier is past a run-blocked defender once he is this far downfield of him'],
+  ['interact.pastHoldS', 0.25, 0, 3, 's', A, 'J6.1.2', 'a run block on a defender the carrier has run past holds him this long at an even contest (longer when the blocker is winning) before he turns to chase. Part 54: DL first tacklers on 6-9 yd runs 1.7 -> 10.5% (nflverse 2022-24 inside runs 18.9%, 1 of 3), 3-5 yd 18 -> 26% (real 39.7%); at 0 s and 0 yd ypc fell to 2.1. Assumption'],
   ['interact.helpClearYd', 2.5, 1, 5, 'yd', A, 'J6.2.1', 'a pass protector with a free rusher of his own this near does not join a double team'],
   ['interact.interiorHalfWidthYd', 2.5, 1, 5, 'yd', A, 'J6.2.1', 'rushers inside this lateral distance use the interior row'],
   ['interact.comingDepthYd', 6, 3, 10, 'yd', A, 'F5.5.1', 'a defender this near the line and closing on it is read as a rusher by the protection'],

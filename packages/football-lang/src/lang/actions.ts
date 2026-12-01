@@ -334,6 +334,11 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
     return (c) => {
       const seen = carrierOrBall(c);
       if (seen === null) { hold(c); return false; }
+      // F8.6.2 rule 1: the force player keeps his job after the ball is caught. While the runner is still behind the
+      // line on his side and out of tackling range, the wide defender squeezes to the line outside him (force) instead of
+      // chasing a meeting point: the rally took over from the run read about 0.3 s after the pitch catch, so a corner
+      // ran at an intercept point and the back turned up outside him (perimeter runs part 6).
+      if (!c.offense && angle === 'intercept' && dist(seen.px, seen.py, c.self.px, c.self.py) > c.k.pursueAttackYd && force(c, seen)) return false;
       // A carrier who has run out of his sight is taken to have kept running: the pursuer plays where the man should
       // be by now, not the spot he last saw him, so he turns toward him and picks him up again.
       // What he sees is also a key delay old (J3.2.1), and he plays a running man a step ahead of what he sees.

@@ -234,7 +234,9 @@ const ROWS = [
   // half of whom shed while still held. 384 pro games: stuff 22 -> 19.5% (nflverse 2023-24 designed runs 18.8-19.1%),
   // yards buckets <=0/1-3/4-6/7-9/10-14/15+ 21.8/39.1/22.8/8.0/4.4/3.9 -> 20.1/37.0/24.2/9.3/4.8/4.7 (real 19/37/23.5/10.3/6.0/4.4).
   // Raises inside zone 4.08 -> 4.8 (PFF 3.9-4.1, 2 of 3) and 20+ runs 2.9 -> 3.3% (real 2.2%): the long tail is next.
-  ['shed.beta0', -2.8, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
+  // Part 54: -2.8 -> -3.6 with the run-block release (tickResolver.interact.pastHoldS): a lineman held in his block sheds
+  // less, and one the carrier has run past comes off it to chase. Stuff 20 -> 18% (nflverse 2022-24 inside runs 17.5%).
+  ['shed.beta0', -3.6, -5, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.betaA', 3, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
   // J6.3.1 "a defender controls a gap when his body is in it": a blocked defender holds the carrier's gap only when
