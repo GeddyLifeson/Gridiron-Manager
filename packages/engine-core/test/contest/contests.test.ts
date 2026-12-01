@@ -246,7 +246,7 @@ describe('run blocking (J6.3)', () => {
     expect(runBlock.shed('oneGap', -1, 1)).toEqual({ side: -1, delayS: 0 });
     expect(runBlock.shed('twoGap', -1, 1).side).toBe(1);
     expect(runBlock.shed('twoGap', -1, 1).delayS).toBeGreaterThan(0);
-    expect(runBlock.defenderSpeedFactor(-1)).toBe(1);
+    expect(runBlock.defenderSpeedFactor(-1)).toBe(0.3); // runBlock.gLosing: a defender ahead in the block presses, he does not run free (part 45)
     expect(runBlock.defenderSpeedFactor(1)).toBe(0);
   });
 

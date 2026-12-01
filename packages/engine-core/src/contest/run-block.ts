@@ -55,7 +55,7 @@ export function createRunBlock(n: ContestNum, math: DeterministicMath): RunBlock
   const twoGap: EngagementParams = { kappa, lambda, sigma: sigma * n('runBlock.sigmaTwoGapMult') };
   const skillGain = n('runBlock.skillGain');
   const displacement = n('runBlock.displacementYps'), gapControlMaxA = n('runBlock.gapControlMaxA');
-  const twoGapDelay = n('runBlock.twoGapShedDelayS'), gEven = n('runBlock.gEven'), gWinning = n('runBlock.gWinning');
+  const twoGapDelay = n('runBlock.twoGapShedDelayS'), gEven = n('runBlock.gEven'), gWinning = n('runBlock.gWinning'), gLosing = n('runBlock.gLosing');
   const comboZ = n('combo.doubleZ'), climbA = n('combo.climbA');
   const madeStart = n('space.madeStart'), b0 = n('space.beta0'), b1 = n('space.beta1');
   const gAngle = n('space.angle'), gClosing = n('space.closing'), gCut = n('space.cut'), cutQuick = n('space.cutQuickWinShare');
@@ -70,7 +70,7 @@ export function createRunBlock(n: ContestNum, math: DeterministicMath): RunBlock
     engagement: (technique) => (technique === 'oneGap' ? oneGap : twoGap),
     skillGain: () => skillGain,
     displacementYps: (advantage) => (advantage > 0 ? displacement * (advantage > 1 ? 1 : advantage) : 0),
-    defenderSpeedFactor: (advantage) => speedFactor(advantage, 1, gEven, gWinning),
+    defenderSpeedFactor: (advantage) => speedFactor(advantage, gLosing, gEven, gWinning),
     controlsGap: (bodyInGap, advantage) => bodyInGap && advantage < gapControlMaxA,
     shed: (technique, assignedGapSide, ballSide) => (technique === 'oneGap'
       ? { side: assignedGapSide, delayS: 0 }

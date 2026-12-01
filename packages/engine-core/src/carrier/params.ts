@@ -76,7 +76,8 @@ const ROWS = [
   ['read.pressS', 0.45, 0.2, 0.9, 's', 'assumption', 'J8.2.1', READ],
   // Part 32: he presses under control ("slow to, fast through"). Real backs cross the line at 4.8 yd/s (median 4.76,
   // 2017 tracking, one public game) against 7.0 for a sim back pressing flat out. Calibration value (1 of 3).
-  ['read.pressEffort', 0.7, 0.4, 1, 'ratio', 'assumption', 'J8.2.1', READ],
+  // Part 45: 0.7 -> 0.5 with lang mesh.approachEffort 0.55 (backs reached the line ~0.7 s early).
+  ['read.pressEffort', 0.5, 0.4, 1, 'ratio', 'assumption', 'J8.2.1', READ],
   // Gap runs (F4.4 power, counter): the back reads the play-side end against the kick-out block (F8.6.1), so he keeps
   // pressing past his press time until the kick-out man has hit his target, for at most this long. Default 0: part 38
   // measured that any wait got him tackled in the hole (0.6 s: power 4.12 -> 3.02 ypc; holding short: stuff 42%),

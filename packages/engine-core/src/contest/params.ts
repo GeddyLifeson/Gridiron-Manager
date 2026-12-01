@@ -131,7 +131,14 @@ export const PARAMS: ParamFile = {
       // J6.3.1: at A > 0 the blocker moves the defender; at A < 0 the defender holds or presses. At 0.3 a defender losing
       // his block still walked into the backfield at a fifth of his top speed, and inside runs were hit behind the line
       // half the time (research/run-game/inside-runs.md). 0.1: an even block lets him press, slowly.
-      ['runBlock.gEven', 0.1, 0, 0.7, 'share of free speed', 'a'],
+      // Part 45: 0.1 -> 0.05 with gLosing below: an even block is a stalemate, not a slow walk into the backfield.
+      ['runBlock.gEven', 0.05, 0, 0.7, 'share of free speed', 'a'],
+      // J6.3.1 "at A < 0 the defender holds or presses the blocker back toward the gap": his speed while still in the block
+      // at A = -1. It was a fixed 1 (full free speed while engaged, 55% at A -0.5), so a defender ahead in the walk ran his
+      // blocker into the backfield while a blocker ahead drove at most 1.5 yd/s: by 2 s 27% of down linemen on runs were
+      // 1+ yd past the line (real 13%, BDB 2017 tracking, 53 runs, 1 of 3). Part 45.
+      // 0.3 (with gEven 0.05): DL 1+ yd past the line at 2 s 13.6%, ever by 2.5 s 18% (real 12.8%, 15.1%). Calibration value.
+      ['runBlock.gLosing', 0.3, 0.1, 1.0, 'share of free speed', 'a'],
       ['runBlock.gWinning', 0, 0, 0.2, 'share of free speed', 'a'],
     ]),
     ...group('combination block', 'J6.3.2', RUN, [
