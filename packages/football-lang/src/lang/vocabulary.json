@@ -1256,11 +1256,12 @@
      "options": [
       "kick",
       "wrap",
-      "lead"
+      "lead",
+      "force"
      ]
     }
    },
-   "glossary": "Pull along the drawn track and kick out, wrap, or lead on the first defender to show.",
+   "glossary": "Pull along the drawn track and kick out, wrap, or lead on the first defender to show; force leads around the edge onto the force player.",
    "leaf": "J4.1.3",
    "state": {
     "pull": "track"

@@ -252,7 +252,7 @@ function crackToss(): PlayDef {
     slots: [
       ...(['LT', 'LG', 'C', 'RG'] as const).map(line),
       slot(F, 'RT', { behavior: 'pull', params: { scheme: 'crackToss', type: 'lead', order: 1 }, path: [through(-1, 3), through(-1, 8), through(2, 11)], concept: c, load: 1.5,
-        rules: [clause('Pull and lead around the crack for the force player', test('timeGt', { s: 0.1 }), [act('pull', { type: 'lead' })])] }),
+        rules: [clause('Pull and lead around the crack for the force player', test('timeGt', { s: 0.1 }), [act('pull', { type: 'force' })])] }),
       slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'crackToss', side: 'right', job: 'reach' }, concept: c, rules: [clause('Reach the end man on the line', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'reach' })])] }),
       slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'crackToss', job: 'crack' }, path: [through(1, 12)], concept: c, load: 1.5,
         rules: [clause('Crack: come inside and block the first defender inside me (the outside linebacker or the safety coming down)', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'crack' })])], gaze: 'key' }),

@@ -31,6 +31,7 @@ import { airDrag, airState, ballFlight, ballParams, ballStream, deflect, flyToHe
 import type { Contests, DefenderPosition } from '../contest/index.ts';
 import { dSqrt } from '../dmath.ts';
 import type { Perception } from '../perception/index.ts';
+import { meshFumbleChance } from '../qb/formulas.ts';
 import { qbParams } from '../qb/params.ts';
 import type { PlayStage } from '../tick/loop.ts';
 import { COVERING, READING, RECEIVING, opposingZ, ownElevenZ } from '../tick/opposition.ts';
@@ -51,6 +52,8 @@ export function createCatchPointStage(perception: Perception): CatchPointStage {
   let cursor = 0;
   // The flight being watched.
   let passer = -1, intended = -1, forward = true, throwaway = false, watching = false, settled = false, tipped = false;
+  // The flight is a quarterback's pitch (an `exchange` of kind 'pitch' just before its release).
+  let pitched = false, pitchFrom = -1;
   // The aimed throw's miss from its aim point and its length from the passer to the aim point, in yards; the miss is
   // -1 when the rule does not apply.
   let missYd = -1, throwYd = 0;
@@ -101,7 +104,9 @@ export function createCatchPointStage(perception: Perception): CatchPointStage {
     if (w.tick < 0 || w.deadAtTick !== null) { prevInAir = false; return; }
     for (let i = from; i < cursor; i++) {
       const e = w.events[i]!;
+      if (e.type === 'exchange' && e.kind === 'pitch') { pitchFrom = e.fromId; continue; }
       if (e.type !== 'pass_release') continue;
+      pitched = !e.forward && pitchFrom === e.passerId; pitchFrom = -1;
       passer = slotOfId(w, e.passerId); intended = slotOfId(w, e.targetId); forward = e.forward; throwaway = e.throwaway || e.spike;
       watching = true; settled = false; tipped = false; prevInAir = false;
       if (intended >= 0 && passer >= 0 && !throwaway) {
@@ -229,6 +234,15 @@ export function createCatchPointStage(perception: Perception): CatchPointStage {
       const rng = stream(receiver, receiver);
       // The other side of an open catch: the coverage closing on it. Equal rosters drop the same share at any level.
       const zHands = z(w, receiver, 'hands') - q['catch.opposedShare']! * catchRef(w, receiver, COVERING, q['catch.fieldShare']!);
+      if (pitched && receiver === intended) {
+        // A pitch to the back is an exchange, not a pass to be caught (F4.6.1): it takes the J6.7 exchange draw on his
+        // hands. Real muffed pitches are rarer than every end-run fumble together (0.86% of end runs, nflverse 2021-24).
+        if (rng.uniform() >= meshFumbleChance(zHands, false, wet, qbParams(w.params), w.math)) { complete(rng, [], false); return; }
+        settled = true;
+        emit(w, t, 'drop', bx, by, -1, [], 0, false, null);
+        knockDown(w, q['catch.knockDownKeep']!);
+        return;
+      }
       if (cp.resolveUncontested({ zHands, placementError, hitAtCatch: hit, wet }, rng) === 'catch') { complete(rng, [], false); return; }
       settled = true;
       emit(w, t, 'drop', bx, by, -1, [], 0, false, null);
