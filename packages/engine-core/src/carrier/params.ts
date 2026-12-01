@@ -74,6 +74,9 @@ const ROWS = [
 
   // J8.2.1 track and read
   ['read.pressS', 0.45, 0.2, 0.9, 's', 'assumption', 'J8.2.1', READ],
+  // Part 32: he presses under control ("slow to, fast through"). Real backs cross the line at 4.8 yd/s (median 4.76,
+  // 2017 tracking, one public game) against 7.0 for a sim back pressing flat out. Calibration value (1 of 3).
+  ['read.pressEffort', 0.7, 0.4, 1, 'ratio', 'assumption', 'J8.2.1', READ],
   ['read.pressPerZ', 0.1, 0, 0.3, 'ratio/z', 'bible', 'J8.2.1', READ],
   ['read.designedBonusYd', 3.0, 0.5, 6, 'yd', 'assumption', 'J8.2.1', READ],
   ['read.fadeS', 0.5, 0.2, 1.0, 's', 'bible', 'J8.2.1', READ],
@@ -206,7 +209,9 @@ const ROWS = [
   // 20+ 3.7%; college 5.22, 18%. Main before the run work: 4.35, 15%, 8.0% (research/run-game/inside-runs.md Part 13).
   // Part 30 (2026-12-01): +0.5 -> -0.35 with contest tackle angle/momentum/space softened and runZone insideZ -0.6 / wideZ -1: run tacklers
   // DL 52 / LB 33 / DB 14 -> 43 / 37 / 18 (real inside runs 35/36/25, nflverse 2023-24, 1 of 3); 10+ 6.3 -> 7.9%; ypc 3.84 -> 4.40.
-  ['shed.beta0', -0.35, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
+  // Part 32: -0.35 -> -2.2 once backs mesh and press at real speed (blocks must hold for a back who reaches the line
+  // at 1.9 s, not 1.6 s). 128 pro games: 4.37 ypc, 2+ yd losses 5.7% (real 5.3), 10+ 9.4% (10.6).
+  ['shed.beta0', -2.2, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.betaA', 3, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
   // J6.3.1 "a defender controls a gap when his body is in it": a blocked defender holds the carrier's gap only when

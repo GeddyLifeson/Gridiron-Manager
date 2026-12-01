@@ -85,6 +85,11 @@ export const PARAMS: ParamFile = {
     p('pull.blockedYd', 1.0, 0.5, 2, 'yd', 'F4'),
     p('down.reachYd', 2.0, 1, 3, 'yd', 'F4'),
     p('secure.effort', 0.85, 0.5, 1, 'ratio', 'J4.1.3'),
+    // Part 32 (2026-12-01): a back on his track to the mesh runs under control, not flat out. Real 2017 tracking (NFL
+    // Big Data Bowl public game KC at NE, 44 back runs): handoff 1.26 s after the snap, 4.4 yd deep, back at 4.4 yd/s;
+    // the sim back sprinting took it at 0.87 s, 2.8 yd deep, 6.4 yd/s. Share of top speed is a calibration value
+    // (1 of 3: one tracked game; NGS time to the line 2.69-2.80 s every season 2016-2026 is the outer check).
+    p('mesh.approachEffort', 0.7, 0.4, 1, 'ratio', 'F4'),
     p('sideline.runYd', 30, 10, 60, 'yd', 'J4.1.3'),
     p('route.sidelineRoomYd', 2, 0.5, 5, 'yd', 'J4.1.3'),
   ],
@@ -100,7 +105,7 @@ export interface Consts {
   readonly bunchWidth: number; readonly backfieldDepth: number; readonly trailOffset: number; readonly offLeadS: number; readonly offCushion: number; readonly deepZoneHalfWidth: number; readonly shoulderOffset: number; readonly containWidth: number;
   readonly rushTrackOffset: number; readonly spyDepth: number; readonly passSetDepth: number; readonly passSetPocketDepth: number; readonly passSetMirrorGap: number; readonly passSetKickStep: number; readonly comboHoldS: number; readonly chipHoldS: number;
   readonly scanRange: number; readonly climbMinDepth: number; readonly alignLatchS: number; readonly climbClosingYps: number; readonly comboCommitYd: number; readonly climbBreakdownYd: number; readonly comboCommitSpeed: number; readonly pursueLeadS: number; readonly pursueMaxLeadS: number; readonly pursueAnticipateS: number; readonly pursueAttackYd: number; readonly pursueCutback: number; readonly kickClearance: number; readonly kickScan: number; readonly blockedYd: number; readonly downReach: number;
-  readonly secureEffort: number; readonly sidelineRun: number; readonly sidelineRoom: number;
+  readonly secureEffort: number; readonly meshApproachEffort: number; readonly sidelineRun: number; readonly sidelineRoom: number;
 }
 
 export function constsOf(t: ParamTable): Consts {
@@ -114,6 +119,6 @@ export function constsOf(t: ParamTable): Consts {
     bunchWidth: n('bunch.widthYd'), backfieldDepth: n('backfield.depthYd'), trailOffset: n('trail.offsetYd'), offLeadS: n('trail.offLeadS'), offCushion: n('trail.offCushionYd'), deepZoneHalfWidth: n('deepZone.halfWidthYd'), shoulderOffset: n('shoulder.offsetYd'), containWidth: n('contain.widthYd'),
     rushTrackOffset: n('rush.trackOffsetYd'), spyDepth: n('spy.depthYd'), passSetDepth: n('passSet.depthYd'), passSetPocketDepth: n('passSet.pocketDepthYd'), passSetMirrorGap: n('passSet.mirrorGapYd'), passSetKickStep: n('passSet.kickStepYd'), comboHoldS: n('combo.holdS'), chipHoldS: n('chip.holdS'),
     scanRange: n('scan.rangeYd'), climbMinDepth: n('climb.minDepthYd'), alignLatchS: n('align.latchS'), climbClosingYps: n('climb.closingYps'), comboCommitYd: n('combo.commitYd'), climbBreakdownYd: n('climb.breakdownYd'), comboCommitSpeed: n('combo.commitSpeedYps'), pursueLeadS: n('pursue.leadS'), pursueMaxLeadS: n('pursue.maxLeadS'), pursueAnticipateS: n('pursue.anticipateS'), pursueAttackYd: n('pursue.attackYd'), pursueCutback: n('pursue.cutbackYd'), kickClearance: n('kick.clearanceYd'), kickScan: n('pull.kickScanYd'), blockedYd: n('pull.blockedYd'), downReach: n('down.reachYd'),
-    secureEffort: n('secure.effort'), sidelineRun: n('sideline.runYd'), sidelineRoom: n('route.sidelineRoomYd'),
+    secureEffort: n('secure.effort'), meshApproachEffort: n('mesh.approachEffort'), sidelineRun: n('sideline.runYd'), sidelineRoom: n('route.sidelineRoomYd'),
   };
 }

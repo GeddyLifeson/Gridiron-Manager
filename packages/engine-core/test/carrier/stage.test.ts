@@ -67,9 +67,11 @@ describe('J8.1.1 acceptance: vision finds the cutback', () => {
 });
 
 describe('J6.3.1 gap control: a blocked defender who holds his ground still has his gap', () => {
+  // The shed chance is a tuned value (shed.beta0, part 32: -2.2); the rule under test is that an even block can be
+  // shed and a driven one cannot, so the scene pins the shed chance at an even block to one half.
   const tackledBy12 = (advantage: number): number => share(60, (seed) => {
     const r = runScene({
-      seed, how: 'exchange', rbAt: [-1.5, 0], rbVel: [6, 0], track: [6, 0], maxTicks: 12,
+      seed, how: 'exchange', params: tableWith({ 'carrier.shed.beta0': 0 }), rbAt: [-1.5, 0], rbVel: [6, 0], track: [6, 0], maxTicks: 12,
       chasers: { 12: { at: [0.5, 0], speed: 0, still: true, blocked: true } },
       setup: (w) => { for (const c of w.contests) if (c.defenseSlot === 12) c.advantage = advantage; },
     });
