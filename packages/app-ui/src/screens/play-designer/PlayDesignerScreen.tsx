@@ -190,6 +190,14 @@ function toYards(svg: SVGSVGElement, clientX: number, clientY: number): Yd2 | nu
 }
 
 /** What a press on the field does: move players, or draw a route, a block or a motion from the player pressed. */
+/** A drawn line picked on the field: a motion (by its pre-snap step) or a player's route or block. */
+export type PickedLine = { readonly kind: 'motion'; readonly index: number } | { readonly kind: 'path'; readonly role: string };
+/** The commands that remove a picked line. */
+export function deleteLineCommands(line: PickedLine): DesignerCommand[] {
+  return line.kind === 'motion' ? [{ type: 'remove_presnap', index: line.index }] : [{ type: 'select', role: line.role }, { type: 'clear_path' }];
+}
+type LineProps = { line: PickedLine | null; setLine: (l: PickedLine | null) => void };
+
 export type Pen = 'move' | 'route' | 'block' | 'motion';
 export const PENS: readonly Pen[] = ['move', 'route', 'block', 'motion'];
 const RUN_KINDS = new Set(['run', 'draw', 'qb_run', 'kneel']);
@@ -200,7 +208,7 @@ export function penBehavior(pen: Pen, kind: string, lineman: boolean): string | 
   return null;
 }
 
-function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen }) {
+function Canvas({ view, send, readOnly, pen, line, setLine }: PlayDesignerProps & { pen: Pen } & LineProps) {
   const c = view.canvas;
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<string | null>(null);
@@ -213,6 +221,7 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
   const yards = (e: RPointerEvent | RMouseEvent) => (svgRef.current ? toYards(svgRef.current, e.clientX, e.clientY) : null);
   const finish = () => send({ type: 'draw_end', behavior: c.drawing ? penBehavior(pen, view.rules.kind, !!c.markers.find((m) => m.role === c.drawing!.role)?.lineman) : null, free: false });
   const onDown = (e: RPointerEvent) => {
+    if (e.button === 0 && !c.drawing) setLine(null);
     if (readOnly || !c.drawing || e.button !== 0) return;
     e.preventDefault();
     // The second press of a double-click finishes the drawing; it is not another point.
@@ -235,6 +244,7 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
     e.preventDefault();
     if (c.drawing) return; // a press on a player while drawing is a point there (handled by the field)
     e.stopPropagation();
+    setLine(null);
     send({ type: 'select', role });
     if (pen === 'move') { setDrag(role); return; }
     send({ type: 'draw_begin', target: pen === 'motion' ? 'motion' : 'path' });
@@ -251,6 +261,12 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
     if (mo.path.length > 0) motionFrom.set(mo.role, mo.path[mo.path.length - 1]!);
     return { ...mo, from };
   });
+  // Press a drawn line to pick it (Delete removes it); right-click a line to remove it at once. Not while drawing.
+  const lineHandlers = (l: PickedLine) => (readOnly ? {} : {
+    onPointerDown: (e: RPointerEvent) => { if (c.drawing || e.button !== 0) return; e.preventDefault(); e.stopPropagation(); setLine(l); },
+    onContextMenu: (e: RMouseEvent) => { if (c.drawing) return; e.preventDefault(); e.stopPropagation(); for (const cmd of deleteLineCommands(l)) send(cmd); setLine(null); },
+  });
+  const picked = (l: PickedLine) => line !== null && (line.kind === 'motion' ? l.kind === 'motion' && l.index === line.index : l.kind === 'path' && l.role === line.role);
   return (
     <svg ref={svgRef} className="gm-field" viewBox={box} role="img" aria-label={pt('pd.canvas', { behind: c.behindYd, past: c.pastYd })}
       onPointerDown={onDown} onPointerUp={onUp} onPointerMove={(e) => setHover(c.drawing || drag ? yards(e) : null)}
@@ -277,15 +293,29 @@ function Canvas({ view, send, readOnly, pen }: PlayDesignerProps & { pen: Pen })
       ))}
       {motionPaths.map((mo) => {
         const from = mo.from;
-        return from ? <path key={`m${mo.index}`} d={pathD(from, mo.path)} className="gm-motion" fill="none" strokeDasharray="0.6 0.4" markerEnd="url(#gm-arrow)" data-motion={mo.role} /> : null;
+        if (!from) return null;
+        const l: PickedLine = { kind: 'motion', index: mo.index };
+        return (
+          <g key={`m${mo.index}`} data-line="motion" data-index={mo.index} data-picked={picked(l)} {...lineHandlers(l)}>
+            <path d={pathD(from, mo.path)} className="gm-line-hit" fill="none" />
+            <path d={pathD(from, mo.path)} className={picked(l) ? 'gm-motion gm-line-picked' : 'gm-motion'} fill="none" strokeDasharray="0.6 0.4" markerEnd="url(#gm-arrow)" data-motion={mo.role} />
+          </g>
+        );
       })}
-      {c.markers.map((m) => {
+      {c.markers.map((m0) => {
+        // The player being dragged follows the cursor; he snaps to a legal spot when let go.
+        const m = drag === m0.role && hover ? { ...m0, at: hover } : m0;
         const block = m.behavior.includes('block');
         return (
           <g key={m.role} data-marker={m.role} data-selected={m.selected} data-highlighted={m.highlighted} className="gm-marker"
             onPointerDown={(e) => onMarkerDown(e, m.role, m.at)}>
             <title>{pt('pd.canvas.marker', { letter: m.letter, role: m.role, readout: m.routeName ?? m.behavior.replace(/_/g, ' ') })}</title>
-            {m.path.length > 0 && <path d={pathD(m.snapAt ?? m.at, m.path)} fill="none" className={block ? 'gm-block' : 'gm-route'} markerEnd={block ? 'url(#gm-block-end)' : 'url(#gm-arrow)'} />}
+            {m.path.length > 0 && (
+              <g data-line={block ? 'block' : 'route'} data-for={m.role} data-picked={picked({ kind: 'path', role: m.role })} {...lineHandlers({ kind: 'path', role: m.role })}>
+                <path d={pathD(m.snapAt ?? m.at, m.path)} className="gm-line-hit" fill="none" />
+                <path d={pathD(m.snapAt ?? m.at, m.path)} fill="none" className={`${block ? 'gm-block' : 'gm-route'}${picked({ kind: 'path', role: m.role }) ? ' gm-line-picked' : ''}`} markerEnd={block ? 'url(#gm-block-end)' : 'url(#gm-arrow)'} />
+              </g>
+            )}
             {m.lineman
               ? <rect x={sx(m.at) - 0.6} y={sy(m.at) - 0.6} width={1.2} height={1.2} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />
               : <circle cx={sx(m.at)} cy={sy(m.at)} r={0.85} className={m.selected ? 'gm-player gm-selected' : m.highlighted ? 'gm-player gm-highlight' : 'gm-player'} />}
@@ -488,7 +518,7 @@ function useDebounced<T>(value: T, ms: number): T {
 }
 
 /** The pen picker and the how-to: what a press on the field does, and the steps of drawing a play. */
-function PenBar({ view, send, readOnly, pen, setPen }: PlayDesignerProps & { pen: Pen; setPen: (p: Pen) => void }) {
+function PenBar({ view, send, readOnly, pen, setPen, line, setLine }: PlayDesignerProps & { pen: Pen; setPen: (p: Pen) => void } & LineProps) {
   const d = view.canvas.drawing;
   const sel = view.properties;
   return (
@@ -520,6 +550,8 @@ function PenBar({ view, send, readOnly, pen, setPen }: PlayDesignerProps & { pen
           <button type="button" data-action="finish" disabled={readOnly || !d || d.points.length === 0}
             onClick={() => { if (!d) return; const m = view.canvas.markers.find((x) => x.role === d.role); send({ type: 'draw_end', behavior: penBehavior(pen, view.rules.kind, !!m?.lineman), free: false }); }}>{pt('pd.draw.finish')}</button>
           <button type="button" data-action="cancel" disabled={!d} onClick={() => send({ type: 'draw_cancel' })}>{pt('pd.draw.cancel')}</button>
+          <button type="button" data-action="delete-line" disabled={readOnly || !!d || line === null}
+            onClick={() => { if (line) { for (const cmd of deleteLineCommands(line)) send(cmd); setLine(null); } }}>{pt('pd.draw.deleteLine')}</button>
         </div>
       )}
     </div>
@@ -540,10 +572,21 @@ export function PlayDesignerScreen(props: PlayDesignerProps) {
   const messages = useDebounced(view.messages, view.debounceMs);
   const legRef = useRef('');
   const [pen, setPen] = useState<Pen>('route');
+  const [line, setLine] = useState<PickedLine | null>(null);
+  // A picked motion is named by its place in the pre-snap list: drop the pick when that list or the play changes.
+  useEffect(() => setLine(null), [view.playId, view.canvas.motions.length]);
   const onKeyDown = (e: { key: string; shiftKey: boolean; ctrlKey: boolean; metaKey: boolean; altKey: boolean; target: EventTarget; preventDefault(): void }) => {
     if (readOnly) return;
     const tag = (e.target as { tagName?: string }).tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    // A picked line goes on Delete or Backspace (a motion, a route or a block).
+    if (line && !view.canvas.drawing && (e.key === 'Delete' || e.key === 'Backspace')) {
+      e.preventDefault();
+      for (const cmd of deleteLineCommands(line)) send(cmd);
+      setLine(null);
+      return;
+    }
+    if (e.key === 'Escape') setLine(null);
     const out = keyCommands({ key: e.key, shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey, alt: e.altKey }, view.canvas.drawing !== null, legRef.current);
     legRef.current = out.legDigits;
     if (out.commands.length) {
@@ -580,8 +623,8 @@ export function PlayDesignerScreen(props: PlayDesignerProps) {
       <div className="gm-designer-grid">
         <Parts {...props} />
         <div className="gm-designer-centre">
-          {!readOnly && <PenBar {...props} pen={pen} setPen={setPen} />}
-          <Canvas {...props} pen={pen} />
+          {!readOnly && <PenBar {...props} pen={pen} setPen={setPen} line={line} setLine={setLine} />}
+          <Canvas {...props} pen={pen} line={line} setLine={setLine} />
           {body}
         </div>
         <Properties {...props} />

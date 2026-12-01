@@ -167,12 +167,13 @@
     "pd.pen.help.selected": "{role} is selected. Press any player to start a {pen} from him, then click on the field for each point.",
     "pd.pen.drawing": "Drawing {target} for {role}: {n} points. Click the field to add a point, double-click or right-click to finish, Escape to cancel.",
     "pd.draw.finish": "Finish",
+    "pd.draw.deleteLine": "Delete line",
     "pd.draw.cancel": "Cancel",
     "pd.draw.target.block": "a block",
     "pd.howto": "How to draw a play",
     "pd.howto.1": "Pick a personnel group and a formation in the steps on the left. The players line up on the field.",
     "pd.howto.2": "Pick a pen above the field: Draw route, Draw block or Draw motion. Move players lets you drag them to new spots.",
-    "pd.howto.3": "Press a player and click on the field for each cut of his route or the spot of his block (or drag from him for one straight leg). Double-click, right-click or press Finish to end it. For a player in motion, draw the motion first, then press the faded copy of him where the motion ends and draw his route from there.",
+    "pd.howto.3": "Press a player and click on the field for each cut of his route or the spot of his block (or drag from him for one straight leg). Double-click, right-click or press Finish to end it. For a player in motion, draw the motion first, then press the faded copy of him where the motion ends and draw his route from there. To remove a motion, route or block, click it and press Delete (or the Delete line button), or right-click it.",
     "pd.howto.4": "Set the protection, tags and the quarterback's drop in the steps on the left, and type the concept's name.",
     "pd.howto.5": "Read the checks at the bottom, then press Publish. The play goes in your playbook and on your call sheet list."
   }

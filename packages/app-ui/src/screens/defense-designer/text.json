@@ -9,7 +9,7 @@
     "dd.pen.move": "Move defender",
     "dd.undo": "Undo",
     "dd.reset": "Reset call",
-    "dd.pen.help.select": "Click a defender to see his job. Pick a Draw pen to give him a new one.",
+    "dd.pen.help.select": "Click a defender to see his job. Pick a Draw pen to give him a new one. To take back what you drew for him, right-click him or his line, or click him and press Delete.",
     "dd.pen.help.pick": "Click a defender first, then click on the field (or drag from him) to draw.",
     "dd.pen.help.rush": "{slot}: click the gap on the line he rushes through (or drag from him to it).",
     "dd.pen.help.zone": "{slot}: click the spot he drops to; he takes the zone that spot is in (or drag from him to it).",

@@ -172,6 +172,9 @@ export const APP_CSS = `
 :where(.gm-app) .gm-player { fill: ${v('team.home')}; stroke: ${v('field.inkDark')}; stroke-width: 0.1; }
 :where(.gm-app) .gm-player.gm-highlight { fill: ${v('state.caution')}; }
 :where(.gm-app) .gm-player.gm-selected { fill: ${v('accent.default')}; stroke: ${v('field.inkLight')}; stroke-width: 0.2; }
+:where(.gm-app) .gm-line-hit { stroke: transparent; stroke-width: 1.4; pointer-events: stroke; cursor: pointer; }
+:where(.gm-app) .gm-field[data-drawing] .gm-line-hit { pointer-events: none; }
+:where(.gm-app) .gm-field .gm-line-picked { stroke: ${v('accent.default')}; stroke-width: 0.5; }
 :where(.gm-app) .gm-player.gm-ghost { fill-opacity: 0.45; stroke-dasharray: 0.3 0.2; }
 :where(.gm-app) .gm-player-letter { fill: ${v('field.inkDark')}; font-weight: 700; font-family: var(--gm-font); }
 :where(.gm-app) .gm-route { stroke: ${v('overlay.route')}; stroke-width: 0.3; stroke-linejoin: round; stroke-linecap: round; }

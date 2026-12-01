@@ -174,6 +174,14 @@ describe('defensive call designer: hand drawing (O3.2.1)', () => {
     expect(q(other).defenders.find((d) => d.slot === lb)!.pass).toMatchObject({ kind: 'rush', gap: 'B' });
     desk.undoDefender(null);
     expect(q(desk).defenders.find((d) => d.slot === s)!.pass).toMatchObject({ kind: 'man', target: rcv });
+    // Delete one defender's drawing (Marlon 2026-12-01): he goes back to the call's job and spot; Undo brings it back.
+    const before = q(desk).defenders.find((d) => d.slot === lb)!.pass;
+    expect(desk.drawDefender(null, null, lb, { kind: 'clear' }).ok).toBe(true);
+    expect(q(desk).defenders.find((d) => d.slot === lb)!.pass).toEqual(v.defenders.find((d) => d.slot === lb)!.pass);
+    expect(q(desk).redrawn).not.toContain(lb);
+    expect(desk.drawDefender(null, null, lb, { kind: 'clear' }).ok).toBe(false);
+    desk.undoDefender(null);
+    expect(q(desk).defenders.find((d) => d.slot === lb)!.pass).toEqual(before);
     desk.resetDefenders(null);
     expect(q(desk).redrawn).toEqual([]);
     expect(q(desk).defenders.map((d) => d.pass)).toEqual(v.defenders.map((d) => d.pass));

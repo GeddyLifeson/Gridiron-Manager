@@ -494,6 +494,15 @@ export class FootballDesk {
     const call = this.designerCall(callId);
     const look = dd.LOOKS.find((l) => l.id === lookId) ?? dd.LOOKS[0]!;
     if (!call.slots.some((x) => x.id === slot)) return this.changed({ ok: false, refusal: `no defender ${slot} in ${call.name}` });
+    if (draw.kind === 'clear') {
+      // Take back everything drawn for him: his job and alignment as the call had them (undoable).
+      const all = { ...(this.ddEdits.get(call.id) ?? {}) };
+      if (all[slot] === undefined) return this.changed({ ok: false, refusal: `nothing drawn for ${slot}` });
+      this.ddUndo.push({ callId: call.id, slot, before: all[slot] });
+      delete all[slot];
+      this.ddEdits.set(call.id, all);
+      return this.changed({ ok: true, notes: [] });
+    }
     const reading = dd.readLook(look);
     const f = dd.fieldGeometry(this.rules);
     let patch: DefenderEdit;
@@ -573,6 +582,7 @@ export interface DefenderEdit { readonly job?: dd.Job; readonly align?: dd.Align
 /** A hand drawing on the defensive board, in its yards (depth past the line, lateral right-positive). */
 export type DefenderDraw =
   | { readonly kind: 'rush' | 'zone' | 'move'; readonly at: readonly [number, number] }
+  | { readonly kind: 'clear' }
   | { readonly kind: 'man'; readonly target: string };
 const ZONE_AREAS: readonly dd.ZoneArea[] = ['deepMiddle', 'deepHalf', 'deepThird', 'deepQuarter', 'insideQuarter', 'flat', 'curlFlat', 'hook', 'hole'];
 const CENTRED_AREAS: ReadonlySet<dd.ZoneArea> = new Set(['deepMiddle', 'hole']);

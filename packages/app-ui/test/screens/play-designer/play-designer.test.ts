@@ -9,7 +9,7 @@ import {
   PlayDesignerScreen, playDesignerRoute, keyCommands, designerTextIds, pt, messageText, PLAY_DESIGNER_SCREEN_ID, DESIGNER_TABS,
   type DesignerViewData, type DesignerTab, type DesignerCommand, type MessageView,
 } from '../../../src/screens/play-designer/index.ts';
-import { PENS, penBehavior } from '../../../src/screens/play-designer/PlayDesignerScreen.tsx';
+import { PENS, penBehavior, deleteLineCommands } from '../../../src/screens/play-designer/PlayDesignerScreen.tsx';
 
 const msg = (level: MessageView['level'], code: string, roles: string[], dismissed = false): MessageView => ({
   level, code, roles, citation: level === 'illegal' ? 'formation.min_on_line' : 'G1.5.3', leaf: 'B4.6.1', foul: level === 'illegal' ? 'illegal_formation' : null,
@@ -153,6 +153,11 @@ describe('play designer screen', () => {
     expect(penBehavior('route', 'dropback_pass', false)).toBe('route');
     expect(penBehavior('route', 'dropback_pass', true)).toBeNull();
     expect(penBehavior('motion', 'run', false)).toBeNull();
+  });
+
+  it('a picked line is deleted: a motion by its pre-snap step, a route or block by clearing his path', () => {
+    expect(deleteLineCommands({ kind: 'motion', index: 2 })).toEqual([{ type: 'remove_presnap', index: 2 }]);
+    expect(deleteLineCommands({ kind: 'path', role: 'X' })).toEqual([{ type: 'select', role: 'X' }, { type: 'clear_path' }]);
   });
 });
 

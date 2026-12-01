@@ -4,7 +4,7 @@
 // layers in order. Right: the selected defender's alignment, technique, key and responsibility by action
 // (run to, run away, pass). Bottom: the checks table (one row per look) and the validator messages.
 // Header: the hours strip. Draws the read model only; holds no football logic.
-import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useRef, useState, type PointerEvent as RPointerEvent, type MouseEvent as RMouseEvent, type KeyboardEvent as RKeyboardEvent } from 'react';
 import TEXT from './text.json';
 import { fieldPalette, type FieldPalette } from '../../field-view/index.ts';
 import { RUN_FAMILY_IDS, type DefenderView, type DefenseDesignerView, type DutyView, type FindingView, type GapLabelView, type HoursStripView, type RunFamilyId, type Side } from './types.ts';
@@ -58,7 +58,7 @@ export function canvasMap(v: Pick<DefenseDesignerView, 'field'>): CanvasMap {
 /** What a press on the board does: pick a defender, or redraw the picked one (O3.2.1 drawing). */
 export type DefensePen = 'select' | 'rush' | 'zone' | 'man' | 'move';
 export const DEFENSE_PENS: readonly DefensePen[] = ['select', 'rush', 'zone', 'man', 'move'];
-export type DefenseDraw = { readonly kind: 'rush' | 'zone' | 'move'; readonly at: readonly [number, number] } | { readonly kind: 'man'; readonly target: string };
+export type DefenseDraw = { readonly kind: 'rush' | 'zone' | 'move'; readonly at: readonly [number, number] } | { readonly kind: 'man'; readonly target: string } | { readonly kind: 'clear' };
 
 function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesignerView; pal: FieldPalette; onSelect?: (slot: string) => void; pen?: DefensePen; onDraw?: (slot: string, d: DefenseDraw) => void }) {
   const m = canvasMap(v);
@@ -67,6 +67,8 @@ function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesign
   for (let d = -5; d <= CANVAS_DEFENSE_DEPTH_YD; d += 5) yards.push(d);
   const svgRef = useRef<SVGSVGElement>(null);
   const press = useRef<{ slot: string; x: number; y: number } | null>(null);
+  // While dragging from a defender: where the cursor is, in board yards (the defender or his new line follows it).
+  const [dragAt, setDragAt] = useState<[number, number] | null>(null);
   /** Screen point to board yards: depth past the line, lateral right-positive. */
   const board = (e: { clientX: number; clientY: number }): [number, number] | null => {
     const svg = svgRef.current;
@@ -80,8 +82,19 @@ function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesign
   const drawing = onDraw !== undefined && pen !== 'select' && sel !== null;
   const place = (at: [number, number]) => { if (drawing && pen !== 'man') onDraw!(sel!, { kind: pen, at }); };
   const onFieldDown = (e: RPointerEvent) => { if (e.button === 0) e.preventDefault(); };
+  const onFieldMove = (e: RPointerEvent) => {
+    const p = press.current;
+    if (!p || !onDraw || pen === 'select' || pen === 'man') { if (dragAt) setDragAt(null); return; }
+    setDragAt(Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8 ? board(e) : null);
+  };
+  // Right-click a defender or his drawn line, or pick him and press Delete: take back what was drawn for him.
+  const redrawn = new Set(v.redrawn ?? []);
+  const clear = (slot: string) => { if (onDraw && redrawn.has(slot)) onDraw(slot, { kind: 'clear' }); };
+  const onClearMenu = (slot: string) => (e: RMouseEvent) => { if (!onDraw) return; e.preventDefault(); e.stopPropagation(); clear(slot); };
+  const onKey = (e: RKeyboardEvent) => { if ((e.key === 'Delete' || e.key === 'Backspace') && sel !== null && redrawn.has(sel)) { e.preventDefault(); clear(sel); } };
   const onFieldUp = (e: RPointerEvent) => {
     if (e.button !== 0) return;
+    setDragAt(null);
     const p = press.current; press.current = null;
     const at = board(e);
     if (!at) return;
@@ -97,7 +110,8 @@ function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesign
   const byRole = new Map(v.offense.map((o) => [o.role, o]));
   return (
     <svg ref={svgRef} className="gm-dd-canvas" data-view="canvas" data-pen={pen} viewBox={`0 0 ${m.width.toFixed(2)} ${m.height.toFixed(2)}`} role="img" aria-label={dt('dd.canvas', { look: v.look.name })}
-      onPointerDown={onFieldDown} onPointerUp={onFieldUp}>
+      onPointerDown={onFieldDown} onPointerUp={onFieldUp} onPointerMove={onFieldMove} onPointerLeave={() => { press.current = null; setDragAt(null); }}
+      tabIndex={onDraw ? 0 : undefined} onKeyDown={onDraw ? onKey : undefined}>
       <defs>
         <marker id="gm-dd-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
           <path d="M0 0 L10 5 L0 10 z" fill={pal.flag} />
@@ -121,15 +135,15 @@ function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesign
         const w = on ? 0.22 : 0.12, op = on ? 1 : 0.7;
         if (j.kind === 'rush') {
           const gy = gapAt(j.side, j.gap);
-          return gy === null ? null : <line key={`j${d.slot}`} data-job="rush" data-for={d.slot} x1={x0} y1={y0} x2={m.x(gy)} y2={los - 0.2} stroke={pal.flag} strokeWidth={w} opacity={op} markerEnd="url(#gm-dd-arrow)" />;
+          return gy === null ? null : <line key={`j${d.slot}`} onContextMenu={onClearMenu(d.slot)} data-job="rush" data-for={d.slot} x1={x0} y1={y0} x2={m.x(gy)} y2={los - 0.2} stroke={pal.flag} strokeWidth={w} opacity={op} markerEnd="url(#gm-dd-arrow)" />;
         }
         if ((j.kind === 'man' || j.kind === 'bracket') && j.target !== null) {
           const t = byRole.get(j.target);
-          return t ? <line key={`j${d.slot}`} data-job="man" data-for={d.slot} x1={x0} y1={y0} x2={m.x(t.py)} y2={m.y(t.px)} stroke={pal.safeLight} strokeWidth={w} opacity={op} strokeDasharray="0.4 0.25" /> : null;
+          return t ? <line key={`j${d.slot}`} onContextMenu={onClearMenu(d.slot)} data-job="man" data-for={d.slot} x1={x0} y1={y0} x2={m.x(t.py)} y2={m.y(t.px)} stroke={pal.safeLight} strokeWidth={w} opacity={op} strokeDasharray="0.4 0.25" /> : null;
         }
         if (j.kind === 'zone' && d.zone !== null) {
           const cy = (d.zone.y0 + d.zone.y1) / 2, cd = (d.zone.d0 + d.zone.d1) / 2;
-          return <line key={`j${d.slot}`} data-job="zone" data-for={d.slot} x1={x0} y1={y0} x2={m.x(cy)} y2={m.y(Math.min(cd, CANVAS_DEFENSE_DEPTH_YD - 1))} stroke={pal.cue} strokeWidth={w} opacity={op} />;
+          return <line key={`j${d.slot}`} onContextMenu={onClearMenu(d.slot)} data-job="zone" data-for={d.slot} x1={x0} y1={y0} x2={m.x(cy)} y2={m.y(Math.min(cd, CANVAS_DEFENSE_DEPTH_YD - 1))} stroke={pal.cue} strokeWidth={w} opacity={op} />;
         }
         return null;
       })}
@@ -142,14 +156,24 @@ function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesign
         </g>
       ))}
       {v.gaps.map((g) => <GapMark key={`g${g.side}${g.gap}`} g={g} m={m} pal={pal} los={los} />)}
-      {v.defenders.map((d) => (
-        <g key={`d${d.slot}`} data-def={d.slot} data-selected={v.selected === d.slot ? '1' : '0'}
-          onPointerDown={onSelect ? (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); press.current = { slot: d.slot, x: e.clientX, y: e.clientY }; onSelect(d.slot); } : undefined}
+      {dragAt && press.current && pen !== 'move' && (() => {
+        // Dragging a rush, zone or man line out of a defender: a line from him to the cursor until it is let go.
+        const d = v.defenders.find((x) => x.slot === press.current!.slot);
+        return d ? <line data-drag-line={d.slot} x1={m.x(d.py)} y1={m.y(d.px)} x2={m.x(dragAt[1])} y2={m.y(dragAt[0])} stroke={pal.flag} strokeWidth={0.15} strokeDasharray="0.4 0.3" /> : null;
+      })()}
+      {v.defenders.map((d0) => {
+        // The defender being moved follows the cursor; he lands on the nearest half yard when let go.
+        const d = dragAt && pen === 'move' && press.current?.slot === d0.slot ? { ...d0, px: dragAt[0], py: dragAt[1] } : d0;
+        return (
+        <g key={`d${d.slot}`} data-def={d.slot} data-selected={v.selected === d.slot ? '1' : '0'} data-redrawn={redrawn.has(d.slot) ? '1' : '0'}
+          onContextMenu={onClearMenu(d.slot)}
+          onPointerDown={onSelect ? (e) => { if (e.button !== 0) return; e.preventDefault(); e.stopPropagation(); svgRef.current?.focus({ preventScroll: true }); press.current = { slot: d.slot, x: e.clientX, y: e.clientY }; onSelect(d.slot); } : undefined}
           style={onSelect ? { cursor: 'pointer' } : undefined}>
           {v.selected === d.slot && <circle cx={m.x(d.py)} cy={m.y(d.px)} r={0.95} fill="none" stroke={pal.flag} strokeWidth={0.12} />}
           <text x={m.x(d.py)} y={m.y(d.px) + 0.35} fontSize={v.selected === d.slot ? 1.25 : 1.0} fontWeight={700} textAnchor="middle" fill={d.conflict ? pal.flag : pal.safeDark}>{d.slot}</text>
         </g>
-      ))}
+        );
+      })}
     </svg>
   );
 }
