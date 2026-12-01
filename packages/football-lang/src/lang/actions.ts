@@ -370,7 +370,10 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
     const vs = str(a, 'vsPuller');
     const line = new Float64Array(SLOTS_PER_TEAM);
     const chase = ACTIONS.pursue!({ angle: 'intercept' }, env);
+    // The puller he took on: once locked up with him he keeps the same half (F8.6.1), so the leverage he chose holds.
+    let pulled = -1;
     return (c, first) => {
+      if (first) pulled = -1;
       const k = c.k, s = side === 'left' ? 1 : side === 'right' ? -1 : side === 'away' ? -c.side : c.side;
       // "Defend the assigned gap, then pursue" (runFit, J4.2.1; F8 run fits): he holds his gap until the runner has the
       // ball at the line or is within tackling range, then plays the runner, through his block if he is in one. Before
@@ -381,8 +384,10 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // played a kick-out like any block and was logged out of the hole, so counter got through it clean (part 36).
       const tech = vs === 'spill' ? -1 : vs === 'box' ? 1 : vs === 'none' ? 0 : k.vsPullerShoulder;
       if (tech !== 0) {
-        const b = pullerAt(c);
+        const held = c.view.lockedWith ? c.view.lockedWith() : -1;
+        const b = held >= 0 && held === pulled ? c.view.entity(held) : pullerAt(c);
         if (b !== null) {
+          pulled = b.slot;
           c.technique['blockDefeat'] = tech < 0 ? 'spill' : 'box';
           aim(c, b.px, b.py + c.side * tech * k.shoulderOffset); c.intent.arrival = 'through'; face(c, b.px, b.py);
           return false;
