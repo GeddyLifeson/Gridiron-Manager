@@ -674,7 +674,7 @@ function carrierOf(O: readonly Assignment[], dir: 'left' | 'right' | 'middle', d
     const endSlot = defenseSlotOf(aimPy > 0 ? 'LDE' : 'RDE');
     return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: endSlot, kind: 'gap', kickSlot, conceptId: O[slot]!.conceptId } };
   }
-  return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId } };
+  return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId, ...(back.params['track'] === 'toss' ? { followPath: true } : {}) } };
 }
 /** The guard's outside leg, yards outside his centre line (design value, Assumption). */
 const GUARD_LEG_YD = 0.5;

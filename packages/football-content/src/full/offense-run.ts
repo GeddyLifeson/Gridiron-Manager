@@ -255,7 +255,7 @@ function crackToss(): PlayDef {
         rules: [clause('Pull and lead around the crack for the force player', test('timeGt', { s: 0.1 }), [act('pull', { type: 'lead' })])] }),
       slot(F, 'Y', { behavior: 'runBlock', params: { scheme: 'crackToss', side: 'right', job: 'reach' }, concept: c, rules: [clause('Reach the end man on the line', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'reach' })])] }),
       slot(F, 'Z', { behavior: 'runBlock', params: { scheme: 'crackToss', job: 'crack' }, path: [through(1, 12)], concept: c, load: 1.5,
-        rules: [clause('Crack: come inside and block the first defender inside me (the outside linebacker or the safety coming down)', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'down' })])], gaze: 'key' }),
+        rules: [clause('Crack: come inside and block the first defender inside me (the outside linebacker or the safety coming down)', test('timeGt', { s: 0 }), [act('block', { target: 'nearestDefender', type: 'crack' })])], gaze: 'key' }),
       slot(F, 'Q', { behavior: 'quarterback', params: { action: 'toss', side: 'right', exchange: 'underCenter' }, concept: c, gaze: 'ball' }),
       slot(F, 'R', { behavior: 'ballCarrier', params: { track: 'toss', aim: 'drawnHole', follow: 'tacklePuller', cuts: 1 }, path: [through(-6.3, 3), through(-5, 7.5), cut(1, 10)], concept: c, load: 1.5,
         rules: [clause('Flat to the edge, catch the toss, read the pulling tackle\'s block: outside it if he logs, up inside if he kicks', test('read', { kind: 'run', dir: 'any' }), [act('runPath')])], gaze: 'key' }),

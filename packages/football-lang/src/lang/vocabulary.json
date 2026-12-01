@@ -1220,12 +1220,13 @@
       "kickOut",
       "lead",
       "cutOff",
-      "holdUp"
+      "holdUp",
+      "crack"
      ],
      "default": "base"
     }
    },
-   "glossary": "Block a defender with a named block type.",
+   "glossary": "Block a defender with a named block type. A crack is a wide receiver blocking the first defender off the line inside him.",
    "leaf": "J4.1.3",
    "state": {
     "runBlock": "engaged",
