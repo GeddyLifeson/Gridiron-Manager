@@ -48,6 +48,17 @@ interface Act { readonly fn: ActFn; readonly instant: boolean; readonly stateOf:
 interface ActList { readonly acts: readonly Act[]; readonly done: boolean[]; readonly fresh: boolean[] }
 interface Clause { readonly when: CondFn; readonly guard: CondFn | null; readonly list: ActList }
 
+/**
+ * F4.6.1 / F8.6.2: a ball in the air going backward is a pitch to a runner (a toss, an option pitch), not a throw. A
+ * coverage defender does not answer it as `ballThrown` (break on the ball): he has already read run from it (key
+ * evidence, part 2) and keeps his run job. Breaking on the pitch sent corners at the catch point and then straight at
+ * the back: a quarter of the toss tackles corners tried, at angle quality 0.44 (perimeter runs part 5).
+ */
+function pitched(view: PerceivedView): boolean {
+  const b = view.ball();
+  return b !== null && b.velPx < 0;
+}
+
 /** Behaviors in which the player already has the ball in his hands by assignment. */
 const HOLDS_BALL: ReadonlySet<string> = new Set(['ballCarrier', 'quarterback', 'returner', 'kicker', 'holder', 'snapper']);
 
@@ -252,7 +263,7 @@ export function compileAssignment(a: Assignment, opts: CompileOptions): Compiled
         const carrier = view.believedCarrierSlot();
         const team = carrier === -1 ? possession : carrier < SLOTS_PER_TEAM ? 0 : 1;
         if (team !== possession) { possession = team; event = EV_POSSESSION; } else if (prevKind === 'passInFlight') event = EV_CAUGHT;
-      } else if (kind === 'passInFlight' && prevKind !== 'passInFlight') event = EV_THROWN;
+      } else if (kind === 'passInFlight' && prevKind !== 'passInFlight' && !(!c.offense && pitched(view))) event = EV_THROWN;
       if (event !== -1 && fired === -1) { fired = eventBase + event; fire(events.get(c.behavior)![event]!, live); }
     }
     if (kind !== 'unknown') prevKind = kind;
