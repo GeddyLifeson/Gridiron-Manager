@@ -9,8 +9,8 @@
 // not hash to the world hash written beside it.
 //
 // Version 2 compresses: the meta, manifest, season and injected rows stay plain JSON in `live_world`, and every
-// world chunk goes compressed into `live_world_blobs` through the store's blob codec (deflate-raw where the
-// platform has it, P5.3.1). A world's JSON compresses about 8 to 1 (people) and 45 to 1 (event log), which is
+// world chunk goes compressed into `live_world_blobs` through the store's blob codec (gzip where the platform has
+// it, so each part carries a CRC; older saves hold deflate-raw, P5.3.1). A world's JSON compresses about 8 to 1 (people) and 45 to 1 (event log), which is
 // what brings a season-30 save inside the P5.4.1 compact target (MA-75). Version 1 saves still read.
 import { snapshot, type SqlDriver } from '@gm/store';
 import { CareerYear, type CareerYearOptions, type CareerYearSave } from './career-year.ts';
@@ -124,16 +124,21 @@ async function hasTable(driver: SqlDriver, name: string): Promise<boolean> {
   return (await driver.all<{ name: string }>(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`, [name])).length > 0;
 }
 
-/** Every part as JSON text: plain rows as stored, compressed ones decoded and checked against their length. */
-async function parts(driver: SqlDriver, withBlobs = true): Promise<Map<string, string> | null> {
+/**
+ * Every part as JSON text: plain rows as stored, compressed ones decoded and checked against their length (and their
+ * CRC when gzip). `checked` is false when some compressed part carries no checksum (an older deflate-raw save).
+ */
+async function parts(driver: SqlDriver, withBlobs = true): Promise<(Map<string, string> & { checked?: boolean }) | null> {
   if (!(await hasTable(driver, LIVE_WORLD_TABLE))) return null;
   const rows = await driver.all<{ part: string; json: string }>(`SELECT part, json FROM ${LIVE_WORLD_TABLE}`);
-  const out = new Map(rows.map((r) => [r.part, r.json]));
+  const out: Map<string, string> & { checked?: boolean } = new Map(rows.map((r) => [r.part, r.json]));
+  out.checked = true;
   if (withBlobs && (await hasTable(driver, LIVE_WORLD_BLOB_TABLE))) {
     for (const b of await driver.all<{ part: string; codec: string; raw_len: number; blob: Uint8Array }>(`SELECT part, codec, raw_len, blob FROM ${LIVE_WORLD_BLOB_TABLE}`)) {
       const raw = await snapshot.codecById(b.codec).decode(b.blob);
       if (raw.length !== Number(b.raw_len)) throw new Error(`live world save: part ${b.part} decodes to ${raw.length} bytes, the save says ${b.raw_len}`);
       out.set(b.part, snapshot.fromUtf8(raw));
+      if (b.codec !== 'gzip') out.checked = false;
     }
   }
   return out;
@@ -147,7 +152,7 @@ export async function readLiveWorldMeta(driver: SqlDriver): Promise<LiveWorldMet
 }
 
 /** How a load checks the world. worldCheck false skips the whole-world hash (most of a big career's load time) and
- * trusts the stored bytes: each part's length, and its CRC where the part is gzip. */
+ * trusts the stored bytes, each part's length and CRC; a save whose parts carry no CRC is still hashed. */
 export interface ReadCareerYearCheck { readonly worldCheck?: boolean }
 
 /**
@@ -166,7 +171,7 @@ export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOption
     ...Object.fromEntries(OPTIONAL_PARTS.filter((d) => p.has(d)).map((d) => [d, JSON.parse(p.get(d)!)])),
   };
   const y = CareerYear.restore(o, save, true);
-  if (check.worldCheck === false) return y;
+  if (check.worldCheck === false && p.checked) return y;
   const hash = y.view().worldHash;
   if (hash !== meta.worldHash) throw new Error(`live world save: the restored world hashes ${hash}, the save says ${meta.worldHash}`);
   return y;
