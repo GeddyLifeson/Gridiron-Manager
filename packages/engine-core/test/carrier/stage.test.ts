@@ -86,7 +86,8 @@ describe('J6.3.1 gap control: a blocked defender who holds his ground still has 
 describe('J8.2.1 acceptance: the read on inside zone', () => {
   const read = (keyPy: number) => share(300, (seed) => {
     const r = runScene({
-      seed, how: 'exchange', attrs: V(60), rbAt: [-5, 0], rbVel: [3, 1], track: [1, 2],
+      // A one-second scene of the read itself: the press is time-only here (part 46 press to the line is tested below).
+      seed, how: 'exchange', attrs: V(60), params: tableWith({ 'carrier.read.pressDepthYd': 99 }), rbAt: [-5, 0], rbVel: [3, 1], track: [1, 2],
       play: { designed: { slot: RB, aimPx: 1, aimPy: 2, readSlot: 12, kind: 'zone' } },
       chasers: { 12: { at: [0.5, keyPy], speed: 0, still: true, blocked: true } }, maxTicks: 10,
     });
@@ -98,10 +99,15 @@ describe('J8.2.1 acceptance: the read on inside zone', () => {
     expect(read(4)).toBeGreaterThanOrEqual(0.85);
   }, T);
   it('presses the track before the read, then makes one choice', () => {
-    const r = runScene({ seed: 2, how: 'exchange', rbAt: [-5, 0], rbVel: [3, 1], play: { designed: { slot: RB, aimPx: 1, aimPy: 2, readSlot: 12, kind: 'zone' } }, chasers: { 12: { at: [0.5, 4], speed: 0, still: true, blocked: true } }, maxTicks: 12 });
+    const r = runScene({ seed: 2, how: 'exchange', params: tableWith({ 'carrier.read.pressDepthYd': 99 }), rbAt: [-5, 0], rbVel: [3, 1], play: { designed: { slot: RB, aimPx: 1, aimPy: 2, readSlot: 12, kind: 'zone' } }, chasers: { 12: { at: [0.5, 4], speed: 0, still: true, blocked: true } }, maxTicks: 12 });
     expect(r.record.reads).toHaveLength(1);
     expect(r.record.reads[0]!.tick).toBeGreaterThanOrEqual(3);
     expect(r.carrier.lanes().every((l) => l.tick >= r.record.reads[0]!.tick)).toBe(true);
+  });
+  it('on an inside zone track the press is a distance: no read until he nears the line (part 46)', () => {
+    const scene = (depth: number) => runScene({ seed: 2, how: 'exchange', params: tableWith({ 'carrier.read.pressDepthYd': depth }), rbAt: [-5, 0], rbVel: [3, 1], play: { designed: { slot: RB, aimPx: 1, aimPy: 2, readSlot: 12, kind: 'zone' } }, chasers: { 12: { at: [0.5, 4], speed: 0, still: true, blocked: true } }, maxTicks: 30 });
+    const timeOnly = scene(99).record.reads[0]!.tick, toLine = scene(0.5).record.reads[0]!.tick;
+    expect(toLine).toBeGreaterThan(timeOnly);
   });
   it('penetration before the read point ends the press at once', () => {
     const r = runScene({ seed: 2, how: 'exchange', rbAt: [-5, 0], rbVel: [3, 1], play: { designed: { slot: RB, aimPx: 1, aimPy: 2, readSlot: 12, kind: 'zone' } }, chasers: { 12: { at: [0.5, 4], speed: 0, still: true, blocked: true }, 13: { at: [-4, 1.5], speed: 0, still: true } }, maxTicks: 6 });

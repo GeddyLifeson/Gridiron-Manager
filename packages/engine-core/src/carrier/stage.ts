@@ -743,7 +743,12 @@ export function createCarrier(options: CarrierOptions): Carrier {
         const settled = kickOnTick >= 0 && w.tick - kickOnTick >= Math.round(q['read.gapSettleS'] / TICK_S);
         const keyed = settled && view.entity(d.readSlot) !== null;
         const waiting = kick >= 0 && !keyed && !isDown(w, kick) && w.tick < pressUntil + Math.ceil(q['read.gapWaitS'] / TICK_S);
-        if (penetration || (w.tick >= pressUntil && !waiting)) doRead(w, c, view, penetration);
+        // The press is a distance (J8.2.1 step 2, F4 "slow to the hole, fast through it"): on an inside zone track (aiming
+        // point within read.pressInsideYd of the ball) he holds the track under control past his press time until he is
+        // read.pressDepthYd behind the line, for at most read.pressMaxS from the handoff. Wide zone presses across the
+        // field, not up it, and a draw's back takes the ball late and hits it (F7), so neither waits for the line.
+        const short = d.kind === 'zone' && d.conceptId !== 'draw' && Math.abs(d.aimPy) <= q['read.pressInsideYd'] && px(w, c) < -q['read.pressDepthYd'] && (w.tick - carryTick) * TICK_S < q['read.pressMaxS'];
+        if (penetration || (w.tick >= pressUntil && !waiting && !short)) doRead(w, c, view, penetration);
         else { writeIntent(w, c, d.aimPx, d.aimPy); w.intents[c]!.effort *= q['read.pressEffort']; return; }
       }
       // The assignment's current target is his track (J8.2.1): when his rules wrote a fresh one this tick (the path's next
