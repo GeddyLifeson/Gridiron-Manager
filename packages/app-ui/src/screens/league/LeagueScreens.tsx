@@ -3,7 +3,7 @@
 // news page; awards, records and history. They draw read models only and hold no football logic. Every
 // control is a button, so the pages work by keyboard alone (Q1.5.2), and every team name is a button that
 // opens its team page. Colours come from the theme tokens, so the Classic skin applies (PV-18).
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { v } from '../../tokens/index.ts';
 import TEXT from './text.json';
 import type {
@@ -385,6 +385,20 @@ export function TeamPage({ view, loaded, onOpen, onSchedule, text }: TeamPagePro
 
 // --- Transactions ---------------------------------------------------------------------------------
 
+/**
+ * How many of `total` rows to draw now: a screenful at once, then the rest in steps after each paint, so a long list
+ * (a career's whole wire) opens at once and fills in within a moment. Every row is drawn in the end; nothing is cut.
+ */
+export function useGrowing(total: number, first = 150, step = 1000): number {
+  const [n, setN] = useState(first);
+  useEffect(() => {
+    if (n >= total) return undefined;
+    const t = setTimeout(() => setN((x) => x + step), 0);
+    return () => clearTimeout(t);
+  }, [n, total, step]);
+  return Math.min(n, total);
+}
+
 export const WIRE_FILTERS = ['default', 'all', 'mine', 'opponent', 'division'] as const;
 export type WireFilter = (typeof WIRE_FILTERS)[number];
 export const parseWireFilter = (s: string | undefined): WireFilter => ((WIRE_FILTERS as readonly string[]).includes(s ?? '') ? s as WireFilter : 'default');
@@ -403,14 +417,15 @@ export function wireKeeps(l: TransactionLine, f: WireFilter): boolean {
 export interface TransactionsScreenProps { view: TransactionsView | null; filter: WireFilter; onFilter(f: WireFilter): void; onOpen: Open; text?: TextOf }
 
 export function TransactionsScreen({ view, filter, onFilter, onOpen, text }: TransactionsScreenProps) {
+  const shown = view ? view.lines.filter((l) => wireKeeps(l, filter)) : [];
+  const drawn = useGrowing(shown.length);
   if (!view) return <article data-screen="league.transactions"><Waiting /></article>;
-  const shown = view.lines.filter((l) => wireKeeps(l, filter));
   return (
     <article data-screen="league.transactions">
       <h2>{lgt('wire.title')}</h2>
       <Tabs label={lgt('wire.filters')} tabs={WIRE_FILTERS} current={filter} onTab={onFilter} prefix="wire.filter." />
       {shown.length ? (
-        <ul>{shown.map((l) => {
+        <ul>{shown.slice(0, drawn).map((l) => {
           const slots: Record<string, string | number | boolean | null> = { ...l.params, team: teamName(view.teams, l.teamId), person: l.personIds.map((p) => view.people[String(p)] ?? `#${p}`).join(', ') };
           return (
             <li key={l.eventId} data-event={l.eventId} data-type={l.type} data-ready={l.readyList || undefined}>
@@ -434,8 +449,9 @@ export function TransactionsScreen({ view, filter, onFilter, onOpen, text }: Tra
 export interface NewsScreenProps { view: NewsView | null; kind: string | null; onKind(kind: string | null): void; onOpen: Open; text?: TextOf }
 
 export function NewsScreen({ view, kind, onKind, onOpen, text }: NewsScreenProps) {
+  const shown = !view ? [] : kind === null ? view.lines : view.lines.filter((l) => l.kind === kind);
+  const drawn = useGrowing(shown.length);
   if (!view) return <article data-screen="league.news"><Waiting /></article>;
-  const shown = kind === null ? view.lines : view.lines.filter((l) => l.kind === kind);
   return (
     <article data-screen="league.news">
       <h2>{lgt('news.title')}</h2>
@@ -444,7 +460,7 @@ export function NewsScreen({ view, kind, onKind, onOpen, text }: NewsScreenProps
         {view.kinds.map((k) => <button key={k} type="button" className="gm-tab" data-kind={k} aria-pressed={kind === k} onClick={() => onKind(k)}>{text?.(`news.kind.${k}`) ?? k}</button>)}
       </nav>
       {shown.length ? (
-        <ul>{shown.map((l) => {
+        <ul>{shown.slice(0, drawn).map((l) => {
           const slots = { ...l.params, team: l.teamIds.map((t) => teamName(view.teams, t)).join(', '), person: l.personIds.map((p) => view.people[String(p)] ?? `#${p}`).join(', ') };
           return (
             <li key={l.newsId} data-news={l.newsId} data-mine={l.mine || undefined}>

@@ -7,7 +7,7 @@ import initSqlJs from 'sql.js';
 import { SqlJsDriver, type SqlDriver } from '@gm/store';
 import { generation, loop, season as seasons, turnover } from '@gm/world';
 import { WorldService, type Platform } from '../../src/index.ts';
-import { CareerYear, LIVE_WORLD_BLOB_TABLE, LIVE_WORLD_TABLE } from '../../src/play/index.ts';
+import { CareerYear, LIVE_WORLD_BLOB_TABLE, LIVE_WORLD_TABLE, readCareerYear, writeCareerYear } from '../../src/play/index.ts';
 import { appWorldContent } from '../../src/newgame/content.ts';
 import { worldLogInput } from '../../src/newgame/event-types.ts';
 
@@ -204,5 +204,47 @@ describe('live world in the save file', () => {
     const svc7 = await WorldService.load(p, 'q4');
     await expect(svc7.loadCareerYear({ content: CONTENT, games: doubleGames })).rejects.toThrow(/no world hash/);
     await svc7.close();
+  }, 600_000);
+  it('keeps the people in columns, rewrites only the chunks whose people changed, and reopens the same world', async () => {
+    const world = freshWorld();
+    const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    const y = CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames });
+    y.delegateWeek();
+    const SQL = await initSqlJs();
+    const d = await SqlJsDriver.open(SQL);
+    // Count the blob rows each write puts in.
+    const inserted: string[] = [];
+    const spy: SqlDriver = { ...d, exec: (q) => d.exec(q), all: (q, p) => d.all(q, p), close: () => d.close(),
+      transaction: (st) => { for (const s of st) if (s.sql.startsWith(`INSERT OR REPLACE INTO ${LIVE_WORLD_BLOB_TABLE}`)) inserted.push(String(s.params![0])); return d.transaction(st); } };
+    await writeCareerYear(spy, y);
+    const chunks = inserted.filter((p) => p.startsWith('world:people:')).length;
+    expect(chunks).toBe(Math.ceil(world.people.size / 500));
+    // The rating maps are stored as one list of numbers per chunk, not as keyed maps.
+    const first = JSON.parse(new TextDecoder().decode((await import('node:zlib')).gunzipSync((await d.all<{ blob: Uint8Array }>(`SELECT blob FROM ${LIVE_WORLD_BLOB_TABLE} WHERE part = 'world:people:0'`))[0]!.blob)));
+    expect(Object.keys(first)).toEqual(['shapes', 'rows', 'vals']);
+    expect(first.vals.length).toBeGreaterThan(1000);
+
+    // Nothing changed: no people chunk is written again. One person changed: only his chunk.
+    inserted.length = 0;
+    await writeCareerYear(spy, y);
+    expect(inserted.filter((p) => p.startsWith('world:people:'))).toEqual([]);
+    const ids = [...world.people.keys()];
+    const id = ids[ids.length - 1]!;
+    world.people.set(id, { ...world.people.get(id)!, hometown: 'Elsewhere, KS' });
+    inserted.length = 0;
+    await writeCareerYear(spy, y);
+    expect(inserted.filter((p) => p.startsWith('world:people:'))).toEqual([`world:people:${Math.floor((ids.length - 1) / 500)}`]);
+
+    // Reopened (the gzip parts checked, then the whole world hash asked for too): the same world, packed ratings included.
+    const back = (await readCareerYear(d, { content: CONTENT, games: doubleGames }))!;
+    expect(back.view().worldHash).toBe(y.view().worldHash);
+    expect(back.world.people.get(id)!.hometown).toBe('Elsewhere, KS');
+    const player = [...back.world.people.values()].find((p) => p.playing)!;
+    expect(player.playing!.attributes).toEqual(world.people.get(player.id)!.playing!.attributes);
+    // A save that played on after the reopen writes only what changed again, and plays on alike.
+    back.delegateWeek(); y.delegateWeek();
+    await writeCareerYear(d, back);
+    expect((await readCareerYear(d, { content: CONTENT, games: doubleGames }))!.view().worldHash).toBe(y.view().worldHash);
+    await d.close();
   }, 600_000);
 });

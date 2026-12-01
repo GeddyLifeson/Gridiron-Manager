@@ -16,7 +16,7 @@
 // year. Job security (E4, CY-17/CY-18): the coaching market can fire him or hire him away. While he holds no
 // job on the seat team its games are the staff's (delegated) and he calls none; at the next season the seat
 // follows the team where he holds his highest chair, or stays where it was when he holds none (a year out).
-import type { SimTeam } from '@gm/schema';
+import type { PersonRecord, SimTeam } from '@gm/schema';
 import { deriveSeed, seedToHex } from '@gm/engine-core';
 import { contracts, loop, season as seasons, turnover } from '@gm/world';
 import { calendar } from '@gm/league';
@@ -392,9 +392,12 @@ export class CareerYear {
    * A saved career year. The world comes back with the same world hash it was saved with. `owned`: the save was just
    * parsed and nothing else holds it, so its world's objects are reused instead of copied (a save being opened).
    */
-  static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave, owned = false): CareerYear {
+  static restore(o: Omit<CareerYearOptions, 'world' | 'seatTeamId'>, save: CareerYearSave, owned: boolean | 'decoded' = false, people?: Map<number, PersonRecord>): CareerYear {
     if (save.version !== 1) throw new Error(`career year: save version ${String(save.version)} is not supported`);
-    const world = loop.unpackWorld((owned ? decodePlainInPlace : decodePlain)(save.world) as loop.PackedWorld, worldLogInput());
+    // 'decoded': the save reader restored the maps and sets already (career-save.ts).
+    const packed = (owned === 'decoded' ? save.world : owned ? decodePlainInPlace(save.world) : decodePlain(save.world)) as loop.PackedWorld;
+    // People read by the save reader (career-save.ts) arrive as their own table.
+    const world = loop.unpackWorld(people ? { ...packed, people } : packed, worldLogInput());
     const y = new CareerYear({ ...o, world, seatTeamId: save.seatTeamId }, SeasonPlay.restore(o.content, save.season));
     for (const id of save.injected) y.injected.add(id);
     const s = save.practice;
@@ -809,7 +812,20 @@ export class CareerYear {
   }
 
   save(): CareerYearSave {
-    return { version: 1, seatTeamId: this.seatTeamId, world: encodePlain(loop.packWorld(this.world)), season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
+    return this.saveWith(encodePlain(loop.packWorld(this.world)));
+  }
+
+  /**
+   * The save with the world's people left out of `world` and handed over as the live table: the save writer stores
+   * them itself (career-save.ts, people in columns, only the groups that changed), so they are never copied here.
+   */
+  saveLean(): { readonly save: CareerYearSave; readonly people: ReadonlyMap<number, PersonRecord> } {
+    const { people: _copy, ...rest } = loop.packWorld(this.world);
+    return { save: this.saveWith(encodePlain(rest)), people: this.world.people };
+  }
+
+  private saveWith(world: unknown): CareerYearSave {
+    return { version: 1, seatTeamId: this.seatTeamId, world, season: this.season.save(), injected: [...this.injected].sort((a, b) => a - b),
       practice: this.practice.save(), scouting: this.scouting.save(), recruiting: this.recruiting.save(), offseason: this.offseason.save(),
       ...(this.rosterState ? { rosters: this.rosterState } : {}),
       ...(this.bookCallers ? { bookCallers: this.bookCallers } : {}),

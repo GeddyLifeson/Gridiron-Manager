@@ -143,3 +143,79 @@ export function packPlaying(p: PlayingBlock): PlayingBlock {
   }
   return out as unknown as PlayingBlock;
 }
+
+/**
+ * The three rating maps of a block as key lists and values in key order, without building the maps: what a save
+ * writer stores (the values as one number list, the key lists once per shape). Null when a map is missing or holds
+ * something that is not a finite number; the writer then keeps the block as it is.
+ */
+export function playingColumns(p: PlayingBlock): { readonly keys: readonly (readonly string[])[]; readonly values: readonly number[] } | null {
+  const slot = (p as unknown as Partial<Holder>)[SLOT];
+  if (slot) return { keys: slot.shapes.map((s) => s.keys), values: slot.values };
+  const src = p as unknown as Record<string, unknown>;
+  const keys: (readonly string[])[] = [];
+  const values: number[] = [];
+  for (let i = 0; i < BLOCKS.length; i++) {
+    const m = src[BLOCKS[i]!];
+    if (!m || typeof m !== 'object' || Object.getPrototypeOf(m) !== Object.prototype) return null;
+    const sh = shapeOf(i, m as NumMap);
+    if (!sh) return null;
+    keys.push(sh.keys);
+    for (const k of sh.keys) values.push((m as NumMap)[k]!);
+  }
+  return { keys, values };
+}
+
+/**
+ * A packed block from its other fields and the columns `playingColumns` gave: `src` holds every key of the block in
+ * its order (the rating map keys hold anything; they become the packed accessors), `values` the numbers in key order
+ * (kept as given, so pass a list nobody else holds).
+ */
+export function packedPlayingFrom(src: Record<string, unknown>, keys: readonly (readonly string[])[], values: number[]): PlayingBlock {
+  const s: Shape[] = [];
+  for (let i = 0; i < BLOCKS.length; i++) {
+    const ks = keys[i]!;
+    // A reader passes the same key list object for every player of a chunk: the joined id is worked out once for it.
+    let sh = shapeByList.get(ks);
+    if (!sh) {
+      const id = ks.join('\u0000');
+      sh = shapes.get(id);
+      if (!sh) { sh = { keys: Object.freeze([...ks]), build: builderFor(ks) }; shapes.set(id, sh); }
+      shapeByList.set(ks, sh);
+    }
+    s.push(sh);
+  }
+  const offsets = [0, s[0]!.keys.length, s[0]!.keys.length + s[1]!.keys.length];
+  if (values.length !== offsets[2]! + s[2]!.keys.length) throw new Error(`packed playing: ${values.length} values for ${offsets[2]! + s[2]!.keys.length} keys`);
+  const order = Object.keys(src);
+  const orderId = order.join('\u0000');
+  let make = holders.get(orderId);
+  if (make === undefined) { make = holderFor(order); holders.set(orderId, make); }
+  const out = make(src) as Record<string | symbol, unknown>;
+  Object.defineProperty(out, SLOT, { value: new Packed(values, s, offsets), enumerable: false });
+  return out as unknown as PlayingBlock;
+}
+
+/**
+ * Builders of a packed block's holder for one key order of the block: an object literal with the three maps as
+ * getters, compiled once per key order (one hidden class for every player, against an object rebuilt key by key per
+ * player that the engine keeps as a slow dictionary). Null where code generation is refused: the loop below then.
+ */
+const holders = new Map<string, (src: Record<string, unknown>) => object>();
+const shapeByList = new WeakMap<readonly string[], Shape>();
+function holderFor(keys: readonly string[]): (src: Record<string, unknown>) => object {
+  try {
+    const parts = keys.map((k) => (BLOCK_SET.has(k) ? `get ${JSON.stringify(k)}() { return g[${JSON.stringify(k)}].call(this); }` : `${JSON.stringify(k)}: src[${JSON.stringify(k)}]`));
+    const f = new Function('g', `return (src) => ({${parts.join(', ')}});`) as (g: typeof getters) => (src: Record<string, unknown>) => object;
+    return f(getters);
+  } catch {
+    return (src) => {
+      const out = {} as Record<string, unknown>;
+      for (const k of keys) {
+        if (BLOCK_SET.has(k)) Object.defineProperty(out, k, { get: getters[k as BlockKey], enumerable: true, configurable: false });
+        else out[k] = src[k];
+      }
+      return out;
+    };
+  }
+}

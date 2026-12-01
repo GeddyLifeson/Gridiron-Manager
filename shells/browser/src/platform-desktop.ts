@@ -6,12 +6,23 @@ import { desktopShell, windowRole } from '../../desktop/bridge/desktop-shell.ts'
 
 // Blobs cross the IPC as base64 text: a JSON array of numbers costs about 4 bytes of text and a boxed number per
 // byte, and a career's live world (tens of MB compressed) ran the web view out of memory that way.
+// The web view's own base64 (Uint8Array.toBase64 / fromBase64) where it has them: a career's world is tens of MB, and a
+// callback per byte (Uint8Array.from with a map function) took seconds of a load.
+type B64Bytes = Uint8Array & { toBase64?: () => string };
+const U8 = Uint8Array as unknown as { fromBase64?: (t: string) => Uint8Array };
 const toB64 = (b: Uint8Array): string => {
+  if (typeof (b as B64Bytes).toBase64 === 'function') return (b as B64Bytes).toBase64!();
   let s = '';
   for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
   return btoa(s);
 };
-const fromB64 = (t: string): Uint8Array => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+const fromB64 = (t: string): Uint8Array => {
+  if (typeof U8.fromBase64 === 'function') return U8.fromBase64(t);
+  const s = atob(t);
+  const out = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
+  return out;
+};
 const enc = (p: readonly SqlParam[] = []) => p.map((x) => (x instanceof Uint8Array ? { b64: toB64(x) } : x));
 const isB64 = (v: unknown): v is { b64: string } => typeof v === 'object' && v !== null && typeof (v as { b64?: unknown }).b64 === 'string';
 const dec = (rows: Record<string, unknown>[]) => {
