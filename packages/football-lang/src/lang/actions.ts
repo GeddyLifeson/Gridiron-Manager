@@ -136,6 +136,12 @@ function force(c: Ctx, e: PerceivedEntity): boolean {
   return true;
 }
 
+/** The force gate's outside test: the ball behind the line and outside the box, or moving that way fast. */
+function outside(c: Ctx, e: PerceivedEntity): boolean {
+  const k = c.k, s = sgn(e.py);
+  return e.px < 0 && (s * e.py > k.boxHalfWidth || s * e.velPy >= k.forceLateralYps);
+}
+
 function carrierOrBall(c: Ctx): PerceivedEntity | null {
   return seenCarrier(c) ?? c.view.ball();
 }
@@ -364,8 +370,14 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
         if (lead === NO_MEET) lead = k.pursueMaxLeadS;
         lead = lead > 0 ? Math.min(lead, k.pursueMaxLeadS) : 0;
       }
-      const px = e.px + e.velPx * lead;
+      let px = e.px + e.velPx * lead;
       let py = e.py + e.velPy * lead;
+      // F8.6.2 rule 4 over the top: a defender still on his side of the line, playing a ball behind it from out of tackling
+      // range, flows to his meeting point along his own side of the line (no deeper into the backfield than
+      // pursue.lineYd), not through the blockers to a spot behind them. Before this the meeting point of a ball moving
+      // across the field (a toss, a pitch in the air) was behind the line, and linebackers ran into the line's backs and
+      // stood there, 8 yd inside the ball when it reached the line (perimeter runs part 7).
+      if (!c.offense && e.px < 0 && px < -k.pursueLineYd && c.self.px > -k.pursueLineYd && dist(e.px, e.py, c.self.px, c.self.py) > k.pursueAttackYd) px = -k.pursueLineYd;
       if (angle === 'cutback') py -= sgn(e.velPy) * k.pursueCutback;
       else if (angle === 'insideOut') py -= sgn(py) * k.shoulderOffset;
       else if (angle === 'contain') py = c.side * Math.max(c.side * py + k.containWidth, c.side * c.startPy);
@@ -395,6 +407,9 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       { const e = seen ?? c.view.ball(); if (e !== null && force(c, e)) return false; }
       const ball = carrierOrBall(c), by = ball === null ? c.startPy : ball.py;
       let py = c.startPy + Math.max(-k.fillLateralYd, Math.min(k.fillLateralYd, by - c.startPy));
+      // F8.6.2 rule 4 on a run going outside: a box defender flows with the ball, inside-out, to a point inside where it
+      // will be (scrape.insideYd), not within fill.lateralYd of his own spot.
+      if (ball !== null && outside(c, ball)) { const s = sgn(ball.py); py = s * Math.max(s * py, Math.max(s * ball.py, s * (ball.py + ball.velPy * k.scrapeLeadS)) - k.scrapeInsideYd); }
       // F8.6.1 rule 3: the rest of the fit matches the end's spill or box. On a spill the play-side scraper goes over the
       // top of the end man to the bounce (he owns the ball spilled outside the kick-out); on a box he stays inside the end
       // and the ball is turned back to him. Before this no one scraped outside, so a spilled run bounced free (part 38).
