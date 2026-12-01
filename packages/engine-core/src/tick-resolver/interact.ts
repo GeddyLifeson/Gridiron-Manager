@@ -122,6 +122,8 @@ export function createInteract(): Interact {
   const beaten = new Uint8Array(SLOT_COUNT * SLOT_COUNT);
   /** J9.4.3: this rusher has already slipped past a punt-shield protector this play (he is in space, at speed). */
   const slipped = new Uint8Array(SLOT_COUNT);
+  /** J6.1.2 the tick the carrier got past this run-blocked defender (downfield of him), or -1 while he has not. */
+  const pastTick = new Int32Array(SLOT_COUNT);
   /** The play is a punt: the shield's protectors can whiff on their man (J9.4.3 protection breakdown). */
   let puntShield = false;
 
@@ -277,6 +279,23 @@ export function createInteract(): Interact {
       for (let k = 0; k < c.helperSlots.length; k++) beaten[c.helperSlots[k]! * SLOT_COUNT + d] = 1;
       close(w, i);
       return;
+    }
+    // J6.1.2 the same for a run-blocked defender the carrier has run past: once the ball is downfield of him he turns to
+    // chase, and a blocker cannot keep a man running away from him behind the play without holding. Before this a
+    // lineman stayed locked up until the walk ended, so linemen made 90% of their run tackles behind the line and
+    // almost none 3-9 yards downfield (sim 18% / 2% of those tackles v real 36% / 17%, part 53).
+    if (!pass && !COVERING.has(pl.behavior[d]!) && a > -1 && a < 1) {
+      const r = w.ball.kind === 'held' ? w.ball.carrierSlot : -1;
+      if (r >= 0 && w.slots[r]!.side === w.slots[o]!.side && (pl.posX[r]! - pl.posX[d]!) * pl.attackDir[o]! > q['interact.pastYd']!) {
+        if (pastTick[d]! < 0) pastTick[d] = w.tick;
+        if ((w.tick - pastTick[d]!) * TICK_S >= q['interact.pastHoldS']! * (1 + a)) {
+          freeUntil[d] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S);
+          beaten[o * SLOT_COUNT + d] = 1;
+          for (let k = 0; k < c.helperSlots.length; k++) beaten[c.helperSlots[k]! * SLOT_COUNT + d] = 1;
+          close(w, i);
+          return;
+        }
+      } else pastTick[d] = -1;
     }
     if (a > -1 && a < 1) { if (extraLoss(w, i, o, -1, before, dz, ep)) a = -1; else if (extraLoss(w, i, d, 1, before, dz, ep)) a = 1; }
     if ((a <= -1 && heldOn(w, i, o)) || (a >= 1 && heldOn(w, i, d))) { close(w, i); return; }
@@ -505,7 +524,7 @@ export function createInteract(): Interact {
     begin(w: TickWorld): void {
       p = tickResolverParams(w.params);
       open.length = 0; interior.length = 0; held.length = 0; countered.length = 0;
-      freeUntil.fill(-2147483648); everEngaged.fill(0); freeNoted.fill(0); beaten.fill(0); slipped.fill(0);
+      freeUntil.fill(-2147483648); everEngaged.fill(0); freeNoted.fill(0); beaten.fill(0); slipped.fill(0); pastTick.fill(-1);
     },
     run(w: TickWorld): void {
       if (w.tick < 0 || w.deadAtTick !== null || contests === null) return;
