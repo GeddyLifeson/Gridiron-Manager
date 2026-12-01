@@ -27,6 +27,8 @@ export interface BindInput {
 export interface BindResult { readonly bound: Assignment[]; readonly findings: ValidationFinding[] }
 
 const SWAP: Readonly<Record<string, string>> = { left: 'right', right: 'left' };
+/** Two men on the line are adjacent (no gap a split end could stand in) when their alignments are this close (J5.2.2 line splits). */
+const ADJACENT_SPLIT_YD = 2;
 
 export function bindAssignments(input: BindInput): BindResult {
   const findings: ValidationFinding[] = [];
@@ -104,6 +106,27 @@ export function bindAssignments(input: BindInput): BindResult {
   };
 
   const bound = input.assignments.map(bindOne);
+  // The last down block for a puller (F4 gap schemes): walk out from the ball along the line, man to man, while the next
+  // man on the line is adjacent; the outermost down blocker (the tight end, else the tackle) is the inside edge of a kick-out.
+  // Bound here from the alignments because the puller cannot see his own line behind him.
+  // A down blocker is a man on the line with a down or combo block in his rules; a tight end who releases to climb is not.
+  const isDown = (b: Assignment): boolean => b.rules.some((r) => r.then.some((x) => x.name === 'block' && (x.args['type'] === 'down' || x.args['type'] === 'combo')));
+  const line = bound.filter((b) => b.preSnap.onLine).map((b) => ({ py: b.preSnap.align.py, down: isDown(b) }));
+  for (const b of bound) {
+    const path = b.behavior.path;
+    if (b.behavior.type !== 'pull' || path.length === 0) continue;
+    const dir = Math.sign(path[path.length - 1]!.py - b.preSnap.align.py);
+    if (dir === 0) continue;
+    let at = 0, edge = 0;
+    for (;;) {
+      let next: { py: number; down: boolean } | null = null;
+      for (const m of line) { const d = (m.py - at) * dir; if (d > 0 && d <= ADJACENT_SPLIT_YD && (next === null || d < (next.py - at) * dir)) next = m; }
+      if (next === null) break;
+      at = next.py;
+      if (next.down) edge = at;
+    }
+    (b.behavior.params as Record<string, Value>)['edgePy'] = edge;
+  }
   const have = new Set(input.assignments.map((a) => a.role));
   for (const role of input.roles ?? []) {
     if (have.has(role)) continue;

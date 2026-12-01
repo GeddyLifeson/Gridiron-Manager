@@ -545,15 +545,18 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // Kick-out (F4 gap schemes): after the flat step he finds the end man, the first defender at the kick spot not
       // already in a teammate's block, and attacks him inside-out on his inside shoulder. Before this he ran to a fixed
       // spot 4 yd wide and the end who squeezed, or the linebacker who filled, was inside him.
+      // The end man is the first defender outside the last down block (edgePy, bound from the line's alignments), on the
+      // line or off it: an outside linebacker or a safety when no one lines up outside the tight end. Before this he took
+      // the man nearest his path's end in the C gap, found them all blocked and stalled on an engaged man.
       if (type === 'kick' && n > 0 && c.pathIndex >= 1) {
-        const end = c.path[n - 1]!;
+        const end = c.path[n - 1]!, ep = c.a.behavior.params['edgePy'], edge = typeof ep === 'number' ? ep : end.py;
         let tgt: typeof near = null, bd = Infinity;
         eachOf(c, c.oppStart, (e) => {
-          if (e.px > k.kickScan || (e.py - c.self.py) * along < -k.gap) return;
+          if (e.px > k.kickScan || (e.py - edge) * along < -k.headUp) return;
           let held = false;
           eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
           if (held) return;
-          const d = dist(e.px, e.py, end.px, end.py);
+          const d = dist(e.px, e.py, 0, edge);
           if (d < bd) { bd = d; tgt = e; }
         });
         if (tgt !== null) {
@@ -584,6 +587,22 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       const shows = type !== 'kick' && near !== null && c.pathIndex >= n - 1 && (along === 0 || (near.py - c.self.py) * along >= 0) && dist(near.px, near.py, c.self.px, c.self.py) <= 2 * k.engageRange;
       if (c.pathIndex < c.path.length && !shows) { followPath(c); if (c.pathIndex < c.path.length) return false; }
       if (near === null) { followPath(c); return false; }
+      // No free man outside the last down block: a kick-out puller does not join a block a teammate already has (he
+      // stalled there on most power plays); he turns up at the hole on the first free defender, else holds the hole.
+      if (type === 'kick') {
+        let w: PerceivedEntity | null = null, bd = Infinity;
+        eachOf(c, c.oppStart, (e) => {
+          let held = false;
+          eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
+          if (held) return;
+          const d = dist(e.px, e.py, c.self.px, c.self.py);
+          if (d <= k.kickScan && d < bd) { bd = d; w = e; }
+        });
+        if (w === null) { hold(c); return false; }
+        const t = w as NonNullable<typeof near>;
+        aim(c, t.px, t.py); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, t.px, t.py);
+        return false;
+      }
       aim(c, near.px, near.py); c.intent.arrival = 'through'; c.intent.moveMode = 'sprint'; face(c, near.px, near.py);
       return false;
     };
