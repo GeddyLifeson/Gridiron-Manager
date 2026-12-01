@@ -286,7 +286,7 @@ export function createInteract(): Interact {
     // almost none 3-9 yards downfield (sim 18% / 2% of those tackles v real 36% / 17%, part 53).
     if (!pass && !COVERING.has(pl.behavior[d]!) && a > -1 && a < 1) {
       const r = w.ball.kind === 'held' ? w.ball.carrierSlot : -1;
-      if (r >= 0 && w.slots[r]!.side === w.slots[o]!.side && (pl.posX[r]! - pl.posX[d]!) * pl.attackDir[o]! > q['interact.pastYd']!) {
+      if (r >= 0 && w.slots[r]!.side === w.slots[o]!.side && ((pl.posX[r]! - pl.posX[d]!) * pl.attackDir[o]! > q['interact.pastYd']! || awayFrom(w, r, d, q))) {
         if (pastTick[d]! < 0) pastTick[d] = w.tick;
         if ((w.tick - pastTick[d]!) * TICK_S >= q['interact.pastHoldS']! * (1 + a)) {
           freeUntil[d] = w.tick + Math.round(q['interact.shedFreeS']! / TICK_S);
@@ -310,6 +310,17 @@ export function createInteract(): Interact {
     // through a block carries the blocker with him. The blocker is the one moved, back to contact.
     standOff(w, o, d);
     for (let k = 0; k < c.helperSlots.length; k++) standOff(w, c.helperSlots[k]!, d);
+  };
+
+  /**
+   * F8.6.2 rules 3-4 pursuit over the top: a run-blocked defender with the carrier outside the box and running away from
+   * him across the field is let go the same way as one the carrier has run past. A blocker cannot keep a man flowing to
+   * the ball from a position behind the play without holding him; before this linebackers on the far side of a toss
+   * stayed locked up 10+ yd from the ball for 2 s and made 6.5% of toss tackles (perimeter runs part 6).
+   */
+  const awayFrom = (w: TickWorld, r: number, d: number, q: TickResolverParams): boolean => {
+    const pl = w.players, dy = pl.posY[r]! - pl.posY[d]!, side = dy < 0 ? -1 : 1;
+    return lateral(w, r) > q['interact.awayBoxYd']! && dy * side > q['interact.awayYd']! && pl.velY[r]! * side > q['interact.awayYps']!;
   };
 
   const standOff = (w: TickWorld, o: number, d: number): void => {
