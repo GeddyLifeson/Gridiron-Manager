@@ -81,6 +81,11 @@ export interface DesignedRun {
   readonly conceptId?: string;
   /** Press time at grade 50 when the concept states one; else the module default. */
   readonly pressS?: number;
+  /**
+   * Gap run (F4.4, F8.6.1): his own kick-out blocker. The read is the end man against that block: kicked out (outside
+   * the blocker), he cuts up inside it; spilled (inside the blocker, wrong-armed), he bounces outside it.
+   */
+  readonly kickSlot?: number;
 }
 
 /** J8.6.2 return call (F12) and the returner's rules (I4). */
@@ -225,7 +230,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
   let zVision = 0, zDecisive = 0, zCreative = 0, zPatience = 0, temp = 0.8, horizon = 0.7, kAccount = 3, noiseSd = 1.5;
   let instr: CarrierInstruction = NO_INSTRUCTION;
   // Designed run phases: 0 none, 1 press, 2 committed.
-  let runPhase = 0, pressUntil = 0, commitTick = 0, choicePx = 0, choicePy = 0, hasChoice = false;
+  let kickOnTick = -1, runPhase = 0, pressUntil = 0, commitTick = 0, choicePx = 0, choicePy = 0, hasChoice = false;
   // The track the assignment gave him when the carry began (fallback designed lane).
   let trackPx = 0, trackPy = 0, hasTrack = false, landmark = false;
   // Escape heading after a cut move, play frame.
@@ -330,7 +335,7 @@ export function createCarrier(options: CarrierOptions): Carrier {
     zVision -= chasing; zPatience -= chasing;
     temp = laneTemperatureYd(zDecisive, q); horizon = horizonS(zVision, q); kAccount = accountedDefenders(zVision, q); noiseSd = laneNoiseSdYd(zVision, q);
     // Designed run: press then read (J8.2.1). Otherwise the assignment's current target is his track.
-    runPhase = 0; hasChoice = false; escapeUntil = 0;
+    runPhase = 0; hasChoice = false; escapeUntil = 0; kickOnTick = -1;
     if (d !== null && d.slot === c && how === 'exchange') {
       runPhase = 1;
       const shift = options.playerAi?.patienceShift(c) ?? 0;
@@ -548,13 +553,23 @@ export function createCarrier(options: CarrierOptions): Carrier {
     const q = P(), d = play.designed!;
     runPhase = 2; commitTick = w.tick;
     if (penetration || d.readSlot < 0) { reads.push({ tick: w.tick, slot: c, correct: 'bang', chosen: 'bang', penetration }); return; }
+    // On a gap run the key is the play-side end man against the kick-out block (F8.6.1). The kick-out man often meets
+    // someone else on his way (a squeezing tackle, a filling linebacker): the end is then unblocked, and where he
+    // stands against the kick-out man still says inside or outside.
+    const kickE = d.kind === 'gap' && d.kickSlot !== undefined && d.kickSlot >= 0 ? w.players.engagement[d.kickSlot]! : -1;
     const e = view.entity(d.readSlot);
+    // A gap run whose key he cannot see runs the design: he hits the hole the kick-out was drawn to make.
+    if (d.kind === 'gap' && e === null) { reads.push({ tick: w.tick, slot: c, correct: 'inside', chosen: 'inside', penetration }); return; }
     // Playside is the side of the aim point from where he took the ball.
-    const playside = d.aimPy - py(w, c) >= 0 ? 1 : -1;
+    // A gap run's play side is the side of the ball the hole is on: by the read he can already be level with the hole
+    // or past it (counter steps away first), and his own spot then flipped inside and outside.
+    const playside = d.kind === 'gap' && d.aimPy !== 0 ? (d.aimPy > 0 ? 1 : -1) : d.aimPy - py(w, c) >= 0 ? 1 : -1;
     const keyPy = e === null ? d.aimPy - playside : e.py;
     let correct: ReadRecord['correct'];
+    const kick = d.kind === 'gap' && d.kickSlot !== undefined ? view.entity(d.kickSlot) : null;
+    const edgePy = kick === null ? d.aimPy : kick.py;
     if (d.kind === 'zone') correct = (keyPy - d.aimPy) * playside > 0 ? 'bend' : 'bang';
-    else correct = (keyPy - d.aimPy) * playside > 0 ? 'inside' : 'outside';
+    else correct = (keyPy - edgePy) * playside > 0 ? 'inside' : 'outside';
     const knowledge = d.conceptId === undefined ? 0.5 : (w.slots[c]!.player.gameDay.knowledge[d.conceptId] ?? 50) / 100;
     const right = uRead < readChance(zVision, knowledge, q);
     const flip: Record<ReadRecord['correct'], ReadRecord['correct']> = { bang: 'bend', bend: 'bang', inside: 'outside', outside: 'inside' };
@@ -562,7 +577,9 @@ export function createCarrier(options: CarrierOptions): Carrier {
     // The choice point: bang and inside hit the aim; bend cuts back as far again; outside bounces past it.
     const far = q['choice.pointYd'];
     choicePx = d.aimPx + 1;
-    choicePy = chosen === 'bend' ? d.aimPy - playside * far : chosen === 'outside' ? d.aimPy + playside * far : d.aimPy;
+    // A gap run's bounce goes outside the kick-out block, not just past the aim.
+    const bounce = kick === null ? d.aimPy + playside * far : playside * Math.max(playside * (d.aimPy + playside * far), playside * (kick.py + playside * far));
+    choicePy = chosen === 'bend' ? d.aimPy - playside * far : chosen === 'outside' ? bounce : d.aimPy;
     hasChoice = true;
     reads.push({ tick: w.tick, slot: c, correct, chosen, penetration: false });
   }
@@ -719,7 +736,14 @@ export function createCarrier(options: CarrierOptions): Carrier {
           const e = view.entity(s);
           if (e !== null && e.px * goalDir(w, c) < 0 && hyp(e.px - px(w, c), e.py - py(w, c)) < q['read.penetrationYd']) penetration = true;
         }
-        if (penetration || w.tick >= pressUntil) doRead(w, c, view, penetration);
+        // A gap run's read is the kick-out block (J8.2.1, F8.6.1): until the kick-out man has his target he keeps pressing.
+        const kick = d.kind === 'gap' && d.kickSlot !== undefined && d.kickSlot >= 0 ? d.kickSlot : -1;
+        const kEng = kick >= 0 ? w.players.engagement[kick]! : -1;
+        if (kEng < 0) kickOnTick = -1; else if (kickOnTick < 0) kickOnTick = w.tick;
+        const settled = kickOnTick >= 0 && w.tick - kickOnTick >= Math.round(q['read.gapSettleS'] / TICK_S);
+        const keyed = settled && view.entity(d.readSlot) !== null;
+        const waiting = kick >= 0 && !keyed && !isDown(w, kick) && w.tick < pressUntil + Math.ceil(q['read.gapWaitS'] / TICK_S);
+        if (penetration || (w.tick >= pressUntil && !waiting)) doRead(w, c, view, penetration);
         else { writeIntent(w, c, d.aimPx, d.aimPy); w.intents[c]!.effort *= q['read.pressEffort']; return; }
       }
       // The assignment's current target is his track (J8.2.1): when his rules wrote a fresh one this tick (the path's next

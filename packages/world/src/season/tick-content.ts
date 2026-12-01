@@ -631,7 +631,7 @@ function qbPlayOf(def: starter.PlayDef, O: readonly Assignment[], defenseSlotOf:
  * guard slot (RG); which way is outside comes from where he stands. Picking the guard by the called direction
  * aimed every run called one way at the back-side A gap (the mirrored LG), 1.4 yd a carry short.
  */
-function carrierOf(O: readonly Assignment[], dir: 'left' | 'right' | 'middle'): tickResolver.PlaySetup['carrier'] {
+function carrierOf(O: readonly Assignment[], dir: 'left' | 'right' | 'middle', defenseSlotOf: (role: string) => number): tickResolver.PlaySetup['carrier'] {
   const slot = O.findIndex((a) => a.behavior.type === 'ballCarrier');
   if (slot < 0) return null;
   const gy = O[3]!.preSnap.align.py;
@@ -640,6 +640,14 @@ function carrierOf(O: readonly Assignment[], dir: 'left' | 'right' | 'middle'): 
   // instead took him inside at the snap into the men the reach blocks had not reached (part 33: 2.3 ypc, 33% stuffed).
   const hole = back.params['aim'] === 'drawnHole' || back.params['aim'] === 'outsideLegOfTightEnd' ? pathCrossing(back.path, AIM_PX) : null;
   const aimPy = dir === 'middle' ? 0 : hole ?? gy + (gy < 0 ? -GUARD_LEG_YD : GUARD_LEG_YD);
+  // F4.4 gap scheme with a kick-out (power, counter, buck, trap): the back reads the play-side end against the kick-out
+  // block (F8.6.1). Kicked out, he cuts up inside it; spilled inside it, he bounces outside. Before this every run was
+  // a zone press with no read, so a spilled end changed nothing about where the back went (part 37 acceptance check).
+  const kickSlot = dir === 'middle' ? -1 : O.findIndex((a) => a.behavior.params['type'] === 'kick');
+  if (kickSlot >= 0) {
+    const endSlot = defenseSlotOf(aimPy > 0 ? 'LDE' : 'RDE');
+    return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: endSlot, kind: 'gap', kickSlot, conceptId: O[slot]!.conceptId } };
+  }
   return { designed: { slot, aimPx: AIM_PX, aimPy, readSlot: -1, kind: 'zone', conceptId: O[slot]!.conceptId } };
 }
 /** The guard's outside leg, yards outside his centre line (design value, Assumption). */
@@ -841,7 +849,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
         qb = qbPlayOf(def, O, defenseSlotOf);
         const ran = def.kind === 'run' || def.kind === 'draw' || def.kind === 'qb_run' || def.kind === 'rpo' || def.kind === 'kneel';
         phase = ran ? 'running_play' : 'pass_play';
-        if (ran) carrier = carrierOf(O, runDir);
+        if (ran) carrier = carrierOf(O, runDir, defenseSlotOf);
         if (o.unit !== 'defense') {
           // The other side read the down as a kick (the chart predicts the kick from its side) and sent its
           // return or block unit out against an offensive play: those eleven play the snap as they stand.
