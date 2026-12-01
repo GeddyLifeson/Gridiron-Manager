@@ -43,7 +43,10 @@ const ROWS: readonly ParamRow[] = [
   // blocked defender who could run his blocker into the backfield (contest runBlock.gLosing). With the back slowed and
   // that fixed, the old values made wide zone 2.0 ypc with 48% stuffed. 96 pro games: wide zone 4.45, inside zone 4.35.
   ['runZone.wideZ', -0.9, -3, 1, 'z', A, 'J6.3.1', 'z added to a wide-zone blocker\'s run block (negative: the defender wins more, ends set the edge and tackles penetrate); zone only'],
-  ['runZone.insideZ', -0.45, -3, 1, 'z', A, 'J6.3.1', 'z added to an inside- or split-zone blocker\'s run block; zone only'],
+  ['runZone.insideZ', -0.55, -3, 1, 'z', A, 'J6.3.1', 'z added to an inside- or split-zone blocker\'s run block; zone only'],
+  // Part 49 (2026-12-01): duo blocks had no handicap and duo ran 5.1-5.5 ypc with 11% stuffed (inside zone 17%). duoZ -0.7 and insideZ -0.45 -> -0.55,
+  // 384 pro games: duo 3.84, inside zone 4.08 (PFF 2020-22 duo 3.71, 1 of 3; inside zone 3.90-4.09, 2 of 3), all-run stuff 21 -> 22%.
+  ['runZone.duoZ', -0.7, -3, 1, 'z', A, 'J6.3.1', 'z added to a duo blocker\'s run block (same line scaling as the zone z); duo only'],
   ['runZone.lineScale', 0.4, 0, 1, 'share', A, 'J6.3.1', 'share of the zone z kept when the defender is still at the line (depth under runZone.lineYd); 1 = same as off the line'],
   ['runZone.lineYd', 1.6, 0, 5, 'yd', A, 'J6.3.1', 'depth past the line of scrimmage under which a blocked defender counts as a line defender for runZone.lineScale'],
   ['runLev.leadS', 0.5, 0, 1.5, 's', A, 'J6.3.1', 'the runner\'s track is where he will be this far ahead'],
