@@ -3,6 +3,7 @@
 // Determinism (J13): every stream is keyed from the world seed by step, season and week; every step's
 // id, date, event ids and digest are folded into one chained hash, so order is part of state.
 import { newLeagueYearLists } from './roster-lists.ts';
+import { campStage, setPreseason } from './preseason.ts';
 import { deriveSeed, seedToHex, stream } from '@gm/engine-core';
 import { history } from '@gm/league';
 import type { WorldTier } from '@gm/schema';
@@ -10,7 +11,7 @@ import { TITLE_WON } from './events.ts';
 import { isActive } from './lifecycle.ts';
 import { param } from './params.ts';
 import {
-  GAME_INJURIES_KEY, SEASON_POINT_ORDER, WEEKLY_ORDER, stashLateInjuries,
+  CAMP_ORDER, GAME_INJURIES_KEY, OFFSEASON_ORDER, SEASON_POINT_ORDER, WEEKLY_ORDER, stashLateInjuries,
   type GameBatchPort, type GameInjury, type WeekInjuries, type GamePort, type GameRequest, type GameResult, type LiveWorld, type SchedulePort, type SeasonSummary, type StepContext, type StepDigest, type StepHandler, type StepId, type WorldSystems,
 } from './types.ts';
 
@@ -28,7 +29,7 @@ export function unbound(reason: string): StepHandler {
 }
 
 export function unboundSteps(systems: WorldSystems): { step: StepId; reason: string }[] {
-  return ([...WEEKLY_ORDER, ...SEASON_POINT_ORDER] as StepId[])
+  return ([...WEEKLY_ORDER, ...SEASON_POINT_ORDER, ...CAMP_ORDER] as StepId[])
     .map((step) => ({ step, reason: (systems[step] as unknown as Record<symbol, string | undefined>)[UNBOUND] }))
     .filter((x): x is { step: StepId; reason: string } => x.reason !== undefined);
 }
@@ -36,7 +37,7 @@ export function unboundSteps(systems: WorldSystems): { step: StepId; reason: str
 /** A full systems table from the handlers given; every other step is `unbound` with the named reason. */
 export function systemsFrom(bound: Partial<WorldSystems>, reason = 'owning system not bound yet'): WorldSystems {
   const out = {} as Record<StepId, StepHandler>;
-  for (const step of [...WEEKLY_ORDER, ...SEASON_POINT_ORDER] as StepId[]) out[step] = bound[step] ?? unbound(reason);
+  for (const step of [...WEEKLY_ORDER, ...SEASON_POINT_ORDER, ...CAMP_ORDER] as StepId[]) out[step] = bound[step] ?? unbound(reason);
   return out;
 }
 
@@ -98,9 +99,41 @@ function runSteps(world: LiveWorld, systems: WorldSystems, order: readonly StepI
   world.passes++;
 }
 
-/** One weekly pass, then the calendar moves a week. */
+const isUnbound = (h: StepHandler): boolean => (h as unknown as Record<symbol, string | undefined>)[UNBOUND] !== undefined;
+/** Week 0 of a season after the first: the offseason and camp come before the season's games (loop/preseason.ts). */
+const hasCamp = (world: LiveWorld): boolean => world.week === 0 && world.seasons.length > 0;
+const WEEK0_ORDER: readonly StepId[] = WEEKLY_ORDER.filter((s) => !(OFFSEASON_ORDER as readonly string[]).includes(s));
+
+/**
+ * The offseason pass (loop/preseason.ts moment 1): at week 0 of a season after the first, before the week's games,
+ * clubs are founded or folded and the moves step runs the year's coaching changes, free agency, draft and
+ * undrafted signings up to the offseason limit of 90. Camp then stands open until `closeCamp`. With no camp step
+ * bound, the moves step cuts as before, inside this pass. Returns false when it has already run this season.
+ */
+export function openCamp(world: LiveWorld, systems: WorldSystems, opts: PassOptions = {}): boolean {
+  if (!hasCamp(world) || campStage(world) !== null) return false;
+  const camp = !isUnbound(systems.camp);
+  setPreseason(world, { stage: camp ? 'offseason' : 'cut' });
+  runSteps(world, systems, OFFSEASON_ORDER, opts);
+  setPreseason(world, { stage: camp ? 'camp' : 'cut' });
+  return true;
+}
+
+/** The camp pass (moment 3): the cut to the roster limit at the deadline. Returns false unless camp is open. */
+export function closeCamp(world: LiveWorld, systems: WorldSystems, opts: PassOptions = {}): boolean {
+  if (!hasCamp(world) || campStage(world) !== 'camp') return false;
+  runSteps(world, systems, CAMP_ORDER, opts);
+  setPreseason(world, { stage: 'cut' });
+  return true;
+}
+
+/** One weekly pass, then the calendar moves a week. Week 0 of a season after the first opens and closes camp first. */
 export function runWeek(world: LiveWorld, systems: WorldSystems, opts: PassOptions = {}): void {
-  runSteps(world, systems, opts.order ?? WEEKLY_ORDER, opts);
+  if (!opts.order && hasCamp(world)) {
+    openCamp(world, systems, opts);
+    closeCamp(world, systems, opts);
+    runSteps(world, systems, WEEK0_ORDER, opts);
+  } else runSteps(world, systems, opts.order ?? WEEKLY_ORDER, opts);
   world.week++;
   world.date = { seasonYear: world.date.seasonYear, dayIndex: world.date.dayIndex + param('week.days') };
 }

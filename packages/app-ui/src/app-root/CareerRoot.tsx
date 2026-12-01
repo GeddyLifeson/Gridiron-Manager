@@ -229,7 +229,11 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
     const todayRoute = t['office.today'];
     // The offseason window (audit item 7): before the first step of the new league year, the draft room and free
     // agency take the user's lists; the step runs the world's moves with them.
-    const window = port.seatWorld?.()?.year?.offseasonOpen === true;
+    const seatYear = port.seatWorld?.()?.year;
+    const window = seatYear?.offseasonOpen === true;
+    // The camp stop (world loop/preseason.ts): "Go to camp" runs the offseason moves with his lists; the clubs then
+    // carry up to 90 until the season's first step cuts to 53.
+    const camp = seatYear?.campOpen === true;
     if (todayRoute) {
       t['office.today'] = {
         render: (p) => (
@@ -241,6 +245,13 @@ export function CareerRoot({ port, bindings = DEFAULT_KEYMAP.bindings, soundStag
                 <button type="button" data-go-draft onClick={() => p.navigate('/team/draft')}>{rt('root.window.draft')}</button>{' '}
                 <button type="button" data-go-free-agency onClick={() => p.navigate('/team/free-agency')}>{rt('root.window.fa')}</button>
                 {' '}<button type="button" data-go-draft-circuit onClick={() => p.navigate('/team/draft-circuit')}>{rt('root.window.circuit')}</button>
+                {' '}<button type="button" data-go-camp onClick={() => { seatYear?.openCamp(); bump(); }}>{rt('root.window.camp')}</button>
+              </section>
+            ) : null}
+            {camp ? (
+              <section data-camp-open aria-label={rt('root.camp.roster')} className="gm-line">
+                <p>{rt('root.camp')}</p>
+                <button type="button" data-go-camp-roster onClick={() => p.navigate('/team/roster')}>{rt('root.camp.roster')}</button>
               </section>
             ) : null}
             {todayRoute.render(p)}

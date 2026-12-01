@@ -147,9 +147,10 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
   const rb: recruiting.RecruitingBinding | null = opts.recruiting
     ? { turnover: binding, calendarFiles: calendar.CALENDAR_FILES, policy: () => recruiting.gmRecruitingPolicy(), stateOfLocation: stateOfLocation(content), ...(opts.recruitingUser ? { user: opts.recruitingUser } : {}) }
     : null;
-  const roster = rb
-    ? recruiting.movesWithRecruiting(rb, turnover.rosterMovesStep({ ...binding, policy: recruiting.lettersPolicy(binding.policy) }))
-    : turnover.rosterMovesStep(binding);
+  const rosterBinding: turnover.TurnoverBinding = rb ? { ...binding, policy: recruiting.lettersPolicy(binding.policy) } : binding;
+  const roster = rb ? recruiting.movesWithRecruiting(rb, turnover.rosterMovesStep(rosterBinding)) : turnover.rosterMovesStep(rosterBinding);
+  // The camp stop (world loop/preseason.ts): the cut to 53 after camp, with the year's contracts opened after it.
+  const camp = contracts.contractsStep(cb, turnover.rosterCampStep(rosterBinding));
   // Coaching changes run before the roster cycle (C4 order), and contracts open after the year's draft and
   // signings are on rosters (C6, C8.3.1; today's rules throughout, MO-02): contractsStep(cb, movesStep(tb, roster))
   // as world/contracts/step.ts documents. The coach half fires, hires and seats staff (E4, S6), and moves the
@@ -192,6 +193,7 @@ export function bindSystems(world: loop.LiveWorld, opts: SystemsOptions): BoundS
     }),
     development: turnover.developmentStep(binding),
     moves,
+    camp,
     ...living,
   }, opts.unboundReason ?? 'owning system not built yet');
   return { systems, schedule, binding, contracts: cb };

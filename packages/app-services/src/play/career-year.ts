@@ -530,6 +530,27 @@ export class CareerYear {
       && turnover.draftPreview(this.world, this.bound.binding, 'pro') !== null;
   }
 
+  /**
+   * The camp stop (world loop/preseason.ts): the offseason moves have run, and every pro club carries up to the
+   * 90-man offseason limit through camp and the preseason until the cut, which the season's first step makes
+   * before the week's games.
+   */
+  get campOpen(): boolean {
+    return this.world.week === 0 && loop.campStage(this.world) === 'camp';
+  }
+
+  /**
+   * Closes the offseason window: runs the year's offseason moves (coaching changes, free agency, the draft and
+   * undrafted signings, the user's lists among them) and opens camp. Returns false when the window is not open.
+   * Without it the season's first step runs the moves and the cut together, as before.
+   */
+  openCamp(): boolean {
+    if (!this.offseasonOpen) return false;
+    const opened = loop.openCamp(this.world, this.systems);
+    if (opened) this.rosterState = null; // the moves rewrote the rosters: the league's roster state is read again
+    return opened;
+  }
+
   /** Who called for each world team at the season's start (saved, so the season's games replay the same). */
   private bookCallers: readonly turnover.TeamCallers[] | null = null;
 

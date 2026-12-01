@@ -126,4 +126,42 @@ describe('the offseason window in the app', () => {
     expect(room.view()).toBeNull();
     expect(fa.signings!()).toBeNull();
   }, 900_000);
+
+  it('"Go to camp" runs the moves with his lists and holds every club at up to 90 until the first step cuts to 53', () => {
+    const app = trimmedApp();
+    const setup = generation.createSetup({
+      seedHex: '00000000c0ffee01', size: 'small', historySeasons: 1, packs: [], careerCurveDial: null, rulebookEra: 'era:2026',
+      eraProgression: false, firstSeasonYear: 2026,
+    });
+    const world = loop.createWorld({ setup, content: app.content, names: app.names, ...newgame.worldLogInput() });
+    const seat = world.teams.find((t) => turnover.levelOfTeam(world, t.id) === 'pro')!.id;
+    const y = play.CareerYear.start({ world, content: CONTENT, seatTeamId: seat, games: doubleGames, resolver: 'reference', worldContent: app });
+    const port = (): ReturnType<typeof startCareerSeason> => startCareerSeason(CONTENT, {
+      level: y.level, ruleSetId: y.ruleSetId, seasonYear: y.season.options.seasonYear, seedHex: y.season.options.seedHex,
+      seat: { world: y.world, teamId: y.seatTeamId }, live: { world: y.world, userPersonId: null }, year: y,
+    }, { resolve: resolverFor(DEFAULT_KEYMAP.bindings), bindings: DEFAULT_KEYMAP.bindings });
+    while (y.delegateWeek()) { /* the staff runs the season */ }
+    y.runOffseason();
+    expect(renderToStaticMarkup(createElement(CareerRoot, { port: port() }))).toContain('data-go-camp');
+    expect(y.campOpen).toBe(false);
+
+    const pro = world.teams.filter((t) => turnover.levelOfTeam(world, t.id) === 'pro' && loop.isActive(world, t.id)).map((t) => t.id);
+    const limit = turnover.specOf(y.turnoverBinding, world, seat).rosterLimit;
+    // What the button does: the offseason moves run now, before any game, and camp opens.
+    expect(y.openCamp()).toBe(true);
+    expect(y.openCamp()).toBe(false);
+    expect(y.campOpen).toBe(true);
+    expect(y.offseasonOpen).toBe(false);
+    const camp = pro.map((id) => loop.activeRoster(world, id).length);
+    expect(Math.max(...camp)).toBeGreaterThan(limit);
+    expect(Math.max(...camp)).toBeLessThanOrEqual(90);
+    const office = renderToStaticMarkup(createElement(CareerRoot, { port: port() }));
+    expect(office).toContain('data-camp-open');
+    expect(office).not.toContain('data-offseason-window');
+
+    // The first step cuts every club to the limit before the week's games.
+    y.delegateWeek();
+    expect(y.campOpen).toBe(false);
+    for (const id of pro) expect(loop.activeRoster(world, id).length).toBeLessThanOrEqual(limit);
+  }, 900_000);
 });

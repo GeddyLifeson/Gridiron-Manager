@@ -21,7 +21,8 @@ describe('the fixed order (X12.1.1)', () => {
     expect(a.passHash).toBe(b.passHash);
     expect(logText(a)).toBe(logText(b));
     expect(loop.worldHash(a)).toBe(loop.worldHash(b));
-    expect(a.passes).toBe(10 * (testSchedule.weeksInSeason(a) + 1));
+    // Each season after the first also runs its offseason pass before week 0's games (loop/preseason.ts; no camp step is bound here).
+    expect(a.passes).toBe(10 * (testSchedule.weeksInSeason(a) + 1) + 9);
     expect(a.date.seasonYear).toBe(setup().firstSeasonYear + 10);
   });
   it('another seed gives another world', () => {
@@ -54,7 +55,7 @@ describe('the fixed order (X12.1.1)', () => {
     expect(names).not.toContain('games');
     expect(names).not.toContain('leaving');
     expect(names).toContain('health');
-    expect(loop.unboundSteps(loop.systemsFrom({})).length).toBe(loop.WEEKLY_ORDER.length + loop.SEASON_POINT_ORDER.length);
+    expect(loop.unboundSteps(loop.systemsFrom({})).length).toBe(loop.WEEKLY_ORDER.length + loop.SEASON_POINT_ORDER.length + loop.CAMP_ORDER.length);
   });
   it('every game of a far team still goes through the game port, with no lighter request (A3 row 20)', () => {
     const tiers = new Set<number>();

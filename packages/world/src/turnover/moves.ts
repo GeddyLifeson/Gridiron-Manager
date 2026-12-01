@@ -16,6 +16,7 @@ import { param as genParam } from '../generation/params.ts';
 import { isActive } from '../loop/lifecycle.ts';
 import { RELEASED } from '../loop/events.ts';
 import { activeRoster } from '../loop/roster-lists.ts';
+import { campStage, preseasonOf, setPreseason } from '../loop/preseason.ts';
 import { param as loopParam } from '../loop/params.ts';
 import type { LiveWorld, StepContext, StepHandler } from '../loop/types.ts';
 import { ageIn, gradeContext, levelOfTeam, positionTargets, rosteredSet, specOf, type GradeContext, type Level, type Phase, type PolicyContext, type TurnoverBinding, type AgreedTerms, type TenderedRfa, type OfferSheetBid, type UserOfferSheet } from './binding.ts';
@@ -510,7 +511,7 @@ export interface DraftPreview {
  * when the level holds no draft or the moves step will not run (outside week 0 of a season after the first).
  */
 export function draftPreview(world: LiveWorld, b: TurnoverBinding, level: Level): DraftPreview | null {
-  if (world.week !== 0 || world.seasons.length === 0) return null;
+  if (world.week !== 0 || world.seasons.length === 0 || campStage(world) !== null) return null;
   if ((b.rule(level, RULE_KEY.draftRounds) ?? 0) <= 0) return null;
   const teams = teamsOfLevel(world, level);
   if (teams.length === 0) return null;
@@ -670,6 +671,14 @@ function proOffseason(c: Cycle, level: Level): void {
   const undrafted = rounds > 0 ? runDraft(c, level, order, shares) : take(c.world, POOL.proEntry);
   const unsigned = fill(c, order, undrafted.filter((id) => available(c.world, id)), () => offseason, 'undrafted');
   for (const id of unsigned) addFreeAgent(c.world, c.season, id);
+  // The camp stop (loop/preseason.ts): with a camp to come, clubs carry up to the offseason limit through camp and
+  // the preseason, and the camp pass cuts them (rosterCampStep). Without one, the cut follows here as before.
+  if (campStage(c.world) === 'offseason') return;
+  proCut(c, order);
+}
+
+/** M6.4 the cut to the roster limit, the street market after it (C8.3.2), and long-unsigned free agents leaving. */
+function proCut(c: Cycle, order: readonly number[]): void {
   const cutBy = new Map(order.flatMap((teamId) => cutdown(c, teamId).map((id) => [id, teamId] as const)));
   streetMarket(c, order, cutBy);
   // X12.1.2: a free agent unsigned for the set number of cycles leaves football.
@@ -783,12 +792,38 @@ function signLetters(c: Cycle, order: readonly number[], ready: readonly number[
 export function rosterMovesStep(b: TurnoverBinding): StepHandler {
   return (ctx) => {
     const { world } = ctx;
-    if (world.week !== 0 || world.seasons.length === 0) return { offseason: false };
+    // Camp open: the offseason has run this season (a pass run by hand at week 0 must not run it twice).
+    if (world.week !== 0 || world.seasons.length === 0 || campStage(world) === 'camp') return { offseason: false };
     const c: Cycle = { ctx, world, b, season: world.date.seasonYear, grades: gradeContext(world, rosteredSet(world), { prospects: draftPool(world, b), circuitTeams: draftingClubs(world, b) }), counts: {}, draftedRound: new Map(), rosterCounts: new WeakMap() };
     const levels = Object.keys(b.content.levels).sort() as Level[];
     for (const level of levels) endEligibility(c, level);
     for (const level of levels) if (b.rule(level, RULE_KEY.seasonsOfCompetition) === undefined) proOffseason(c, level);
     for (const level of levels) if (b.rule(level, RULE_KEY.seasonsOfCompetition) !== undefined) collegeSignings(c, level);
+    // The camp pass reads the year's draft rounds (the cut's rookie costs, TO-19).
+    if (campStage(world) === 'offseason') setPreseason(world, { drafted: [...c.draftedRound].sort((x, y) => x[0] - y[0]) });
     return { offseason: true, ...c.counts };
+  };
+}
+
+/** The pro clubs of a level in the offseason's choice order (worst record first). */
+function proOrder(c: Cycle, level: Level): number[] {
+  const teams = teamsAt(c, level);
+  return teams.length === 0 ? [] : choiceOrder(teams, winShares(c.world, teams));
+}
+
+/**
+ * The camp pass (loop/preseason.ts, M6.4): every pro club, camp over, cuts to the roster limit at the deadline;
+ * the street market follows. Bind it as the world's `camp` step inside the contracts step, so the league year's
+ * contracts open after the cut as before: `contractsStep(cb, rosterCampStep(tb))`.
+ */
+export function rosterCampStep(b: TurnoverBinding): StepHandler {
+  return (ctx) => {
+    const { world } = ctx;
+    if (campStage(world) !== 'camp') return { cut: false };
+    const drafted = new Map(preseasonOf(world)?.drafted ?? []);
+    const c: Cycle = { ctx, world, b, season: world.date.seasonYear, grades: gradeContext(world, rosteredSet(world)), counts: {}, draftedRound: drafted, rosterCounts: new WeakMap() };
+    const levels = Object.keys(b.content.levels).sort() as Level[];
+    for (const level of levels) if (b.rule(level, RULE_KEY.seasonsOfCompetition) === undefined) proCut(c, proOrder(c, level));
+    return { cut: true, ...c.counts };
   };
 }

@@ -6,15 +6,15 @@ export {
   TEAM_FOUNDED, TEAM_FOLDED, TITLE_WON, WORLD_EVENT_TYPES, RELEASED_FALLBACK, TITLE_WON_FALLBACK, worldEventTypes,
 } from './events.ts';
 export {
-  WEEKLY_ORDER, SEASON_POINT_ORDER, STEP_OWNER, GAME_INJURIES_KEY, LATE_INJURIES_KEY, stashLateInjuries,
-  type WeeklyStep, type SeasonStep, type StepId, type PersonStatus, type Scalar, type GameResult, type StaffSeason, type SeasonSummary, type TeamRecordLine,
+  WEEKLY_ORDER, SEASON_POINT_ORDER, OFFSEASON_ORDER, CAMP_ORDER, STEP_OWNER, GAME_INJURIES_KEY, LATE_INJURIES_KEY, stashLateInjuries,
+  type WeeklyStep, type SeasonStep, type CampStep, type StepId, type PersonStatus, type Scalar, type GameResult, type StaffSeason, type SeasonSummary, type TeamRecordLine,
   type LiveWorld, type StepContext, type StepDigest, type StepHandler, type WorldSystems, type SchedulePort, type ScheduledGame,
   type GameRequest, type GamePlayed, type GameInjury, type WeekInjuries, type GamePort, type GameBatchPort,
 } from './types.ts';
 export { createWorld, steppedSeed, worldLogOptions, type CreateWorldInput } from './world.ts';
 export { packWorld, unpackWorld, type PackedWorld } from './transfer.ts';
 export {
-  unbound, unboundSteps, systemsFrom, runWeek, runSidePass, runSeasonPoint, SeasonNotOverError, runSeason, summarizeSeason, recordStaffSeason, gamesStep, gamesStepBatch, batchOf, type GamesHooks, compactionStep, worldHash,
+  unbound, unboundSteps, systemsFrom, runWeek, openCamp, closeCamp, runSidePass, runSeasonPoint, SeasonNotOverError, runSeason, summarizeSeason, recordStaffSeason, gamesStep, gamesStepBatch, batchOf, type GamesHooks, compactionStep, worldHash,
   type PassOptions,
 } from './order.ts';
 export { STREAM_LEAVING, DEFAULT_UNCLAIMED_POOLS, periodMortality, yearlyDeathChance, deathTableProblems, employedIds, ageOf, leavingStep, reactivate, searchable, type LeavingPorts } from './leaving.ts';
@@ -41,3 +41,4 @@ export { STREAM_HISTORY_SCHEDULE, seasonOrder, circleRound, roundsFor, historySc
 export { slimmable, slimRetired, slimStep, withSlimming, ARCHIVE_KEY, archivePerson, archivedCount, archivedPerson, type ArchiveState, type ArchivedPerson } from './archive.ts';
 export { CHECKPOINT_VERSION, checkpointData, restoreCheckpoint, type WorldCheckpoint } from './checkpoint.ts';
 export { ROSTER_LISTS_KEY, ACTIVE_LIST, rosterListOf, rosterWithLists, activeRoster, setTeamRoster, newLeagueYearLists, type RosterListsState } from './roster-lists.ts';
+export { PRESEASON_KEY, preseasonOf, campStage, setPreseason, type PreseasonStage, type PreseasonState } from './preseason.ts';
