@@ -581,7 +581,7 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
   pull: (a, env) => {
     const type = str(a, 'type'), m = env.alloc(1);
     return (c, first) => {
-      if (first) { c.technique['runBlock'] = type === 'kick' ? 'kickOut' : 'lead'; c.mem[m] = -1; }
+      if (first) { c.technique['runBlock'] = type === 'kick' || type === 'force' ? 'kickOut' : 'lead'; c.mem[m] = -1; }
       const k = c.k;
       const near = nearestOf(c, c.oppStart, (e) => type === 'kick' || e.px > k.onLineDepth);
       // A kick-out puller runs his whole path to the end man before he picks him: the down linemen he passes
@@ -595,7 +595,11 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
       // The end man is the first defender outside the last down block (edgePy, bound from the line's alignments), on the
       // line or off it: an outside linebacker or a safety when no one lines up outside the tight end. Before this he took
       // the man nearest his path's end in the C gap, found them all blocked and stalled on an engaged man.
-      if (type === 'kick' && n > 0 && c.pathIndex >= 1) {
+      // F4.6.1 crack toss: the play-side tackle pulls around the crack onto the force player, the first free defender
+      // outside the edge, and takes him the way the kick-out does (inside-out, or a log once he squeezes inside). As a
+      // plain lead he looked for a man only at his path's end and within 3 yd of it; the corner forcing 4 to 6 yd wider
+      // was never blocked (68% of crossed tosses the puller blocked no one; perimeter runs part 4).
+      if ((type === 'kick' || type === 'force') && n > 0 && c.pathIndex >= 1) {
         const end = c.path[n - 1]!, ep = c.a.behavior.params['edgePy'], edge = typeof ep === 'number' ? ep : end.py;
         // Once he has his man he stays on him (F4: "if the end squeezes, log him and the puller goes around"): inside-out
         // while the man is outside the last down block, on his outside shoulder (a log) once he has squeezed inside it.
@@ -608,7 +612,18 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
           return false;
         }
         let tgt: typeof near = null, bd = Infinity;
-        eachOf(c, c.oppStart, (e) => {
+        if (type === 'force') {
+          // The force player is the widest free defender outside the edge: a corner rolled up or a safety come down. A
+          // linebacker scraping inside it is the crack's man.
+          let wide = -Infinity;
+          eachOf(c, c.oppStart, (e) => {
+            if (e.px > k.leadScan || (e.py - edge) * along < 0) return;
+            let held = false;
+            eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });
+            if (!held && e.py * along > wide) { wide = e.py * along; tgt = e; }
+          });
+        }
+        if (type !== 'force') eachOf(c, c.oppStart, (e) => {
           if (e.px > k.kickScan || (e.py - edge) * along < -k.headUp) return;
           let held = false;
           eachOf(c, c.ownStart, (o) => { if (dist(o.px, o.py, e.px, e.py) <= k.blockedYd) held = true; });

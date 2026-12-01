@@ -1074,6 +1074,8 @@ export function createQuarterback(options: QuarterbackOptions): Quarterback {
     if (lead) for (let k = 0; k < 2; k++) { tx = pl.posX[toSlot]! + pl.velX[toSlot]! * time; ty = pl.posY[toSlot]! + pl.velY[toSlot]! * time; d = hyp(tx - fx, ty - fy); time = d > 0 ? d / speed : TICK_S; }
     const h = bp['snap.handHeightYd']!;
     const forward = (tx - fx) * w.frame.attackDir > 0;
+    // The pitch is an exchange (J6.7): the catch point takes the exchange draw for it, not the pass-catch model.
+    if (!forward) w.emit({ type: 'exchange', t: roundSimS(t), kind: 'pitch', fromId: w.slots[s]!.playerId, toId: w.slots[toSlot]!.playerId, spot: { x: roundYd(fx), y: roundYd(fy) } });
     launchPass(w, s, { x: fx, y: fy, h, vx: d > 0 ? ((tx - fx) / d) * speed : 0, vy: d > 0 ? ((ty - fy) / d) * speed : 0, vh: (GRAVITY_YPS2 * time) / 2 }, forward, bp);
     w.emit({
       type: 'pass_release', t: roundSimS(t), marginYd: null, marginS: null, visibility: 'open', passerId: w.slots[s]!.playerId, targetId: w.slots[toSlot]!.playerId, forward,
