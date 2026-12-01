@@ -204,7 +204,9 @@ const ROWS = [
   // the run work moved onto main without the position-body refit (main's contest tackle.beta0 1.7 misses more tackles in
   // the open field): a held man gets off at the carrier 62% of the time at A 0. Pro 64 games 4.82 ypc, stuff 19%, 10+ 9.6%,
   // 20+ 3.7%; college 5.22, 18%. Main before the run work: 4.35, 15%, 8.0% (research/run-game/inside-runs.md Part 13).
-  ['shed.beta0', 0.5, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
+  // Part 30 (2026-12-01): +0.5 -> -0.35 with contest tackle angle/momentum/space softened and runZone insideZ -0.6 / wideZ -1: run tacklers
+  // DL 52 / LB 33 / DB 14 -> 43 / 37 / 18 (real inside runs 35/36/25, nflverse 2023-24, 1 of 3); 10+ 6.3 -> 7.9%; ypc 3.84 -> 4.40.
+  ['shed.beta0', -0.35, -3, 3, 'logit', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.beta1', 1.0, 0, 2, 'logit/z', 'assumption', 'J6.3.1', RUNSPREAD],
   ['shed.betaA', 3, 0, 4, 'logit/A', 'assumption', 'J6.3.1', RUNSPREAD],
   // J6.3.1 "a defender controls a gap when his body is in it": a blocked defender holds the carrier's gap only when

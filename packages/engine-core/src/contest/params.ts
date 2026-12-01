@@ -246,10 +246,13 @@ export const PARAMS: ParamFile = {
       // 0.38 and 0.41. Tool: research/tuning/fit-tools/player_spread.py.
       ['tackle.beta1', 0.35, 0.1, 1.2, 'logit/z', 'a'],
       // The leaf names g_angle, g_mom, g_help, g_space, g_move and the strip trade-off without values.
-      ['tackle.angle', 0.8, 0, 2.0, 'logit', 'a'],
-      ['tackle.momentum', -0.6, -2.0, 0, 'logit per unit ratio', 'a'],
+      // Part 30 (2026-12-01): angle 0.8 -> 0.3, momentum -0.6 -> -0.3, space -0.6 -> -0.2 (all Assumption; tackle.beta0 stays 1.7
+      // for the J6 85% even head-on anchor). Run-play attempts missed or broken 18.6% -> 14.7% (NGS 2024 league 13% of attempts,
+      // 1 of 3; PFR/SIS charting gives players a mean of 8.97%, a different count: Conflict, flagged). Pass ypp 7.8 -> 7.35.
+      ['tackle.angle', 0.3, 0, 2.0, 'logit', 'a'],
+      ['tackle.momentum', -0.3, -2.0, 0, 'logit per unit ratio', 'a'],
       ['tackle.help', 0.7, 0, 2.0, 'logit per extra tackler', 'a'],
-      ['tackle.space', -0.6, -2.0, 0, 'logit', 'a'],
+      ['tackle.space', -0.2, -2.0, 0, 'logit', 'a'],
       ['tackle.move', -0.9, -2.5, 0, 'logit', 'a'],
       ['tackle.strip', -0.4, -1.5, 0, 'logit', 'a'],
       ['tackle.lungeAngleLoss', 0.5, 0, 1, 'angle quality', 'a'],
