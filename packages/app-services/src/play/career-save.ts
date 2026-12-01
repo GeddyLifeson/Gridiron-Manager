@@ -70,24 +70,24 @@ function worldRows(world: unknown): { manifest: FieldEntry[]; rows: { part: stri
   return { manifest, rows };
 }
 
-function worldFromRows(manifest: readonly FieldEntry[], p: Map<string, string>): unknown {
+async function worldFromRows(manifest: readonly FieldEntry[], p: Parts): Promise<unknown> {
   const out: Record<string, unknown> = {};
   for (const f of manifest) {
-    const chunk = (i: number): string => {
-      const j = p.get(`world:${f.key}:${i}`);
+    const chunk = async (i: number): Promise<string> => {
+      const j = await p.take(`world:${f.key}:${i}`);
       if (j === undefined) throw new Error(`live world save: world field ${f.key} chunk ${i} is missing`);
       return j;
     };
-    if (f.kind === 'whole') { out[f.key] = JSON.parse(chunk(0)); continue; }
+    if (f.kind === 'whole') { out[f.key] = JSON.parse(await chunk(0)); continue; }
     const items: unknown[] = [];
-    for (let i = 0; i < f.chunks; i++) for (const x of JSON.parse(chunk(i)) as unknown[]) items.push(x);
+    for (let i = 0; i < f.chunks; i++) for (const x of JSON.parse(await chunk(i)) as unknown[]) items.push(x);
     out[f.key] = f.kind === 'array' ? items : { [f.kind]: items };
   }
   return out;
 }
 
 /** The world from its `world` row: a field manifest (chunked saves), or the whole plain world (the first version-1 saves). */
-function worldOf(row: unknown, p: Map<string, string>): unknown {
+async function worldOf(row: unknown, p: Parts): Promise<unknown> {
   return Array.isArray(row) ? worldFromRows(row as FieldEntry[], p) : row;
 }
 
@@ -125,23 +125,40 @@ async function hasTable(driver: SqlDriver, name: string): Promise<boolean> {
 }
 
 /**
- * Every part as JSON text: plain rows as stored, compressed ones decoded and checked against their length (and their
- * CRC when gzip). `checked` is false when some compressed part carries no checksum (an older deflate-raw save).
+ * The save's parts. Plain rows are read as stored; a compressed part is decoded only when taken, checked against its
+ * length (and its CRC when gzip), and then dropped, so a big world is never all text at once (the load's memory peak).
+ * `checked` is false when some compressed part carries no checksum (an older deflate-raw save).
  */
-async function parts(driver: SqlDriver, withBlobs = true): Promise<(Map<string, string> & { checked?: boolean }) | null> {
+interface Parts {
+  has(part: string): boolean;
+  get(part: string): string | undefined;
+  take(part: string): Promise<string | undefined>;
+  readonly size: number;
+  readonly checked: boolean;
+}
+
+async function parts(driver: SqlDriver, withBlobs = true): Promise<Parts | null> {
   if (!(await hasTable(driver, LIVE_WORLD_TABLE))) return null;
   const rows = await driver.all<{ part: string; json: string }>(`SELECT part, json FROM ${LIVE_WORLD_TABLE}`);
-  const out: Map<string, string> & { checked?: boolean } = new Map(rows.map((r) => [r.part, r.json]));
-  out.checked = true;
+  const plain = new Map(rows.map((r) => [r.part, r.json]));
+  const blobs = new Map<string, { codec: string; raw_len: number; blob: Uint8Array }>();
   if (withBlobs && (await hasTable(driver, LIVE_WORLD_BLOB_TABLE))) {
-    for (const b of await driver.all<{ part: string; codec: string; raw_len: number; blob: Uint8Array }>(`SELECT part, codec, raw_len, blob FROM ${LIVE_WORLD_BLOB_TABLE}`)) {
-      const raw = await snapshot.codecById(b.codec).decode(b.blob);
-      if (raw.length !== Number(b.raw_len)) throw new Error(`live world save: part ${b.part} decodes to ${raw.length} bytes, the save says ${b.raw_len}`);
-      out.set(b.part, snapshot.fromUtf8(raw));
-      if (b.codec !== 'gzip') out.checked = false;
-    }
+    for (const b of await driver.all<{ part: string; codec: string; raw_len: number; blob: Uint8Array }>(`SELECT part, codec, raw_len, blob FROM ${LIVE_WORLD_BLOB_TABLE}`)) blobs.set(b.part, b);
   }
-  return out;
+  return {
+    has: (part) => plain.has(part) || blobs.has(part),
+    get: (part) => plain.get(part),
+    async take(part) {
+      const b = blobs.get(part);
+      if (!b) { const j = plain.get(part); plain.delete(part); return j; }
+      blobs.delete(part);
+      const raw = await snapshot.codecById(b.codec).decode(b.blob);
+      if (raw.length !== Number(b.raw_len)) throw new Error(`live world save: part ${part} decodes to ${raw.length} bytes, the save says ${b.raw_len}`);
+      return snapshot.fromUtf8(raw);
+    },
+    size: plain.size + blobs.size,
+    checked: [...blobs.values()].every((b) => b.codec === 'gzip'),
+  };
 }
 
 /** The meta row, or null when the save holds no live world yet. */
@@ -167,7 +184,7 @@ export async function readCareerYear(driver: SqlDriver, o: Omit<CareerYearOption
   if (!READABLE_VERSIONS.includes(meta.version)) throw new Error(`live world save: version ${String(meta.version)} is not supported`);
   const save: CareerYearSave = {
     version: 1, seatTeamId: meta.seatTeamId,
-    world: worldOf(JSON.parse(p.get('world')!), p), season: JSON.parse(p.get('season')!), injected: JSON.parse(p.get('injected')!) as number[],
+    world: await worldOf(JSON.parse(p.get('world')!), p), season: JSON.parse(p.get('season')!), injected: JSON.parse(p.get('injected')!) as number[],
     ...Object.fromEntries(OPTIONAL_PARTS.filter((d) => p.has(d)).map((d) => [d, JSON.parse(p.get(d)!)])),
   };
   const y = CareerYear.restore(o, save, true);
