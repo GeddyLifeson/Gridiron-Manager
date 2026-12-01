@@ -86,6 +86,12 @@ export interface DesignedRun {
    * the blocker), he cuts up inside it; spilled (inside the blocker, wrong-armed), he bounces outside it.
    */
   readonly kickSlot?: number;
+  /**
+   * A perimeter run whose back runs his drawn path behind the line before he turns up (F4.6.1 toss: flat to the edge,
+   * then up). Without it the press heads straight at the aiming point from where he took the pitch, which turned the
+   * toss up 4 to 6 yd inside where real end runs cross the line (BDB tracking, part 3).
+   */
+  readonly followPath?: boolean;
 }
 
 /** J8.6.2 return call (F12) and the returner's rules (I4). */
@@ -748,6 +754,9 @@ export function createCarrier(options: CarrierOptions): Carrier {
         // read.pressDepthYd behind the line, for at most read.pressMaxS from the handoff. Wide zone presses across the
         // field, not up it, and a draw's back takes the ball late and hits it (F7), so neither waits for the line.
         const short = d.kind === 'zone' && d.conceptId !== 'draw' && Math.abs(d.aimPy) <= q['read.pressInsideYd'] && px(w, c) < -q['read.pressDepthYd'] && (w.tick - carryTick) * TICK_S < q['read.pressMaxS'];
+        // A back on a drawn perimeter path (the toss) stays on it at full speed while it is still behind the line.
+        const drawn = d.followPath === true && !penetration ? w.intents[c]!.target : null;
+        if (drawn !== null && drawn !== aim[c] && drawn.px < 0) { const tx = drawn.px, ty = drawn.py; writeIntent(w, c, tx, ty); return; }
         if (penetration || (w.tick >= pressUntil && !waiting && !short)) doRead(w, c, view, penetration);
         else { writeIntent(w, c, d.aimPx, d.aimPy); w.intents[c]!.effort *= q['read.pressEffort']; return; }
       }

@@ -524,9 +524,26 @@ export const ACTIONS: Readonly<Record<string, (a: Args, env: CompileEnv) => ActF
     // the nearest man: a guard with a 3-technique outside him blocks down on the nose and leaves the 3 to the tackle.
     // Before this the guard took the 3 from the wrong side and the tackle had no one.
     const sp = env.a.behavior.params['side'], downDir = ps !== 0 ? ps : sp === 'left' ? 1 : sp === 'right' ? -1 : runSide(env);
+    const cm = type === 'crack' ? env.alloc(1) : -1;
     return (c, first) => {
-      if (first) c.technique['runBlock'] = type;
+      if (first) { c.technique['runBlock'] = type === 'crack' ? 'down' : type; if (cm >= 0) c.mem[cm] = -1; }
       if (type === 'holdUp') return holdUp(c, target(c) ?? nearestOf(c, c.oppStart));
+      // A crack (F4.6.1 crack toss, F12 crack-replace): the wide receiver comes inside and blocks the first defender off
+      // the line inside him (the outside linebacker, the apex player or the safety coming down), never the corner over
+      // him, who is the pulling tackle's. He keeps the man he picked. Before this the receiver's down block found no one on
+      // the line within reach and fell back on the nearest defender, the corner, so the linebacker was free on every toss.
+      if (type === 'crack') {
+        const k = c.k; let e = c.mem[cm]! >= 0 ? c.view.entity(c.mem[cm]!) : null;
+        if (e === null) {
+          const w = Math.abs(c.self.py), sd = sgn(c.self.py);
+          e = nearestOf(c, c.oppStart, (x) => x.px > k.onLineDepth && x.px <= k.crackDepthYd && Math.abs(x.py) < w - k.gap && x.py * sd > -k.gap);
+          if (e !== null) c.mem[cm] = e.slot;
+        }
+        if (e === null) e = target(c);
+        if (e === null) { hold(c); return false; }
+        aim(c, e.px, e.py - sgn(c.self.py) * c.k.shoulderOffset); c.intent.arrival = 'through'; face(c, e.px, e.py);
+        return false;
+      }
       // A reach takes the man head-up or in his play-side gap (F4 zone rules), on the line first, else the nearest
       // man off the ball on that side; never the man inside him, who is the next blocker's.
       const e = type === 'down' && downDir !== 0
