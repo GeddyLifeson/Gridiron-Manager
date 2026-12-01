@@ -48,7 +48,7 @@ import { sideParticipation, type SideParticipation } from './participation.ts';
 import { SLOT_OF_POSITION } from './captains.ts';
 import { FilmArchive, packFilm, type PackedGame } from '../week-loop/film.ts';
 import { createGameKit, filmOf, jobOfContext, playWithKit, type GameKit, type OtherGameJob, type OtherGameResult, type WeekPool, type WeekProgress } from './other-games.ts';
-import { drawnRecorder, playRecorder, type SeatGameFilm } from './film-catalogue.ts';
+import { drawnRecorder, playRecorder, type DrawnDefense, type DrawnPlay, type SeatGameFilm } from './film-catalogue.ts';
 
 type GameContext = seasons.GameContext;
 type GameOutcome = seasons.GameOutcome;
@@ -206,7 +206,11 @@ export function contentKeyOfWorldTeam(content: seasons.LeagueContent, world: Wor
 interface OpenGame { readonly context: GameContext; readonly input: GameInput; readonly session: GameCallingSession; readonly film: SeatFilmTake }
 
 /** What a seat game keeps for the league film catalogue while it runs: the resolver's takes and the drawn plays it ran. */
-interface SeatFilmTake { readonly recorder: ReturnType<typeof playRecorder>; readonly drawn: ReturnType<typeof drawnRecorder> }
+interface SeatFilmTake {
+  readonly recorder: ReturnType<typeof playRecorder>;
+  readonly drawn: ReturnType<typeof drawnRecorder<DrawnPlay>>;
+  readonly drawnDefense: ReturnType<typeof drawnRecorder<DrawnDefense>>;
+}
 
 /**
  * A game of the seat's league as the season session played it, for the save's league film catalogue (film-catalogue.ts;
@@ -412,16 +416,17 @@ export class SeasonPlay {
     const records = session.events.flatMap((e) => (e.type === 'play_resolved' ? [e.record] : []));
     this.filmGames.push({
       season: ctx.season, fixture: ctx.fixture, seedHex: input.seedHex, ruleSetId: ctx.ruleSetId, resolverId: this.port.game.resolverId,
-      teams: [input.teams[0], input.teams[1]], score: [session.game.score[0], session.game.score[1]], seat: take.recorder.film(records, take.drawn.used),
+      teams: [input.teams[0], input.teams[1]], score: [session.game.score[0], session.game.score[1]], seat: take.recorder.film(records, take.drawn.used, take.drawnDefense.used),
     });
   }
 
   /** The seat game's dependencies with the drawn plays and the resolver recorded for the film catalogue. */
   private seatGameDeps(input: GameInput, fixture: seasons.Fixture): { readonly deps: GameDeps; readonly take: SeatFilmTake } {
     const drawn = drawnRecorder(this.seatPlays);
-    const deps = this.port.game.deps(input, drawn.lookup ? { extraPlays: drawn.lookup } : undefined, this.booksOf(fixture));
+    const drawnDefense = drawnRecorder(this.seatDefenses);
+    const deps = this.port.game.deps(input, this.seatDrawn(drawn.lookup, drawnDefense.lookup), this.booksOf(fixture));
     const recorder = playRecorder(deps.resolver);
-    return { deps: { ...deps, resolver: recorder.resolver }, take: { recorder, drawn } };
+    return { deps: { ...deps, resolver: recorder.resolver }, take: { recorder, drawn, drawnDefense } };
   }
 
   /** A game of the season as a pool job, with the season's play resolver. */
@@ -603,6 +608,18 @@ export class SeasonPlay {
   seatPlays: seasons.StarterContentOptions['extraPlays'] | null = null;
 
   /**
+   * The seat's drawn defensive calls (the football desk's `designedDefense`): defensive content ids the shipped
+   * content does not hold are looked up here, and the tick engine plays them as drawn. Null: shipped calls only.
+   */
+  seatDefenses: seasons.StarterContentOptions['extraDefenses'] | null = null;
+
+  /** The tick engine's lookups for what the seat drew, or undefined when it drew nothing. */
+  private seatDrawn(plays: seasons.StarterContentOptions['extraPlays'] | null | undefined, defenses: seasons.StarterContentOptions['extraDefenses'] | null | undefined): seasons.SeatPlays | undefined {
+    if (!plays && !defenses) return undefined;
+    return { ...(plays ? { extraPlays: plays } : {}), ...(defenses ? { extraDefenses: defenses } : {}) };
+  }
+
+  /**
    * The seat's console setup for a game (the football desk's call sheets). Set: the seat's coordinators call the
    * scrimmage snaps from those sheets, on the console and in a staff-run game. Null: they call from the level's chart.
    */
@@ -631,7 +648,7 @@ export class SeasonPlay {
     const { input, lineup } = this.seatInput(seat);
     const other = seat.side === 0 ? 1 : 0;
     const roster = seasons.chart.depthRoster(input.teams[other].depth);
-    return { input, deps: this.port.game.deps(input, this.seatPlays ? { extraPlays: this.seatPlays } : undefined, this.booksOf(seat.context.fixture)), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
+    return { input, deps: this.port.game.deps(input, this.seatDrawn(this.seatPlays, this.seatDefenses), this.booksOf(seat.context.fixture)), side: seat.side, lineup, opponentLineup: (unit, personnel) => roster(unit, personnel) };
   }
 
   /**

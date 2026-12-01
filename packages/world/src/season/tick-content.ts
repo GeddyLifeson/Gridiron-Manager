@@ -20,9 +20,9 @@ import {
   type Assignment, type CoverageFamily, type KickCall, type PlayCalls, type PlayInput, type ReturnCall, type RuleSet,
 } from '@gm/schema';
 import { perception as perceptionModule, playerAi as playerAiModule, presnap as presnapModule, qb as qbModule, tickResolver } from '@gm/engine-core';
-import { full, starter } from '@gm/football-content';
+import { full, starter, type defenseDesigner } from '@gm/football-content';
 import { lang } from '@gm/football-lang';
-import { createPresnapCalls } from './presnap-calls.ts';
+import { createPresnapCalls, type DesignedDefense } from './presnap-calls.ts';
 import { gameMinuteOf, presnapTeamTerms, talkFocusAt } from './room-terms.ts';
 export { gameMinuteOf, talkFocusAt } from './room-terms.ts';
 import { environment } from '@gm/engine-game';
@@ -712,6 +712,13 @@ export interface StarterContentOptions {
    * play's own id must differ between published versions (the port caches a play's assignments by its id).
    */
   readonly extraPlays?: (id: string) => starter.PlayDef | undefined;
+  /**
+   * Defensive calls drawn in the defense designer (G2, O3.2.1), looked up by content id when the id is not one of
+   * the shipped calls. The port resolves the call against each snap's real formation and plays it as drawn, with
+   * its own checks and disguise (presnap-calls.ts `designed`). The returned call's id must differ between published
+   * versions (the port caches the compiled call by it).
+   */
+  readonly extraDefenses?: (id: string) => defenseDesigner.DefensiveCall | undefined;
 }
 
 export function createStarterContentPort(opts: StarterContentOptions = {}): StarterContentPort {
@@ -829,6 +836,8 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       let protection: presnapModule.ProtectionCall | null = null;
       let phase: 'pass_play' | 'running_play' | 'scrimmage_kick' = 'pass_play';
       let manMatch: Record<number, number> = {}, coverage: 'man' | 'zone' = 'zone';
+      // A call drawn in the defense designer, resolved against this snap's formation (null: a shipped call).
+      let drawnD: DesignedDefense | null = null;
       if (s.unit === 'offense') {
         const def = playDefOf(calls);
         if (def === null) return null;
@@ -844,12 +853,19 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
           // The other side read the down as a kick (the chart predicts the kick from its side) and sent its
           // return or block unit out against an offensive play: those eleven play the snap as they stand.
           D = o.returnKind === 'punt_return' || o.returnKind === 'punt_block' ? returnUnitsOf('punt', input) : returnUnitsOf('field_goal', input);
-        } else D = defenseOf(o.coverageFamily, o.callContentId, left);
-        if (o.unit === 'defense' && MAN_FAMILIES.has(o.coverageFamily)) {
-          coverage = 'man';
+        } else {
+          const id = o.callContentId;
+          const call = id !== null && !defenseById.has(id) ? opts.extraDefenses?.(id) : undefined;
+          drawnD = call === undefined ? null : presnapCalls.designed(call, DEFENSE_ROLES, O, O.findIndex((a) => a.role === 'Q'), input.rules);
+          D = drawnD !== null ? [...drawnD.D] : defenseOf(o.coverageFamily, o.callContentId, left);
+        }
+        if (o.unit === 'defense' && (drawnD !== null ? drawnD.man : MAN_FAMILIES.has(o.coverageFamily))) coverage = 'man';
+        if (o.unit === 'defense' && (coverage === 'man' || drawnD !== null)) {
           D.forEach((a, i) => {
             const m = a.behavior.params['man'];
             if (typeof m === 'string' && m.startsWith('role:')) { const t = O.findIndex((x) => x.role === m.slice(5)); if (t >= 0) manMatch[t] = i; }
+            // A drawn call's man is bound to the offensive slot already (presnap-calls `prepare`).
+            else if (drawnD !== null && typeof m === 'string' && /^slot:\d+$/.test(m)) { const t = Number(m.slice(5)); if (t < SLOTS_PER_TEAM) manMatch[t] = i; }
           });
         }
       } else {
@@ -862,7 +878,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
       if (qb !== null) qb = withKeyDefender(qb, D);
       const qbSlot = qb === null ? -1 : qb.qbSlot;
       keysFor = { O, qbSlot };
-      const defCalls = s.unit === 'offense' && o.unit === 'defense' ? presnapCalls.of(o.callContentId ?? o.coverageFamily, o.coverageFamily, D, O, qbSlot, input.rules) : null;
+      const defCalls = drawnD !== null ? drawnD : s.unit === 'offense' && o.unit === 'defense' ? presnapCalls.of(o.callContentId ?? o.coverageFamily, o.coverageFamily, D, O, qbSlot, input.rules) : null;
       const tempo = s.unit === 'offense' ? s.tempo : 'huddle';
       const slots: PlaySetup['slots'] = Array.from({ length: SLOT_COUNT }, (_, w) => ({ conceptId: (w < SLOTS_PER_TEAM ? O[w]! : D[w - SLOTS_PER_TEAM]!).conceptId }));
       // Eyes (J3.4.1): a zone defender plays with his on the ball, a man defender with his on his man (his first key):
@@ -906,7 +922,7 @@ export function createStarterContentPort(opts: StarterContentOptions = {}): Star
           tempo, playClockStartTenths: input.rules.num('clock.play_clock_s') * 10, relay, callWords: CALL_WORDS, hardCount: false, silentCount: s.unit === 'offense' && crowd.silentCount, longCount: false,
           snapsOnSameCount: 0, shotgun, venue: crowd.venue, snapFoulPhase: phase,
           offense: { assignments: O, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: qbSlot >= 0 ? qbSlot : 0, noise: crowd.unitNoise[0], familiarityZ: crowd.familiarityZ[0], ...(offPresnap === 1 ? {} : { foulTeamMult: offPresnap }), shift: null, motion: null, audibles: [], canRedirect: true, prepared: 0.5, protection },
-          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], ...(defPresnap === 1 ? {} : { foulTeamMult: defPresnap }), coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: s.unit === 'offense' && o.unit === 'defense' && simulatedIds.has(o.callContentId ?? ''), aggressiveGetOff: false },
+          defense: { assignments: D, substituted: [], callLateS: 0, packageReadiness: 70, signalCaller: s.unit === 'offense' ? 4 : 0, noise: crowd.unitNoise[1], familiarityZ: crowd.familiarityZ[1], ...(defPresnap === 1 ? {} : { foulTeamMult: defPresnap }), coverage, manMatch, bluff: false, checks: defCalls?.checks ?? [], disguise: defCalls?.disguise ?? [], simulatedPressure: drawnD !== null ? drawnD.simulated : s.unit === 'offense' && o.unit === 'defense' && simulatedIds.has(o.callContentId ?? ''), aggressiveGetOff: false },
         },
         slots,
         context: {

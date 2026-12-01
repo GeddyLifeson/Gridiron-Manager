@@ -73,5 +73,8 @@ export interface DefenseDesignerView {
   readonly calls?: readonly { readonly id: string; readonly name: string }[];
   readonly redrawn?: readonly string[];
   readonly canUndo?: boolean;
+  /** The version of this call in the playbook (null: not published), and whether the board has changed since. */
+  readonly published?: number | null;
+  readonly unpublished?: boolean;
 }
 

@@ -129,7 +129,7 @@ export interface RealGameCore {
   readonly params: ParamTable;
   readonly resolverId: RealResolver;
   input(gameIndex: number, seedHex: string): GameInput;
-  /** The game's dependencies; `seat.extraPlays` lets the tick engine run plays the seat drew (G-90). */
+  /** The game's dependencies; `seat` lets the tick engine run the plays (G-90) and defensive calls (G-91) the seat drew. */
   deps(input: GameInput, seat?: SeatPlays, books?: GameBooks): GameDeps;
   /** A whole game; `books` gives each side its staff's own book (the level starter book where null or left out). */
   simulate(input: GameInput, books?: GameBooks, options?: flow.FlowOptions): ReturnType<typeof flow.simulateGame>;
@@ -141,12 +141,15 @@ export interface RealGameCore {
  */
 export type GameBooks = readonly [full.StarterBook | null, full.StarterBook | null];
 
-/** Plays the seat drew in the play designer, by content id (tick-content `StarterContentOptions.extraPlays`). */
-export interface SeatPlays { readonly extraPlays?: StarterContentOptions['extraPlays'] }
+/**
+ * Plays the seat drew in the play designer and defensive calls it drew in the defense designer, by content id
+ * (tick-content `StarterContentOptions.extraPlays` and `extraDefenses`).
+ */
+export interface SeatPlays { readonly extraPlays?: StarterContentOptions['extraPlays']; readonly extraDefenses?: StarterContentOptions['extraDefenses'] }
 
 /** The tick resolver on all three real modules (no stand-ins) over the starter content port. */
 export function createRealTickResolver(site: environment.Site = 'home', seat: SeatPlays = {}): ReturnType<typeof tickResolver.createTickResolver> {
-  const content = createStarterContentPort(seat.extraPlays ? { site, extraPlays: seat.extraPlays } : { site });
+  const content = createStarterContentPort({ site, ...(seat.extraPlays ? { extraPlays: seat.extraPlays } : {}), ...(seat.extraDefenses ? { extraDefenses: seat.extraDefenses } : {}) });
   return tickResolver.createTickResolver({ content, plugs: tickResolver.availablePlugs() });
 }
 

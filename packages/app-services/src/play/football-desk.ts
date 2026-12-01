@@ -29,6 +29,7 @@ import { defenseDesignerView, type DefenseDesignerCore, type DefenseDesignerView
 import { consoleConfigFor, staffDraft, toConsoleSheet, type DraftUnit } from '../sheet-bridge/index.ts';
 import type { SheetEntry } from '../commands/game-calling/sheet.ts';
 import { designedPlayDef, type DesignedPlayDef } from './designed-play.ts';
+import { designedDefenseDef, type DesignedDefenseDef } from './designed-defense.ts';
 import { DESK_SAVE_VERSION, decodeDeskValue, encodeDeskValue } from './desk-save.ts';
 
 export type DeskSide = pb.Book;
@@ -153,6 +154,10 @@ export class FootballDesk {
   private readonly designed = new Map<string, DesignedPlayDef>();
   /** Defenders redrawn by hand in the defensive call designer, by call id then slot id (O3.2.1 drawing), with the undo list. */
   private ddEdits = new Map<string, Record<string, DefenderEdit>>();
+  /** Defensive calls published from the designer, in the content's form, by playbook id (`ddesign:<call id>`). */
+  private readonly designedDefenses = new Map<string, DesignedDefenseDef>();
+  /** Told of each defensive call published from the designer (the host puts one published mid-game on the console). */
+  onDefensePublished: ((entryId: string, version: number) => void) | null = null;
   private ddUndo: { readonly callId: string; readonly slot: string; readonly before: DefenderEdit | undefined }[] = [];
   /** Bumps on every change, so a host can redraw. */
   version = 0;
@@ -175,7 +180,7 @@ export class FootballDesk {
       v: DESK_SAVE_VERSION, teamId: this.options.teamId,
       state: encodeDeskValue({
         book: this.book, week: this.week, install: this.install, stamp: this.stamp, lastWeek: this.lastWeek, seq: this.seq, designed: this.designed,
-        ddEdits: this.ddEdits,
+        ddEdits: this.ddEdits, designedDefenses: this.designedDefenses,
       }),
     };
   }
@@ -187,6 +192,7 @@ export class FootballDesk {
     const st = decodeDeskValue(save.state) as {
       book: PlaybookState; week: Week; install: Record<DeskSide, InstallState>; stamp: number; lastWeek: Partial<Record<DraftUnit, string>>;
       seq: number; designed: Map<string, DesignedPlayDef>; ddEdits?: Map<string, Record<string, DefenderEdit>>;
+      designedDefenses?: Map<string, DesignedDefenseDef>;
     };
     this.book = st.book;
     this.week = st.week;
@@ -198,6 +204,9 @@ export class FootballDesk {
     for (const [k, d] of st.designed) this.designed.set(k, d);
     // Saves made before 2026-11-30 have no hand-drawn defenders.
     this.ddEdits = st.ddEdits instanceof Map ? new Map(st.ddEdits) : new Map();
+    // Saves made before 2026-12-01 have no published defensive calls.
+    this.designedDefenses.clear();
+    if (st.designedDefenses instanceof Map) for (const [k, d] of st.designedDefenses) this.designedDefenses.set(k, d);
     this.ddUndo = [];
     this.version++;
   }
@@ -210,10 +219,11 @@ export class FootballDesk {
    */
   adoptBook(ids: readonly string[]): boolean {
     const next = pb.contentPlaybook(String(this.options.teamId), ids).book;
-    const own = (b: pb.Playbook) => [...b.plays.values()].filter((e) => !this.designed.has(e.id) && e.status !== 'retired').map((e) => e.id).sort().join(',');
+    const drawn = (id: string) => this.designed.has(id) || this.designedDefenses.has(id);
+    const own = (b: pb.Playbook) => [...b.plays.values()].filter((e) => !drawn(e.id) && e.status !== 'retired').map((e) => e.id).sort().join(',');
     if (own(next) === own(this.book.book)) return false;
     let book = next;
-    for (const e of this.book.book.plays.values()) if (this.designed.has(e.id)) {
+    for (const e of this.book.book.plays.values()) if (drawn(e.id)) {
       const used = [...Object.values(e.parts), ...e.tags].filter((id): id is string => typeof id === 'string');
       const missing = used.flatMap((id) => { const part = this.book.book.parts.get(id); return part && !book.parts.has(id) ? [part] : []; });
       book = pb.withParts(book, missing);
@@ -384,19 +394,76 @@ export class FootballDesk {
     return this.designed.get(at > 0 ? id.slice(0, at) : id);
   }
 
-  /** The content set and the plays drawn in the designer: what the sheet bridge and the staff read. */
+  /** The content set and the plays and defensive calls drawn in the designers: what the sheet bridge and the staff read. */
   contentBook(): ContentBook {
     const all = contentBook();
-    if (this.designed.size === 0) return all;
-    return { plays: new Map([...all.plays, ...this.designed]), defense: all.defense };
+    if (this.designed.size === 0 && this.designedDefenses.size === 0) return all;
+    return { plays: new Map([...all.plays, ...this.designed]), defense: new Map([...all.defense, ...this.designedDefenses]) };
+  }
+
+  /**
+   * A defensive call drawn in the defense designer goes into the book (G2: the designer is where calls are made),
+   * as the call stands on the board with every defender redrawn by hand. Its content form (designed-defense.ts)
+   * goes in the desk's content book, so it can go on the defensive call sheet, be called from the console and be
+   * played as drawn by the tick engine. Publishing the same call again replaces it with a new version.
+   */
+  publishDefense(callId: string | null): { readonly entry: pb.PlayEntry; readonly version: number } | { readonly refusal: string } {
+    const call = this.designerCall(callId);
+    const refused = dd.refuseReason(call);
+    if (refused !== null) { this.changed({ ok: false, refusal: refused }); return { refusal: refused }; }
+    const contentId = `ddesign:${call.id}`;
+    const version = (this.designedDefenses.get(contentId)?.version ?? 0) + 1;
+    let def: DesignedDefenseDef;
+    try { def = designedDefenseDef(call, contentId, version, this.rules); } catch (e) {
+      const refusal = `${call.name} cannot be lined up on this field: ${(e as Error).message}`;
+      this.changed({ ok: false, refusal });
+      return { refusal };
+    }
+    const coverage: pb.Part = { id: `coverage.${contentId}`, type: 'coverage', content: contentId, words: { descriptive: call.name }, units: 1 };
+    const parts: Partial<Record<pb.CallSlot, string>> = { coverage: coverage.id };
+    const added: pb.Part[] = [coverage];
+    if (def.rushers > 4) {
+      const pressure: pb.Part = { id: `pressure.${def.rushers}_man`, type: 'pressure', content: `${def.rushers}_man`, words: { descriptive: `${def.rushers} Man` }, units: 1 };
+      parts.pressure = pressure.id;
+      if (!this.book.book.parts.has(pressure.id)) added.push(pressure);
+    }
+    const entry: pb.PlayEntry = {
+      id: contentId, book: 'defense', section: [call.package.name, def.rushers > 4 ? 'pressure' : 'coverage'], labels: [call.name], status: 'valid',
+      parts, tags: [], role: 'base', units: 1, beats: [], situations: [], origin: `${contentId}:v${version}`,
+    };
+    // The coverage part keeps its first word (a word the coach renamed stays); a new part gets the default word.
+    const fresh = added.filter((x) => !this.book.book.parts.has(x.id));
+    let book = pb.withParts(this.book.book, fresh);
+    book = book.plays.has(entry.id) ? pb.replacePlay(book, entry) : pb.addPlay(book, entry);
+    const entries = new Map(this.book.words.entries);
+    for (const x of fresh) entries.set(x.id, pb.entryFor(x, this.book.words.family));
+    this.book = { ...this.book, book, words: { ...this.book.words, entries } };
+    this.designedDefenses.set(contentId, def);
+    this.changed({ ok: true, notes: [`${call.name} is in the playbook as version ${version}: it can go on the defensive call sheet and be called in games.`] });
+    this.onDefensePublished?.(entry.id, version);
+    return { entry, version };
+  }
+
+  /**
+   * A published defensive call by its playbook id or by the versioned id a call carries (`ddesign:<call id>@v<n>`):
+   * the designer call of the latest version, with the versioned id. The tick engine's lookup for drawn defenses.
+   */
+  designedDefense(id: string): dd.DefensiveCall | undefined {
+    const at = id.lastIndexOf('@v');
+    return this.designedDefenses.get(at > 0 ? id.slice(0, at) : id)?.call;
+  }
+
+  /** The published version of a designer call, or null when it is not in the book. */
+  publishedDefenseVersion(callId: string): number | null {
+    return this.designedDefenses.get(`ddesign:${callId}`)?.version ?? null;
   }
 
   /**
    * A console entry for a book play, built through the sheet bridge like every sheet call (labels, tags, keys).
    * Null when the book cannot run it. A play drawn during a game was never repped as a whole: it is "shaky" (G5.4.1).
    */
-  consoleEntry(playId: string, entryId: string, shaky: boolean): SheetEntry | null {
-    const sheet = this.week.plans.offense.sheet;
+  consoleEntry(playId: string, entryId: string, shaky: boolean, unit: DraftUnit = 'offense'): SheetEntry | null {
+    const sheet = this.week.plans[unit].sheet;
     const box = sheet.boxes[0];
     if (!box) return null;
     const holder: gp.Sheet = { ...sheet, boxes: [{ ...box, id: 'one', entries: [{ id: entryId, call: { playId, tags: [] } }] }], wristband: [] };
@@ -482,7 +549,9 @@ export class FootballDesk {
     const look = dd.LOOKS.find((l) => l.id === q.lookId) ?? dd.LOOKS[0]!;
     const view = defenseDesignerView(dd as unknown as DefenseDesignerCore, { call, lookId: look.id, rules: this.rules, selectedSlot: q.slot, family: q.family, hours: null });
     const edits = this.ddEdits.get(call.id) ?? {};
-    return { ...view, calls: this.designerCalls(), redrawn: Object.keys(edits), canUndo: this.ddUndo.some((u) => u.callId === call.id) };
+    const pub = this.designedDefenses.get(`ddesign:${call.id}`);
+    const unpublished = pub !== undefined && JSON.stringify(pub.call.slots) !== JSON.stringify(call.slots);
+    return { ...view, calls: this.designerCalls(), redrawn: Object.keys(edits), canUndo: this.ddUndo.some((u) => u.callId === call.id), published: pub?.version ?? null, unpublished };
   }
 
   /**

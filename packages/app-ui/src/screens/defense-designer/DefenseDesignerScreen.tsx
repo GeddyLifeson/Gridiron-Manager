@@ -178,7 +178,8 @@ function Canvas({ v, pal, onSelect, pen = 'select', onDraw }: { v: DefenseDesign
   );
 }
 
-function PenBar({ v, pen, setPen, onUndo, onReset }: { v: DefenseDesignerView; pen: DefensePen; setPen: (p: DefensePen) => void; onUndo?: () => void; onReset?: () => void }) {
+function PenBar({ v, pen, setPen, onUndo, onReset, onPublish }: { v: DefenseDesignerView; pen: DefensePen; setPen: (p: DefensePen) => void; onUndo?: () => void; onReset?: () => void; onPublish?: () => void }) {
+  const pub = v.published ?? null;
   const help = pen === 'select' ? dt('dd.pen.help.select') : v.selected === null ? dt('dd.pen.help.pick') : dt(`dd.pen.help.${pen}`, { slot: v.selected });
   return (
     <div className="gm-pd-penbar" data-view="pens">
@@ -187,6 +188,8 @@ function PenBar({ v, pen, setPen, onUndo, onReset }: { v: DefenseDesignerView; p
         {DEFENSE_PENS.map((p) => <button key={p} type="button" role="radio" aria-checked={pen === p} aria-pressed={pen === p} data-pen={p} onClick={() => setPen(p)}>{dt(`dd.pen.${p}`)}</button>)}
         <button type="button" data-action="undo" disabled={!onUndo || !v.canUndo} onClick={onUndo}>{dt('dd.undo')}</button>
         <button type="button" data-action="reset" disabled={!onReset || (v.redrawn ?? []).length === 0} onClick={onReset}>{dt('dd.reset')}</button>
+        {onPublish && <button type="button" data-action="publish" disabled={pub !== null && !v.unpublished} onClick={onPublish}>{pub === null ? dt('dd.publish') : dt('dd.publish.again')}</button>}
+        {onPublish && <span className="gm-label" data-view="published" data-version={pub ?? ''}>{pub === null ? dt('dd.published.none') : v.unpublished ? dt('dd.published.changed', { n: pub }) : dt('dd.published', { n: pub })}</span>}
       </div>
       <p className="gm-pd-status" role="status" data-view="pen-help">{help}</p>
     </div>
@@ -308,11 +311,13 @@ export interface DefenseDesignerScreenProps {
   onDraw?(slot: string, draw: DefenseDraw): void;
   onUndo?(): void;
   onReset?(): void;
+  /** Put the call as drawn in the playbook, callable on the defensive sheet and played as drawn in games. */
+  onPublish?(): void;
   /** Open another call. */
   onCall?(callId: string): void;
 }
 
-export function DefenseDesignerScreen({ view: v, theme = 'light', onLook, onSelect, onFamily, onHandTo, onDraw, onUndo, onReset, onCall }: DefenseDesignerScreenProps) {
+export function DefenseDesignerScreen({ view: v, theme = 'light', onLook, onSelect, onFamily, onHandTo, onDraw, onUndo, onReset, onPublish, onCall }: DefenseDesignerScreenProps) {
   const pal = fieldPalette(theme);
   const [pen, setPen] = useState<DefensePen>('select');
   const i = v.looks.findIndex((l) => l.id === v.look.id);
@@ -331,7 +336,7 @@ export function DefenseDesignerScreen({ view: v, theme = 'light', onLook, onSele
         {onDraw && (
           <details className="gm-panel gm-pd-howto" data-view="howto" open>
             <summary>{dt('dd.howto')}</summary>
-            <ol>{[1, 2, 3, 4].map((n) => <li key={n}>{dt(`dd.howto.${n}`)}</li>)}</ol>
+            <ol>{[1, 2, 3, 4, 5].map((n) => <li key={n}>{dt(`dd.howto.${n}`)}</li>)}</ol>
           </details>
         )}
         <HoursStrip h={v.hours} onHandTo={onHandTo} />
@@ -349,7 +354,7 @@ export function DefenseDesignerScreen({ view: v, theme = 'light', onLook, onSele
               {RUN_FAMILY_IDS.map((f) => <option key={f} value={f}>{dt(`dd.family.${f}`)}</option>)}
             </select>
           </div>
-          {onDraw && <PenBar v={v} pen={pen} setPen={setPen} onUndo={onUndo} onReset={onReset} />}
+          {onDraw && <PenBar v={v} pen={pen} setPen={setPen} onUndo={onUndo} onReset={onReset} onPublish={onPublish} />}
           <Canvas v={v} pal={pal} onSelect={onSelect} pen={onDraw ? pen : 'select'} onDraw={onDraw} />
           <ul className="gm-dd-summary" data-view="summary" aria-label={dt('dd.summary')}>
             <li>{dt('dd.look.personnel', { p: v.look.personnel })}</li>
